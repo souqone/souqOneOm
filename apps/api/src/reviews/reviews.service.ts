@@ -4,6 +4,7 @@ import {
   BadRequestException,
   NotFoundException,
   ForbiddenException,
+  Optional,
 } from '@nestjs/common';
 import { Prisma, ReviewEntityType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -13,6 +14,7 @@ import { CreateReviewDto } from './dto/create-review.dto';
 import { QueryReviewsDto } from './dto/query-reviews.dto';
 import { ReplyReviewDto } from './dto/reply-review.dto';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
+import { UserBlocksService } from '../moderation/user-blocks.service';
 
 export const LISTING_REVIEW_ENTITY_TYPES: ReadonlySet<string> = new Set([
   ENTITY_TYPES.LISTING,
@@ -35,6 +37,7 @@ export class ReviewsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
+    @Optional() private readonly userBlocks?: UserBlocksService,
   ) {}
 
   async create(dto: CreateReviewDto, reviewerId: string) {
@@ -50,6 +53,13 @@ export class ReviewsService {
 
     if (effectiveRevieweeId === reviewerId) {
       throw new BadRequestException('لا يمكنك تقييم نفسك');
+    }
+
+    if (await this.userBlocks?.isBlockedEitherWay(reviewerId, effectiveRevieweeId)) {
+      throw new ForbiddenException({
+        message: 'لا يمكنك تقييم هذا المستخدم',
+        code: 'USER_BLOCKED',
+      });
     }
 
     // Carrier reviews must go through POST /transport/bookings/:id/review

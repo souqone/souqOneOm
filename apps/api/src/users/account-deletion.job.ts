@@ -406,6 +406,19 @@ export class AccountDeletionJob {
                 await tx.pushSubscription.deleteMany({ where: { userId: candidate.id } });
                 await tx.favorite.deleteMany({ where: { userId: candidate.id } });
                 await tx.notification.deleteMany({ where: { userId: candidate.id } });
+                if (tx.report?.updateMany) {
+                  await tx.report.updateMany({
+                    where: { reporterId: candidate.id },
+                    data: { reporterId: null },
+                  });
+                }
+                if (tx.userBlock?.deleteMany) {
+                  await tx.userBlock.deleteMany({
+                    where: {
+                      OR: [{ blockerId: candidate.id }, { blockedId: candidate.id }],
+                    },
+                  });
+                }
 
                 // 4(c) Anonymization matrix across the 11 entities in OWNER_VISIBILITY_REGISTRY
                 for (const config of OWNER_VISIBILITY_REGISTRY) {

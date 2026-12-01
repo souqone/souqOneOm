@@ -26,9 +26,10 @@ export class BusesController {
     return this.busesService.create(dto, user.sub);
   }
 
+  @UseGuards(OptionalJwtAuthGuard)
   @Get()
-  findAll(@Query() query: QueryBusListingsDto) {
-    return this.busesService.findAll(query);
+  findAll(@Query() query: QueryBusListingsDto, @CurrentUser() viewer?: JwtPayload) {
+    return this.busesService.findAll(query, viewer?.sub);
   }
 
   @Get('manufacturers')

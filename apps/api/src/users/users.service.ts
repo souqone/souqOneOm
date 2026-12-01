@@ -43,6 +43,7 @@ import { AuthAuditService } from '../auth/auth-audit.service';
 import { LinkGoogleDto } from './dto/link-google.dto';
 import { LinkAppleDto } from './dto/link-apple.dto';
 import { UnlinkProviderDto } from './dto/unlink-provider.dto';
+import { UserBlocksService } from '../moderation/user-blocks.service';
 
 @Injectable()
 export class UsersService {
@@ -64,6 +65,8 @@ export class UsersService {
     private readonly banBlacklistService?: BanBlacklistService,
     @Optional()
     private readonly authAuditService?: AuthAuditService,
+    @Optional()
+    private readonly userBlocks?: UserBlocksService,
   ) {}
 
   async getProfile(userId: string) {
@@ -103,7 +106,7 @@ export class UsersService {
     };
   }
 
-  async getPublicProfile(userId: string) {
+  async getPublicProfile(userId: string, viewerId?: string) {
     const activeWhere = { where: { status: 'ACTIVE' as const, hiddenByOwnerStatus: false } };
     const listingActiveWhere = { where: { status: 'ACTIVE' as const, hiddenByOwnerStatus: false, hiddenByModeration: false } };
     const softDeleteActiveWhere = { where: { status: 'ACTIVE' as const, hiddenByOwnerStatus: false, hiddenByModeration: false, deletedAt: null } };
@@ -156,11 +159,16 @@ export class UsersService {
       (typeof phone === 'string' && phone.trim()) ||
       null;
 
+    const isBlocked =
+      viewerId && viewerId !== userId
+        ? await this.userBlocks?.isBlockedEitherWay(viewerId, userId)
+        : false;
+
     return {
       ...publicProfile,
       totalListings,
-      ...(showPhoneOnProfile && accountPhone ? { phone: accountPhone } : {}),
-      ...(showWhatsappOnProfile && accountPhone ? { whatsapp: accountPhone } : {}),
+      ...(!isBlocked && showPhoneOnProfile && accountPhone ? { phone: accountPhone } : {}),
+      ...(!isBlocked && showWhatsappOnProfile && accountPhone ? { whatsapp: accountPhone } : {}),
     };
   }
 

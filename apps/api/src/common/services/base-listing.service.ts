@@ -17,6 +17,7 @@ import { stripDeprecatedContactFields } from '../utils/contact.utils';
 import { SellerContactGate } from './seller-contact-gate.service';
 import { ActiveListingsLimitService, ListingVertical } from './active-listings-limit.service';
 import { assertPublicOrOwner, VisibilityViewer } from '../public-visibility';
+import { UserBlocksService } from '../../moderation/user-blocks.service';
 
 export interface ListingConfig {
   /** Prisma model accessor name, e.g. 'carService' */
@@ -60,6 +61,7 @@ export abstract class BaseListingService {
     protected readonly eventEmitter: EventEmitter2,
     protected readonly sellerContactGate?: SellerContactGate,
     protected readonly activeListingsLimitService?: ActiveListingsLimitService,
+    protected readonly userBlocks?: UserBlocksService,
   ) {
     this.logger = new Logger(this.constructor.name);
   }
@@ -156,18 +158,36 @@ export abstract class BaseListingService {
   // ══════════════════════════════════
   // FIND ALL (paginated + filtered + cached)
   // ══════════════════════════════════
-  async findAll(query: any) {
+  async findAll(query: any, viewerId?: string) {
     const page = parseInt(query.page ?? '1');
     const limit = Math.min(parseInt(query.limit ?? '20'), 50);
     const skip = (page - 1) * limit;
 
-    // Cache key based on query hash
+    const blockedIds = viewerId
+      ? (await this.userBlocks?.getBlockedIdsByBlocker(viewerId)) ?? []
+      : [];
+
+    // Cache key based on query hash (bypass shared cache when blocker filter is active)
     const queryHash = Buffer.from(JSON.stringify(query)).toString('base64url');
     const cacheKey = this.cacheKey(`list:${queryHash}`);
-    const cached = await this.redis.get<any>(cacheKey);
-    if (cached) return cached;
+    if (blockedIds.length === 0) {
+      const cached = await this.redis.get<any>(cacheKey);
+      if (cached) return cached;
+    }
 
-    const where = { status: 'ACTIVE', hiddenByOwnerStatus: false, hiddenByModeration: false, deletedAt: null, ...this.buildWhereFilter(query) };
+    const where: Record<string, any> = {
+      status: 'ACTIVE',
+      hiddenByOwnerStatus: false,
+      hiddenByModeration: false,
+      deletedAt: null,
+      ...this.buildWhereFilter(query),
+    };
+    if (blockedIds.length > 0) {
+      where.AND = [
+        ...(Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : []),
+        { userId: { notIn: blockedIds } },
+      ];
+    }
 
     const [items, total] = await Promise.all([
       this.model.findMany({
@@ -181,7 +201,9 @@ export abstract class BaseListingService {
     ]);
 
     const result = { items, meta: { total, page, limit, totalPages: Math.ceil(total / limit) } };
-    await this.redis.set(cacheKey, result, LIST_CACHE_TTL);
+    if (blockedIds.length === 0) {
+      await this.redis.set(cacheKey, result, LIST_CACHE_TTL);
+    }
     return result;
   }
 

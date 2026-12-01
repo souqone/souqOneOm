@@ -40,9 +40,12 @@ import { AdminUsersModule } from './admin-users/admin-users.module';
 import { VisibilityModule } from './common/visibility.module';
 import { WhatsappModule } from './whatsapp/whatsapp.module';
 import { BanBlacklistModule } from './ban-blacklist/ban-blacklist.module';
+import { UserBlocksModule } from './moderation/user-blocks.module';
+import { ModerationModule } from './moderation/moderation.module';
 
 @Module({
   imports: [
+    UserBlocksModule,
     BanBlacklistModule,
     WhatsappModule,
     VisibilityModule,
@@ -85,6 +88,7 @@ import { BanBlacklistModule } from './ban-blacklist/ban-blacklist.module';
     ContactModule,
     AdminAuditModule,
     AdminUsersModule,
+    ModerationModule,
   ],
   controllers: [AppController],
   providers: [

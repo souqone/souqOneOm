@@ -2,19 +2,23 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ForbiddenException,
   HttpException,
   HttpStatus,
+  Optional,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { normalizePhone } from '../common/utils/normalize-phone';
 import { CONTACT_REGISTRY } from './contact.registry';
+import { UserBlocksService } from '../moderation/user-blocks.service';
 
 @Injectable()
 export class ContactService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
+    @Optional() private readonly userBlocks?: UserBlocksService,
   ) {}
 
   async getContact(entityType: string, entityId: string, viewerId: string) {
@@ -29,6 +33,14 @@ export class ContactService {
     // 3. If viewer is the owner -> reject with BadRequestException
     if (viewerId === target.ownerId) {
       throw new BadRequestException('لا يمكنك عرض بيانات التواصل لإعلانك الخاص');
+    }
+
+    // 3a. Block enforcement (both directions) before reveal recording or cap increment
+    if (await this.userBlocks?.isBlockedEitherWay(viewerId, target.ownerId)) {
+      throw new ForbiddenException({
+        message: 'بيانات التواصل غير متاحة',
+        code: 'USER_BLOCKED',
+      });
     }
 
     // 3b. Verify owner exists and is ACTIVE before any reveal recording or counter increment

@@ -5,6 +5,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import {
   Prisma,
@@ -29,6 +30,7 @@ import { assertPublicOrOwner, VisibilityViewer } from '../common/public-visibili
 import { OperatorViewCounterService } from './operator-view-counter.service';
 import { RedisService } from '../redis/redis.service';
 import type { OperatorPresenceFields } from './dto/operator-presence.dto';
+import { UserBlocksService } from '../moderation/user-blocks.service';
 
 @Injectable()
 export class OperatorsService {
@@ -42,6 +44,7 @@ export class OperatorsService {
     private readonly activeListingsLimitService: ActiveListingsLimitService,
     private readonly viewCounterService: OperatorViewCounterService,
     private readonly redis: RedisService,
+    @Optional() private readonly userBlocks?: UserBlocksService,
   ) {}
 
   private async resolveOnlineUserIds(userIds: string[]): Promise<Set<string>> {
@@ -147,10 +150,16 @@ export class OperatorsService {
     return item;
   }
 
-  async findAll(q: QueryOperatorListingsDto) {
+  async findAll(q: QueryOperatorListingsDto, viewerId?: string) {
     const page = q.page ?? 1;
     const limit = Math.min(q.limit ?? 20, 50);
+    const blockedIds = viewerId
+      ? (await this.userBlocks?.getBlockedIdsByBlocker(viewerId)) ?? []
+      : [];
     const where: Prisma.OperatorListingWhereInput = { status: 'ACTIVE', hiddenByOwnerStatus: false, hiddenByModeration: false };
+    if (blockedIds.length > 0) {
+      where.AND = [{ userId: { notIn: blockedIds } }];
+    }
     if (q.operatorType) where.operatorType = q.operatorType as OperatorType;
     if (q.governorateId) where.governorateId = q.governorateId;
     if (q.wilayaId) where.wilayaId = q.wilayaId;

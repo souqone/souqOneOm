@@ -5,6 +5,7 @@ import {
   BadRequestException,
   ConflictException,
   Logger,
+  Optional,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { LISTING_EVENTS, ListingEventPayload } from '../common/events/listing.events';
@@ -23,6 +24,7 @@ import { incrementViewCount } from '../common/utils/view-count.helper';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
 import { stripDeprecatedContactFields } from '../common/utils/contact.utils';
+import { UserBlocksService } from '../moderation/user-blocks.service';
 
 
 @Injectable()
@@ -37,6 +39,7 @@ export class ListingsService {
     private readonly eventEmitter: EventEmitter2,
     private readonly sellerContactGate: SellerContactGate,
     private readonly activeListingsLimitService: ActiveListingsLimitService,
+    @Optional() private readonly userBlocks?: UserBlocksService,
   ) {}
 
   private generateSlug(title: string): string {
@@ -236,21 +239,25 @@ export class ListingsService {
     return listing;
   }
 
-  async findAll(query: QueryListingsDto) {
+  async findAll(query: QueryListingsDto, viewerId?: string) {
     const PUBLIC_STATUSES: ListingStatus[] = [ListingStatus.ACTIVE, ListingStatus.SOLD, ListingStatus.RENTED];
     const effectiveStatus = query.status && PUBLIC_STATUSES.includes(query.status)
       ? query.status
       : ListingStatus.ACTIVE;
 
+    const blockedIds = viewerId
+      ? (await this.userBlocks?.getBlockedIdsByBlocker(viewerId)) ?? []
+      : [];
+
     const sanitizedQuery = { ...query, status: effectiveStatus };
 
-    // Generate cache key from sanitized query
+    // Generate cache key from sanitized query (bypass shared cache when blocker filter is active)
     const cacheKey = `listings:${JSON.stringify(sanitizedQuery)}`;
-    
-    // Try to get from cache
-    const cached = await this.redis.get(cacheKey);
-    if (cached) {
-      return cached;
+    if (blockedIds.length === 0) {
+      const cached = await this.redis.get(cacheKey);
+      if (cached) {
+        return cached;
+      }
     }
 
     const page = query.page ?? 1;
@@ -289,6 +296,12 @@ export class ListingsService {
     where.status = effectiveStatus;
     where.hiddenByOwnerStatus = false;
     where.hiddenByModeration = false;
+    if (blockedIds.length > 0) {
+      where.AND = [
+        ...(Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : []),
+        { sellerId: { notIn: blockedIds } },
+      ];
+    }
 
     if (query.yearMin || query.yearMax) {
       where.year = {};

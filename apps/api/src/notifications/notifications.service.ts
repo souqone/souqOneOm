@@ -1,4 +1,4 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { NotificationType, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -7,6 +7,7 @@ import { PushService } from './push.service';
 import { ExpoPushService } from './expo-push.service';
 import { NOTIFICATION_EVENTS } from './notification.events';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
+import { UserBlocksService } from '../moderation/user-blocks.service';
 
 /** Retention window for the notification list (findAll only) */
 const RETENTION_DAYS = 90;
@@ -20,10 +21,22 @@ export class NotificationsService {
     private readonly events: EventEmitter2,
     private readonly pushService: PushService,
     private readonly expoPushService: ExpoPushService,
+    @Optional() private readonly userBlocks?: UserBlocksService,
   ) {}
 
   async create(dto: CreateNotificationDto) {
     if (dto.actorId && dto.actorId === dto.userId) return null;
+
+    const actorId =
+      dto.actorId ??
+      (typeof dto.data?.senderId === 'string' ? dto.data.senderId : undefined);
+    if (
+      actorId &&
+      actorId !== dto.userId &&
+      (await this.userBlocks?.isBlockedEitherWay(actorId, dto.userId))
+    ) {
+      return null;
+    }
 
     // Normalize data for mobile deep-linking — keeps original fields intact
     const normalizedData = this.normalizeNotificationData(dto.type, dto.data);

@@ -257,4 +257,26 @@ export class MailService {
       );
     }
   }
+
+  /**
+   * Sends hourly moderation digest email summarizing open reports.
+   * Fail-safe: logs warning and does NOT throw.
+   */
+  async sendModerationDigestEmail(to: string, openCount: number): Promise<void> {
+    try {
+      await this.send(to, {
+        subject: `ملخص الإشراف: ${openCount} بلاغات مفتوحة — سوق ون`,
+        html: `<div dir="rtl" style="font-family:Arial,sans-serif;line-height:1.6">
+          <h2>ملخص بلاغات الإشراف</h2>
+          <p>يوجد حالياً <strong>${openCount}</strong> بلاغ مفتوح بانتظار المراجعة في لوحة الإشراف.</p>
+        </div>`,
+        text: `ملخص بلاغات الإشراف: يوجد حالياً ${openCount} بلاغ مفتوح بانتظار المراجعة.`,
+      });
+    } catch (error) {
+      const sanitizedMsg = redactEmails((error as Error)?.message || String(error));
+      this.logger.warn(
+        `Failed to send moderation digest email to ${maskEmailSafe(to)}: ${sanitizedMsg}`,
+      );
+    }
+  }
 }

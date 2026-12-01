@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
   Logger,
+  Optional,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { LISTING_EVENTS, ListingEventPayload } from '../common/events/listing.events';
@@ -19,6 +20,7 @@ import { GeoService } from '../locations/geo.service';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
+import { UserBlocksService } from '../moderation/user-blocks.service';
 import { stripDeprecatedContactFields } from '../common/utils/contact.utils';
 import { assertPublicOrOwner, VisibilityViewer } from '../common/public-visibility';
 import {
@@ -38,6 +40,7 @@ export class PartsService {
     private readonly sellerContactGate: SellerContactGate,
     private readonly activeListingsLimitService: ActiveListingsLimitService,
     private readonly redis?: RedisService,
+    @Optional() private readonly userBlocks?: UserBlocksService,
   ) {}
 
   private async invalidateCache() {
@@ -148,12 +151,19 @@ export class PartsService {
     return part;
   }
 
-  async findAll(query: QueryPartsDto) {
+  async findAll(query: QueryPartsDto, viewerId?: string) {
     const page = parseInt(query.page ?? '1');
     const limit = Math.min(parseInt(query.limit ?? '20'), 50);
     const skip = (page - 1) * limit;
 
+    const blockedIds = viewerId
+      ? (await this.userBlocks?.getBlockedIdsByBlocker(viewerId)) ?? []
+      : [];
+
     const where: Prisma.SparePartWhereInput = { status: 'ACTIVE', hiddenByOwnerStatus: false, hiddenByModeration: false, deletedAt: null };
+    if (blockedIds.length > 0) {
+      where.AND = [{ sellerId: { notIn: blockedIds } }];
+    }
 
     if (query.search) {
       where.OR = [

@@ -6,6 +6,7 @@ import {
   BadRequestException,
   InternalServerErrorException,
   Logger,
+  Optional,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { LISTING_EVENTS, ListingEventPayload } from '../common/events/listing.events';
@@ -27,6 +28,7 @@ import {
   executeSimilarListingsQuery,
 } from '../common/utils/similar-listings.util';
 import { EquipmentViewCounterService } from './equipment-view-counter.service';
+import { UserBlocksService } from '../moderation/user-blocks.service';
 
 const ALLOWED_TRANSITIONS: Record<string, ListingStatus[]> = {
   DRAFT:     ['ACTIVE'],
@@ -48,6 +50,7 @@ export class EquipmentListingsService {
     private readonly sellerContactGate: SellerContactGate,
     private readonly activeListingsLimitService: ActiveListingsLimitService,
     private readonly viewCounterService: EquipmentViewCounterService,
+    @Optional() private readonly userBlocks?: UserBlocksService,
   ) {}
 
   async create(dto: CreateEquipmentListingDto, userId: string) {
@@ -168,10 +171,16 @@ export class EquipmentListingsService {
     return item;
   }
 
-  async findAll(q: QueryEquipmentListingsDto) {
+  async findAll(q: QueryEquipmentListingsDto, viewerId?: string) {
     const page = q.page ?? 1;
     const limit = Math.min(q.limit ?? 20, 50);
+    const blockedIds = viewerId
+      ? (await this.userBlocks?.getBlockedIdsByBlocker(viewerId)) ?? []
+      : [];
     const where: Prisma.EquipmentListingWhereInput = { status: 'ACTIVE', deletedAt: null, hiddenByOwnerStatus: false, hiddenByModeration: false };
+    if (blockedIds.length > 0) {
+      where.AND = [{ userId: { notIn: blockedIds } }];
+    }
 
     // ─── Existing filters ────────────────────────────────────────────────────
     if (q.equipmentType) where.equipmentType = q.equipmentType as EquipmentType;
