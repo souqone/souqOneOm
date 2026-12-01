@@ -26,10 +26,14 @@ import { isPrismaUniqueError } from '../common/utils/prisma-error.util';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
 import { stripDeprecatedContactFields } from '../common/utils/contact.utils';
-import { assertPublicOrOwner, VisibilityViewer } from '../common/public-visibility';
+import {
+  assertPublicOrOwner,
+  stripModerationFields,
+  stripModerationFieldsIfPublic,
+  VisibilityViewer,
+} from '../common/public-visibility';
 import { OperatorViewCounterService } from './operator-view-counter.service';
 import { RedisService } from '../redis/redis.service';
-import type { OperatorPresenceFields } from './dto/operator-presence.dto';
 import { UserBlocksService } from '../moderation/user-blocks.service';
 
 @Injectable()
@@ -214,8 +218,8 @@ export class OperatorsService {
     ]);
     const distinctUserIds = Array.from(new Set(items.map((item) => item.userId).filter(Boolean)));
     const onlineUserIds = await this.resolveOnlineUserIds(distinctUserIds);
-    const itemsWithPresence = items.map((item): typeof item & OperatorPresenceFields => ({
-      ...item,
+    const itemsWithPresence = items.map((item) => ({
+      ...stripModerationFields(item as unknown as Record<string, unknown>),
       isOnline: onlineUserIds.has(item.userId),
     }));
     return { items: itemsWithPresence, meta: { total, page, limit, totalPages: Math.ceil(total / limit) } };
@@ -261,7 +265,7 @@ export class OperatorsService {
     }
 
     return {
-      ...item,
+      ...stripModerationFieldsIfPublic(item as unknown as Record<string, unknown>, item.userId, viewer),
       isOnline,
     };
   }

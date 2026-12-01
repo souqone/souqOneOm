@@ -16,7 +16,12 @@ import { USER_SELECT_PUBLIC, USER_SELECT_LISTING_PUBLIC } from '../constants/use
 import { stripDeprecatedContactFields } from '../utils/contact.utils';
 import { SellerContactGate } from './seller-contact-gate.service';
 import { ActiveListingsLimitService, ListingVertical } from './active-listings-limit.service';
-import { assertPublicOrOwner, VisibilityViewer } from '../public-visibility';
+import {
+  assertPublicOrOwner,
+  stripModerationFields,
+  stripModerationFieldsIfPublic,
+  VisibilityViewer,
+} from '../public-visibility';
 import { UserBlocksService } from '../../moderation/user-blocks.service';
 
 export interface ListingConfig {
@@ -200,7 +205,10 @@ export abstract class BaseListingService {
       this.model.count({ where }),
     ]);
 
-    const result = { items, meta: { total, page, limit, totalPages: Math.ceil(total / limit) } };
+    const result = {
+      items: items.map((item: Record<string, unknown>) => stripModerationFields(item)),
+      meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
+    };
     if (blockedIds.length === 0) {
       await this.redis.set(cacheKey, result, LIST_CACHE_TTL);
     }
@@ -237,7 +245,7 @@ export abstract class BaseListingService {
       await this.model.update({ where: { id }, data: { viewCount: { increment: 1 } } });
     }
 
-    return item;
+    return stripModerationFieldsIfPublic(item, item.userId, viewer);
   }
 
   // ══════════════════════════════════
@@ -260,7 +268,7 @@ export abstract class BaseListingService {
       await this.model.update({ where: { id: item.id }, data: { viewCount: { increment: 1 } } });
     }
 
-    return item;
+    return stripModerationFieldsIfPublic(item, item.userId, viewer);
   }
 
   // ══════════════════════════════════

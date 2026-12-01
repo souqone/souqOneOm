@@ -22,7 +22,12 @@ import { SellerContactGate } from '../common/services/seller-contact-gate.servic
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
 import { UserBlocksService } from '../moderation/user-blocks.service';
 import { stripDeprecatedContactFields } from '../common/utils/contact.utils';
-import { assertPublicOrOwner, VisibilityViewer } from '../common/public-visibility';
+import {
+  assertPublicOrOwner,
+  stripModerationFields,
+  stripModerationFieldsIfPublic,
+  VisibilityViewer,
+} from '../common/public-visibility';
 import {
   buildSimilarPriceWindow,
   executeSimilarListingsQuery,
@@ -212,7 +217,10 @@ export class PartsService {
       this.prisma.sparePart.count({ where }),
     ]);
 
-    return { items, meta: { total, page, limit, totalPages: Math.ceil(total / limit) } };
+    return {
+      items: items.map((item) => stripModerationFields(item as unknown as Record<string, unknown>)),
+      meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
+    };
   }
 
   async findSimilar(id: string, limit = 8, viewer?: VisibilityViewer | string | null) {
@@ -291,7 +299,7 @@ export class PartsService {
     if (shouldCount) {
       await this.prisma.sparePart.update({ where: { id }, data: { viewCount: { increment: 1 } } });
     }
-    return part;
+    return stripModerationFieldsIfPublic(part as unknown as Record<string, unknown>, part.sellerId, viewer);
   }
 
   async myParts(userId: string) {

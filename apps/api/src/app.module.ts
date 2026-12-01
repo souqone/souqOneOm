@@ -42,6 +42,7 @@ import { WhatsappModule } from './whatsapp/whatsapp.module';
 import { BanBlacklistModule } from './ban-blacklist/ban-blacklist.module';
 import { UserBlocksModule } from './moderation/user-blocks.module';
 import { ModerationModule } from './moderation/moderation.module';
+import { AdminModerationModule } from './admin-moderation/admin-moderation.module';
 
 @Module({
   imports: [
@@ -89,6 +90,7 @@ import { ModerationModule } from './moderation/moderation.module';
     AdminAuditModule,
     AdminUsersModule,
     ModerationModule,
+    AdminModerationModule,
   ],
   controllers: [AppController],
   providers: [

@@ -19,7 +19,11 @@ import { QueryListingsDto } from './dto/query-listings.dto';
 import { UpdateListingDto } from './dto/update-listing.dto';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
 import { assertListingVisible } from './listing-visibility';
-import { VisibilityViewer } from '../common/public-visibility';
+import {
+  stripModerationFields,
+  stripModerationFieldsIfPublic,
+  VisibilityViewer,
+} from '../common/public-visibility';
 import { incrementViewCount } from '../common/utils/view-count.helper';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
@@ -328,7 +332,7 @@ export class ListingsService {
     const [items, total] = await this.repo.findMany(where, orderBy, skip, limit);
 
     const result = {
-      items,
+      items: items.map((item) => stripModerationFields(item as Record<string, unknown>)),
       meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
     };
 
@@ -390,7 +394,7 @@ export class ListingsService {
       }
     }
 
-    return listing;
+    return stripModerationFieldsIfPublic(listing, listing.sellerId, viewer);
   }
 
   async findBySlug(slug: string, viewer?: VisibilityViewer | string | null, ip?: string) {
@@ -410,7 +414,7 @@ export class ListingsService {
       }
     }
 
-    return listing;
+    return stripModerationFieldsIfPublic(listing, listing.sellerId, viewer);
   }
 
   async findSimilar(id: string, limit = 8, viewer?: VisibilityViewer | string | null) {

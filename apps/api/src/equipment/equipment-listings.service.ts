@@ -22,7 +22,12 @@ import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
 import { stripDeprecatedContactFields } from '../common/utils/contact.utils';
-import { assertPublicOrOwner, VisibilityViewer } from '../common/public-visibility';
+import {
+  assertPublicOrOwner,
+  stripModerationFields,
+  stripModerationFieldsIfPublic,
+  VisibilityViewer,
+} from '../common/public-visibility';
 import {
   buildSimilarPriceWindow,
   executeSimilarListingsQuery,
@@ -251,7 +256,10 @@ export class EquipmentListingsService {
       }),
       this.prisma.equipmentListing.count({ where }),
     ]);
-    return { items, meta: { total, page, limit, totalPages: Math.ceil(total / limit) } };
+    return {
+      items: items.map((item) => stripModerationFields(item as unknown as Record<string, unknown>)),
+      meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
+    };
   }
 
   async findOne(id: string, viewer?: VisibilityViewer | string | null, ip?: string) {
@@ -278,7 +286,7 @@ export class EquipmentListingsService {
       viewerIp: ip,
     }).catch(() => {});
 
-    return item;
+    return stripModerationFieldsIfPublic(item as unknown as Record<string, unknown>, item.userId, viewer);
   }
 
   async findBySlug(slug: string, viewer?: VisibilityViewer | string | null, ip?: string) {
@@ -305,7 +313,7 @@ export class EquipmentListingsService {
       viewerIp: ip,
     }).catch(() => {});
 
-    return item;
+    return stripModerationFieldsIfPublic(item as unknown as Record<string, unknown>, item.userId, viewer);
   }
 
   async findSimilar(id: string, limit = 8, viewer?: VisibilityViewer | string | null) {

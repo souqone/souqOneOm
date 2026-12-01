@@ -295,9 +295,30 @@ export class AdminUsersService {
     ip?: string,
     userAgent?: string,
   ): Promise<AdminUserMutationResponse> {
+    const outcome = await this.prisma.$transaction((tx) =>
+      this.suspendUserInTransaction(tx, admin, targetId, dto, ip, userAgent),
+    );
+
+    if (outcome.postCommit) {
+      await outcome.postCommit();
+    }
+
+    return outcome.result;
+  }
+
+  async suspendUserInTransaction(
+    tx: Prisma.TransactionClient,
+    admin: JwtPayload,
+    targetId: string,
+    dto: SuspendUserDto,
+    ip?: string,
+    userAgent?: string,
+    options?: { maxDays?: number },
+  ): Promise<{ result: AdminUserMutationResponse; postCommit?: () => Promise<void> }> {
     this.assertNotSelfAction(admin.sub, targetId);
 
     const now = new Date();
+    const maxDays = options?.maxDays ?? 90;
     let effectiveUntil: Date;
 
     if (dto.until) {
@@ -305,135 +326,131 @@ export class AdminUsersService {
       if (isNaN(effectiveUntil.getTime()) || effectiveUntil.getTime() <= now.getTime()) {
         throw new BadRequestException('تاريخ انتهاء الإيقاف يجب أن يكون في المستقبل');
       }
-      const maxFutureDate = new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000);
+      const maxFutureDate = new Date(now.getTime() + maxDays * 24 * 60 * 60 * 1000);
       if (effectiveUntil.getTime() > maxFutureDate.getTime()) {
-        throw new BadRequestException('الحد الأقصى للإيقاف المؤقت هو 90 يوماً');
+        throw new BadRequestException(`الحد الأقصى للإيقاف المؤقت هو ${maxDays} يوماً`);
       }
     } else {
       effectiveUntil = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000);
     }
 
-    let isNoOp = false;
-    let previousStatus: AccountStatus = AccountStatus.ACTIVE;
+    // Row lock on target to prevent concurrent mutation race conditions
+    const locked = await tx.$queryRaw<Array<{ id: string }>>`SELECT id FROM users WHERE id = ${targetId} FOR UPDATE`;
+    if (!locked || locked.length === 0) {
+      throw new NotFoundException('المستخدم غير موجود');
+    }
 
-    const result = await this.prisma.$transaction(async (tx) => {
-      // Row lock on target to prevent concurrent mutation race conditions
-      const locked = await tx.$queryRaw<Array<{ id: string }>>`SELECT id FROM users WHERE id = ${targetId} FOR UPDATE`;
-      if (!locked || locked.length === 0) {
-        throw new NotFoundException('المستخدم غير موجود');
-      }
+    const target = await tx.user.findUnique({
+      where: { id: targetId },
+      select: {
+        id: true,
+        status: true,
+        role: true,
+        suspendedUntil: true,
+        statusChangedAt: true,
+        tokenVersion: true,
+      },
+    });
 
-      const target = await tx.user.findUnique({
-        where: { id: targetId },
-        select: {
-          id: true,
-          status: true,
-          role: true,
-          suspendedUntil: true,
-          statusChangedAt: true,
-          tokenVersion: true,
-        },
+    if (!target) {
+      throw new NotFoundException('المستخدم غير موجود');
+    }
+
+    this.assertModeratorCanManage(admin.role, target.role);
+
+    if (target.status === AccountStatus.BANNED || target.status === AccountStatus.DELETED) {
+      throw new ConflictException({
+        statusCode: 409,
+        code: 'INVALID_TRANSITION',
+        message: 'لا يمكن إيقاف حساب محظور أو محذوف',
       });
+    }
 
-      if (!target) {
-        throw new NotFoundException('المستخدم غير موجود');
-      }
-
-      this.assertModeratorCanManage(admin.role, target.role);
-
-      if (target.status === AccountStatus.BANNED || target.status === AccountStatus.DELETED) {
-        throw new ConflictException({
-          statusCode: 409,
-          code: 'INVALID_TRANSITION',
-          message: 'لا يمكن إيقاف حساب محظور أو محذوف',
-        });
-      }
-
-      if (target.status === AccountStatus.SUSPENDED && target.suspendedUntil) {
-        // If suspended until the same effective timestamp (within 2 seconds tolerance)
-        const diffMs = Math.abs(target.suspendedUntil.getTime() - effectiveUntil.getTime());
-        if (diffMs < 2000) {
-          isNoOp = true;
-          return {
+    if (target.status === AccountStatus.SUSPENDED && target.suspendedUntil) {
+      // If suspended until the same effective timestamp (within 2 seconds tolerance)
+      const diffMs = Math.abs(target.suspendedUntil.getTime() - effectiveUntil.getTime());
+      if (diffMs < 2000) {
+        return {
+          result: {
             id: target.id,
             status: target.status,
             role: target.role,
             suspendedUntil: target.suspendedUntil,
             statusChangedAt: target.statusChangedAt,
-          };
-        }
+          },
+        };
       }
+    }
 
-      // Last admin protection if suspending an ADMIN
-      await this.checkLastAdminProtection(tx, targetId, target.role);
+    // Last admin protection if suspending an ADMIN
+    await this.checkLastAdminProtection(tx, targetId, target.role);
 
-      previousStatus = target.status;
-      const trimmedReason = dto.reason.trim();
+    const previousStatus = target.status;
+    const trimmedReason = dto.reason.trim();
 
-      const updated = await tx.user.update({
-        where: { id: targetId },
-        data: {
-          status: AccountStatus.SUSPENDED,
-          suspendedUntil: effectiveUntil,
-          statusReason: trimmedReason,
-          statusChangedAt: now,
-          statusChangedById: admin.sub,
-          tokenVersion: { increment: 1 },
-        },
-        select: {
-          id: true,
-          status: true,
-          role: true,
-          suspendedUntil: true,
-          statusChangedAt: true,
-          tokenVersion: true,
-        },
-      });
+    const updated = await tx.user.update({
+      where: { id: targetId },
+      data: {
+        status: AccountStatus.SUSPENDED,
+        suspendedUntil: effectiveUntil,
+        statusReason: trimmedReason,
+        statusChangedAt: now,
+        statusChangedById: admin.sub,
+        tokenVersion: { increment: 1 },
+      },
+      select: {
+        id: true,
+        status: true,
+        role: true,
+        suspendedUntil: true,
+        statusChangedAt: true,
+        tokenVersion: true,
+      },
+    });
 
-      await this.tokenService.revokeAllRefreshTokens(targetId, tx);
+    await this.tokenService.revokeAllRefreshTokens(targetId, tx);
 
-      await this.adminAuditService.record(tx, {
-        adminId: admin.sub,
-        action: USER_SUSPEND,
-        targetType: 'User',
-        targetId,
-        beforeState: {
-          status: target.status,
-          role: target.role,
-          suspendedUntil: target.suspendedUntil,
-          tokenVersion: target.tokenVersion,
-        },
-        afterState: {
-          status: updated.status,
-          role: updated.role,
-          suspendedUntil: updated.suspendedUntil,
-          tokenVersion: updated.tokenVersion,
-        },
-        reason: trimmedReason,
-        ipAddress: ip,
-        userAgent,
-      });
-
-      return {
-        id: updated.id,
+    await this.adminAuditService.record(tx, {
+      adminId: admin.sub,
+      action: USER_SUSPEND,
+      targetType: 'User',
+      targetId,
+      beforeState: {
+        status: target.status,
+        role: target.role,
+        suspendedUntil: target.suspendedUntil,
+        tokenVersion: target.tokenVersion,
+      },
+      afterState: {
         status: updated.status,
         role: updated.role,
         suspendedUntil: updated.suspendedUntil,
-        statusChangedAt: updated.statusChangedAt,
-      };
+        tokenVersion: updated.tokenVersion,
+      },
+      reason: trimmedReason,
+      ipAddress: ip,
+      userAgent,
     });
 
-    if (!isNoOp) {
-      await this.executePostCommit(
-        targetId,
-        'suspend',
-        previousStatus,
-        result.status,
-        result.suspendedUntil,
-      );
-    }
+    const result: AdminUserMutationResponse = {
+      id: updated.id,
+      status: updated.status,
+      role: updated.role,
+      suspendedUntil: updated.suspendedUntil,
+      statusChangedAt: updated.statusChangedAt,
+    };
 
-    return result;
+    return {
+      result,
+      postCommit: () =>
+        this.executePostCommit(
+          targetId,
+          'suspend',
+          previousStatus,
+          result.status,
+          result.suspendedUntil,
+        ),
+    };
   }
 
   async unsuspendUser(
@@ -566,138 +583,154 @@ export class AdminUsersService {
     ip?: string,
     userAgent?: string,
   ): Promise<AdminUserMutationResponse> {
+    const outcome = await this.prisma.$transaction((tx) =>
+      this.banUserInTransaction(tx, admin, targetId, dto, ip, userAgent),
+    );
+
+    if (outcome.postCommit) {
+      await outcome.postCommit();
+    }
+
+    return outcome.result;
+  }
+
+  async banUserInTransaction(
+    tx: Prisma.TransactionClient,
+    admin: JwtPayload,
+    targetId: string,
+    dto: BanUserDto,
+    ip?: string,
+    userAgent?: string,
+  ): Promise<{ result: AdminUserMutationResponse; postCommit?: () => Promise<void> }> {
     this.assertNotSelfAction(admin.sub, targetId);
 
     const now = new Date();
-    let isNoOp = false;
-    let previousStatus: AccountStatus = AccountStatus.ACTIVE;
 
-    const result = await this.prisma.$transaction(async (tx) => {
-      // Row lock on target to prevent concurrent mutation race conditions
-      const locked = await tx.$queryRaw<Array<{ id: string }>>`SELECT id FROM users WHERE id = ${targetId} FOR UPDATE`;
-      if (!locked || locked.length === 0) {
-        throw new NotFoundException('المستخدم غير موجود');
-      }
+    // Row lock on target to prevent concurrent mutation race conditions
+    const locked = await tx.$queryRaw<Array<{ id: string }>>`SELECT id FROM users WHERE id = ${targetId} FOR UPDATE`;
+    if (!locked || locked.length === 0) {
+      throw new NotFoundException('المستخدم غير موجود');
+    }
 
-      const target = await tx.user.findUnique({
-        where: { id: targetId },
-        select: {
-          id: true,
-          status: true,
-          role: true,
-          suspendedUntil: true,
-          statusChangedAt: true,
-          tokenVersion: true,
-          phoneE164: true,
-          googleId: true,
-          appleSub: true,
-        },
-      });
+    const target = await tx.user.findUnique({
+      where: { id: targetId },
+      select: {
+        id: true,
+        status: true,
+        role: true,
+        suspendedUntil: true,
+        statusChangedAt: true,
+        tokenVersion: true,
+        phoneE164: true,
+        googleId: true,
+        appleSub: true,
+      },
+    });
 
-      if (!target) {
-        throw new NotFoundException('المستخدم غير موجود');
-      }
+    if (!target) {
+      throw new NotFoundException('المستخدم غير موجود');
+    }
 
-      if (target.status === AccountStatus.BANNED) {
-        isNoOp = true;
-        return {
+    if (target.status === AccountStatus.BANNED) {
+      return {
+        result: {
           id: target.id,
           status: target.status,
           role: target.role,
           suspendedUntil: target.suspendedUntil,
           statusChangedAt: target.statusChangedAt,
-        };
-      }
-
-      if (target.status === AccountStatus.DELETED) {
-        throw new ConflictException({
-          statusCode: 409,
-          code: 'INVALID_TRANSITION',
-          message: 'لا يمكن حظر حساب محذوف',
-        });
-      }
-
-      // Last admin protection if banning an ADMIN
-      await this.checkLastAdminProtection(tx, targetId, target.role);
-
-      previousStatus = target.status;
-      const trimmedReason = dto.reason.trim();
-
-      const updated = await tx.user.update({
-        where: { id: targetId },
-        data: {
-          status: AccountStatus.BANNED,
-          suspendedUntil: null,
-          statusReason: trimmedReason,
-          statusChangedAt: now,
-          statusChangedById: admin.sub,
-          tokenVersion: { increment: 1 },
         },
-        select: {
-          id: true,
-          status: true,
-          role: true,
-          suspendedUntil: true,
-          statusChangedAt: true,
-          tokenVersion: true,
-        },
+      };
+    }
+
+    if (target.status === AccountStatus.DELETED) {
+      throw new ConflictException({
+        statusCode: 409,
+        code: 'INVALID_TRANSITION',
+        message: 'لا يمكن حظر حساب محذوف',
       });
+    }
 
-      await this.tokenService.revokeAllRefreshTokens(targetId, tx);
+    // Last admin protection if banning an ADMIN
+    await this.checkLastAdminProtection(tx, targetId, target.role);
 
-      await this.banBlacklistService.addForUser(
-        tx,
-        {
-          id: target.id,
-          phoneE164: target.phoneE164,
-          googleId: target.googleId,
-          appleSub: target.appleSub,
-        },
-        trimmedReason,
-      );
+    const previousStatus = target.status;
+    const trimmedReason = dto.reason.trim();
 
-      await this.adminAuditService.record(tx, {
-        adminId: admin.sub,
-        action: USER_BAN,
-        targetType: 'User',
-        targetId,
-        beforeState: {
-          status: target.status,
-          role: target.role,
-          suspendedUntil: target.suspendedUntil,
-          tokenVersion: target.tokenVersion,
-        },
-        afterState: {
-          status: updated.status,
-          role: updated.role,
-          suspendedUntil: updated.suspendedUntil,
-          tokenVersion: updated.tokenVersion,
-        },
-        reason: trimmedReason,
-        ipAddress: ip,
-        userAgent,
-      });
+    const updated = await tx.user.update({
+      where: { id: targetId },
+      data: {
+        status: AccountStatus.BANNED,
+        suspendedUntil: null,
+        statusReason: trimmedReason,
+        statusChangedAt: now,
+        statusChangedById: admin.sub,
+        tokenVersion: { increment: 1 },
+      },
+      select: {
+        id: true,
+        status: true,
+        role: true,
+        suspendedUntil: true,
+        statusChangedAt: true,
+        tokenVersion: true,
+      },
+    });
 
-      return {
-        id: updated.id,
+    await this.tokenService.revokeAllRefreshTokens(targetId, tx);
+
+    await this.banBlacklistService.addForUser(
+      tx,
+      {
+        id: target.id,
+        phoneE164: target.phoneE164,
+        googleId: target.googleId,
+        appleSub: target.appleSub,
+      },
+      trimmedReason,
+    );
+
+    await this.adminAuditService.record(tx, {
+      adminId: admin.sub,
+      action: USER_BAN,
+      targetType: 'User',
+      targetId,
+      beforeState: {
+        status: target.status,
+        role: target.role,
+        suspendedUntil: target.suspendedUntil,
+        tokenVersion: target.tokenVersion,
+      },
+      afterState: {
         status: updated.status,
         role: updated.role,
         suspendedUntil: updated.suspendedUntil,
-        statusChangedAt: updated.statusChangedAt,
-      };
+        tokenVersion: updated.tokenVersion,
+      },
+      reason: trimmedReason,
+      ipAddress: ip,
+      userAgent,
     });
 
-    if (!isNoOp) {
-      await this.executePostCommit(
-        targetId,
-        'ban',
-        previousStatus,
-        result.status,
-        result.suspendedUntil,
-      );
-    }
+    const result: AdminUserMutationResponse = {
+      id: updated.id,
+      status: updated.status,
+      role: updated.role,
+      suspendedUntil: updated.suspendedUntil,
+      statusChangedAt: updated.statusChangedAt,
+    };
 
-    return result;
+    return {
+      result,
+      postCommit: () =>
+        this.executePostCommit(
+          targetId,
+          'ban',
+          previousStatus,
+          result.status,
+          result.suspendedUntil,
+        ),
+    };
   }
 
   async unbanUser(

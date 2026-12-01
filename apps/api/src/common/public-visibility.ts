@@ -172,3 +172,42 @@ export function assertPublicOrOwner(
     throw new NotFoundException(notFoundMessage);
   }
 }
+
+/**
+ * Strips internal moderation metadata fields (`moderationReason`, `moderatedAt`, `moderatedById`)
+ * so public listing endpoints never leak moderation reasons to non-owners.
+ */
+export function stripModerationFields<T extends Record<string, unknown>>(entity: T): T {
+  if (!entity || typeof entity !== 'object') {
+    return entity;
+  }
+  const copy: Record<string, unknown> = { ...entity };
+  delete copy.moderationReason;
+  delete copy.moderatedAt;
+  delete copy.moderatedById;
+  return copy as T;
+}
+
+/**
+ * Preserves moderation metadata (`hiddenByModeration`, `moderationReason`, etc.) for the listing
+ * owner and ADMIN/MODERATOR viewers, while stripping `moderationReason` / `moderatedAt` /
+ * `moderatedById` for public viewers.
+ */
+export function stripModerationFieldsIfPublic<T extends Record<string, unknown>>(
+  entity: T,
+  ownerId: string,
+  viewer?: VisibilityViewer | string | null,
+): T {
+  const viewerId = typeof viewer === 'string' ? viewer : viewer?.sub;
+  const viewerRole = typeof viewer === 'object' ? viewer?.role : undefined;
+
+  if (
+    (viewerId && viewerId === ownerId) ||
+    viewerRole === 'ADMIN' ||
+    viewerRole === 'MODERATOR'
+  ) {
+    return entity;
+  }
+
+  return stripModerationFields(entity);
+}

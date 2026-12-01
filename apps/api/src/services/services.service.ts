@@ -15,7 +15,7 @@ import { SellerContactGate } from '../common/services/seller-contact-gate.servic
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
 import { UserBlocksService } from '../moderation/user-blocks.service';
 import { validateTrustedImageUrl } from '../common/utils/image-url.validator';
-import { VisibilityViewer } from '../common/public-visibility';
+import { stripModerationFields, VisibilityViewer } from '../common/public-visibility';
 import { USER_SELECT_PUBLIC } from '../common/constants/user-select.constant';
 import { LIST_FIRST_IMAGE_AND_COUNT_INCLUDE } from '../common/utils/entity.utils';
 import {
@@ -202,7 +202,9 @@ export class ServicesService extends BaseListingService {
         .sort((a: any, b: any) => (a.distance || 0) - (b.distance || 0));
 
       const total = filtered.length;
-      const items = filtered.slice(skip, skip + limit);
+      const items = filtered
+        .slice(skip, skip + limit)
+        .map((item: Record<string, unknown>) => stripModerationFields(item));
 
       const result = { items, meta: { total, page, limit, totalPages: Math.ceil(total / limit) } };
       await this.redis.set(cacheKey, result, 300);
