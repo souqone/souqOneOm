@@ -29,6 +29,12 @@ describe('public-visibility Helper', () => {
       const condition = getPublicListBaseCondition(model);
       expect(condition.hiddenByOwnerStatus).toBe(false);
 
+      if (LISTING_STATUS_MODELS.includes(model)) {
+        expect(condition.hiddenByModeration).toBe(false);
+      } else {
+        expect(condition.hiddenByModeration).toBeUndefined();
+      }
+
       if (
         model === 'busListing' ||
         model === 'equipmentListing' ||
@@ -43,10 +49,13 @@ describe('public-visibility Helper', () => {
 
     it('should return base condition when existingWhere is undefined or empty', () => {
       const res1 = buildPublicVisibilityWhere('listing');
-      expect(res1).toEqual({ hiddenByOwnerStatus: false });
+      expect(res1).toEqual({ hiddenByOwnerStatus: false, hiddenByModeration: false });
 
       const res2 = buildPublicVisibilityWhere('busListing', {});
-      expect(res2).toEqual({ hiddenByOwnerStatus: false, deletedAt: null });
+      expect(res2).toEqual({ hiddenByOwnerStatus: false, hiddenByModeration: false, deletedAt: null });
+
+      const res3 = buildPublicVisibilityWhere('driverJob', {});
+      expect(res3).toEqual({ hiddenByOwnerStatus: false });
     });
 
     it('should merge without overwriting existing keys', () => {
@@ -55,7 +64,7 @@ describe('public-visibility Helper', () => {
 
       expect(res.status).toBe('ACTIVE');
       expect(res.make).toBe('Toyota');
-      expect(res.AND).toEqual([{ hiddenByOwnerStatus: false }]);
+      expect(res.AND).toEqual([{ hiddenByOwnerStatus: false, hiddenByModeration: false }]);
     });
 
     it('should append to existing AND array if present', () => {
@@ -68,7 +77,7 @@ describe('public-visibility Helper', () => {
       expect(res.status).toBe('ACTIVE');
       expect(res.AND).toEqual([
         { price: { gte: 1000 } },
-        { hiddenByOwnerStatus: false },
+        { hiddenByOwnerStatus: false, hiddenByModeration: false },
       ]);
     });
   });
@@ -131,6 +140,20 @@ describe('public-visibility Helper', () => {
               }),
             ).toBe(true);
           }
+        },
+      );
+
+      it.each(LISTING_STATUS_MODELS)(
+        'returns false when hiddenByModeration is true on %s even if ACTIVE',
+        (model) => {
+          expect(
+            isEntityPubliclyVisible(model, {
+              status: 'ACTIVE',
+              hiddenByOwnerStatus: false,
+              hiddenByModeration: true,
+              deletedAt: null,
+            }),
+          ).toBe(false);
         },
       );
 
@@ -273,6 +296,45 @@ describe('public-visibility Helper', () => {
         assertPublicOrOwner('listing', activeListing, ownerId, {
           sub: otherUserId,
           role: 'USER',
+        }),
+      ).not.toThrow();
+    });
+
+    it('hides moderation-hidden listing from public/other users but allows owner, ADMIN, and MODERATOR', () => {
+      const modHiddenListing = {
+        id: 'listing-mod-1',
+        status: 'ACTIVE',
+        hiddenByOwnerStatus: false,
+        hiddenByModeration: true,
+        sellerId: ownerId,
+      };
+
+      expect(() =>
+        assertPublicOrOwner('listing', modHiddenListing, ownerId, undefined),
+      ).toThrow(NotFoundException);
+
+      expect(() =>
+        assertPublicOrOwner('listing', modHiddenListing, ownerId, {
+          sub: otherUserId,
+          role: 'USER',
+        }),
+      ).toThrow(NotFoundException);
+
+      expect(() =>
+        assertPublicOrOwner('listing', modHiddenListing, ownerId, { sub: ownerId }),
+      ).not.toThrow();
+
+      expect(() =>
+        assertPublicOrOwner('listing', modHiddenListing, ownerId, {
+          sub: otherUserId,
+          role: 'ADMIN',
+        }),
+      ).not.toThrow();
+
+      expect(() =>
+        assertPublicOrOwner('listing', modHiddenListing, ownerId, {
+          sub: otherUserId,
+          role: 'MODERATOR',
         }),
       ).not.toThrow();
     });

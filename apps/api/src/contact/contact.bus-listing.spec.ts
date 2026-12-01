@@ -79,7 +79,7 @@ describe('Contact endpoint - BUS_LISTING', () => {
   it('selects only ownership/visibility/whatsappEnabled from the bus (no phone columns)', async () => {
     await service.getContact('BUS_LISTING', 'bus-1', 'viewer-1');
     const select = mockPrisma.busListing.findFirst.mock.calls[0][0].select;
-    expect(Object.keys(select).sort()).toEqual(['deletedAt', 'hiddenByOwnerStatus', 'id', 'status', 'userId', 'whatsappEnabled']);
+    expect(Object.keys(select).sort()).toEqual(['deletedAt', 'hiddenByModeration', 'hiddenByOwnerStatus', 'id', 'status', 'userId', 'whatsappEnabled']);
   });
 
   it('owner without a phone -> phone and whatsappNumber are null', async () => {

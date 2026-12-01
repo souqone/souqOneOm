@@ -387,6 +387,7 @@ export class SearchService implements OnModuleInit {
       const where: Record<string, any> = {
         status: 'ACTIVE',
         hiddenByOwnerStatus: false,
+        ...(delegateName !== 'driverJob' ? { hiddenByModeration: false } : {}),
       };
       if (q && q.trim()) {
         const words = q.trim().split(/\s+/).filter(Boolean);
@@ -552,6 +553,7 @@ export class SearchService implements OnModuleInit {
         where: {
           status: 'ACTIVE',
           hiddenByOwnerStatus: false,
+          hiddenByModeration: false,
           [listingOwnerRel]: { status: 'ACTIVE' },
           AND: searchConditions,
         },
@@ -563,6 +565,7 @@ export class SearchService implements OnModuleInit {
           status: 'ACTIVE',
           deletedAt: null,
           hiddenByOwnerStatus: false,
+          hiddenByModeration: false,
           [partOwnerRel]: { status: 'ACTIVE' },
           AND: searchConditions,
         },
@@ -574,6 +577,7 @@ export class SearchService implements OnModuleInit {
           status: 'ACTIVE',
           deletedAt: null,
           hiddenByOwnerStatus: false,
+          hiddenByModeration: false,
           [serviceOwnerRel]: { status: 'ACTIVE' },
           AND: searchConditions,
         },

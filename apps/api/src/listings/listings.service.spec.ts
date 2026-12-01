@@ -682,6 +682,7 @@ describe('ListingsService', () => {
         id: { notIn: ['orig-1', 'narrow-1'] },
         status: 'ACTIVE',
         hiddenByOwnerStatus: false,
+        hiddenByModeration: false,
         listingType: 'SALE',
         make: { equals: 'Toyota', mode: 'insensitive' },
       });

@@ -94,7 +94,7 @@ export class SearchSyncWorker {
           return;
         }
 
-        if (listing.hiddenByOwnerStatus) {
+        if (listing.hiddenByOwnerStatus || listing.hiddenByModeration) {
           await this.searchService.removeDocument(INDEXES.LISTINGS, entityId).catch(() => {});
           return;
         }
@@ -138,7 +138,7 @@ export class SearchSyncWorker {
           return;
         }
 
-        if (bus.hiddenByOwnerStatus) {
+        if (bus.hiddenByOwnerStatus || bus.hiddenByModeration) {
           await this.searchService.removeDocument(INDEXES.BUSES, entityId).catch(() => {});
           return;
         }
@@ -181,7 +181,7 @@ export class SearchSyncWorker {
           return;
         }
 
-        if (equipment.hiddenByOwnerStatus) {
+        if (equipment.hiddenByOwnerStatus || equipment.hiddenByModeration) {
           await this.searchService.removeDocument(INDEXES.EQUIPMENT, entityId).catch(() => {});
           return;
         }
@@ -222,7 +222,7 @@ export class SearchSyncWorker {
           return;
         }
 
-        if (operator.hiddenByOwnerStatus) {
+        if (operator.hiddenByOwnerStatus || operator.hiddenByModeration) {
           await this.searchService.removeDocument(INDEXES.OPERATORS, entityId).catch(() => {});
           return;
         }
@@ -259,7 +259,7 @@ export class SearchSyncWorker {
           return;
         }
 
-        if (part.hiddenByOwnerStatus) {
+        if (part.hiddenByOwnerStatus || part.hiddenByModeration) {
           await this.searchService.removeDocument(INDEXES.PARTS, entityId).catch(() => {});
           return;
         }
@@ -302,7 +302,7 @@ export class SearchSyncWorker {
           return;
         }
 
-        if (service.hiddenByOwnerStatus) {
+        if (service.hiddenByOwnerStatus || service.hiddenByModeration) {
           await this.searchService.removeDocument(INDEXES.SERVICES, entityId).catch(() => {});
           return;
         }

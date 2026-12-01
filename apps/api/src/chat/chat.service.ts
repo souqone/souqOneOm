@@ -66,7 +66,7 @@ export class ChatService {
       case 'LISTING': {
         const e = await this.prisma.listing.findUnique({
           where: { id: entityId },
-          select: { sellerId: true, title: true, status: true, hiddenByOwnerStatus: true, images: imgSelect },
+          select: { sellerId: true, title: true, status: true, hiddenByOwnerStatus: true, hiddenByModeration: true, images: imgSelect },
         });
         if (!e) throw new NotFoundException('الإعلان غير موجود');
         return { ownerId: e.sellerId, title: e.title, imageUrl: e.images?.[0]?.url ?? null, entity: e, model: 'listing' };
@@ -74,7 +74,7 @@ export class ChatService {
       case 'BUS_LISTING': {
         const e = await this.prisma.busListing.findUnique({
           where: { id: entityId },
-          select: { userId: true, title: true, status: true, hiddenByOwnerStatus: true, deletedAt: true, images: imgSelect },
+          select: { userId: true, title: true, status: true, hiddenByOwnerStatus: true, hiddenByModeration: true, deletedAt: true, images: imgSelect },
         });
         if (!e) throw new NotFoundException('الحافلة غير موجودة');
         return { ownerId: e.userId, title: e.title, imageUrl: e.images?.[0]?.url ?? null, entity: e, model: 'busListing' };
@@ -82,7 +82,7 @@ export class ChatService {
       case 'SPARE_PART': {
         const e = await this.prisma.sparePart.findUnique({
           where: { id: entityId },
-          select: { sellerId: true, title: true, status: true, hiddenByOwnerStatus: true, deletedAt: true, images: imgSelect },
+          select: { sellerId: true, title: true, status: true, hiddenByOwnerStatus: true, hiddenByModeration: true, deletedAt: true, images: imgSelect },
         });
         if (!e) throw new NotFoundException('قطعة الغيار غير موجودة');
         return { ownerId: e.sellerId, title: e.title, imageUrl: e.images?.[0]?.url ?? null, entity: e, model: 'sparePart' };
@@ -90,7 +90,7 @@ export class ChatService {
       case 'CAR_SERVICE': {
         const e = await this.prisma.carService.findUnique({
           where: { id: entityId },
-          select: { userId: true, title: true, status: true, hiddenByOwnerStatus: true, deletedAt: true, images: imgSelect },
+          select: { userId: true, title: true, status: true, hiddenByOwnerStatus: true, hiddenByModeration: true, deletedAt: true, images: imgSelect },
         });
         if (!e) throw new NotFoundException('الخدمة غير موجودة');
         return { ownerId: e.userId, title: e.title, imageUrl: e.images?.[0]?.url ?? null, entity: e, model: 'carService' };
@@ -107,7 +107,7 @@ export class ChatService {
       case 'EQUIPMENT_LISTING': {
         const e = await this.prisma.equipmentListing.findUnique({
           where: { id: entityId },
-          select: { userId: true, title: true, status: true, hiddenByOwnerStatus: true, deletedAt: true, images: imgSelect },
+          select: { userId: true, title: true, status: true, hiddenByOwnerStatus: true, hiddenByModeration: true, deletedAt: true, images: imgSelect },
         });
         if (!e) throw new NotFoundException('إعلان المعدة غير موجود');
         return { ownerId: e.userId, title: e.title, imageUrl: e.images?.[0]?.url ?? null, entity: e, model: 'equipmentListing' };
@@ -115,7 +115,7 @@ export class ChatService {
       case 'OPERATOR_LISTING': {
         const e = await this.prisma.operatorListing.findUnique({
           where: { id: entityId },
-          select: { userId: true, title: true, status: true, hiddenByOwnerStatus: true, profileImageUrl: true },
+          select: { userId: true, title: true, status: true, hiddenByOwnerStatus: true, hiddenByModeration: true, profileImageUrl: true },
         });
         if (!e) throw new NotFoundException('إعلان المشغل غير موجود');
         return { ownerId: e.userId, title: e.title, imageUrl: e.profileImageUrl ?? null, entity: e, model: 'operatorListing' };

@@ -220,7 +220,7 @@ export class BusesService {
     const cached = await this.redis.get<any>(cKey);
     if (cached) return cached;
 
-    const where: Prisma.BusListingWhereInput = { status: 'ACTIVE', deletedAt: null, hiddenByOwnerStatus: false };
+    const where: Prisma.BusListingWhereInput = { status: 'ACTIVE', deletedAt: null, hiddenByOwnerStatus: false, hiddenByModeration: false };
     const andConditions: Prisma.BusListingWhereInput[] = [];
 
     if (query.search) {
@@ -395,6 +395,7 @@ export class BusesService {
             status: 'ACTIVE',
             deletedAt: null,
             hiddenByOwnerStatus: false,
+          hiddenByModeration: false,
             busListingType: original.busListingType,
             busType: original.busType,
           },

@@ -124,7 +124,7 @@ export class ReviewsService {
     const limit = Math.min(query.limit ?? 20, 50);
     const skip = (page - 1) * limit;
 
-    const where: Prisma.ReviewWhereInput = {};
+    const where: Prisma.ReviewWhereInput = { hiddenByModeration: false };
     if (query.userId) where.revieweeId = query.userId;
     if (query.entityType) where.entityType = query.entityType as ReviewEntityType;
     if (query.entityId) where.entityId = query.entityId;
@@ -160,7 +160,7 @@ export class ReviewsService {
     // Distribution (1-5 stars)
     const distribution = await this.prisma.review.groupBy({
       by: ['rating'],
-      where: { revieweeId: userId },
+      where: { revieweeId: userId, hiddenByModeration: false },
       _count: true,
     });
 
@@ -182,7 +182,7 @@ export class ReviewsService {
       include: { reply: true },
     });
 
-    if (!review) throw new NotFoundException('التقييم غير موجود');
+    if (!review || review.hiddenByModeration) throw new NotFoundException('التقييم غير موجود');
     if (review.revieweeId !== userId) throw new ForbiddenException('يمكن فقط لصاحب الحساب الرد');
     if (review.reply) throw new BadRequestException('تم الرد على هذا التقييم مسبقاً');
 
@@ -312,7 +312,7 @@ export class ReviewsService {
 
   private async recalculateUserRating(userId: string) {
     const result = await this.prisma.review.aggregate({
-      where: { revieweeId: userId },
+      where: { revieweeId: userId, hiddenByModeration: false },
       _avg: { rating: true },
       _count: true,
     });
@@ -328,7 +328,7 @@ export class ReviewsService {
 
   private async recalculateDriverProfileRating(profileId: string) {
     const result = await this.prisma.review.aggregate({
-      where: { entityType: ENTITY_TYPES.DRIVER_PROFILE, entityId: profileId },
+      where: { entityType: ENTITY_TYPES.DRIVER_PROFILE, entityId: profileId, hiddenByModeration: false },
       _avg: { rating: true },
       _count: true,
     });
@@ -344,7 +344,7 @@ export class ReviewsService {
 
   private async recalculateEmployerProfileRating(profileId: string) {
     const result = await this.prisma.review.aggregate({
-      where: { entityType: ENTITY_TYPES.EMPLOYER_PROFILE, entityId: profileId },
+      where: { entityType: ENTITY_TYPES.EMPLOYER_PROFILE, entityId: profileId, hiddenByModeration: false },
       _avg: { rating: true },
       _count: true,
     });
@@ -360,7 +360,7 @@ export class ReviewsService {
 
   private async recalculateCarrierProfileRating(profileId: string) {
     const result = await this.prisma.review.aggregate({
-      where: { entityType: ENTITY_TYPES.CARRIER_PROFILE, entityId: profileId },
+      where: { entityType: ENTITY_TYPES.CARRIER_PROFILE, entityId: profileId, hiddenByModeration: false },
       _avg: { rating: true },
       _count: true,
     });

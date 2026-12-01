@@ -105,7 +105,8 @@ export class UsersService {
 
   async getPublicProfile(userId: string) {
     const activeWhere = { where: { status: 'ACTIVE' as const, hiddenByOwnerStatus: false } };
-    const softDeleteActiveWhere = { where: { status: 'ACTIVE' as const, hiddenByOwnerStatus: false, deletedAt: null } };
+    const listingActiveWhere = { where: { status: 'ACTIVE' as const, hiddenByOwnerStatus: false, hiddenByModeration: false } };
+    const softDeleteActiveWhere = { where: { status: 'ACTIVE' as const, hiddenByOwnerStatus: false, hiddenByModeration: false, deletedAt: null } };
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: {
@@ -116,10 +117,10 @@ export class UsersService {
         showWhatsappOnProfile: true,
         _count: {
           select: {
-            listings: activeWhere,
+            listings: listingActiveWhere,
             busListings: softDeleteActiveWhere,
             equipmentListings: softDeleteActiveWhere,
-            operatorListings: activeWhere,
+            operatorListings: listingActiveWhere,
             spareParts: softDeleteActiveWhere,
             carServices: softDeleteActiveWhere,
             driverJobs: activeWhere,

@@ -41,7 +41,14 @@ export function getPublicListBaseCondition(
   ) {
     return {
       hiddenByOwnerStatus: false,
+      hiddenByModeration: false,
       deletedAt: null,
+    };
+  }
+  if (LISTING_STATUS_MODELS.includes(model)) {
+    return {
+      hiddenByOwnerStatus: false,
+      hiddenByModeration: false,
     };
   }
   return {
@@ -91,6 +98,7 @@ export function isEntityPubliclyVisible(
   entity: {
     status?: string | null;
     hiddenByOwnerStatus?: boolean | null;
+    hiddenByModeration?: boolean | null;
     deletedAt?: Date | null;
     [key: string]: any;
   } | null | undefined,
@@ -99,6 +107,14 @@ export function isEntityPubliclyVisible(
 
   // 1. Any entity hidden by owner status is strictly not visible to the public
   if (entity.hiddenByOwnerStatus === true) {
+    return false;
+  }
+
+  // 1b. Any listing model hidden by moderation is strictly not visible to the public
+  if (
+    LISTING_STATUS_MODELS.includes(model) &&
+    entity.hiddenByModeration === true
+  ) {
     return false;
   }
 
