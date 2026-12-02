@@ -422,7 +422,7 @@ export class BusesService {
       cachePrefix: 'busListing',
       cacheTtlSeconds: LIST_CACHE_TTL,
       originalSelect: {
-        id: true, status: true, userId: true, hiddenByOwnerStatus: true, deletedAt: true,
+        id: true, status: true, userId: true, hiddenByOwnerStatus: true, hiddenByModeration: true, deletedAt: true,
         busListingType: true, busType: true, make: true, year: true,
         price: true, dailyPrice: true,
       },
@@ -437,7 +437,7 @@ export class BusesService {
             status: 'ACTIVE',
             deletedAt: null,
             hiddenByOwnerStatus: false,
-          hiddenByModeration: false,
+            hiddenByModeration: false,
             busListingType: original.busListingType,
             busType: original.busType,
           },
