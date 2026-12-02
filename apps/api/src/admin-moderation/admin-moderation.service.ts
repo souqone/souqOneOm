@@ -59,7 +59,8 @@ import {
   ReportResolutionAction,
 } from './admin-moderation.types';
 
-export const BANNED_TERMS_CHANGED_EVENT = 'moderation.banned_terms.changed';
+import { BANNED_TERMS_CHANGED_EVENT } from '../moderation/moderation.events';
+export { BANNED_TERMS_CHANGED_EVENT };
 
 interface ListingModerationRecord {
   id: string;

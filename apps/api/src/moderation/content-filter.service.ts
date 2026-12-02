@@ -9,7 +9,7 @@ import { OnEvent } from '@nestjs/event-emitter';
 import { BannedTermSeverity, ReportTargetType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizeArabicText } from '../common/utils/normalize-arabic-text.util';
-import { BANNED_TERMS_CHANGED_EVENT } from '../admin-moderation/admin-moderation.service';
+import { BANNED_TERMS_CHANGED_EVENT } from './moderation.events';
 import { ReportsService } from './reports.service';
 
 export type ContentVerdict = 'OK' | 'FLAG' | 'BLOCK';
