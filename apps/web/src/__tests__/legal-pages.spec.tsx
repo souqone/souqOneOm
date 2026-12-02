@@ -178,7 +178,7 @@ describe('Legal Pages Content & Structural Audit', () => {
       }
     });
 
-    it('enforces presence of paidServices in Terms with exactly 13 sections in ar and en', () => {
+    it('enforces store-aligned paidServices (not available in current version, no Thawani) with 13 Terms sections in ar and en', () => {
       const arTerms = (ar.legalPages as any).terms.sections;
       const enTerms = (en.legalPages as any).terms.sections;
 
@@ -191,25 +191,57 @@ describe('Legal Pages Content & Structural Audit', () => {
       expect(arTerms.paidServices.title).toBe('6. الخدمات المدفوعة');
       expect(enTerms.paidServices.title).toBe('6. Paid Services');
 
-      // Content checks: must mention Thawani and payment types, no unauthorized refund terms
-      expect(arTerms.paidServices.content).toContain('ثواني');
-      expect(enTerms.paidServices.content).toContain('Thawani');
+      // Store version has payments OFF: must state unavailable and NOT mention Thawani or refund terms
+      expect(arTerms.paidServices.content).toContain('غير متاحة في الإصدار الحالي');
+      expect(enTerms.paidServices.content).toContain('not available in the current version');
+      expect(arTerms.paidServices.content).not.toContain('ثواني');
+      expect(enTerms.paidServices.content).not.toContain('Thawani');
       expect(arTerms.paidServices.content).not.toContain('استرجاع');
       expect(enTerms.paidServices.content.toLowerCase()).not.toContain('refund');
+
+      // D-B38 Part A: Terms must include user content license, reporting/blocking, 18+, in-app deletion, intermediary
+      expect(arTerms.intellectualProperty.content).toContain('ترخيص');
+      expect(enTerms.intellectualProperty.content.toLowerCase()).toContain('license');
+      expect(arTerms.listingRules.content).toContain('الإبلاغ');
+      expect(arTerms.listingRules.content).toContain('حظر المستخدمين');
+      expect(enTerms.listingRules.content.toLowerCase()).toContain('reporting');
+      expect(enTerms.listingRules.content.toLowerCase()).toContain('user-blocking');
+      expect(arTerms.eligibility.content).toContain('18');
+      expect(enTerms.eligibility.content).toContain('18');
+      expect(arTerms.account.content).toContain('حذف الحساب');
+      expect(enTerms.account.content).toContain('Delete Account');
+      expect(arTerms.intermediary.content).toContain('ليست طرفاً');
+      expect(enTerms.intermediary.content).toContain('not a party');
     });
 
-    it('enforces payment details in Privacy Policy across both languages', () => {
+    it('enforces store-aligned Privacy Policy (no Thawani/jobs, real processors, moderation, 18+, Apple Sign-In)', () => {
       const arPriv = (ar.legalPages as any).privacy.sections;
       const enPriv = (en.legalPages as any).privacy.sections;
+      const arPrivStr = JSON.stringify(arPriv);
+      const enPrivStr = JSON.stringify(enPriv);
 
-      expect(arPriv.dataCollected.content).toContain('سجلات المدفوعات والاشتراكات');
-      expect(enPriv.dataCollected.content).toContain('Payment and Subscription Records');
+      // Removed claims not in the store version
+      expect(arPrivStr).not.toContain('ثواني');
+      expect(arPrivStr).not.toContain('Thawani');
+      expect(enPrivStr).not.toContain('Thawani');
+      expect(arPrivStr).not.toContain('الوظائف');
+      expect(enPrivStr.toLowerCase()).not.toContain('jobs');
 
-      expect(arPriv.thirdPartyServices.content).toContain('بوابة الدفع ثواني');
-      expect(enPriv.thirdPartyServices.content).toContain('Thawani Payment Gateway');
-
-      expect(arPriv.dataRetention.content).toContain('سجلات المدفوعات والاشتراكات تُحفظ');
-      expect(enPriv.dataRetention.content).toContain('Payment and subscription transaction records are retained');
+      // Verified processors & capabilities in both locales
+      for (const proc of ['Cloudinary', 'Expo Push', 'Resend', 'Apple', 'Railway', 'Vercel']) {
+        expect(arPriv.thirdPartyServices.content).toContain(proc);
+        expect(enPriv.thirdPartyServices.content).toContain(proc);
+      }
+      expect(arPriv.dataCollected.content).toContain('Apple Private Relay');
+      expect(enPriv.dataCollected.content).toContain('Apple Private Relay');
+      expect(arPriv.dataCollected.content).toContain('الرسائل الصوتية');
+      expect(enPriv.dataCollected.content).toContain('voice notes');
+      expect(arPriv.dataCollected.content).toContain('When-In-Use');
+      expect(enPriv.dataCollected.content).toContain('When-In-Use');
+      expect(arPriv.dataCollected.content).toContain('البلاغات');
+      expect(enPriv.dataCollected.content).toContain('reports');
+      expect(arPriv.children.content).toContain('18');
+      expect(enPriv.children.content).toContain('18');
     });
   });
 
