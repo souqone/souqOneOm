@@ -51,6 +51,16 @@ export class AuthService {
     this.googleClient = new OAuth2Client(GOOGLE_CLIENT_ID);
   }
 
+  private assertTermsAcceptedForRegistration(acceptTerms?: boolean): void {
+    if (isRequireTermsOnRegisterEnabled() && acceptTerms !== true) {
+      throw new BadRequestException({
+        statusCode: 400,
+        code: 'TERMS_REQUIRED',
+        message: 'يجب الموافقة على الشروط والأحكام لإنشاء الحساب',
+      });
+    }
+  }
+
   async signup(dto: SignupDto, ip?: string) {
     let signupSlotReserved = false;
     if (ip) {
@@ -66,13 +76,7 @@ export class AuthService {
       }
       const username = dto.username.trim().toLowerCase();
 
-      if (isRequireTermsOnRegisterEnabled() && dto.acceptTerms !== true) {
-        throw new BadRequestException({
-          statusCode: 400,
-          code: 'TERMS_REQUIRED',
-          message: 'يجب الموافقة على الشروط والأحكام لإنشاء الحساب',
-        });
-      }
+      this.assertTermsAcceptedForRegistration(dto.acceptTerms);
 
       const filterCheck = await this.contentFilter?.assertFieldsAllowed({
         username,
@@ -357,6 +361,8 @@ export class AuthService {
       user = await this.prisma.user.findUnique({ where: { email: normalizedEmail } });
 
       if (!user) {
+        this.assertTermsAcceptedForRegistration(dto.acceptTerms);
+
         // Create new user from Google with dual-write to auth_identities
         for (let attempt = 1; ; attempt++) {
           try {
@@ -633,6 +639,8 @@ export class AuthService {
       user = await this.prisma.user.findUnique({ where: { email: normalizedEmail } });
 
       if (!user) {
+        this.assertTermsAcceptedForRegistration(dto.acceptTerms);
+
         // Create new user from Apple with dual-write to auth_identities
         const given = dto.fullName?.givenName?.trim() || '';
         const family = dto.fullName?.familyName?.trim() || '';
