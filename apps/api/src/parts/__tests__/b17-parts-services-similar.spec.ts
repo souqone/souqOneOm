@@ -150,6 +150,7 @@ describe('D-B17 Requirement 2: PartsService.findSimilar & ServicesService.findSi
         status: 'ACTIVE',
         deletedAt: null,
         hiddenByOwnerStatus: false,
+        hiddenByModeration: false,
         partCategory: 'ENGINE',
         id: { notIn: ['part-1', 'part-2'] },
       });
@@ -266,6 +267,7 @@ describe('D-B17 Requirement 2: PartsService.findSimilar & ServicesService.findSi
         status: 'ACTIVE',
         deletedAt: null,
         hiddenByOwnerStatus: false,
+        hiddenByModeration: false,
         serviceType: 'MAINTENANCE',
         id: { notIn: ['svc-1', 'svc-2'] },
       });

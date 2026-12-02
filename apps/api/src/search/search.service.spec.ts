@@ -76,6 +76,7 @@ describe('SearchService - Owner Relation & Visibility Filters', () => {
           where: {
             status: 'ACTIVE',
             hiddenByOwnerStatus: false,
+            hiddenByModeration: false,
             seller: { status: 'ACTIVE' },
           },
         }),
@@ -86,6 +87,7 @@ describe('SearchService - Owner Relation & Visibility Filters', () => {
           where: {
             status: 'ACTIVE',
             hiddenByOwnerStatus: false,
+            hiddenByModeration: false,
             seller: { status: 'ACTIVE' },
             deletedAt: null,
           },
@@ -97,6 +99,7 @@ describe('SearchService - Owner Relation & Visibility Filters', () => {
           where: {
             status: 'ACTIVE',
             hiddenByOwnerStatus: false,
+            hiddenByModeration: false,
             user: { status: 'ACTIVE' },
             deletedAt: null,
           },
@@ -119,6 +122,7 @@ describe('SearchService - Owner Relation & Visibility Filters', () => {
             status: 'ACTIVE',
             deletedAt: null,
             hiddenByOwnerStatus: false,
+            hiddenByModeration: false,
             user: { status: 'ACTIVE' },
           },
         }),
@@ -130,6 +134,7 @@ describe('SearchService - Owner Relation & Visibility Filters', () => {
             status: 'ACTIVE',
             deletedAt: null,
             hiddenByOwnerStatus: false,
+            hiddenByModeration: false,
             user: { status: 'ACTIVE' },
           },
         }),
@@ -140,6 +145,7 @@ describe('SearchService - Owner Relation & Visibility Filters', () => {
           where: {
             status: 'ACTIVE',
             hiddenByOwnerStatus: false,
+            hiddenByModeration: false,
             user: { status: 'ACTIVE' },
           },
         }),
