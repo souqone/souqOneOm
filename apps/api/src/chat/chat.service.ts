@@ -36,6 +36,7 @@ import { isEntityPubliclyVisible } from '../common/public-visibility';
 import { VisibilityPrismaDelegateName } from '../common/constants/owner-visibility.registry';
 import { UploadsService } from '../uploads/uploads.service';
 import { extractOwnedChatMediaKey } from '../uploads/chat-media.validator';
+import { UserBlocksService } from '../moderation/user-blocks.service';
 
 @Injectable()
 export class ChatService {
@@ -46,6 +47,7 @@ export class ChatService {
     private readonly events: EventEmitter2,
     private readonly notifications: NotificationsService,
     @Optional() private readonly uploadsService?: UploadsService,
+    @Optional() private readonly userBlocks?: UserBlocksService,
   ) {}
 
   /* ───── RESOLVE ENTITY OWNER ───── */
@@ -170,6 +172,13 @@ export class ChatService {
 
     if (ownerId === userId) {
       throw new BadRequestException('لا يمكنك بدء محادثة مع نفسك');
+    }
+
+    if (await this.userBlocks?.isBlockedEitherWay(userId, ownerId)) {
+      throw new ForbiddenException({
+        message: 'لا يمكنك بدء محادثة مع هذا المستخدم',
+        code: 'USER_BLOCKED',
+      });
     }
 
     const entityMeta: ResolvedEntityMeta = { ownerId, title, imageUrl };
@@ -326,16 +335,28 @@ export class ChatService {
     }
 
     const fetchedMeta = await batchResolveEntityMetadata(this.prisma, missingRefs);
+    const otherUserIds = conversations
+      .map((c) => c.participants.find((p) => p.userId !== userId)?.userId)
+      .filter((id): id is string => Boolean(id));
+    const blockMap = await this.userBlocks?.getBlockMapForViewer(userId, otherUserIds);
 
     return conversations.map((conv) => {
       const key = entitySummaryKey(conv.entityType, conv.entityId);
       const entityMeta = inlineMeta.get(key) ?? fetchedMeta.get(key);
-      return buildEnrichedConversationResponse(conv, userId, {
-        entityType: conv.entityType,
-        entityId: conv.entityId,
-        entityMeta,
-        unreadCount: unreadMap.get(conv.id) ?? 0,
-      });
+      const otherId = conv.participants.find((p) => p.userId !== userId)?.userId;
+      const blockState = otherId ? blockMap?.get(otherId) : undefined;
+      const blockedByMe = Boolean(blockState?.blockedByMe);
+      const contactUnavailable = Boolean(blockState?.blockedByMe || blockState?.blockedByOther);
+      return {
+        ...buildEnrichedConversationResponse(conv, userId, {
+          entityType: conv.entityType,
+          entityId: conv.entityId,
+          entityMeta,
+          unreadCount: unreadMap.get(conv.id) ?? 0,
+        }),
+        blockedByMe,
+        contactUnavailable,
+      };
     });
   }
 
@@ -442,6 +463,12 @@ export class ChatService {
       };
     });
 
+    const blockState = otherParticipant
+      ? await this.userBlocks?.getBlockStatus(userId, otherParticipant.userId)
+      : undefined;
+    const blockedByMe = Boolean(blockState?.blockedByMe);
+    const contactUnavailable = Boolean(blockState?.blockedByMe || blockState?.blockedByOther);
+
     return {
       items,
       meta: {
@@ -451,6 +478,8 @@ export class ChatService {
         totalPages: Math.ceil(total / limit),
         nextCursor,
         otherLastReadAt,
+        blockedByMe,
+        contactUnavailable,
       },
     };
   }
@@ -463,6 +492,21 @@ export class ChatService {
 
     if (!participant) {
       throw new ForbiddenException('لا يمكنك إرسال رسالة في هذه المحادثة');
+    }
+
+    const otherParticipants = await this.prisma.conversationParticipant.findMany({
+      where: { conversationId, userId: { not: userId } },
+    });
+
+    if (this.userBlocks) {
+      for (const other of otherParticipants) {
+        if (await this.userBlocks.isBlockedEitherWay(userId, other.userId)) {
+          throw new ForbiddenException({
+            message: 'لا يمكنك إرسال رسائل في هذه المحادثة',
+            code: 'USER_BLOCKED',
+          });
+        }
+      }
     }
 
     validateSendMessagePayload(dto);
@@ -485,10 +529,6 @@ export class ChatService {
     await this.prisma.conversation.update({
       where: { id: conversationId },
       data: { updatedAt: new Date() },
-    });
-
-    const otherParticipants = await this.prisma.conversationParticipant.findMany({
-      where: { conversationId, userId: { not: userId } },
     });
 
     const previouslyArchivedUserIds: string[] = [];

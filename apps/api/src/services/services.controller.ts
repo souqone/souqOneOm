@@ -25,9 +25,10 @@ export class ServicesController {
     return this.servicesService.create(dto, user.sub);
   }
 
+  @UseGuards(OptionalJwtAuthGuard)
   @Get()
-  findAll(@Query() query: QueryServicesDto) {
-    return this.servicesService.findAll(query);
+  findAll(@Query() query: QueryServicesDto, @CurrentUser() viewer?: JwtPayload) {
+    return this.servicesService.findAll(query, viewer?.sub);
   }
 
   @UseGuards(JwtAuthGuard)

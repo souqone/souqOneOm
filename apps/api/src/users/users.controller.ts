@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } fro
 import type { Request } from 'express';
 import { Throttle } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/auth.types';
 import { UsersService } from './users.service';
@@ -147,10 +148,11 @@ export class UsersController {
     return { success: true };
   }
 
+  @UseGuards(OptionalJwtAuthGuard)
   @ExposeProfileContact()
   @Get(':id')
-  getPublicProfile(@Param('id') id: string) {
-    return this.usersService.getPublicProfile(id);
+  getPublicProfile(@Param('id') id: string, @CurrentUser() viewer?: JwtPayload) {
+    return this.usersService.getPublicProfile(id, viewer?.sub);
   }
 }
 

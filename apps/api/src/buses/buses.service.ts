@@ -5,6 +5,7 @@ import {
   Injectable,
   NotFoundException,
   Logger,
+  Optional,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { LISTING_EVENTS, ListingEventPayload } from '../common/events/listing.events';
@@ -25,6 +26,7 @@ import {
 } from '../common/utils/similar-listings.util';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
+import { UserBlocksService } from '../moderation/user-blocks.service';
 import { stripDeprecatedContactFields } from '../common/utils/contact.utils';
 
 const VIEW_COOLDOWN_SECONDS = 3600; // 1 view per IP per listing per hour
@@ -84,6 +86,7 @@ export class BusesService {
     private readonly eventEmitter: EventEmitter2,
     private readonly sellerContactGate: SellerContactGate,
     private readonly activeListingsLimitService: ActiveListingsLimitService,
+    @Optional() private readonly userBlocks?: UserBlocksService,
   ) {}
 
   async getManufacturers() {
@@ -210,17 +213,26 @@ export class BusesService {
     }
   }
 
-  async findAll(query: QueryBusListingsDto) {
+  async findAll(query: QueryBusListingsDto, viewerId?: string) {
     const page = parseInt(query.page ?? '1');
     const limit = Math.min(parseInt(query.limit ?? '20'), 50);
     const skip = (page - 1) * limit;
 
+    const blockedIds = viewerId
+      ? (await this.userBlocks?.getBlockedIdsByBlocker(viewerId)) ?? []
+      : [];
+
     const queryHash = Buffer.from(JSON.stringify(query)).toString('base64url');
     const cKey = this.cacheKey(`list:${queryHash}`);
-    const cached = await this.redis.get<any>(cKey);
-    if (cached) return cached;
+    if (blockedIds.length === 0) {
+      const cached = await this.redis.get<any>(cKey);
+      if (cached) return cached;
+    }
 
     const where: Prisma.BusListingWhereInput = { status: 'ACTIVE', deletedAt: null, hiddenByOwnerStatus: false, hiddenByModeration: false };
+    if (blockedIds.length > 0) {
+      where.AND = [{ userId: { notIn: blockedIds } }];
+    }
     const andConditions: Prisma.BusListingWhereInput[] = [];
 
     if (query.search) {
@@ -311,7 +323,9 @@ export class BusesService {
 
     // List cards never need contact/contract data — strip for everyone (cache is shared)
     const result = { items: items.map((b) => stripMembersOnlyFields(b)), meta: { total, page, limit, totalPages: Math.ceil(total / limit) } };
-    await this.redis.set(cKey, result, LIST_CACHE_TTL);
+    if (blockedIds.length === 0) {
+      await this.redis.set(cKey, result, LIST_CACHE_TTL);
+    }
     return result;
   }
 

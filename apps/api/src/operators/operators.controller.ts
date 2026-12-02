@@ -23,9 +23,10 @@ export class OperatorsController {
     return this.svc.create(dto, user.sub);
   }
 
+  @UseGuards(OptionalJwtAuthGuard)
   @Get()
-  findAll(@Query() query: QueryOperatorListingsDto) {
-    return this.svc.findAll(query);
+  findAll(@Query() query: QueryOperatorListingsDto, @CurrentUser() viewer?: JwtPayload) {
+    return this.svc.findAll(query, viewer?.sub);
   }
 
   @UseGuards(JwtAuthGuard)

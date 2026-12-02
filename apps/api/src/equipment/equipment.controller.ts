@@ -25,9 +25,10 @@ export class EquipmentController {
     return this.svc.create(dto, user.sub);
   }
 
+  @UseGuards(OptionalJwtAuthGuard)
   @Get()
-  findAll(@Query() query: QueryEquipmentListingsDto) {
-    return this.svc.findAll(query);
+  findAll(@Query() query: QueryEquipmentListingsDto, @CurrentUser() viewer?: JwtPayload) {
+    return this.svc.findAll(query, viewer?.sub);
   }
 
   @UseGuards(JwtAuthGuard)

@@ -24,9 +24,10 @@ export class PartsController {
     return this.partsService.create(dto, user.sub);
   }
 
+  @UseGuards(OptionalJwtAuthGuard)
   @Get()
-  findAll(@Query() query: QueryPartsDto) {
-    return this.partsService.findAll(query);
+  findAll(@Query() query: QueryPartsDto, @CurrentUser() viewer?: JwtPayload) {
+    return this.partsService.findAll(query, viewer?.sub);
   }
 
   @UseGuards(JwtAuthGuard)

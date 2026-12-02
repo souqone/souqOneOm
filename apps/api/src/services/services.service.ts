@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../prisma/prisma.service';
@@ -13,6 +13,7 @@ import { GeoService } from '../locations/geo.service';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
+import { UserBlocksService } from '../moderation/user-blocks.service';
 import { validateTrustedImageUrl } from '../common/utils/image-url.validator';
 import { VisibilityViewer } from '../common/public-visibility';
 import { USER_SELECT_PUBLIC } from '../common/constants/user-select.constant';
@@ -40,8 +41,9 @@ export class ServicesService extends BaseListingService {
     eventEmitter: EventEmitter2,
     sellerContactGate: SellerContactGate,
     activeListingsLimitService: ActiveListingsLimitService,
+    @Optional() userBlocks?: UserBlocksService,
   ) {
-    super(prisma, redis, eventEmitter, sellerContactGate, activeListingsLimitService);
+    super(prisma, redis, eventEmitter, sellerContactGate, activeListingsLimitService, userBlocks);
   }
 
   protected buildCreateData(dto: CreateServiceDto, slug: string, userId: string) {
@@ -164,7 +166,7 @@ export class ServicesService extends BaseListingService {
     return item;
   }
 
-  async findAll(query: QueryServicesDto) {
+  async findAll(query: QueryServicesDto, viewerId?: string) {
     if (query.latitude && query.longitude) {
       const page = parseInt(query.page ?? '1');
       const limit = Math.min(parseInt(query.limit ?? '20'), 50);
@@ -207,7 +209,7 @@ export class ServicesService extends BaseListingService {
       return result;
     }
 
-    return super.findAll(query);
+    return super.findAll(query, viewerId);
   }
 
   async findSimilar(id: string, limit = 8, viewer?: VisibilityViewer | string | null) {

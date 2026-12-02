@@ -38,9 +38,10 @@ export class ListingsController {
     return this.listingsService.create(dto, user.sub);
   }
 
+  @UseGuards(OptionalJwtAuthGuard)
   @Get()
-  findAll(@Query() query: QueryListingsDto) {
-    return this.listingsService.findAll(query);
+  findAll(@Query() query: QueryListingsDto, @CurrentUser() viewer?: JwtPayload) {
+    return this.listingsService.findAll(query, viewer?.sub);
   }
 
   @UseGuards(JwtAuthGuard)
