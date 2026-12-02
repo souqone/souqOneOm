@@ -613,6 +613,7 @@ export class SearchService implements OnModuleInit {
       where: {
         status: 'ACTIVE',
         hiddenByOwnerStatus: false,
+        hiddenByModeration: false,
         [getOwnerRelationForDelegate('listing')]: { status: 'ACTIVE' },
       },
       include: { images: { take: 1, orderBy: { order: 'asc' } } },
@@ -651,6 +652,7 @@ export class SearchService implements OnModuleInit {
         status: 'ACTIVE',
         deletedAt: null,
         hiddenByOwnerStatus: false,
+        hiddenByModeration: false,
         [getOwnerRelationForDelegate('sparePart')]: { status: 'ACTIVE' },
       },
       include: { images: { take: 1, orderBy: { order: 'asc' } } },
@@ -688,6 +690,7 @@ export class SearchService implements OnModuleInit {
         status: 'ACTIVE',
         deletedAt: null,
         hiddenByOwnerStatus: false,
+        hiddenByModeration: false,
         [getOwnerRelationForDelegate('carService')]: { status: 'ACTIVE' },
       },
       include: { images: { take: 1, orderBy: { order: 'asc' } } },
@@ -749,6 +752,7 @@ export class SearchService implements OnModuleInit {
         status: 'ACTIVE',
         deletedAt: null,
         hiddenByOwnerStatus: false,
+        hiddenByModeration: false,
         [getOwnerRelationForDelegate('busListing')]: { status: 'ACTIVE' },
       },
       include: { images: { take: 1, orderBy: { order: 'asc' } } },
@@ -785,6 +789,7 @@ export class SearchService implements OnModuleInit {
         status: 'ACTIVE',
         deletedAt: null,
         hiddenByOwnerStatus: false,
+        hiddenByModeration: false,
         [getOwnerRelationForDelegate('equipmentListing')]: { status: 'ACTIVE' },
       },
       include: { images: { take: 1, orderBy: { order: 'asc' } } },
@@ -820,6 +825,7 @@ export class SearchService implements OnModuleInit {
       where: {
         status: 'ACTIVE',
         hiddenByOwnerStatus: false,
+        hiddenByModeration: false,
         [getOwnerRelationForDelegate('operatorListing')]: { status: 'ACTIVE' },
       },
     });
