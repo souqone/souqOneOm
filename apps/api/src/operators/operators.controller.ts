@@ -4,6 +4,7 @@ import {
 } from '@nestjs/common';
 import { Request } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { TermsAcceptedGuard } from '../moderation/terms-accepted.guard';
 import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/auth.types';
@@ -17,7 +18,7 @@ import { RequestDeletionDto } from './dto/request-deletion.dto';
 export class OperatorsController {
   constructor(private readonly svc: OperatorsService) {}
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, TermsAcceptedGuard)
   @Post()
   create(@Body() dto: CreateOperatorListingDto, @CurrentUser() user: JwtPayload) {
     return this.svc.create(dto, user.sub);

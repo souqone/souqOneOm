@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, Optional } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, ReportTargetType } from '@prisma/client';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
@@ -14,6 +14,7 @@ import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
 import { UserBlocksService } from '../moderation/user-blocks.service';
+import { ContentFilterService } from '../moderation/content-filter.service';
 import { validateTrustedImageUrl } from '../common/utils/image-url.validator';
 import { stripModerationFields, VisibilityViewer } from '../common/public-visibility';
 import { USER_SELECT_PUBLIC } from '../common/constants/user-select.constant';
@@ -42,6 +43,7 @@ export class ServicesService extends BaseListingService {
     sellerContactGate: SellerContactGate,
     activeListingsLimitService: ActiveListingsLimitService,
     @Optional() userBlocks?: UserBlocksService,
+    @Optional() private readonly contentFilter?: ContentFilterService,
   ) {
     super(prisma, redis, eventEmitter, sellerContactGate, activeListingsLimitService, userBlocks);
   }
@@ -83,6 +85,13 @@ export class ServicesService extends BaseListingService {
   }
 
   async create(dto: CreateServiceDto, userId: string) {
+    const filterCheck = await this.contentFilter?.assertFieldsAllowed({
+      title: dto.title,
+      description: dto.description,
+      providerName: dto.providerName,
+      address: dto.address,
+      specializations: dto.specializations,
+    });
     if (this.sellerContactGate) {
       await this.sellerContactGate.assertCanPublish(userId);
     }
@@ -108,10 +117,25 @@ export class ServicesService extends BaseListingService {
     if (dto.latitude && dto.longitude) {
       await this.geoService.syncLocation('car_services', item.id, dto.latitude, dto.longitude);
     }
+    if (filterCheck?.flagged) {
+      await this.contentFilter?.reportFlaggedContent({
+        targetType: ReportTargetType.LISTING,
+        targetId: item.id,
+        targetModel: 'carService',
+        targetOwnerId: userId,
+      });
+    }
     return item;
   }
 
   async update(id: string, userId: string, dto: UpdateServiceDto) {
+    const filterCheck = await this.contentFilter?.assertFieldsAllowed({
+      title: dto.title,
+      description: dto.description,
+      providerName: dto.providerName,
+      address: dto.address,
+      specializations: dto.specializations,
+    });
     let nextImages: string[] | undefined;
     if (dto.images !== undefined) {
       if (!Array.isArray(dto.images)) {
@@ -162,6 +186,14 @@ export class ServicesService extends BaseListingService {
       } else if (dto.latitude === null || dto.longitude === null) {
         await this.geoService.clearLocation('car_services', item.id);
       }
+    }
+    if (filterCheck?.flagged) {
+      await this.contentFilter?.reportFlaggedContent({
+        targetType: ReportTargetType.LISTING,
+        targetId: item.id,
+        targetModel: 'carService',
+        targetOwnerId: userId,
+      });
     }
     return item;
   }

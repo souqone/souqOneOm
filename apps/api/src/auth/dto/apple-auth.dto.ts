@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
+import { IsBoolean, IsNotEmpty, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class AppleFullNameDto {
@@ -33,4 +33,8 @@ export class AppleAuthDto {
   @IsString({ message: 'رمز التفويض يجب أن يكون نصياً' })
   @MaxLength(4096, { message: 'رمز التفويض طويل جداً' })
   authorizationCode?: string;
+
+  @IsOptional()
+  @IsBoolean({ message: 'الموافقة على الشروط يجب أن تكون قيمة منطقية' })
+  acceptTerms?: boolean;
 }

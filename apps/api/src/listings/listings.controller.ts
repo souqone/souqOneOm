@@ -15,6 +15,7 @@ import type { Request } from 'express';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { TermsAcceptedGuard } from '../moderation/terms-accepted.guard';
 import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/auth.types';
@@ -30,7 +31,7 @@ import { SimilarListingsQueryDto } from './dto/similar-listings-query.dto';
 export class ListingsController {
   constructor(private readonly listingsService: ListingsService) {}
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, TermsAcceptedGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @ApiOperation({ summary: 'Create a new car listing' })
   @Post()

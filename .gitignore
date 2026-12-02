@@ -81,3 +81,6 @@ souqone_backup.dump
 # Security sensitive keys
 vapid-keys.txt
 
+# Private moderation word lists (never commit)
+apps/api/private/
+

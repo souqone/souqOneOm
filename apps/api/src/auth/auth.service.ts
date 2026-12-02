@@ -3,7 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import * as bcrypt from 'bcryptjs';
 import * as crypto from 'crypto';
 import { OAuth2Client } from 'google-auth-library';
-import { OtpPurpose, AuthProvider, AccountStatus } from '@prisma/client';
+import { OtpPurpose, AuthProvider, AccountStatus, ReportTargetType } from '@prisma/client';
 import { LoginDto } from './dto/login.dto';
 import { SignupDto } from './dto/signup.dto';
 import { GoogleAuthDto } from './dto/google-auth.dto';
@@ -20,6 +20,11 @@ import { OTP_TTL_SECONDS } from './auth.constants';
 import { isValidNormalizedEmail, normalizeEmail } from './auth.validators';
 import { normalizePhoneStrict } from '../common/utils/normalize-phone';
 import { redactEmails } from '../common/utils/mask-email';
+import { ContentFilterService } from '../moderation/content-filter.service';
+import {
+  CURRENT_TERMS_VERSION,
+  isRequireTermsOnRegisterEnabled,
+} from '../config/terms.config';
 
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
 const GOOGLE_IOS_CLIENT_ID = process.env.GOOGLE_IOS_CLIENT_ID || '';
@@ -40,6 +45,8 @@ export class AuthService {
     private readonly banBlacklistService: BanBlacklistService,
     @Optional()
     private readonly appleVerifier?: AppleTokenVerifierService,
+    @Optional()
+    private readonly contentFilter?: ContentFilterService,
   ) {
     this.googleClient = new OAuth2Client(GOOGLE_CLIENT_ID);
   }
@@ -58,6 +65,19 @@ export class AuthService {
         throw new BadRequestException('البريد الإلكتروني غير صالح');
       }
       const username = dto.username.trim().toLowerCase();
+
+      if (isRequireTermsOnRegisterEnabled() && dto.acceptTerms !== true) {
+        throw new BadRequestException({
+          statusCode: 400,
+          code: 'TERMS_REQUIRED',
+          message: 'يجب الموافقة على الشروط والأحكام لإنشاء الحساب',
+        });
+      }
+
+      const filterCheck = await this.contentFilter?.assertFieldsAllowed({
+        username,
+        displayName: dto.displayName,
+      });
 
       let normalizedPhone: string | undefined = undefined;
       if (dto.phone !== undefined && dto.phone !== null && dto.phone.trim() !== '') {
@@ -82,6 +102,10 @@ export class AuthService {
       }
 
       const passwordHash = await bcrypt.hash(dto.password, 10);
+      const termsData =
+        dto.acceptTerms === true
+          ? { termsAcceptedAt: new Date(), termsVersion: CURRENT_TERMS_VERSION }
+          : {};
 
       user = await this.prisma.user.create({
         data: {
@@ -89,9 +113,18 @@ export class AuthService {
           country: dto.country,
           governorate: dto.governorate,
           city: dto.city,
+          ...termsData,
         },
       });
       signupSlotReserved = false;
+
+      if (filterCheck?.flagged) {
+        await this.contentFilter?.reportFlaggedContent({
+          targetType: ReportTargetType.USER,
+          targetId: user.id,
+          targetOwnerId: user.id,
+        });
+      }
     } catch (err: any) {
       if (signupSlotReserved) {
         await this.audit.releaseSignupIpSlot(ip);
@@ -338,6 +371,9 @@ export class AuthService {
                   avatarUrl: picture,
                   isVerified: true,
                   emailVerifiedAt: new Date(),
+                  ...(dto.acceptTerms === true
+                    ? { termsAcceptedAt: new Date(), termsVersion: CURRENT_TERMS_VERSION }
+                    : {}),
                 },
               });
               await tx.authIdentity.upsert({
@@ -615,6 +651,9 @@ export class AuthService {
                   appleSub,
                   isVerified: true,
                   emailVerifiedAt: new Date(),
+                  ...(dto.acceptTerms === true
+                    ? { termsAcceptedAt: new Date(), termsVersion: CURRENT_TERMS_VERSION }
+                    : {}),
                 },
               });
 

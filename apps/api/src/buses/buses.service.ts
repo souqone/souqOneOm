@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { LISTING_EVENTS, ListingEventPayload } from '../common/events/listing.events';
-import { ListingStatus, Prisma } from '@prisma/client';
+import { ListingStatus, Prisma, ReportTargetType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 
@@ -31,6 +31,7 @@ import {
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
 import { UserBlocksService } from '../moderation/user-blocks.service';
+import { ContentFilterService } from '../moderation/content-filter.service';
 import { stripDeprecatedContactFields } from '../common/utils/contact.utils';
 
 const VIEW_COOLDOWN_SECONDS = 3600; // 1 view per IP per listing per hour
@@ -91,6 +92,7 @@ export class BusesService {
     private readonly sellerContactGate: SellerContactGate,
     private readonly activeListingsLimitService: ActiveListingsLimitService,
     @Optional() private readonly userBlocks?: UserBlocksService,
+    @Optional() private readonly contentFilter?: ContentFilterService,
   ) {}
 
   async getManufacturers() {
@@ -111,6 +113,15 @@ export class BusesService {
 
 
   async create(dto: CreateBusListingDto, userId: string) {
+    const filterCheck = await this.contentFilter?.assertFieldsAllowed({
+      title: dto.title,
+      description: dto.description,
+      make: dto.make,
+      model: dto.model,
+      plateNumber: dto.plateNumber,
+      contractClient: dto.contractClient,
+      features: dto.features,
+    });
     await this.sellerContactGate.assertCanPublish(userId);
     const cleanDto = stripDeprecatedContactFields(dto);
     await this.geoService.validateLocationPair(cleanDto.governorateId, cleanDto.wilayaId);
@@ -199,6 +210,15 @@ export class BusesService {
 
 
     this.emitListingEvent(LISTING_EVENTS.CREATED, bus, undefined, userId);
+
+    if (filterCheck?.flagged) {
+      await this.contentFilter?.reportFlaggedContent({
+        targetType: ReportTargetType.LISTING,
+        targetId: bus.id,
+        targetModel: 'busListing',
+        targetOwnerId: userId,
+      });
+    }
 
     return bus;
   }
@@ -484,6 +504,15 @@ export class BusesService {
   }
 
   async update(id: string, userId: string, dto: UpdateBusListingDto) {
+    const filterCheck = await this.contentFilter?.assertFieldsAllowed({
+      title: dto.title,
+      description: dto.description,
+      make: dto.make,
+      model: dto.model,
+      plateNumber: dto.plateNumber,
+      contractClient: dto.contractClient,
+      features: dto.features,
+    });
     const bus = await this.prisma.busListing.findUnique({ where: { id } });
     if (!bus) throw new NotFoundException('إعلان الحافلة غير موجود');
     if (bus.userId !== userId) throw new ForbiddenException('غير مصرح لك بتعديل هذا الإعلان');
@@ -605,6 +634,15 @@ export class BusesService {
     this.emitListingEvent(LISTING_EVENTS.UPDATED, updated, undefined, userId);
     if (statusChanged) {
       this.emitListingEvent(LISTING_EVENTS.STATUS_CHANGED, updated, updated.status, userId);
+    }
+
+    if (filterCheck?.flagged) {
+      await this.contentFilter?.reportFlaggedContent({
+        targetType: ReportTargetType.LISTING,
+        targetId: updated.id,
+        targetModel: 'busListing',
+        targetOwnerId: userId,
+      });
     }
 
     return updated;

@@ -37,13 +37,15 @@ import {
 } from './deletion-reauth-method.util';
 import { AppleTokenVerifierService } from '../auth/apple-token-verifier.service';
 import { AppleRevocationService } from '../auth/apple-revocation.service';
-import { AuthProvider } from '@prisma/client';
+import { AuthProvider, ReportTargetType } from '@prisma/client';
 import { BanBlacklistService } from '../ban-blacklist/ban-blacklist.service';
 import { AuthAuditService } from '../auth/auth-audit.service';
 import { LinkGoogleDto } from './dto/link-google.dto';
 import { LinkAppleDto } from './dto/link-apple.dto';
 import { UnlinkProviderDto } from './dto/unlink-provider.dto';
 import { UserBlocksService } from '../moderation/user-blocks.service';
+import { ContentFilterService } from '../moderation/content-filter.service';
+import { CURRENT_TERMS_VERSION } from '../config/terms.config';
 
 @Injectable()
 export class UsersService {
@@ -67,6 +69,8 @@ export class UsersService {
     private readonly authAuditService?: AuthAuditService,
     @Optional()
     private readonly userBlocks?: UserBlocksService,
+    @Optional()
+    private readonly contentFilter?: ContentFilterService,
   ) {}
 
   async getProfile(userId: string) {
@@ -79,6 +83,8 @@ export class UsersService {
         passwordHash: true,
         googleId: true,
         appleSub: true,
+        termsAcceptedAt: true,
+        termsVersion: true,
       },
     });
 
@@ -97,12 +103,42 @@ export class UsersService {
 
     return {
       ...profile,
+      currentTermsVersion: CURRENT_TERMS_VERSION,
       phoneVerified,
       deletionReauthMethod,
       availableDeletionReauthMethods,
       hasPassword: Boolean(passwordHash),
       hasGoogle: Boolean(googleId),
       hasApple: Boolean(appleSub),
+    };
+  }
+
+  async acceptTerms(userId: string, version: string) {
+    if (version !== CURRENT_TERMS_VERSION) {
+      throw new BadRequestException({
+        statusCode: 400,
+        code: 'TERMS_VERSION_MISMATCH',
+        message: 'نسخة الشروط والأحكام غير مطابقة للنسخة الحالية',
+      });
+    }
+
+    const now = new Date();
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        termsAcceptedAt: now,
+        termsVersion: CURRENT_TERMS_VERSION,
+      },
+      select: {
+        termsAcceptedAt: true,
+        termsVersion: true,
+      },
+    });
+
+    return {
+      termsAcceptedAt: updated.termsAcceptedAt,
+      termsVersion: updated.termsVersion,
+      currentTermsVersion: CURRENT_TERMS_VERSION,
     };
   }
 
@@ -318,6 +354,11 @@ export class UsersService {
       }
     }
 
+    const filterCheck = await this.contentFilter?.assertFieldsAllowed({
+      displayName: dto.displayName,
+      bio: nextBio,
+    });
+
     const updated = await this.prisma.user.update({
       where: { id: userId },
       data: {
@@ -354,6 +395,14 @@ export class UsersService {
       } else if (dto.latitude === null || dto.longitude === null) {
         await this.geoService.clearLocation('users', userId);
       }
+    }
+
+    if (filterCheck?.flagged) {
+      await this.contentFilter?.reportFlaggedContent({
+        targetType: ReportTargetType.USER,
+        targetId: userId,
+        targetOwnerId: userId,
+      });
     }
 
     const { phoneVerifiedAt, phoneE164, ...profile } = updated;

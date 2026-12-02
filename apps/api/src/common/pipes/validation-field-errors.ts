@@ -26,7 +26,8 @@ export type FieldErrorCode =
   | 'TOO_SHORT'
   | 'TOO_LONG'
   | 'OUT_OF_RANGE'
-  | 'INVALID_CHOICE';
+  | 'INVALID_CHOICE'
+  | 'CONTENT_BLOCKED';
 
 export interface FieldError {
   field: string;
@@ -47,6 +48,7 @@ export const ALLOWED_FIELD_ERROR_CODES: ReadonlySet<FieldErrorCode> = new Set<Fi
   'TOO_LONG',
   'OUT_OF_RANGE',
   'INVALID_CHOICE',
+  'CONTENT_BLOCKED',
 ]);
 
 // Strict allowlist for Parts DTO validation errors (explicitly excludes listingType, contactPhone, whatsapp)
@@ -295,6 +297,11 @@ export const ALL_ALLOWED_FIELD_ERROR_FIELDS: ReadonlySet<string> = new Set<strin
   ...LISTINGS_ALLOWED_FIELDS,
   ...CHANGE_PASSWORD_ALLOWED_FIELDS,
   ...USERS_PROFILE_ALLOWED_FIELDS,
+  // Content-filter free-text fields across chat, reviews, and signup
+  'content',
+  'comment',
+  'body',
+  'username',
 ]);
 
 const REQUIRED_CONSTRAINT_KEYS = new Set(['isNotEmpty', 'isDefined', 'arrayNotEmpty']);
