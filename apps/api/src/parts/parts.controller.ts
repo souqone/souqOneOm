@@ -5,6 +5,7 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { TermsAcceptedGuard } from '../moderation/terms-accepted.guard';
 import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/auth.types';
@@ -17,7 +18,7 @@ import { QueryPartsDto } from './dto/query-parts.dto';
 export class PartsController {
   constructor(private readonly partsService: PartsService) {}
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, TermsAcceptedGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post()
   create(@Body() dto: CreatePartDto, @CurrentUser() user: JwtPayload) {

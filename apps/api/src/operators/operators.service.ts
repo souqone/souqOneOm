@@ -13,6 +13,7 @@ import {
   EquipmentType,
   OperatorDeletionStatus,
   NotificationType,
+  ReportTargetType,
 } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -35,6 +36,7 @@ import {
 import { OperatorViewCounterService } from './operator-view-counter.service';
 import { RedisService } from '../redis/redis.service';
 import { UserBlocksService } from '../moderation/user-blocks.service';
+import { ContentFilterService } from '../moderation/content-filter.service';
 
 @Injectable()
 export class OperatorsService {
@@ -49,6 +51,7 @@ export class OperatorsService {
     private readonly viewCounterService: OperatorViewCounterService,
     private readonly redis: RedisService,
     @Optional() private readonly userBlocks?: UserBlocksService,
+    @Optional() private readonly contentFilter?: ContentFilterService,
   ) {}
 
   private async resolveOnlineUserIds(userIds: string[]): Promise<Set<string>> {
@@ -72,6 +75,12 @@ export class OperatorsService {
   }
 
   async create(dto: CreateOperatorListingDto, userId: string) {
+    const filterCheck = await this.contentFilter?.assertFieldsAllowed({
+      title: dto.title,
+      description: dto.description,
+      specializations: dto.specializations,
+      certifications: dto.certifications,
+    });
     await this.sellerContactGate.assertCanPublish(userId);
     const cleanDto = stripDeprecatedContactFields(dto);
     const existing = await this.prisma.operatorListing.findFirst({ where: { userId } });
@@ -149,6 +158,15 @@ export class OperatorsService {
 
     if (dto.latitude && dto.longitude) {
       await this.geoService.syncLocation('operator_listings', item.id, dto.latitude, dto.longitude);
+    }
+
+    if (filterCheck?.flagged) {
+      await this.contentFilter?.reportFlaggedContent({
+        targetType: ReportTargetType.LISTING,
+        targetId: item.id,
+        targetModel: 'operatorListing',
+        targetOwnerId: userId,
+      });
     }
 
     return item;
@@ -295,6 +313,12 @@ export class OperatorsService {
   }
 
   async update(id: string, userId: string, dto: UpdateOperatorListingDto) {
+    const filterCheck = await this.contentFilter?.assertFieldsAllowed({
+      title: dto.title,
+      description: dto.description,
+      specializations: dto.specializations,
+      certifications: dto.certifications,
+    });
     const item = await this.prisma.operatorListing.findUnique({ where: { id } });
     if (!item) throw new NotFoundException('إعلان المشغل غير موجود');
     if (item.userId !== userId) throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
@@ -355,6 +379,15 @@ export class OperatorsService {
       } else if (dto.latitude === null || dto.longitude === null) {
         await this.geoService.clearLocation('operator_listings', updated.id);
       }
+    }
+
+    if (filterCheck?.flagged) {
+      await this.contentFilter?.reportFlaggedContent({
+        targetType: ReportTargetType.LISTING,
+        targetId: updated.id,
+        targetModel: 'operatorListing',
+        targetOwnerId: userId,
+      });
     }
 
     return updated;

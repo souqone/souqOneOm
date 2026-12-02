@@ -10,7 +10,7 @@ import {
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { LISTING_EVENTS, ListingEventPayload } from '../common/events/listing.events';
-import { Prisma, EquipmentType, EquipmentListingType, ItemCondition, ListingStatus } from '@prisma/client';
+import { Prisma, EquipmentType, EquipmentListingType, ItemCondition, ListingStatus, ReportTargetType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateEquipmentListingDto } from './dto/create-equipment-listing.dto';
 import { UpdateEquipmentListingDto } from './dto/update-equipment-listing.dto';
@@ -34,6 +34,7 @@ import {
 } from '../common/utils/similar-listings.util';
 import { EquipmentViewCounterService } from './equipment-view-counter.service';
 import { UserBlocksService } from '../moderation/user-blocks.service';
+import { ContentFilterService } from '../moderation/content-filter.service';
 
 const ALLOWED_TRANSITIONS: Record<string, ListingStatus[]> = {
   DRAFT:     ['ACTIVE'],
@@ -56,9 +57,22 @@ export class EquipmentListingsService {
     private readonly activeListingsLimitService: ActiveListingsLimitService,
     private readonly viewCounterService: EquipmentViewCounterService,
     @Optional() private readonly userBlocks?: UserBlocksService,
+    @Optional() private readonly contentFilter?: ContentFilterService,
   ) {}
 
   async create(dto: CreateEquipmentListingDto, userId: string) {
+    const filterCheck = await this.contentFilter?.assertFieldsAllowed({
+      title: dto.title,
+      description: dto.description,
+      make: dto.make,
+      model: dto.model,
+      capacity: dto.capacity,
+      power: dto.power,
+      weight: dto.weight,
+      rentalDuration: dto.rentalDuration,
+      siteDetails: dto.siteDetails,
+      features: dto.features,
+    });
     await this.sellerContactGate.assertCanPublish(userId);
     const cleanDto = stripDeprecatedContactFields(dto);
     if (cleanDto.listingType === 'EQUIPMENT_WANTED') {
@@ -173,6 +187,14 @@ export class EquipmentListingsService {
     }
 
     this.emitListingEvent(LISTING_EVENTS.CREATED, item, undefined, userId);
+    if (filterCheck?.flagged) {
+      await this.contentFilter?.reportFlaggedContent({
+        targetType: ReportTargetType.LISTING,
+        targetId: item.id,
+        targetModel: 'equipmentListing',
+        targetOwnerId: userId,
+      });
+    }
     return item;
   }
 
@@ -410,6 +432,18 @@ export class EquipmentListingsService {
   }
 
   async update(id: string, userId: string, dto: UpdateEquipmentListingDto) {
+    const filterCheck = await this.contentFilter?.assertFieldsAllowed({
+      title: dto.title,
+      description: dto.description,
+      make: dto.make,
+      model: dto.model,
+      capacity: dto.capacity,
+      power: dto.power,
+      weight: dto.weight,
+      rentalDuration: dto.rentalDuration,
+      siteDetails: dto.siteDetails,
+      features: dto.features,
+    });
     const item = await this.prisma.equipmentListing.findUnique({ where: { id } });
     if (!item || item.deletedAt) throw new NotFoundException('الإعلان غير موجود');
     if (item.userId !== userId) throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
@@ -579,6 +613,14 @@ export class EquipmentListingsService {
     this.emitListingEvent(LISTING_EVENTS.UPDATED, updated, undefined, userId);
     if (statusChanged) {
       this.emitListingEvent(LISTING_EVENTS.STATUS_CHANGED, updated, updated.status, userId);
+    }
+    if (filterCheck?.flagged) {
+      await this.contentFilter?.reportFlaggedContent({
+        targetType: ReportTargetType.LISTING,
+        targetId: updated.id,
+        targetModel: 'equipmentListing',
+        targetOwnerId: userId,
+      });
     }
     return updated;
   }

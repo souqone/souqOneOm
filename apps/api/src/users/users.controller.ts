@@ -14,6 +14,7 @@ import { DeleteAccountDto } from './dto/delete-account.dto';
 import { LinkGoogleDto } from './dto/link-google.dto';
 import { LinkAppleDto } from './dto/link-apple.dto';
 import { UnlinkProviderDto } from './dto/unlink-provider.dto';
+import { AcceptTermsDto } from './dto/accept-terms.dto';
 import { ExpoPushService } from '../notifications/expo-push.service';
 import { ExposePhone, ExposeProfileContact } from '../common/decorators/expose-phone.decorator';
 
@@ -36,6 +37,13 @@ export class UsersController {
   @Patch('me')
   updateProfile(@CurrentUser() user: JwtPayload, @Body() dto: UpdateProfileDto) {
     return this.usersService.updateProfile(user.sub, dto);
+  }
+
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @UseGuards(JwtAuthGuard)
+  @Post('me/accept-terms')
+  acceptTerms(@CurrentUser() user: JwtPayload, @Body() dto: AcceptTermsDto) {
+    return this.usersService.acceptTerms(user.sub, dto.version);
   }
 
   @Throttle({ default: { limit: 5, ttl: 60000 } })

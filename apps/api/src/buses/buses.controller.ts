@@ -6,6 +6,7 @@ import { Throttle } from '@nestjs/throttler';
 
 import type { Request } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { TermsAcceptedGuard } from '../moderation/terms-accepted.guard';
 import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
@@ -19,7 +20,7 @@ import { QueryBusListingsDto } from './dto/query-bus-listings.dto';
 export class BusesController {
   constructor(private readonly busesService: BusesService) {}
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, TermsAcceptedGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post()
   create(@Body() dto: CreateBusListingDto, @CurrentUser() user: JwtPayload) {

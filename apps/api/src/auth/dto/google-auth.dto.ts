@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { IsBoolean, IsNotEmpty, IsOptional, IsString } from 'class-validator';
 
 export class GoogleAuthDto {
   @IsString({ message: 'رمز Google يجب أن يكون نصياً' })
@@ -8,4 +8,8 @@ export class GoogleAuthDto {
   @IsOptional()
   @IsString()
   nonce?: string;
+
+  @IsOptional()
+  @IsBoolean({ message: 'الموافقة على الشروط يجب أن تكون قيمة منطقية' })
+  acceptTerms?: boolean;
 }

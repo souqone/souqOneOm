@@ -7,7 +7,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { Prisma } from '@prisma/client';
+import { Prisma, ReportTargetType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateConversationDto } from './dto/create-conversation.dto';
 import { SendMessageDto } from './dto/send-message.dto';
@@ -37,6 +37,7 @@ import { VisibilityPrismaDelegateName } from '../common/constants/owner-visibili
 import { UploadsService } from '../uploads/uploads.service';
 import { extractOwnedChatMediaKey } from '../uploads/chat-media.validator';
 import { UserBlocksService } from '../moderation/user-blocks.service';
+import { ContentFilterService } from '../moderation/content-filter.service';
 
 @Injectable()
 export class ChatService {
@@ -48,6 +49,7 @@ export class ChatService {
     private readonly notifications: NotificationsService,
     @Optional() private readonly uploadsService?: UploadsService,
     @Optional() private readonly userBlocks?: UserBlocksService,
+    @Optional() private readonly contentFilter?: ContentFilterService,
   ) {}
 
   /* ───── RESOLVE ENTITY OWNER ───── */
@@ -511,6 +513,10 @@ export class ChatService {
 
     validateSendMessagePayload(dto);
 
+    const filterCheck = await this.contentFilter?.assertFieldsAllowed({
+      content: dto.content,
+    });
+
     const message = await this.prisma.message.create({
       data: {
         content: dto.content ?? '',
@@ -569,6 +575,14 @@ export class ChatService {
           err instanceof Error ? err.stack : String(err),
         );
       }
+    }
+
+    if (filterCheck?.flagged) {
+      await this.contentFilter?.reportFlaggedContent({
+        targetType: ReportTargetType.MESSAGE,
+        targetId: message.id,
+        targetOwnerId: userId,
+      });
     }
 
     // Fire event — Gateway joins only previously-archived sockets and broadcasts via Redis

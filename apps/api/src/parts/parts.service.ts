@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { LISTING_EVENTS, ListingEventPayload } from '../common/events/listing.events';
-import { Prisma } from '@prisma/client';
+import { Prisma, ReportTargetType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { CreatePartDto } from './dto/create-part.dto';
@@ -21,6 +21,7 @@ import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
 import { UserBlocksService } from '../moderation/user-blocks.service';
+import { ContentFilterService } from '../moderation/content-filter.service';
 import { stripDeprecatedContactFields } from '../common/utils/contact.utils';
 import {
   assertPublicOrOwner,
@@ -46,6 +47,7 @@ export class PartsService {
     private readonly activeListingsLimitService: ActiveListingsLimitService,
     private readonly redis?: RedisService,
     @Optional() private readonly userBlocks?: UserBlocksService,
+    @Optional() private readonly contentFilter?: ContentFilterService,
   ) {}
 
   private async invalidateCache() {
@@ -66,6 +68,14 @@ export class PartsService {
   }
 
   async create(dto: CreatePartDto, sellerId: string) {
+    const filterCheck = await this.contentFilter?.assertFieldsAllowed({
+      title: dto.title,
+      description: dto.description,
+      partNumber: dto.partNumber,
+      warrantyDuration: dto.warrantyDuration,
+      compatibleMakes: dto.compatibleMakes,
+      compatibleModels: dto.compatibleModels,
+    });
     await this.sellerContactGate.assertCanPublish(sellerId);
     const cleanDto = stripDeprecatedContactFields(dto);
     await this.geoService.validateLocationPair(cleanDto.governorateId, cleanDto.wilayaId);
@@ -152,6 +162,15 @@ export class PartsService {
     await this.invalidateCache();
 
     this.emitListingEvent(LISTING_EVENTS.CREATED, part, undefined, sellerId);
+
+    if (filterCheck?.flagged) {
+      await this.contentFilter?.reportFlaggedContent({
+        targetType: ReportTargetType.LISTING,
+        targetId: part.id,
+        targetModel: 'sparePart',
+        targetOwnerId: sellerId,
+      });
+    }
 
     return part;
   }
@@ -317,6 +336,14 @@ export class PartsService {
   }
 
   async update(id: string, userId: string, dto: UpdatePartDto) {
+    const filterCheck = await this.contentFilter?.assertFieldsAllowed({
+      title: dto.title,
+      description: dto.description,
+      partNumber: dto.partNumber,
+      warrantyDuration: dto.warrantyDuration,
+      compatibleMakes: dto.compatibleMakes,
+      compatibleModels: dto.compatibleModels,
+    });
     const part = await this.prisma.sparePart.findUnique({ where: { id } });
     if (!part || part.deletedAt) throw new NotFoundException('قطعة الغيار غير موجودة');
     if (part.sellerId !== userId) throw new ForbiddenException('غير مصرح لك بتعديل هذا الإعلان');
@@ -409,6 +436,15 @@ export class PartsService {
     await this.invalidateCache();
 
     this.emitListingEvent(LISTING_EVENTS.UPDATED, updated, undefined, userId);
+
+    if (filterCheck?.flagged) {
+      await this.contentFilter?.reportFlaggedContent({
+        targetType: ReportTargetType.LISTING,
+        targetId: updated.id,
+        targetModel: 'sparePart',
+        targetOwnerId: userId,
+      });
+    }
 
     return updated;
   }

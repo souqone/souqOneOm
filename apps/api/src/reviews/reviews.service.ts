@@ -6,7 +6,7 @@ import {
   ForbiddenException,
   Optional,
 } from '@nestjs/common';
-import { Prisma, ReviewEntityType } from '@prisma/client';
+import { Prisma, ReportTargetType, ReviewEntityType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { isPrismaUniqueError } from '../common/utils/prisma-error.util';
@@ -15,6 +15,7 @@ import { QueryReviewsDto } from './dto/query-reviews.dto';
 import { ReplyReviewDto } from './dto/reply-review.dto';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
 import { UserBlocksService } from '../moderation/user-blocks.service';
+import { ContentFilterService } from '../moderation/content-filter.service';
 
 export const LISTING_REVIEW_ENTITY_TYPES: ReadonlySet<string> = new Set([
   ENTITY_TYPES.LISTING,
@@ -38,6 +39,7 @@ export class ReviewsService {
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
     @Optional() private readonly userBlocks?: UserBlocksService,
+    @Optional() private readonly contentFilter?: ContentFilterService,
   ) {}
 
   async create(dto: CreateReviewDto, reviewerId: string) {
@@ -78,6 +80,10 @@ export class ReviewsService {
     if (CONTACT_ELIGIBLE_REVIEW_ENTITY_TYPES.has(dto.entityType)) {
       await this.validateContactEligibility(dto.entityType, dto.entityId, effectiveRevieweeId, reviewerId);
     }
+
+    const filterCheck = await this.contentFilter?.assertFieldsAllowed({
+      comment: dto.comment,
+    });
 
     let review;
     try {
@@ -124,6 +130,14 @@ export class ReviewsService {
       });
     } catch (err) {
       this.logger.warn(`Failed to send review notification: ${(err as Error).message}`);
+    }
+
+    if (filterCheck?.flagged) {
+      await this.contentFilter?.reportFlaggedContent({
+        targetType: ReportTargetType.REVIEW,
+        targetId: review.id,
+        targetOwnerId: reviewerId,
+      });
     }
 
     return review;
@@ -196,12 +210,26 @@ export class ReviewsService {
     if (review.revieweeId !== userId) throw new ForbiddenException('يمكن فقط لصاحب الحساب الرد');
     if (review.reply) throw new BadRequestException('تم الرد على هذا التقييم مسبقاً');
 
-    return this.prisma.reviewReply.create({
+    const filterCheck = await this.contentFilter?.assertFieldsAllowed({
+      body: dto.body,
+    });
+
+    const createdReply = await this.prisma.reviewReply.create({
       data: {
         body: dto.body,
         reviewId,
       },
     });
+
+    if (filterCheck?.flagged) {
+      await this.contentFilter?.reportFlaggedContent({
+        targetType: ReportTargetType.REVIEW,
+        targetId: reviewId,
+        targetOwnerId: userId,
+      });
+    }
+
+    return createdReply;
   }
 
   private async validateJobReview(dto: CreateReviewDto, reviewerId: string) {

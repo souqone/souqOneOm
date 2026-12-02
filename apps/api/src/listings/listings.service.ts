@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { LISTING_EVENTS, ListingEventPayload } from '../common/events/listing.events';
-import { Prisma, ListingStatus } from '@prisma/client';
+import { Prisma, ListingStatus, ReportTargetType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { GeoService } from '../locations/geo.service';
@@ -29,6 +29,7 @@ import { SellerContactGate } from '../common/services/seller-contact-gate.servic
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
 import { stripDeprecatedContactFields } from '../common/utils/contact.utils';
 import { UserBlocksService } from '../moderation/user-blocks.service';
+import { ContentFilterService } from '../moderation/content-filter.service';
 
 
 @Injectable()
@@ -44,6 +45,7 @@ export class ListingsService {
     private readonly sellerContactGate: SellerContactGate,
     private readonly activeListingsLimitService: ActiveListingsLimitService,
     @Optional() private readonly userBlocks?: UserBlocksService,
+    @Optional() private readonly contentFilter?: ContentFilterService,
   ) {}
 
   private generateSlug(title: string): string {
@@ -95,6 +97,14 @@ export class ListingsService {
   }
 
   async create(dto: CreateListingDto, sellerId: string) {
+    const filterCheck = await this.contentFilter?.assertFieldsAllowed({
+      title: dto.title,
+      description: dto.description,
+      exteriorColor: dto.exteriorColor,
+      interior: dto.interior,
+      cancellationPolicy: dto.cancellationPolicy,
+      features: dto.features,
+    });
     await this.sellerContactGate.assertCanPublish(sellerId);
     const cleanDto = stripDeprecatedContactFields(dto);
     if (cleanDto.images && cleanDto.images.length > 20) {
@@ -239,6 +249,15 @@ export class ListingsService {
     await this.redis.delPattern('listings:*');
 
     this.emitListingEvent(LISTING_EVENTS.CREATED, listing, undefined, sellerId);
+
+    if (filterCheck?.flagged) {
+      await this.contentFilter?.reportFlaggedContent({
+        targetType: ReportTargetType.LISTING,
+        targetId: listing.id,
+        targetModel: 'listing',
+        targetOwnerId: sellerId,
+      });
+    }
 
     return listing;
   }
@@ -509,6 +528,14 @@ export class ListingsService {
   }
 
   async update(id: string, dto: UpdateListingDto, userId: string) {
+    const filterCheck = await this.contentFilter?.assertFieldsAllowed({
+      title: dto.title,
+      description: dto.description,
+      exteriorColor: dto.exteriorColor,
+      interior: dto.interior,
+      cancellationPolicy: dto.cancellationPolicy,
+      features: dto.features,
+    });
     const cleanDto = stripDeprecatedContactFields(dto);
     const listing = await this.repo.findById(id);
     if (!listing) {
@@ -651,6 +678,15 @@ export class ListingsService {
     await this.redis.del(`listing:${id}`);
 
     this.emitListingEvent(LISTING_EVENTS.UPDATED, updated, undefined, userId);
+
+    if (filterCheck?.flagged) {
+      await this.contentFilter?.reportFlaggedContent({
+        targetType: ReportTargetType.LISTING,
+        targetId: updated.id,
+        targetModel: 'listing',
+        targetOwnerId: userId,
+      });
+    }
 
     return updated;
   }

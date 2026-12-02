@@ -143,6 +143,49 @@ export class ReportsService {
     };
   }
 
+  /**
+   * Creates a deduplicated automatic report (source=AUTO_FILTER, reason=OFFENSIVE, reporterId=null)
+   * when the content filter flags content. Keeps at most ONE OPEN auto-filter report per target.
+   */
+  async createAutoFilterReport(input: {
+    targetType: ReportTargetType;
+    targetId: string;
+    targetModel?: string | null;
+    targetOwnerId: string;
+  }): Promise<{ created: boolean; id?: string }> {
+    const existing = await this.prisma.report.findFirst({
+      where: {
+        source: ReportSource.AUTO_FILTER,
+        status: ReportStatus.OPEN,
+        targetType: input.targetType,
+        targetId: input.targetId,
+      },
+      select: { id: true },
+    });
+
+    if (existing) {
+      return { created: false, id: existing.id };
+    }
+
+    const created = await this.prisma.report.create({
+      data: {
+        source: ReportSource.AUTO_FILTER,
+        reporterId: null,
+        targetType: input.targetType,
+        targetId: input.targetId,
+        targetModel: input.targetModel ?? null,
+        targetOwnerId: input.targetOwnerId,
+        reason: ReportReason.OFFENSIVE,
+        details: null,
+      },
+      select: { id: true },
+    });
+
+    await this.notifyAdminsOfNewReport(created.id, input.targetType, ReportReason.OFFENSIVE);
+
+    return { created: true, id: created.id };
+  }
+
   private async resolveTarget(
     dto: CreateReportDto,
     reporterId: string,

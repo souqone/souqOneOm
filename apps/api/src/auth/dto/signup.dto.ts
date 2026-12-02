@@ -1,4 +1,4 @@
-import { IsInt, IsOptional, IsString, MinLength, MaxLength, Matches } from 'class-validator';
+import { IsBoolean, IsInt, IsOptional, IsString, MinLength, MaxLength, Matches } from 'class-validator';
 import { Transform } from 'class-transformer';
 import {
   IsNormalizedEmail,
@@ -61,4 +61,8 @@ export class SignupDto {
   @IsOptional()
   @IsInt({ message: 'معرف الولاية يجب أن يكون رقماً' })
   wilayaId?: number;
+
+  @IsOptional()
+  @IsBoolean({ message: 'الموافقة على الشروط يجب أن تكون قيمة منطقية' })
+  acceptTerms?: boolean;
 }
