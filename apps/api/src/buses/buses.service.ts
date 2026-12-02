@@ -19,7 +19,11 @@ import { QueryBusListingsDto } from './dto/query-bus-listings.dto';
 import { generateSlug, LIST_FIRST_IMAGE_AND_COUNT_INCLUDE, USER_SELECT } from '../common/utils/entity.utils';
 import { USER_SELECT_LISTING_PUBLIC } from '../common/constants/user-select.constant';
 import { assertEntityVisible } from '../listings/listing-visibility';
-import { VisibilityViewer } from '../common/public-visibility';
+import {
+  stripModerationFields,
+  stripModerationFieldsIfPublic,
+  VisibilityViewer,
+} from '../common/public-visibility';
 import {
   buildSimilarPriceWindow,
   executeSimilarListingsQuery,
@@ -322,7 +326,10 @@ export class BusesService {
     ]);
 
     // List cards never need contact/contract data — strip for everyone (cache is shared)
-    const result = { items: items.map((b) => stripMembersOnlyFields(b)), meta: { total, page, limit, totalPages: Math.ceil(total / limit) } };
+    const result = {
+      items: items.map((b) => stripModerationFields(stripMembersOnlyFields(b))),
+      meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
+    };
     if (blockedIds.length === 0) {
       await this.redis.set(cKey, result, LIST_CACHE_TTL);
     }
@@ -335,7 +342,8 @@ export class BusesService {
     assertEntityVisible('busListing', bus, bus.userId, viewer, 'إعلان الحافلة غير موجود');
     await this.incrementViewIfAllowed(bus.id, ip);
     const viewerId = typeof viewer === 'string' ? viewer : viewer?.sub;
-    return viewerId ? stripNeverExposedFields(bus) : stripMembersOnlyFields(bus);
+    const stripped = viewerId ? stripNeverExposedFields(bus) : stripMembersOnlyFields(bus);
+    return stripModerationFieldsIfPublic(stripped, bus.userId, viewer);
   }
 
   async findOne(id: string, ip?: string, viewer?: VisibilityViewer | string | null) {

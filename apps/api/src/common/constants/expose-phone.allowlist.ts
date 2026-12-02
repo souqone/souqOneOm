@@ -283,6 +283,20 @@ export const EXPOSE_PHONE_ALLOWLIST: readonly ExposePhoneEntry[] = [
     handler: 'getUserDetail',
     justification: 'لوحة تحكم الإدارة لمراجعة تفاصيل المستخدم مع إخفاء بيانات الاتصال جزئياً (Masked)',
   },
+
+  // ─── Admin Moderation Controller ───
+  {
+    routeKey: 'GET /admin/reports',
+    controller: 'AdminModerationController',
+    handler: 'listReports',
+    justification: 'لوحة تحكم الإشراف لمراجعة البلاغات مع إخفاء هاتف صاحب المحتوى جزئياً (Masked)',
+  },
+  {
+    routeKey: 'GET /admin/reports/:id',
+    controller: 'AdminModerationController',
+    handler: 'getReportDetail',
+    justification: 'لوحة تحكم الإشراف لمراجعة تفاصيل البلاغ مع إخفاء هاتف صاحب المحتوى جزئياً (Masked)',
+  },
 ] as const;
 
 export const EXPOSE_PHONE_ROUTE_KEYS: readonly string[] = EXPOSE_PHONE_ALLOWLIST.map(
