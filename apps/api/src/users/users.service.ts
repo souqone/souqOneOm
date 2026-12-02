@@ -85,6 +85,7 @@ export class UsersService {
         appleSub: true,
         termsAcceptedAt: true,
         termsVersion: true,
+        ageConfirmedAt: true,
       },
     });
 

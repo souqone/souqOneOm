@@ -12,4 +12,8 @@ export class GoogleAuthDto {
   @IsOptional()
   @IsBoolean({ message: 'الموافقة على الشروط يجب أن تكون قيمة منطقية' })
   acceptTerms?: boolean;
+
+  @IsOptional()
+  @IsBoolean({ message: 'تأكيد العمر يجب أن يكون قيمة منطقية' })
+  ageConfirmed?: boolean;
 }

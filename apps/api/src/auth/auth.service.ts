@@ -23,6 +23,7 @@ import { redactEmails } from '../common/utils/mask-email';
 import { ContentFilterService } from '../moderation/content-filter.service';
 import {
   CURRENT_TERMS_VERSION,
+  isRequireAgeConfirmationOnRegisterEnabled,
   isRequireTermsOnRegisterEnabled,
 } from '../config/terms.config';
 
@@ -61,6 +62,16 @@ export class AuthService {
     }
   }
 
+  private assertAgeConfirmedForRegistration(ageConfirmed?: boolean): void {
+    if (isRequireAgeConfirmationOnRegisterEnabled() && ageConfirmed !== true) {
+      throw new BadRequestException({
+        statusCode: 400,
+        code: 'AGE_CONFIRMATION_REQUIRED',
+        message: 'يجب تأكيد أن عمرك 18 سنة أو أكثر لإنشاء الحساب',
+      });
+    }
+  }
+
   async signup(dto: SignupDto, ip?: string) {
     let signupSlotReserved = false;
     if (ip) {
@@ -77,6 +88,7 @@ export class AuthService {
       const username = dto.username.trim().toLowerCase();
 
       this.assertTermsAcceptedForRegistration(dto.acceptTerms);
+      this.assertAgeConfirmedForRegistration(dto.ageConfirmed);
 
       const filterCheck = await this.contentFilter?.assertFieldsAllowed({
         username,
@@ -110,6 +122,7 @@ export class AuthService {
         dto.acceptTerms === true
           ? { termsAcceptedAt: new Date(), termsVersion: CURRENT_TERMS_VERSION }
           : {};
+      const ageData = dto.ageConfirmed === true ? { ageConfirmedAt: new Date() } : {};
 
       user = await this.prisma.user.create({
         data: {
@@ -118,6 +131,7 @@ export class AuthService {
           governorate: dto.governorate,
           city: dto.city,
           ...termsData,
+          ...ageData,
         },
       });
       signupSlotReserved = false;
@@ -362,6 +376,7 @@ export class AuthService {
 
       if (!user) {
         this.assertTermsAcceptedForRegistration(dto.acceptTerms);
+      this.assertAgeConfirmedForRegistration(dto.ageConfirmed);
 
         // Create new user from Google with dual-write to auth_identities
         for (let attempt = 1; ; attempt++) {
@@ -380,6 +395,7 @@ export class AuthService {
                   ...(dto.acceptTerms === true
                     ? { termsAcceptedAt: new Date(), termsVersion: CURRENT_TERMS_VERSION }
                     : {}),
+                  ...(dto.ageConfirmed === true ? { ageConfirmedAt: new Date() } : {}),
                 },
               });
               await tx.authIdentity.upsert({
@@ -640,6 +656,7 @@ export class AuthService {
 
       if (!user) {
         this.assertTermsAcceptedForRegistration(dto.acceptTerms);
+      this.assertAgeConfirmedForRegistration(dto.ageConfirmed);
 
         // Create new user from Apple with dual-write to auth_identities
         const given = dto.fullName?.givenName?.trim() || '';
@@ -662,6 +679,7 @@ export class AuthService {
                   ...(dto.acceptTerms === true
                     ? { termsAcceptedAt: new Date(), termsVersion: CURRENT_TERMS_VERSION }
                     : {}),
+                  ...(dto.ageConfirmed === true ? { ageConfirmedAt: new Date() } : {}),
                 },
               });
 
