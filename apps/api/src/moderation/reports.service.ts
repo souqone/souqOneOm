@@ -8,7 +8,14 @@ import {
   Optional,
 } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
-import { NotificationType, ReportSource, ReportStatus, ReportTargetType, UserRole } from '@prisma/client';
+import {
+  NotificationType,
+  ReportReason,
+  ReportSource,
+  ReportStatus,
+  ReportTargetType,
+  UserRole,
+} from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { ExpoPushService } from '../notifications/expo-push.service';
@@ -22,6 +29,25 @@ export const ADMIN_PUSH_COOLDOWN_SEC = 300; // 5 minutes
 export const MODERATION_DIGEST_EMAIL = 'support@souqoneom.com';
 export const MODERATION_DIGEST_LOCK_KEY = 'lock:moderation-reports-digest';
 export const MODERATION_DIGEST_LOCK_TTL = 3300; // 55 minutes
+export const MODERATION_DIGEST_LAST_AT_KEY = 'moderation:last-digest-at';
+export const MODERATION_DIGEST_LAST_AT_TTL = 30 * 24 * 60 * 60; // 30 days
+
+export const REPORT_TARGET_TYPE_AR: Readonly<Record<ReportTargetType, string>> = {
+  [ReportTargetType.LISTING]: 'إعلان',
+  [ReportTargetType.USER]: 'مستخدم',
+  [ReportTargetType.MESSAGE]: 'رسالة',
+  [ReportTargetType.REVIEW]: 'تقييم',
+};
+
+export const REPORT_REASON_AR: Readonly<Record<ReportReason, string>> = {
+  [ReportReason.SCAM]: 'احتيال',
+  [ReportReason.PROHIBITED_ITEM]: 'منتج محظور',
+  [ReportReason.OFFENSIVE]: 'محتوى مسيء',
+  [ReportReason.HARASSMENT]: 'مضايقة',
+  [ReportReason.SPAM_DUPLICATE]: 'مكرر أو مزعج',
+  [ReportReason.WRONG_INFO]: 'معلومات غير صحيحة',
+  [ReportReason.OTHER]: 'سبب آخر',
+};
 
 export type CreateReportResult =
   | { id: string; status: ReportStatus; alreadyReported: false }
@@ -31,6 +57,7 @@ export type CreateReportResult =
 export class ReportsService {
   private readonly logger = new Logger(ReportsService.name);
   private readonly fallbackPushCooldown = new Map<string, number>();
+  private fallbackLastDigestAt: Date | null = null;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -275,11 +302,14 @@ export class ReportsService {
         where: { status: ReportStatus.OPEN },
       });
 
+      const targetLabel = REPORT_TARGET_TYPE_AR[targetType] ?? targetType;
+      const reasonLabel = REPORT_REASON_AR[reason as ReportReason] ?? reason;
+
       await this.prisma.notification.createMany({
         data: admins.map((admin) => ({
           type: NotificationType.SYSTEM,
           title: 'بلاغ جديد',
-          body: `تم استلام بلاغ جديد (${targetType} - ${reason})`,
+          body: `تم استلام بلاغ جديد (${targetLabel} - ${reasonLabel})`,
           userId: admin.id,
           data: { reportId, targetType, reason },
         })),
@@ -337,6 +367,7 @@ export class ReportsService {
       }
     }
 
+    const lastDigestAt = await this.getLastDigestAt();
     const openCount = await this.prisma.report.count({
       where: { status: ReportStatus.OPEN },
     });
@@ -345,7 +376,46 @@ export class ReportsService {
       return { sent: false, openCount };
     }
 
+    if (lastDigestAt) {
+      const newSinceLast = await this.prisma.report.count({
+        where: {
+          status: ReportStatus.OPEN,
+          createdAt: { gt: lastDigestAt },
+        },
+      });
+      if (newSinceLast === 0) {
+        return { sent: false, openCount };
+      }
+    }
+
+    const now = new Date();
     await this.mailService.sendModerationDigestEmail(MODERATION_DIGEST_EMAIL, openCount);
+    await this.setLastDigestAt(now);
     return { sent: true, openCount };
+  }
+
+  private async getLastDigestAt(): Promise<Date | null> {
+    if (this.redis.isReady()) {
+      const raw = await this.redis.get<string>(MODERATION_DIGEST_LAST_AT_KEY);
+      if (typeof raw === 'string') {
+        const parsed = new Date(raw);
+        if (!Number.isNaN(parsed.getTime())) {
+          return parsed;
+        }
+      }
+      return null;
+    }
+    return this.fallbackLastDigestAt;
+  }
+
+  private async setLastDigestAt(at: Date): Promise<void> {
+    this.fallbackLastDigestAt = at;
+    if (this.redis.isReady()) {
+      await this.redis.set(
+        MODERATION_DIGEST_LAST_AT_KEY,
+        at.toISOString(),
+        MODERATION_DIGEST_LAST_AT_TTL,
+      );
+    }
   }
 }
