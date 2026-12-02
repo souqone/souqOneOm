@@ -171,7 +171,7 @@ export class EquipmentListingsService {
   async findAll(q: QueryEquipmentListingsDto) {
     const page = q.page ?? 1;
     const limit = Math.min(q.limit ?? 20, 50);
-    const where: Prisma.EquipmentListingWhereInput = { status: 'ACTIVE', deletedAt: null, hiddenByOwnerStatus: false };
+    const where: Prisma.EquipmentListingWhereInput = { status: 'ACTIVE', deletedAt: null, hiddenByOwnerStatus: false, hiddenByModeration: false };
 
     // ─── Existing filters ────────────────────────────────────────────────────
     if (q.equipmentType) where.equipmentType = q.equipmentType as EquipmentType;
@@ -313,6 +313,7 @@ export class EquipmentListingsService {
         status: true,
         userId: true,
         hiddenByOwnerStatus: true,
+        hiddenByModeration: true,
         deletedAt: true,
         equipmentType: true,
         listingType: true,
@@ -347,6 +348,7 @@ export class EquipmentListingsService {
             status: 'ACTIVE',
             deletedAt: null,
             hiddenByOwnerStatus: false,
+            hiddenByModeration: false,
             equipmentType: original.equipmentType,
             listingType: original.listingType,
           },

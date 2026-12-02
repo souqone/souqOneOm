@@ -64,6 +64,7 @@ export class ListingsService {
         ],
         status: 'ACTIVE',
         hiddenByOwnerStatus: false,
+        hiddenByModeration: false,
       },
       select: {
         title: true,
@@ -287,6 +288,7 @@ export class ListingsService {
     if (query.listingType) where.listingType = query.listingType;
     where.status = effectiveStatus;
     where.hiddenByOwnerStatus = false;
+    where.hiddenByModeration = false;
 
     if (query.yearMin || query.yearMax) {
       where.year = {};
@@ -427,6 +429,7 @@ export class ListingsService {
       id: { not: id },
       status: 'ACTIVE',
       hiddenByOwnerStatus: false,
+      hiddenByModeration: false,
       listingType: original.listingType,
       make: { equals: original.make, mode: 'insensitive' },
       model: { equals: original.model, mode: 'insensitive' },
@@ -468,6 +471,7 @@ export class ListingsService {
         id: { notIn: excludedIds },
         status: 'ACTIVE',
         hiddenByOwnerStatus: false,
+        hiddenByModeration: false,
         listingType: original.listingType,
         make: { equals: original.make, mode: 'insensitive' },
       };

@@ -19,7 +19,7 @@ export const CONTACT_REGISTRY: Record<string, ContactRegistryEntry> = {
     loadTarget: async (prisma, entityId) => {
       const listing = await prisma.listing.findUnique({
         where: { id: entityId },
-        select: { id: true, sellerId: true, status: true, whatsappEnabled: true, hiddenByOwnerStatus: true },
+        select: { id: true, sellerId: true, status: true, whatsappEnabled: true, hiddenByOwnerStatus: true, hiddenByModeration: true },
       });
       if (!listing || !isEntityPubliclyVisible('listing', listing)) {
         throw new NotFoundException('الإعلان غير موجود');
@@ -33,7 +33,7 @@ export const CONTACT_REGISTRY: Record<string, ContactRegistryEntry> = {
     loadTarget: async (prisma, entityId) => {
       const bus = await prisma.busListing.findFirst({
         where: { id: entityId, deletedAt: null },
-        select: { id: true, userId: true, status: true, whatsappEnabled: true, hiddenByOwnerStatus: true, deletedAt: true },
+        select: { id: true, userId: true, status: true, whatsappEnabled: true, hiddenByOwnerStatus: true, hiddenByModeration: true, deletedAt: true },
       });
       if (!bus || !isEntityPubliclyVisible('busListing', bus)) {
         throw new NotFoundException('الإعلان غير موجود');
@@ -47,7 +47,7 @@ export const CONTACT_REGISTRY: Record<string, ContactRegistryEntry> = {
     loadTarget: async (prisma, entityId) => {
       const item = await prisma.equipmentListing.findFirst({
         where: { id: entityId, deletedAt: null },
-        select: { id: true, userId: true, status: true, whatsappEnabled: true, hiddenByOwnerStatus: true, deletedAt: true },
+        select: { id: true, userId: true, status: true, whatsappEnabled: true, hiddenByOwnerStatus: true, hiddenByModeration: true, deletedAt: true },
       });
       if (!item || !isEntityPubliclyVisible('equipmentListing', item)) {
         throw new NotFoundException('المعدة غير موجودة');
@@ -61,7 +61,7 @@ export const CONTACT_REGISTRY: Record<string, ContactRegistryEntry> = {
     loadTarget: async (prisma, entityId) => {
       const item = await prisma.operatorListing.findUnique({
         where: { id: entityId },
-        select: { id: true, userId: true, status: true, whatsappEnabled: true, hiddenByOwnerStatus: true },
+        select: { id: true, userId: true, status: true, whatsappEnabled: true, hiddenByOwnerStatus: true, hiddenByModeration: true },
       });
       if (!item || !isEntityPubliclyVisible('operatorListing', item)) {
         throw new NotFoundException('إعلان المشغل غير موجود');
@@ -75,7 +75,7 @@ export const CONTACT_REGISTRY: Record<string, ContactRegistryEntry> = {
     loadTarget: async (prisma, entityId) => {
       const item = await prisma.sparePart.findUnique({
         where: { id: entityId },
-        select: { id: true, sellerId: true, status: true, whatsappEnabled: true, hiddenByOwnerStatus: true, deletedAt: true },
+        select: { id: true, sellerId: true, status: true, whatsappEnabled: true, hiddenByOwnerStatus: true, hiddenByModeration: true, deletedAt: true },
       });
       if (!item || !isEntityPubliclyVisible('sparePart', item)) {
         throw new NotFoundException('قطعة الغيار غير موجودة');
@@ -89,7 +89,7 @@ export const CONTACT_REGISTRY: Record<string, ContactRegistryEntry> = {
     loadTarget: async (prisma, entityId) => {
       const item = await prisma.carService.findUnique({
         where: { id: entityId },
-        select: { id: true, userId: true, status: true, whatsappEnabled: true, hiddenByOwnerStatus: true, deletedAt: true },
+        select: { id: true, userId: true, status: true, whatsappEnabled: true, hiddenByOwnerStatus: true, hiddenByModeration: true, deletedAt: true },
       });
       if (!item || !isEntityPubliclyVisible('carService', item)) {
         throw new NotFoundException('الخدمة غير موجودة');

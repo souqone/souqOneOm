@@ -153,7 +153,7 @@ export class PartsService {
     const limit = Math.min(parseInt(query.limit ?? '20'), 50);
     const skip = (page - 1) * limit;
 
-    const where: Prisma.SparePartWhereInput = { status: 'ACTIVE', hiddenByOwnerStatus: false, deletedAt: null };
+    const where: Prisma.SparePartWhereInput = { status: 'ACTIVE', hiddenByOwnerStatus: false, hiddenByModeration: false, deletedAt: null };
 
     if (query.search) {
       where.OR = [
@@ -221,6 +221,7 @@ export class PartsService {
         status: true,
         sellerId: true,
         hiddenByOwnerStatus: true,
+        hiddenByModeration: true,
         deletedAt: true,
         partCategory: true,
         compatibleMakes: true,
@@ -242,6 +243,7 @@ export class PartsService {
             status: 'ACTIVE',
             deletedAt: null,
             hiddenByOwnerStatus: false,
+            hiddenByModeration: false,
             partCategory: original.partCategory,
           },
           narrowWhere,
