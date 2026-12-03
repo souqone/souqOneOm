@@ -29,6 +29,7 @@ export default function RegisterForm() {
   const [governorate, setGovernorate] = useState('');
   const [city, setCity] = useState('');
   const [agreedTerms, setAgreedTerms] = useState(false);
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [legalSheet, setLegalSheet] = useState<'terms' | 'privacy' | null>(null);
 
   const governorateOptions = getGovernorates(country, locale);
@@ -55,6 +56,7 @@ export default function RegisterForm() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!agreedTerms || !ageConfirmed) return;
     setLoading(true);
     setError('');
     try {
@@ -68,13 +70,23 @@ export default function RegisterForm() {
           country,
           governorate,
           city,
+          acceptTerms: true,
+          ageConfirmed: true,
         }),
       });
       await authLogin(result.accessToken, result.refreshToken);
       sessionStorage.setItem('new_user', 'true');
       switchView('verify');
     } catch (err) {
-      const msg = err instanceof Error ? err.message : t('unexpectedError');
+      const errCode = (err as { code?: string } | null)?.code;
+      const msg =
+        errCode === 'AGE_CONFIRMATION_REQUIRED'
+          ? t('ageConfirmationRequired')
+          : errCode === 'TERMS_REQUIRED'
+            ? t('termsRequired')
+            : err instanceof Error
+              ? err.message
+              : t('unexpectedError');
       setError(msg);
       setShake(true);
       setTimeout(() => setShake(false), 500);
@@ -286,6 +298,20 @@ export default function RegisterForm() {
           </span>
         </label>
 
+        {/* Age 18+ confirmation */}
+        <label className="bg-primary/5 dark:bg-primary/10 border border-primary/10 dark:border-primary/20 rounded-lg px-2.5 py-2 flex items-center gap-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={ageConfirmed}
+            onChange={(e) => setAgeConfirmed(e.target.checked)}
+            className="w-4 h-4 rounded accent-primary cursor-pointer shrink-0"
+            data-testid="register-age-checkbox"
+          />
+          <span className="text-[10px] text-on-surface-variant leading-relaxed">
+            {t('confirmAge18')}
+          </span>
+        </label>
+
         {error && (
           <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/40 text-red-600 dark:text-red-400 px-3.5 py-2.5 rounded-xl text-[13px] font-medium flex items-center gap-2">
             <span className="material-symbols-outlined text-base">error</span>
@@ -295,7 +321,7 @@ export default function RegisterForm() {
 
         <button
           type="submit"
-          disabled={loading || !agreedTerms}
+          disabled={loading || !agreedTerms || !ageConfirmed}
           className="btn-primary w-full h-[38px] sm:h-[42px] rounded-xl text-[12px] sm:text-[13px] font-bold flex items-center justify-center gap-2 transition-opacity disabled:opacity-60"
         >
           {loading ? (
