@@ -13,3 +13,7 @@ export function isRequireTermsOnRegisterEnabled(): boolean {
 export function isEnforceTermsGateEnabled(): boolean {
   return process.env.ENFORCE_TERMS_GATE === 'true';
 }
+
+export function isRequireAgeConfirmationOnRegisterEnabled(): boolean {
+  return process.env.REQUIRE_AGE_CONFIRMATION_ON_REGISTER === 'true';
+}

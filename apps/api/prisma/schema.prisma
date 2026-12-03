@@ -52,6 +52,7 @@ model User {
   role                    UserRole       @default(USER)
   termsAcceptedAt         DateTime?
   termsVersion            String?
+  ageConfirmedAt          DateTime?
   createdAt               DateTime       @default(now())
   updatedAt               DateTime       @updatedAt
 
