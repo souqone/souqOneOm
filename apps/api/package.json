@@ -22,6 +22,7 @@
     "db:studio": "prisma studio",
     "seed:marketplace": "tsx prisma/seed-marketplace.ts",
     "bootstrap:admin": "tsx scripts/bootstrap-admin.ts",
+    "seed:review-account": "tsx scripts/seed-review-account.ts",
     "analyze:phones": "tsx scripts/analyze-phones.ts",
     "moderation:load-terms": "tsx scripts/load-banned-terms.ts"
   },
