@@ -147,7 +147,10 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}) {
   if (!response.ok) {
     throw Object.assign(
       new Error(data?.message || data?.error || 'SERVER_ERROR'),
-      { status: response.status },
+      {
+        status: response.status,
+        code: typeof data?.code === 'string' ? data.code : undefined,
+      },
     );
   }
 
