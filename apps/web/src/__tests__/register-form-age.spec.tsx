@@ -1,12 +1,8 @@
 import React from 'react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import RegisterForm from '../app/[locale]/register/register-form';
 import { apiRequest } from '../lib/auth';
-
-vi.mock('../lib/auth', () => ({
-  apiRequest: vi.fn(),
-}));
 
 vi.mock('../providers/auth-provider', () => ({
   useAuth: () => ({ login: vi.fn().mockResolvedValue(undefined) }),
@@ -28,11 +24,16 @@ vi.mock('../components/ui/custom-select', () => ({
   CustomSelect: () => <div data-testid="custom-select" />,
 }));
 
-describe('D-B38 Part B: RegisterForm 18+ age confirmation checkbox', () => {
-  const mockedApiRequest = vi.mocked(apiRequest);
+describe('D-B38 Part B: RegisterForm 18+ age confirmation checkbox & real apiRequest code propagation', () => {
+  let fetchSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
     vi.clearAllMocks();
+    fetchSpy = vi.spyOn(globalThis, 'fetch');
+  });
+
+  afterEach(() => {
+    fetchSpy.mockRestore();
   });
 
   function fillRequiredFields() {
@@ -43,6 +44,30 @@ describe('D-B38 Part B: RegisterForm 18+ age confirmation checkbox', () => {
     fireEvent.change(passwordInput, { target: { value: 'Password123' } });
   }
 
+  it('real apiRequest preserves status and code from 400 AGE_CONFIRMATION_REQUIRED response body', async () => {
+    fetchSpy.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          statusCode: 400,
+          code: 'AGE_CONFIRMATION_REQUIRED',
+          message: 'raw server message',
+        }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
+    let caught: (Error & { status?: number; code?: string }) | undefined;
+    try {
+      await apiRequest('/auth/signup', { method: 'POST', body: JSON.stringify({}) });
+    } catch (err) {
+      caught = err as Error & { status?: number; code?: string };
+    }
+
+    expect(caught).toBeInstanceOf(Error);
+    expect(caught?.status).toBe(400);
+    expect(caught?.code).toBe('AGE_CONFIRMATION_REQUIRED');
+  });
+
   it('keeps submit disabled until BOTH terms and 18+ age checkboxes are checked', () => {
     render(<RegisterForm />);
     const checkboxes = screen.getAllByRole('checkbox');
@@ -51,26 +76,28 @@ describe('D-B38 Part B: RegisterForm 18+ age confirmation checkbox', () => {
     const ageCheckbox = screen.getByTestId('register-age-checkbox');
     const submitBtn = screen.getByRole('button', { name: /إنشاء حساب مجاني|Create Free Account/i });
 
-    // Neither checked
     expect(submitBtn).toBeDisabled();
 
-    // Only terms checked -> still disabled
     fireEvent.click(termsCheckbox);
     expect(submitBtn).toBeDisabled();
 
-    // Only age checked -> still disabled
     fireEvent.click(termsCheckbox);
     fireEvent.click(ageCheckbox);
     expect(submitBtn).toBeDisabled();
 
-    // Both checked -> enabled
     fireEvent.click(termsCheckbox);
     expect(submitBtn).not.toBeDisabled();
-    expect(mockedApiRequest).not.toHaveBeenCalled();
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it('sends acceptTerms:true and ageConfirmed:true in /auth/signup request body', async () => {
-    mockedApiRequest.mockResolvedValueOnce({ accessToken: 'tok-1', refreshToken: 'ref-1' });
+  it('sends acceptTerms:true and ageConfirmed:true through real apiRequest to /auth/signup', async () => {
+    fetchSpy.mockResolvedValueOnce(
+      new Response(JSON.stringify({ accessToken: 'tok-1', refreshToken: 'ref-1' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+
     render(<RegisterForm />);
     fillRequiredFields();
 
@@ -82,20 +109,28 @@ describe('D-B38 Part B: RegisterForm 18+ age confirmation checkbox', () => {
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
-      expect(mockedApiRequest).toHaveBeenCalledTimes(1);
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
     });
 
-    const [path, init] = mockedApiRequest.mock.calls[0];
-    expect(path).toBe('/auth/signup');
+    const [url, init] = fetchSpy.mock.calls[0];
+    expect(String(url)).toContain('/api/v1/auth/signup');
     const parsedBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
     expect(parsedBody.acceptTerms).toBe(true);
     expect(parsedBody.ageConfirmed).toBe(true);
   });
 
-  it('handles 400 AGE_CONFIRMATION_REQUIRED and TERMS_REQUIRED error codes cleanly', async () => {
-    mockedApiRequest.mockRejectedValueOnce(
-      Object.assign(new Error('raw error'), { status: 400, code: 'AGE_CONFIRMATION_REQUIRED' }),
+  it('handles 400 AGE_CONFIRMATION_REQUIRED and TERMS_REQUIRED through the real apiRequest + fetch path', async () => {
+    fetchSpy.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          statusCode: 400,
+          code: 'AGE_CONFIRMATION_REQUIRED',
+          message: 'raw-unmapped-server-text',
+        }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } },
+      ),
     );
+
     render(<RegisterForm />);
     fillRequiredFields();
 
@@ -112,8 +147,15 @@ describe('D-B38 Part B: RegisterForm 18+ age confirmation checkbox', () => {
       ).toBeInTheDocument();
     });
 
-    mockedApiRequest.mockRejectedValueOnce(
-      Object.assign(new Error('raw terms error'), { status: 400, code: 'TERMS_REQUIRED' }),
+    fetchSpy.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          statusCode: 400,
+          code: 'TERMS_REQUIRED',
+          message: 'raw-unmapped-terms-text',
+        }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } },
+      ),
     );
     fireEvent.click(submitBtn);
 
