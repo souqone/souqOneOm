@@ -317,6 +317,33 @@ describe('Legal Pages Content & Structural Audit', () => {
     });
   });
 
+  describe('D-435: owner-provided operator wording (Apple 5.6.2)', () => {
+    const OPERATOR_SENTENCE =
+      '«سوق ون» هو الاسم التجاري للمنصة، يملكها ويشغّلها حميد ناصر حميد الحوسني (تاجر فرد)، تحت الاسم التجاري «هامة المجد الوطنية للتجارة»، والمسجل لدى وزارة التجارة والصناعة وترويج الاستثمار في سلطنة عُمان، بموجب السجل التجاري رقم 1373251، ومقره ولاية الخابورة، محافظة شمال الباطنة، سلطنة عُمان.';
+    const CONTROLLER_SENTENCE = 'وهو المسؤول عن معالجة بياناتك الشخصية وفق هذه السياسة.';
+    const arLegal = ar.legalPages as any;
+
+    it('privacy page Section 1 contains the exact operator sentence followed by the data-controller sentence, once', () => {
+      const content: string = arLegal.privacy.sections.operator.content;
+      expect(content).toContain(`${OPERATOR_SENTENCE} ${CONTROLLER_SENTENCE}`);
+      expect(content.split(CONTROLLER_SENTENCE).length - 1).toBe(1);
+    });
+
+    it('terms page Section 1 contains the exact operator sentence and no data-controller sentence', () => {
+      const content: string = arLegal.terms.sections.acceptance.content;
+      expect(content).toContain(OPERATOR_SENTENCE);
+      expect(content).not.toContain(CONTROLLER_SENTENCE);
+    });
+
+    it('legal footer renders the exact operator sentence in Arabic', () => {
+      expect(LEGAL_CONFIG.operatorNotice.ar).toBe(OPERATOR_SENTENCE);
+      expect(arLegal.common.operatorNotice).toBe(OPERATOR_SENTENCE);
+      const { container, unmount } = render(<LegalFooter locale="ar" />);
+      expect(container.textContent).toContain(OPERATOR_SENTENCE);
+      unmount();
+    });
+  });
+
   describe('Accessibility & LegalFooter aria-label', () => {
     it('localizes LegalFooter nav aria-label for Arabic and English', () => {
       const { container: arContainer, unmount: arUnmount } = render(<LegalFooter locale="ar" />);
