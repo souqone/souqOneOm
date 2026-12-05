@@ -5,7 +5,20 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SearchService, INDEXES, IndexName } from './search.service';
 import { ENTITY_TYPES, EntityType } from '../common/constants/entity-types.constants';
 import { OWNER_VISIBILITY_REGISTRY } from '../common/constants/owner-visibility.registry';
-import { VISIBLE_STATUS, VisibilityRow, isRowVisibleForSearch, isVisibleForSearch } from './search-visibility';
+import {
+  INDEX_TO_DELEGATE,
+  VISIBLE_STATUS,
+  VisibilityRow,
+  isRowVisibleForSearch,
+  isVisibleForSearch,
+  searchableIndexForEntity,
+} from './search-visibility';
+import { SEARCH_DOCUMENT_INCLUDE, buildSearchDocument } from './search-documents';
+
+/** Minimal delegate shape for the generic sync path. */
+type SyncDelegate = {
+  findUnique(args: { where: { id: string }; include: object }): Promise<(VisibilityRow & object) | null>;
+};
 
 @Processor('search-sync')
 export class SearchSyncWorker {
@@ -92,204 +105,22 @@ export class SearchSyncWorker {
       return;
     }
 
+    // Searchable verticals: one generic path (shared visibility policy + shared document builder).
+    const searchableIndex = searchableIndexForEntity(entityType);
+    if (searchableIndex) {
+      const delegate = (this.prisma as unknown as Record<string, SyncDelegate>)[INDEX_TO_DELEGATE[searchableIndex]];
+      const row = await delegate.findUnique({
+        where: { id: entityId },
+        include: SEARCH_DOCUMENT_INCLUDE[searchableIndex],
+      });
+      if (!(await this.keepIfVisible(searchableIndex, entityType, entityId, row)) || !row) {
+        return;
+      }
+      await this.searchService.indexDocumentOrThrow(searchableIndex, buildSearchDocument(searchableIndex, row));
+      return;
+    }
+
     switch (entityType) {
-      case ENTITY_TYPES.LISTING: {
-        const listing = await this.prisma.listing.findUnique({
-          where: { id: entityId },
-          include: {
-            brand: true,
-            carModel: true,
-            carTrim: true,
-            images: { orderBy: { order: 'asc' }, take: 1 },
-          },
-        });
-
-        if (!(await this.keepIfVisible(INDEXES.LISTINGS, ENTITY_TYPES.LISTING, entityId, listing)) || !listing) {
-          return;
-        }
-
-        await this.searchService.indexDocumentOrThrow(INDEXES.LISTINGS, {
-          id: listing.id,
-          title: listing.title,
-          slug: listing.slug,
-          description: listing.description,
-          make: listing.make,
-          model: listing.model,
-          year: listing.year,
-          price: Number(listing.price),
-          currency: listing.currency,
-          mileage: listing.mileage,
-          fuelType: listing.fuelType,
-          transmission: listing.transmission,
-          condition: listing.condition,
-          listingType: listing.listingType,
-          governorateId: listing.governorateId,
-          wilayaId: listing.wilayaId,
-          isPremium: listing.isPremium,
-          status: listing.status,
-          viewCount: listing.viewCount,
-          imageUrl: listing.images?.[0]?.url || null,
-          createdAt: listing.createdAt,
-        });
-        break;
-      }
-      case ENTITY_TYPES.BUS_LISTING: {
-        const bus = await this.prisma.busListing.findUnique({
-          where: { id: entityId },
-          include: { images: { orderBy: { order: 'asc' }, take: 1 } },
-        });
-
-        if (!(await this.keepIfVisible(INDEXES.BUSES, ENTITY_TYPES.BUS_LISTING, entityId, bus)) || !bus) {
-          return;
-        }
-
-        await this.searchService.indexDocumentOrThrow(INDEXES.BUSES, {
-          id: bus.id,
-          title: bus.title,
-          slug: bus.slug,
-          description: bus.description,
-          busListingType: bus.busListingType,
-          busType: bus.busType,
-          make: bus.make,
-          model: bus.model,
-          year: bus.year,
-          condition: bus.condition, // Added condition based on prompt
-          capacity: bus.capacity,
-          price: bus.price ? Number(bus.price) : null,
-          currency: bus.currency,
-          isPremium: bus.isPremium,
-          governorateId: bus.governorateId,
-          wilayaId: bus.wilayaId,
-          status: bus.status,
-          viewCount: bus.viewCount,
-          imageUrl: bus.images?.[0]?.url || null,
-          createdAt: bus.createdAt,
-        });
-        break;
-      }
-      case ENTITY_TYPES.EQUIPMENT_LISTING: {
-        const equipment = await this.prisma.equipmentListing.findUnique({
-          where: { id: entityId },
-          include: { images: { orderBy: { order: 'asc' }, take: 1 } },
-        });
-
-        if (!(await this.keepIfVisible(INDEXES.EQUIPMENT, ENTITY_TYPES.EQUIPMENT_LISTING, entityId, equipment)) || !equipment) {
-          return;
-        }
-
-        await this.searchService.indexDocumentOrThrow(INDEXES.EQUIPMENT, {
-          id: equipment.id,
-          title: equipment.title,
-          slug: equipment.slug,
-          description: equipment.description,
-          equipmentType: equipment.equipmentType,
-          listingType: equipment.listingType,
-          make: equipment.make,
-          model: equipment.model,
-          condition: equipment.condition,
-          price: equipment.price ? Number(equipment.price) : null,
-          dailyPrice: equipment.dailyPrice ? Number(equipment.dailyPrice) : null,
-          currency: equipment.currency,
-          isPremium: equipment.isPremium,
-          governorateId: equipment.governorateId,
-          wilayaId: equipment.wilayaId,
-          status: equipment.status,
-          viewCount: equipment.viewCount,
-          imageUrl: equipment.images?.[0]?.url || null,
-          createdAt: equipment.createdAt,
-        });
-        break;
-      }
-      case ENTITY_TYPES.OPERATOR_LISTING: {
-        const operator = await this.prisma.operatorListing.findUnique({
-          where: { id: entityId },
-        });
-
-        if (!(await this.keepIfVisible(INDEXES.OPERATORS, ENTITY_TYPES.OPERATOR_LISTING, entityId, operator)) || !operator) {
-          return;
-        }
-
-        await this.searchService.indexDocumentOrThrow(INDEXES.OPERATORS, {
-          id: operator.id,
-          title: operator.title,
-          slug: operator.slug,
-          description: operator.description,
-          operatorType: operator.operatorType,
-          dailyRate: operator.dailyRate ? Number(operator.dailyRate) : null,
-          hourlyRate: operator.hourlyRate ? Number(operator.hourlyRate) : null,
-          currency: operator.currency,
-          governorateId: operator.governorateId,
-          wilayaId: operator.wilayaId,
-          status: operator.status,
-          viewCount: operator.viewCount,
-          profileImageUrl: operator.profileImageUrl,
-          createdAt: operator.createdAt,
-        });
-        break;
-      }
-      case ENTITY_TYPES.SPARE_PART: {
-        const part = await this.prisma.sparePart.findUnique({
-          where: { id: entityId },
-          include: { images: { orderBy: { order: 'asc' }, take: 1 } },
-        });
-
-        if (!(await this.keepIfVisible(INDEXES.PARTS, ENTITY_TYPES.SPARE_PART, entityId, part)) || !part) {
-          return;
-        }
-
-        await this.searchService.indexDocumentOrThrow(INDEXES.PARTS, {
-          id: part.id,
-          title: part.title,
-          slug: part.slug,
-          description: part.description,
-          partCategory: part.partCategory,
-          condition: part.condition,
-          partNumber: part.partNumber,
-          compatibleMakes: part.compatibleMakes,
-          price: part.price ? Number(part.price) : null,
-          currency: part.currency,
-          isOriginal: part.isOriginal,
-          hasWarranty: part.hasWarranty ?? false,
-          warrantyDuration: part.warrantyDuration ?? null,
-          quantity: part.quantity ?? null,
-          compatibleVehicleTypes: part.compatibleVehicleTypes ?? [],
-          governorateId: part.governorateId,
-          wilayaId: part.wilayaId,
-          status: part.status,
-          imageUrl: part.images?.[0]?.url || null,
-          createdAt: part.createdAt,
-        });
-        break;
-      }
-      case ENTITY_TYPES.CAR_SERVICE: {
-        const service = await this.prisma.carService.findUnique({
-          where: { id: entityId },
-          include: { images: { orderBy: { order: 'asc' }, take: 1 } },
-        });
-
-        if (!(await this.keepIfVisible(INDEXES.SERVICES, ENTITY_TYPES.CAR_SERVICE, entityId, service)) || !service) {
-          return;
-        }
-
-        await this.searchService.indexDocumentOrThrow(INDEXES.SERVICES, {
-          id: service.id,
-          title: service.title,
-          slug: service.slug,
-          description: service.description,
-          serviceType: service.serviceType,
-          providerName: service.providerName,
-          providerType: service.providerType,
-          priceFrom: service.priceFrom ? Number(service.priceFrom) : null,
-          currency: service.currency,
-          governorateId: service.governorateId,
-          wilayaId: service.wilayaId,
-          isHomeService: service.isHomeService,
-          status: service.status,
-          imageUrl: service.images?.[0]?.url || null,
-          createdAt: service.createdAt,
-        });
-        break;
-      }
       case ENTITY_TYPES.JOB: {
         const jobEntity = await this.prisma.driverJob.findUnique({
           where: { id: entityId },

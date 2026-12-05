@@ -20,6 +20,7 @@ describe('B9 (D-263): Equipment & Bus Image URL Attach and Deletion Endpoints', 
   const trustedUrl = 'https://res.cloudinary.com/souqone/image/upload/v12345/vehicle.jpg';
 
   const mockPrisma = {
+    outboxEvent: { create: jest.fn().mockResolvedValue({}) },
     equipmentListing: { findFirst: jest.fn() },
     equipmentListingImage: {
       count: jest.fn(),

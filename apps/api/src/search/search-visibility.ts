@@ -1,3 +1,4 @@
+import { ENTITY_TYPES, EntityType } from '../common/constants/entity-types.constants';
 import {
   OWNER_VISIBILITY_REGISTRY,
   VisibilityPrismaDelegateName,
@@ -52,6 +53,22 @@ export const INDEX_TO_DELEGATE: Record<IndexName, VisibilityPrismaDelegateName> 
   equipment: 'equipmentListing',
   operators: 'operatorListing',
 };
+
+/** Index → entityType consumed by SearchSyncWorker ('sync-entity' job, action 'UPSERT'). */
+export const INDEX_TO_ENTITY_TYPE: Record<IndexName, EntityType> = {
+  listings: ENTITY_TYPES.LISTING,
+  parts: ENTITY_TYPES.SPARE_PART,
+  services: ENTITY_TYPES.CAR_SERVICE,
+  jobs: ENTITY_TYPES.JOB,
+  buses: ENTITY_TYPES.BUS_LISTING,
+  equipment: ENTITY_TYPES.EQUIPMENT_LISTING,
+  operators: ENTITY_TYPES.OPERATOR_LISTING,
+};
+
+/** Searchable index for an outbox entityType (undefined for jobs and unknown types). */
+export function searchableIndexForEntity(entityType: string): SearchableIndex | undefined {
+  return SEARCHABLE_INDEXES.find((index) => INDEX_TO_ENTITY_TYPE[index] === entityType);
+}
 
 export function getOwnerRelationForDelegate(delegate: VisibilityPrismaDelegateName): 'user' | 'seller' {
   const config = OWNER_VISIBILITY_REGISTRY.find((c) => c.prismaDelegate === delegate);

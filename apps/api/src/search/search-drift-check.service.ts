@@ -4,9 +4,8 @@ import { InjectQueue } from '@nestjs/bull';
 import { Queue } from 'bull';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
-import { ENTITY_TYPES, EntityType } from '../common/constants/entity-types.constants';
 import { MEILI_CLIENT } from './meili.provider';
-import { INDEXES, IndexName, INDEX_TO_DELEGATE, buildVisibleWhere } from './search-visibility';
+import { INDEXES, IndexName, INDEX_TO_DELEGATE, INDEX_TO_ENTITY_TYPE, buildVisibleWhere } from './search-visibility';
 import { SEARCH_SYNC_BACKOFF_DELAY_MS, SEARCH_SYNC_JOB_ATTEMPTS } from './outbox-relay.service';
 
 export const DRIFT_CHECK_LOCK_KEY = 'lock:search-drift-check';
@@ -25,16 +24,6 @@ export const DRIFT_MARKER_PREFIX = 'search-drift:last:';
 export const DRIFT_MARKER_TTL_SECONDS = 36 * 3600;
 const LOG_ID_SAMPLE = 10;
 
-/** Index → entityType consumed by SearchSyncWorker ('sync-entity' job, action 'UPSERT'). */
-export const INDEX_TO_ENTITY_TYPE: Record<IndexName, EntityType> = {
-  listings: ENTITY_TYPES.LISTING,
-  parts: ENTITY_TYPES.SPARE_PART,
-  services: ENTITY_TYPES.CAR_SERVICE,
-  jobs: ENTITY_TYPES.JOB,
-  buses: ENTITY_TYPES.BUS_LISTING,
-  equipment: ENTITY_TYPES.EQUIPMENT_LISTING,
-  operators: ENTITY_TYPES.OPERATOR_LISTING,
-};
 
 export interface IndexDrift {
   index: IndexName;

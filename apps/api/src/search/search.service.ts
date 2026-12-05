@@ -1,8 +1,16 @@
-import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { MEILI_CLIENT } from './meili.provider';
 import { buildSynonymsMap } from './synonyms';
 import { SearchQueryDto, SEARCH_VIEW_SECTIONS } from './dto/search-query.dto';
+import { UserBlocksService } from '../moderation/user-blocks.service';
+import {
+  SEARCH_DOCUMENT_INCLUDE,
+  SearchDocument,
+  buildSearchDocument,
+  serializeSearchDocument,
+  stripServerOnlyFields,
+} from './search-documents';
 import {
   ACTIVE_FILTER,
   INDEXES,
@@ -11,6 +19,7 @@ import {
   SEARCHABLE_INDEXES,
   SearchableIndex,
   buildVisibleWhere,
+  getOwnerFieldForIndex,
 } from './search-visibility';
 
 // Re-exported: many modules and specs import these from the search service.
@@ -65,17 +74,17 @@ interface IndexConfig {
 const INDEX_CONFIGS: Record<IndexName, IndexConfig> = {
   listings: {
     searchableAttributes: ['title', 'description', 'make', 'model'],
-    filterableAttributes: ['price', 'make', 'model', 'year', 'fuelType', 'transmission', 'condition', 'governorateId', 'wilayaId', 'listingType', 'status', 'isPremium'],
+    filterableAttributes: ['price', 'make', 'model', 'year', 'fuelType', 'transmission', 'condition', 'governorateId', 'wilayaId', 'listingType', 'status', 'isPremium', 'ownerId'],
     sortableAttributes: ['price', 'createdAt', 'year', 'mileage', 'viewCount'],
   },
   parts: {
     searchableAttributes: ['title', 'description', 'partNumber', 'compatibleMakes'],
-    filterableAttributes: ['price', 'partCategory', 'condition', 'governorateId', 'wilayaId', 'status', 'isOriginal', 'hasWarranty', 'compatibleVehicleTypes'],
+    filterableAttributes: ['price', 'partCategory', 'condition', 'governorateId', 'wilayaId', 'status', 'isOriginal', 'hasWarranty', 'compatibleVehicleTypes', 'ownerId'],
     sortableAttributes: ['price', 'createdAt'],
   },
   services: {
     searchableAttributes: ['title', 'description', 'providerName'],
-    filterableAttributes: ['serviceType', 'providerType', 'governorateId', 'wilayaId', 'status', 'isHomeService', 'priceFrom'],
+    filterableAttributes: ['serviceType', 'providerType', 'governorateId', 'wilayaId', 'status', 'isHomeService', 'priceFrom', 'ownerId'],
     sortableAttributes: ['priceFrom', 'createdAt'],
   },
   jobs: {
@@ -85,17 +94,17 @@ const INDEX_CONFIGS: Record<IndexName, IndexConfig> = {
   },
   buses: {
     searchableAttributes: ['title', 'description', 'make', 'model'],
-    filterableAttributes: ['price', 'busListingType', 'busType', 'make', 'governorateId', 'wilayaId', 'status', 'capacity', 'isPremium'],
+    filterableAttributes: ['price', 'busListingType', 'busType', 'make', 'governorateId', 'wilayaId', 'status', 'capacity', 'isPremium', 'ownerId'],
     sortableAttributes: ['price', 'createdAt', 'viewCount', 'capacity'],
   },
   equipment: {
     searchableAttributes: ['title', 'description', 'make', 'model'],
-    filterableAttributes: ['price', 'dailyPrice', 'equipmentType', 'listingType', 'condition', 'governorateId', 'wilayaId', 'status', 'isPremium'],
+    filterableAttributes: ['price', 'dailyPrice', 'equipmentType', 'listingType', 'condition', 'governorateId', 'wilayaId', 'status', 'isPremium', 'ownerId'],
     sortableAttributes: ['price', 'dailyPrice', 'createdAt', 'viewCount'],
   },
   operators: {
     searchableAttributes: ['title', 'description'],
-    filterableAttributes: ['operatorType', 'governorateId', 'wilayaId', 'status', 'dailyRate', 'hourlyRate'],
+    filterableAttributes: ['operatorType', 'governorateId', 'wilayaId', 'status', 'dailyRate', 'hourlyRate', 'ownerId'],
     sortableAttributes: ['dailyRate', 'hourlyRate', 'createdAt', 'viewCount'],
   },
 };
@@ -139,23 +148,6 @@ export function supportsRequestedFilters(indexName: IndexName, dto: SearchQueryD
   return true;
 }
 
-/** Fields a fallback (PostgreSQL) hit may return: the Meilisearch document fields. */
-const SEARCH_DOC_FIELDS: Record<SearchableIndex, readonly string[]> = {
-  listings: ['id', 'title', 'slug', 'description', 'make', 'model', 'year', 'price', 'currency', 'mileage', 'fuelType',
-    'transmission', 'condition', 'listingType', 'governorateId', 'wilayaId', 'isPremium', 'status', 'viewCount', 'createdAt'],
-  parts: ['id', 'title', 'slug', 'description', 'partCategory', 'condition', 'partNumber', 'compatibleMakes', 'price',
-    'currency', 'isOriginal', 'hasWarranty', 'warrantyDuration', 'quantity', 'compatibleVehicleTypes', 'governorateId',
-    'wilayaId', 'status', 'createdAt'],
-  services: ['id', 'title', 'slug', 'description', 'serviceType', 'providerName', 'providerType', 'priceFrom', 'currency',
-    'governorateId', 'wilayaId', 'isHomeService', 'status', 'createdAt'],
-  buses: ['id', 'title', 'slug', 'description', 'busListingType', 'busType', 'make', 'model', 'year', 'condition',
-    'capacity', 'price', 'currency', 'isPremium', 'governorateId', 'wilayaId', 'status', 'viewCount', 'createdAt'],
-  equipment: ['id', 'title', 'slug', 'description', 'equipmentType', 'listingType', 'make', 'model', 'condition', 'price',
-    'dailyPrice', 'currency', 'isPremium', 'governorateId', 'wilayaId', 'status', 'viewCount', 'createdAt'],
-  operators: ['id', 'title', 'slug', 'description', 'operatorType', 'dailyRate', 'hourlyRate', 'currency', 'governorateId',
-    'wilayaId', 'status', 'viewCount', 'profileImageUrl', 'createdAt'],
-};
-
 /** Text columns matched by the PostgreSQL fallback (same as before D-452). */
 const FALLBACK_TEXT_FIELDS: Record<SearchableIndex, readonly string[]> = {
   listings: ['title', 'description', 'make', 'model'],
@@ -166,8 +158,19 @@ const FALLBACK_TEXT_FIELDS: Record<SearchableIndex, readonly string[]> = {
   operators: ['title', 'description'],
 };
 
-/** Indexes whose rows have an `images` relation. */
-const INDEXES_WITH_IMAGES: readonly SearchableIndex[] = ['listings', 'parts', 'services', 'buses', 'equipment'];
+/** Who is searching: block filter + isOwn (anonymous: none). */
+interface ViewerContext {
+  viewerId?: string;
+  blockedOwnerIds: string[];
+}
+
+const ANONYMOUS: ViewerContext = { blockedOwnerIds: [] };
+
+/** Meilisearch filter excluding blocked owners; null when the list is empty (no invalid filter). */
+export function buildBlockedOwnersFilter(blockedOwnerIds: readonly string[]): string | null {
+  if (blockedOwnerIds.length === 0) return null;
+  return `ownerId NOT IN [${blockedOwnerIds.map((id) => `"${escapeMeiliFilterValue(id)}"`).join(', ')}]`;
+}
 
 @Injectable()
 export class SearchService implements OnModuleInit {
@@ -176,7 +179,20 @@ export class SearchService implements OnModuleInit {
   constructor(
     @Inject(MEILI_CLIENT) private readonly meili: MeiliClient,
     private readonly prisma: PrismaService,
+    @Optional() private readonly userBlocks?: UserBlocksService,
   ) {}
+
+  /** Blocked owners of a logged-in viewer (one query per request); anonymous gets none. */
+  private async resolveViewer(viewerId?: string): Promise<ViewerContext> {
+    if (!viewerId) return ANONYMOUS;
+    const blockedOwnerIds = (await this.userBlocks?.getBlockedIdsByBlocker(viewerId)) ?? [];
+    return { viewerId, blockedOwnerIds };
+  }
+
+  /** Response hit: server-only fields stripped, isOwn for the viewer, entity type tag. */
+  private toResponseHit(hit: SearchDocument, indexName: string, viewer: ViewerContext): SearchDocument {
+    return { ...stripServerOnlyFields(hit, viewer.viewerId), _entityType: indexName };
+  }
 
   // ══════════════════════════════════════════
   // Module initialization — configure all indexes
@@ -252,7 +268,7 @@ export class SearchService implements OnModuleInit {
     if (!this.meili) return;
     try {
       const index = this.meili.index(indexName);
-      await index.addDocuments([this.serializeDocument(document)]);
+      await index.addDocuments([serializeSearchDocument(document)]);
     } catch (err) {
       this.logger.error(`Failed to index document in "${indexName}": ${(err as Error).message}`);
     }
@@ -277,7 +293,7 @@ export class SearchService implements OnModuleInit {
    */
   async indexDocumentOrThrow(indexName: IndexName, document: Record<string, unknown>): Promise<void> {
     if (!this.meili) return;
-    await this.meili.index(indexName).addDocuments([this.serializeDocument(document)]);
+    await this.meili.index(indexName).addDocuments([serializeSearchDocument(document)]);
   }
 
   /**
@@ -293,8 +309,9 @@ export class SearchService implements OnModuleInit {
   // Search — multi-index or single-index
   // ══════════════════════════════════════════
 
-  async search(dto: SearchQueryDto) {
+  async search(dto: SearchQueryDto, viewerId?: string) {
     const { q = '', entityType, page = 1, sortBy } = dto;
+    const viewer = await this.resolveViewer(viewerId);
     const asSections = !entityType && dto.view === SEARCH_VIEW_SECTIONS;
 
     // A single index is searched as requested; "all" keeps only the indexes that support every filter set.
@@ -304,7 +321,7 @@ export class SearchService implements OnModuleInit {
 
     if (asSections) {
       const sectionLimit = Math.min(dto.limit ?? SECTION_LIMIT_DEFAULT, SECTION_LIMIT_MAX);
-      return this.searchSections(targetIndexes, q, dto, sectionLimit);
+      return this.searchSections(targetIndexes, q, dto, sectionLimit, viewer);
     }
 
     const limit = dto.limit ?? LEGACY_LIMIT_DEFAULT;
@@ -319,7 +336,7 @@ export class SearchService implements OnModuleInit {
     if (targetIndexes.length === 1) {
       // Single-index search
       const indexName = targetIndexes[0];
-      const filters = this.buildFilters(dto, indexName);
+      const filters = this.buildFilters(dto, indexName, viewer);
       const sort = this.buildSort(sortBy, indexName);
       const searchParams: Record<string, any> = {
         limit,
@@ -330,16 +347,23 @@ export class SearchService implements OnModuleInit {
         highlightPreTag: '<mark>',
         highlightPostTag: '</mark>',
       };
-      return this.searchSingleIndex(indexName, q, dto, searchParams, page, limit);
+      return this.searchSingleIndex(indexName, q, dto, searchParams, page, limit, viewer);
     }
 
     // Multi-index search
-    return this.searchMultiIndex(targetIndexes, q, dto, page, limit);
+    return this.searchMultiIndex(targetIndexes, q, dto, page, limit, viewer);
   }
 
   /** Meilisearch multi-search query for one index (shared by legacy "all" and sections). */
-  private buildIndexQuery(indexUid: SearchableIndex, q: string, dto: SearchQueryDto, limit: number, offset: number) {
-    const filters = this.buildFilters(dto, indexUid);
+  private buildIndexQuery(
+    indexUid: SearchableIndex,
+    q: string,
+    dto: SearchQueryDto,
+    limit: number,
+    offset: number,
+    viewer: ViewerContext,
+  ) {
+    const filters = this.buildFilters(dto, indexUid, viewer);
     const sort = this.buildSort(dto.sortBy, indexUid);
     return {
       indexUid,
@@ -358,19 +382,25 @@ export class SearchService implements OnModuleInit {
    * "All" as sections: one section per searchable index that survived the filter table,
    * each with its own limit and its own total. Per-vertical paging uses entityType + page.
    */
-  private async searchSections(indexNames: SearchableIndex[], q: string, dto: SearchQueryDto, limit: number) {
+  private async searchSections(
+    indexNames: SearchableIndex[],
+    q: string,
+    dto: SearchQueryDto,
+    limit: number,
+    viewer: ViewerContext,
+  ) {
     if (!this.meili || indexNames.length === 0) {
       return { sections: [], meta: { processingTimeMs: 0 } };
     }
     try {
-      const queries = indexNames.map((indexUid) => this.buildIndexQuery(indexUid, q, dto, limit, 0));
+      const queries = indexNames.map((indexUid) => this.buildIndexQuery(indexUid, q, dto, limit, 0, viewer));
       const multiResult = await this.meili.multiSearch({ queries });
       let maxProcessingTime = 0;
       const sections = (multiResult.results as MeiliIndexResult[]).map((result) => {
         maxProcessingTime = Math.max(maxProcessingTime, result.processingTimeMs ?? 0);
         return {
           entityType: result.indexUid as SearchableIndex,
-          items: result.hits.map((hit) => ({ ...hit, _entityType: result.indexUid })),
+          items: result.hits.map((hit) => this.toResponseHit(hit, result.indexUid, viewer)),
           total: result.estimatedTotalHits ?? 0,
         };
       });
@@ -379,7 +409,7 @@ export class SearchService implements OnModuleInit {
       this.logger.warn(`Meilisearch failed for sections, falling back to PostgreSQL: ${(err as Error).message}`);
       const sections = [];
       for (const indexName of indexNames) {
-        const fb = await this.fallbackSearch(indexName, q, dto, 1, limit);
+        const fb = await this.fallbackSearch(indexName, q, dto, 1, limit, viewer);
         sections.push({ entityType: indexName, items: fb.items, total: fb.meta.total });
       }
       return { sections, meta: { processingTimeMs: 0 } };
@@ -393,16 +423,14 @@ export class SearchService implements OnModuleInit {
     params: Record<string, any>,
     page: number,
     limit: number,
+    viewer: ViewerContext,
   ) {
     try {
       const index = this.meili.index(indexName);
       const result = await index.search(q, params);
 
       return {
-        items: (result.hits as any[]).map((hit: any) => ({
-          ...hit,
-          _entityType: indexName,
-        })),
+        items: (result.hits as SearchDocument[]).map((hit) => this.toResponseHit(hit, indexName, viewer)),
         meta: {
           total: result.estimatedTotalHits ?? 0,
           page,
@@ -413,7 +441,7 @@ export class SearchService implements OnModuleInit {
       };
     } catch (err) {
       this.logger.warn(`Meilisearch failed for single index, falling back to PostgreSQL: ${(err as Error).message}`);
-      return this.fallbackSearch(indexName, q, dto, page, limit);
+      return this.fallbackSearch(indexName, q, dto, page, limit, viewer);
     }
   }
 
@@ -423,10 +451,13 @@ export class SearchService implements OnModuleInit {
     dto: SearchQueryDto,
     page: number,
     limit: number,
+    viewer: ViewerContext,
   ) {
     try {
       // Use Meilisearch multi-search API with per-index filters and sorting
-      const queries = indexNames.map((indexUid) => this.buildIndexQuery(indexUid, q, dto, limit, (page - 1) * limit));
+      const queries = indexNames.map((indexUid) =>
+        this.buildIndexQuery(indexUid, q, dto, limit, (page - 1) * limit, viewer),
+      );
 
       const multiResult = await this.meili.multiSearch({ queries });
 
@@ -436,10 +467,7 @@ export class SearchService implements OnModuleInit {
       let maxProcessingTime = 0;
 
       for (const result of multiResult.results) {
-        const hits = (result.hits as any[]).map((hit: any) => ({
-          ...hit,
-          _entityType: result.indexUid,
-        }));
+        const hits = (result.hits as SearchDocument[]).map((hit) => this.toResponseHit(hit, result.indexUid, viewer));
         allHits = allHits.concat(hits);
         totalEstimate += result.estimatedTotalHits ?? 0;
         maxProcessingTime = Math.max(maxProcessingTime, result.processingTimeMs ?? 0);
@@ -463,7 +491,7 @@ export class SearchService implements OnModuleInit {
       let allItems: Record<string, unknown>[] = [];
       let total = 0;
       for (const indexName of indexNames) {
-        const fb = await this.fallbackSearch(indexName, q, dto, page, limit);
+        const fb = await this.fallbackSearch(indexName, q, dto, page, limit, viewer);
         allItems = allItems.concat(fb.items);
         total += fb.meta.total;
       }
@@ -487,7 +515,12 @@ export class SearchService implements OnModuleInit {
   }
 
   /** PostgreSQL `where` = the shared visibility rule + text + the filters this index supports. */
-  private buildFallbackWhere(indexName: SearchableIndex, q: string, dto: SearchQueryDto): Record<string, unknown> {
+  private buildFallbackWhere(
+    indexName: SearchableIndex,
+    q: string,
+    dto: SearchQueryDto,
+    viewer: ViewerContext,
+  ): Record<string, unknown> {
     const s = FILTER_SUPPORT[indexName];
     const words = q.trim().split(/\s+/).filter(Boolean);
     const where: Record<string, unknown> = {
@@ -508,26 +541,25 @@ export class SearchService implements OnModuleInit {
     if (dto.listingType && s.listingType) where.listingType = dto.listingType;
     if (dto.make && s.make) where.make = { contains: dto.make, mode: 'insensitive' };
     if (dto.category && s.category) where[s.category] = dto.category;
+    if (viewer.blockedOwnerIds.length > 0) {
+      where[getOwnerFieldForIndex(indexName)] = { notIn: viewer.blockedOwnerIds };
+    }
     return where;
   }
 
-  /** Only the whitelisted Meilisearch document fields: never the raw row. */
-  private pickSearchFields(indexName: SearchableIndex, row: Record<string, unknown>): Record<string, unknown> {
-    const picked: Record<string, unknown> = {};
-    for (const field of SEARCH_DOC_FIELDS[indexName]) picked[field] = row[field];
-    if (INDEXES_WITH_IMAGES.includes(indexName)) {
-      const images = row.images as { url?: string }[] | undefined;
-      picked.imageUrl = images?.[0]?.url ?? null;
-    }
-    return this.serializeDocument(picked);
-  }
-
-  private async fallbackSearch(indexName: SearchableIndex, q: string, dto: SearchQueryDto, page: number, limit: number) {
+  private async fallbackSearch(
+    indexName: SearchableIndex,
+    q: string,
+    dto: SearchQueryDto,
+    page: number,
+    limit: number,
+    viewer: ViewerContext = ANONYMOUS,
+  ) {
     const offset = (page - 1) * limit;
     let items: Record<string, unknown>[] = [];
     let total = 0;
     const model = this.delegateFor(indexName);
-    const where = this.buildFallbackWhere(indexName, q, dto);
+    const where = this.buildFallbackWhere(indexName, q, dto, viewer);
 
     try {
       const [data, count] = await Promise.all([
@@ -536,13 +568,12 @@ export class SearchService implements OnModuleInit {
           take: limit,
           skip: offset,
           orderBy: { createdAt: 'desc' },
-          ...(INDEXES_WITH_IMAGES.includes(indexName)
-            ? { include: { images: { take: 1, orderBy: { order: 'asc' } } } }
-            : {}),
+          include: SEARCH_DOCUMENT_INCLUDE[indexName],
         }),
         model.count({ where }),
       ]);
-      items = data.map((row) => ({ ...this.pickSearchFields(indexName, row), _entityType: indexName }));
+      // Same builder as the index: only document fields, never the raw row.
+      items = data.map((row) => this.toResponseHit(buildSearchDocument(indexName, row), indexName, viewer));
       total = count;
     } catch (err) {
       this.logger.error(`Fallback search failed for ${indexName}: ${(err as Error).message}`);
@@ -564,8 +595,10 @@ export class SearchService implements OnModuleInit {
   // Autocomplete — lightweight suggestions
   // ══════════════════════════════════════════
 
-  async autocomplete(q: string, limit: number = 8) {
+  async autocomplete(q: string, limit: number = 8, viewerId?: string) {
     if (!q || !q.trim()) return [];
+    const viewer = await this.resolveViewer(viewerId);
+    const blockedFilter = buildBlockedOwnersFilter(viewer.blockedOwnerIds);
 
     if (this.meili) {
       try {
@@ -573,7 +606,7 @@ export class SearchService implements OnModuleInit {
           indexUid,
           q,
           limit: Math.ceil(limit / SEARCHABLE_INDEXES.length) + 1,
-          filter: ACTIVE_FILTER,
+          filter: blockedFilter ? `${ACTIVE_FILTER} AND ${blockedFilter}` : ACTIVE_FILTER,
           attributesToRetrieve: ['id', 'title'],
           attributesToHighlight: ['title'],
           highlightPreTag: '<mark>',
@@ -606,7 +639,7 @@ export class SearchService implements OnModuleInit {
 
     // Graceful fallback to PostgreSQL — never throws 500
     try {
-      return await this.fallbackAutocomplete(q, limit);
+      return await this.fallbackAutocomplete(q, limit, viewer);
     } catch (err) {
       this.logger.error(`Fallback autocomplete failed: ${(err as Error).message}`);
       return [];
@@ -623,14 +656,20 @@ export class SearchService implements OnModuleInit {
     });
   }
 
-  private async fallbackAutocomplete(q: string, limit: number) {
+  private async fallbackAutocomplete(q: string, limit: number, viewer: ViewerContext) {
     const words = q.trim().split(/\s+/).filter(Boolean);
     const titleConditions = words.map((w) => ({ title: { contains: w, mode: 'insensitive' as const } }));
 
     const perIndex = await Promise.all(
       SEARCHABLE_INDEXES.map(async (indexName) => {
         const rows = await this.delegateFor(indexName).findMany({
-          where: { ...buildVisibleWhere(indexName), AND: titleConditions },
+          where: {
+            ...buildVisibleWhere(indexName),
+            AND: titleConditions,
+            ...(viewer.blockedOwnerIds.length > 0
+              ? { [getOwnerFieldForIndex(indexName)]: { notIn: viewer.blockedOwnerIds } }
+              : {}),
+          },
           select: { id: true, title: true },
           take: limit,
         });
@@ -653,103 +692,24 @@ export class SearchService implements OnModuleInit {
   async reindexAll(): Promise<{ message: string; counts: Record<string, number> }> {
     const counts: Record<string, number> = {};
 
-    // ── Listings ──
-    const listings = await this.prisma.listing.findMany({
-      where: buildVisibleWhere(INDEXES.LISTINGS),
-      include: { images: { take: 1, orderBy: { order: 'asc' } } },
-    });
-    const listingDocs = listings.map(l => this.serializeDocument({
-      id: l.id,
-      title: l.title,
-      slug: l.slug,
-      description: l.description,
-      make: l.make,
-      model: l.model,
-      year: l.year,
-      price: Number(l.price),
-      currency: l.currency,
-      mileage: l.mileage,
-      fuelType: l.fuelType,
-      transmission: l.transmission,
-      condition: l.condition,
-      listingType: l.listingType,
-      governorateId: l.governorateId,
-      wilayaId: l.wilayaId,
-      isPremium: l.isPremium,
-      status: l.status,
-      viewCount: l.viewCount,
-      imageUrl: l.images[0]?.url || null,
-      createdAt: l.createdAt.getTime(),
-    }));
-    if (listingDocs.length > 0) {
-      await this.meili.index(INDEXES.LISTINGS).addDocuments(listingDocs);
+    // Searchable verticals: one shared builder per index (same documents as the worker).
+    for (const indexName of SEARCHABLE_INDEXES) {
+      const rows = await this.delegateFor(indexName).findMany({
+        where: buildVisibleWhere(indexName),
+        include: SEARCH_DOCUMENT_INCLUDE[indexName],
+      });
+      const docs = rows.map((row) => buildSearchDocument(indexName, row));
+      if (docs.length > 0) {
+        await this.meili.index(indexName).addDocuments(docs);
+      }
+      counts[indexName] = docs.length;
     }
-    counts.listings = listingDocs.length;
-
-    // ── Parts ──
-    const parts = await this.prisma.sparePart.findMany({
-      where: buildVisibleWhere(INDEXES.PARTS),
-      include: { images: { take: 1, orderBy: { order: 'asc' } } },
-    });
-    const partDocs = parts.map(p => this.serializeDocument({
-      id: p.id,
-      title: p.title,
-      slug: p.slug,
-      description: p.description,
-      partCategory: p.partCategory,
-      condition: p.condition,
-      partNumber: p.partNumber,
-      compatibleMakes: p.compatibleMakes,
-      price: Number(p.price),
-      currency: p.currency,
-      isOriginal: p.isOriginal,
-      hasWarranty: p.hasWarranty ?? false,
-      warrantyDuration: p.warrantyDuration ?? null,
-      quantity: p.quantity ?? null,
-      compatibleVehicleTypes: p.compatibleVehicleTypes ?? [],
-      governorateId: p.governorateId,
-      wilayaId: p.wilayaId,
-      status: p.status,
-      imageUrl: p.images[0]?.url || null,
-      createdAt: p.createdAt.getTime(),
-    }));
-    if (partDocs.length > 0) {
-      await this.meili.index(INDEXES.PARTS).addDocuments(partDocs);
-    }
-    counts.parts = partDocs.length;
-
-    // ── Services ──
-    const services = await this.prisma.carService.findMany({
-      where: buildVisibleWhere(INDEXES.SERVICES),
-      include: { images: { take: 1, orderBy: { order: 'asc' } } },
-    });
-    const serviceDocs = services.map(s => this.serializeDocument({
-      id: s.id,
-      title: s.title,
-      slug: s.slug,
-      description: s.description,
-      serviceType: s.serviceType,
-      providerName: s.providerName,
-      providerType: s.providerType,
-      priceFrom: s.priceFrom ? Number(s.priceFrom) : null,
-      currency: s.currency,
-      governorateId: s.governorateId,
-      wilayaId: s.wilayaId,
-      isHomeService: s.isHomeService,
-      status: s.status,
-      imageUrl: s.images[0]?.url || null,
-      createdAt: s.createdAt.getTime(),
-    }));
-    if (serviceDocs.length > 0) {
-      await this.meili.index(INDEXES.SERVICES).addDocuments(serviceDocs);
-    }
-    counts.services = serviceDocs.length;
 
     // ── Jobs ──
     const jobs = await this.prisma.driverJob.findMany({
       where: buildVisibleWhere(INDEXES.JOBS),
     });
-    const jobDocs = jobs.map(j => this.serializeDocument({
+    const jobDocs = jobs.map(j => serializeSearchDocument({
       id: j.id,
       title: j.title,
       slug: j.slug,
@@ -770,92 +730,6 @@ export class SearchService implements OnModuleInit {
     }
     counts.jobs = jobDocs.length;
 
-    // ── Buses ──
-    const buses = await this.prisma.busListing.findMany({
-      where: buildVisibleWhere(INDEXES.BUSES),
-      include: { images: { take: 1, orderBy: { order: 'asc' } } },
-    });
-    const busDocs = buses.map(b => this.serializeDocument({
-      id: b.id,
-      title: b.title,
-      slug: b.slug,
-      description: b.description,
-      busListingType: b.busListingType,
-      busType: b.busType,
-      make: b.make,
-      model: b.model,
-      year: b.year,
-      capacity: b.capacity,
-      price: b.price ? Number(b.price) : null,
-      currency: b.currency,
-      isPremium: b.isPremium,
-      governorateId: b.governorateId,
-      wilayaId: b.wilayaId,
-      status: b.status,
-      viewCount: b.viewCount,
-      imageUrl: b.images[0]?.url || null,
-      createdAt: b.createdAt.getTime(),
-    }));
-    if (busDocs.length > 0) {
-      await this.meili.index(INDEXES.BUSES).addDocuments(busDocs);
-    }
-    counts.buses = busDocs.length;
-
-    // ── Equipment ──
-    const equipment = await this.prisma.equipmentListing.findMany({
-      where: buildVisibleWhere(INDEXES.EQUIPMENT),
-      include: { images: { take: 1, orderBy: { order: 'asc' } } },
-    });
-    const equipmentDocs = equipment.map(e => this.serializeDocument({
-      id: e.id,
-      title: e.title,
-      slug: e.slug,
-      description: e.description,
-      equipmentType: e.equipmentType,
-      listingType: e.listingType,
-      make: e.make,
-      model: e.model,
-      condition: e.condition,
-      price: e.price ? Number(e.price) : null,
-      dailyPrice: e.dailyPrice ? Number(e.dailyPrice) : null,
-      currency: e.currency,
-      isPremium: e.isPremium,
-      governorateId: e.governorateId,
-      wilayaId: e.wilayaId,
-      status: e.status,
-      viewCount: e.viewCount,
-      imageUrl: e.images[0]?.url || null,
-      createdAt: e.createdAt.getTime(),
-    }));
-    if (equipmentDocs.length > 0) {
-      await this.meili.index(INDEXES.EQUIPMENT).addDocuments(equipmentDocs);
-    }
-    counts.equipment = equipmentDocs.length;
-
-    // ── Operators ──
-    const operators = await this.prisma.operatorListing.findMany({
-      where: buildVisibleWhere(INDEXES.OPERATORS),
-    });
-    const operatorDocs = operators.map(o => this.serializeDocument({
-      id: o.id,
-      title: o.title,
-      slug: o.slug,
-      description: o.description,
-      operatorType: o.operatorType,
-      dailyRate: o.dailyRate ? Number(o.dailyRate) : null,
-      hourlyRate: o.hourlyRate ? Number(o.hourlyRate) : null,
-      currency: o.currency,
-      governorateId: o.governorateId,
-      wilayaId: o.wilayaId,
-      status: o.status,
-      viewCount: o.viewCount,
-      createdAt: o.createdAt.getTime(),
-    }));
-    if (operatorDocs.length > 0) {
-      await this.meili.index(INDEXES.OPERATORS).addDocuments(operatorDocs);
-    }
-    counts.operators = operatorDocs.length;
-
     this.logger.log(`🔄 Reindex complete: ${JSON.stringify(counts)}`);
     return { message: 'Reindex complete', counts };
   }
@@ -865,29 +739,10 @@ export class SearchService implements OnModuleInit {
   // ══════════════════════════════════════════
 
   /**
-   * Convert Prisma Decimal and Date fields to serializable values.
-   */
-  private serializeDocument(doc: Record<string, unknown>): Record<string, unknown> {
-    const result: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(doc)) {
-      if (value === undefined || value === null) {
-        result[key] = null;
-      } else if (typeof value === 'object' && 'toNumber' in (value as any)) {
-        // Prisma Decimal
-        result[key] = (value as any).toNumber();
-      } else if (value instanceof Date) {
-        result[key] = value.getTime();
-      } else {
-        result[key] = value;
-      }
-    }
-    return result;
-  }
-  /**
    * Build Meilisearch filter expressions for one index from FILTER_SUPPORT.
    * Unsupported filters are skipped here; "all" already dropped such indexes.
    */
-  private buildFilters(dto: SearchQueryDto, indexName: IndexName): string[] {
+  private buildFilters(dto: SearchQueryDto, indexName: IndexName, viewer: ViewerContext = ANONYMOUS): string[] {
     const s = FILTER_SUPPORT[indexName];
     const filters: string[] = [];
 
@@ -899,6 +754,9 @@ export class SearchService implements OnModuleInit {
     if (dto.make && s.make) filters.push(`make = "${escapeMeiliFilterValue(dto.make)}"`);
     if (dto.condition && s.condition) filters.push(`condition = "${escapeMeiliFilterValue(dto.condition)}"`);
     if (dto.listingType && s.listingType) filters.push(`listingType = "${escapeMeiliFilterValue(dto.listingType)}"`);
+
+    const blockedFilter = buildBlockedOwnersFilter(viewer.blockedOwnerIds);
+    if (blockedFilter) filters.push(blockedFilter);
 
     // Only show active listings (second line of defence after the worker).
     filters.push(ACTIVE_FILTER);

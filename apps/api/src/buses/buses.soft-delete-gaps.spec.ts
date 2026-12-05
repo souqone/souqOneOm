@@ -18,6 +18,8 @@ describe('Buses Soft-Delete Gaps Enforcement (Task D-046)', () => {
         create: jest.fn(),
         delete: jest.fn(),
       },
+      outboxEvent: { create: jest.fn().mockReturnValue({}) },
+      $transaction: jest.fn().mockResolvedValue([]),
     };
   });
 

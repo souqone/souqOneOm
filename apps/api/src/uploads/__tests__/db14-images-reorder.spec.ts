@@ -21,6 +21,7 @@ describe('D-B14: Generalized Images Reorder Across All 5 Sections', () => {
   });
 
   const mockPrisma = {
+    outboxEvent: { create: jest.fn().mockResolvedValue({}) },
     listing: { findUnique: jest.fn() },
     listingImage: makeImageModel(),
     sparePart: { findFirst: jest.fn() },
