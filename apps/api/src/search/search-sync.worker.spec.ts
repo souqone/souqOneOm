@@ -18,8 +18,8 @@ const mockPrisma = {
 };
 
 const mockSearchService = {
-  indexDocument: jest.fn().mockResolvedValue(undefined),
-  removeDocument: jest.fn().mockResolvedValue(undefined),
+  indexDocumentOrThrow: jest.fn().mockResolvedValue(undefined),
+  removeDocumentOrThrow: jest.fn().mockResolvedValue(undefined),
 };
 
 describe('SearchSyncWorker', () => {
@@ -59,7 +59,7 @@ describe('SearchSyncWorker', () => {
         images: [{ url: 'image.png' }],
       });
       await worker.handleSync(createJob(ENTITY_TYPES.LISTING, '123', 'UPSERT'));
-      expect(mockSearchService.indexDocument).toHaveBeenCalledWith(
+      expect(mockSearchService.indexDocumentOrThrow).toHaveBeenCalledWith(
         INDEXES.LISTINGS,
         expect.objectContaining({ id: '123', price: 1000, imageUrl: 'image.png' })
       );
@@ -67,14 +67,14 @@ describe('SearchSyncWorker', () => {
 
     it('should remove document on DELETE action', async () => {
       await worker.handleSync(createJob(ENTITY_TYPES.LISTING, '123', 'DELETE'));
-      expect(mockSearchService.removeDocument).toHaveBeenCalledWith(INDEXES.LISTINGS, '123');
+      expect(mockSearchService.removeDocumentOrThrow).toHaveBeenCalledWith(INDEXES.LISTINGS, '123');
     });
 
     it('should remove from index if entity not found in DB', async () => {
       mockPrisma.listing.findUnique.mockResolvedValueOnce(null);
       await worker.handleSync(createJob(ENTITY_TYPES.LISTING, '123', 'UPSERT'));
-      expect(mockSearchService.removeDocument).toHaveBeenCalledWith(INDEXES.LISTINGS, '123');
-      expect(mockSearchService.indexDocument).not.toHaveBeenCalled();
+      expect(mockSearchService.removeDocumentOrThrow).toHaveBeenCalledWith(INDEXES.LISTINGS, '123');
+      expect(mockSearchService.indexDocumentOrThrow).not.toHaveBeenCalled();
     });
   });
 
@@ -87,7 +87,7 @@ describe('SearchSyncWorker', () => {
         images: [{ url: 'image.png' }],
       });
       await worker.handleSync(createJob(ENTITY_TYPES.BUS_LISTING, '123', 'UPSERT'));
-      expect(mockSearchService.indexDocument).toHaveBeenCalledWith(
+      expect(mockSearchService.indexDocumentOrThrow).toHaveBeenCalledWith(
         INDEXES.BUSES,
         expect.objectContaining({ id: '123', price: 1000, imageUrl: 'image.png' })
       );
@@ -95,13 +95,13 @@ describe('SearchSyncWorker', () => {
 
     it('should remove document on DELETE action', async () => {
       await worker.handleSync(createJob(ENTITY_TYPES.BUS_LISTING, '123', 'DELETE'));
-      expect(mockSearchService.removeDocument).toHaveBeenCalledWith(INDEXES.BUSES, '123');
+      expect(mockSearchService.removeDocumentOrThrow).toHaveBeenCalledWith(INDEXES.BUSES, '123');
     });
 
     it('should remove from index if entity not found in DB', async () => {
       mockPrisma.busListing.findUnique.mockResolvedValueOnce(null);
       await worker.handleSync(createJob(ENTITY_TYPES.BUS_LISTING, '123', 'UPSERT'));
-      expect(mockSearchService.removeDocument).toHaveBeenCalledWith(INDEXES.BUSES, '123');
+      expect(mockSearchService.removeDocumentOrThrow).toHaveBeenCalledWith(INDEXES.BUSES, '123');
     });
 
     it('should remove from index if bus has deletedAt (soft deleted)', async () => {
@@ -112,8 +112,8 @@ describe('SearchSyncWorker', () => {
         price: 1000,
       });
       await worker.handleSync(createJob(ENTITY_TYPES.BUS_LISTING, '123', 'UPSERT'));
-      expect(mockSearchService.removeDocument).toHaveBeenCalledWith(INDEXES.BUSES, '123');
-      expect(mockSearchService.indexDocument).not.toHaveBeenCalled();
+      expect(mockSearchService.removeDocumentOrThrow).toHaveBeenCalledWith(INDEXES.BUSES, '123');
+      expect(mockSearchService.indexDocumentOrThrow).not.toHaveBeenCalled();
     });
   });
 
@@ -126,7 +126,7 @@ describe('SearchSyncWorker', () => {
         images: [{ url: 'image.png' }],
       });
       await worker.handleSync(createJob(ENTITY_TYPES.EQUIPMENT_LISTING, '123', 'UPSERT'));
-      expect(mockSearchService.indexDocument).toHaveBeenCalledWith(
+      expect(mockSearchService.indexDocumentOrThrow).toHaveBeenCalledWith(
         INDEXES.EQUIPMENT,
         expect.objectContaining({ id: '123', price: 1000, imageUrl: 'image.png' })
       );
@@ -134,13 +134,13 @@ describe('SearchSyncWorker', () => {
 
     it('should remove document on DELETE action', async () => {
       await worker.handleSync(createJob(ENTITY_TYPES.EQUIPMENT_LISTING, '123', 'DELETE'));
-      expect(mockSearchService.removeDocument).toHaveBeenCalledWith(INDEXES.EQUIPMENT, '123');
+      expect(mockSearchService.removeDocumentOrThrow).toHaveBeenCalledWith(INDEXES.EQUIPMENT, '123');
     });
 
     it('should remove from index if entity not found in DB', async () => {
       mockPrisma.equipmentListing.findUnique.mockResolvedValueOnce(null);
       await worker.handleSync(createJob(ENTITY_TYPES.EQUIPMENT_LISTING, '123', 'UPSERT'));
-      expect(mockSearchService.removeDocument).toHaveBeenCalledWith(INDEXES.EQUIPMENT, '123');
+      expect(mockSearchService.removeDocumentOrThrow).toHaveBeenCalledWith(INDEXES.EQUIPMENT, '123');
     });
   });
 
@@ -152,7 +152,7 @@ describe('SearchSyncWorker', () => {
         dailyRate: 1000,
       });
       await worker.handleSync(createJob(ENTITY_TYPES.OPERATOR_LISTING, '123', 'UPSERT'));
-      expect(mockSearchService.indexDocument).toHaveBeenCalledWith(
+      expect(mockSearchService.indexDocumentOrThrow).toHaveBeenCalledWith(
         INDEXES.OPERATORS,
         expect.objectContaining({ id: '123', dailyRate: 1000 })
       );
@@ -160,13 +160,13 @@ describe('SearchSyncWorker', () => {
 
     it('should remove document on DELETE action', async () => {
       await worker.handleSync(createJob(ENTITY_TYPES.OPERATOR_LISTING, '123', 'DELETE'));
-      expect(mockSearchService.removeDocument).toHaveBeenCalledWith(INDEXES.OPERATORS, '123');
+      expect(mockSearchService.removeDocumentOrThrow).toHaveBeenCalledWith(INDEXES.OPERATORS, '123');
     });
 
     it('should remove from index if entity not found in DB', async () => {
       mockPrisma.operatorListing.findUnique.mockResolvedValueOnce(null);
       await worker.handleSync(createJob(ENTITY_TYPES.OPERATOR_LISTING, '123', 'UPSERT'));
-      expect(mockSearchService.removeDocument).toHaveBeenCalledWith(INDEXES.OPERATORS, '123');
+      expect(mockSearchService.removeDocumentOrThrow).toHaveBeenCalledWith(INDEXES.OPERATORS, '123');
     });
   });
 
@@ -179,7 +179,7 @@ describe('SearchSyncWorker', () => {
         images: [{ url: 'image.png' }],
       });
       await worker.handleSync(createJob(ENTITY_TYPES.SPARE_PART, '123', 'UPSERT'));
-      expect(mockSearchService.indexDocument).toHaveBeenCalledWith(
+      expect(mockSearchService.indexDocumentOrThrow).toHaveBeenCalledWith(
         INDEXES.PARTS,
         expect.objectContaining({ id: '123', price: 1000, imageUrl: 'image.png' })
       );
@@ -187,13 +187,13 @@ describe('SearchSyncWorker', () => {
 
     it('should remove document on DELETE action', async () => {
       await worker.handleSync(createJob(ENTITY_TYPES.SPARE_PART, '123', 'DELETE'));
-      expect(mockSearchService.removeDocument).toHaveBeenCalledWith(INDEXES.PARTS, '123');
+      expect(mockSearchService.removeDocumentOrThrow).toHaveBeenCalledWith(INDEXES.PARTS, '123');
     });
 
     it('should remove from index if entity not found in DB', async () => {
       mockPrisma.sparePart.findUnique.mockResolvedValueOnce(null);
       await worker.handleSync(createJob(ENTITY_TYPES.SPARE_PART, '123', 'UPSERT'));
-      expect(mockSearchService.removeDocument).toHaveBeenCalledWith(INDEXES.PARTS, '123');
+      expect(mockSearchService.removeDocumentOrThrow).toHaveBeenCalledWith(INDEXES.PARTS, '123');
     });
   });
 
@@ -206,7 +206,7 @@ describe('SearchSyncWorker', () => {
         images: [{ url: 'image.png' }],
       });
       await worker.handleSync(createJob(ENTITY_TYPES.CAR_SERVICE, '123', 'UPSERT'));
-      expect(mockSearchService.indexDocument).toHaveBeenCalledWith(
+      expect(mockSearchService.indexDocumentOrThrow).toHaveBeenCalledWith(
         INDEXES.SERVICES,
         expect.objectContaining({ id: '123', priceFrom: 1000, imageUrl: 'image.png' })
       );
@@ -214,13 +214,13 @@ describe('SearchSyncWorker', () => {
 
     it('should remove document on DELETE action', async () => {
       await worker.handleSync(createJob(ENTITY_TYPES.CAR_SERVICE, '123', 'DELETE'));
-      expect(mockSearchService.removeDocument).toHaveBeenCalledWith(INDEXES.SERVICES, '123');
+      expect(mockSearchService.removeDocumentOrThrow).toHaveBeenCalledWith(INDEXES.SERVICES, '123');
     });
 
     it('should remove from index if entity not found in DB', async () => {
       mockPrisma.carService.findUnique.mockResolvedValueOnce(null);
       await worker.handleSync(createJob(ENTITY_TYPES.CAR_SERVICE, '123', 'UPSERT'));
-      expect(mockSearchService.removeDocument).toHaveBeenCalledWith(INDEXES.SERVICES, '123');
+      expect(mockSearchService.removeDocumentOrThrow).toHaveBeenCalledWith(INDEXES.SERVICES, '123');
     });
   });
 
@@ -232,7 +232,7 @@ describe('SearchSyncWorker', () => {
         salary: 1000,
       });
       await worker.handleSync(createJob(ENTITY_TYPES.JOB, '123', 'UPSERT'));
-      expect(mockSearchService.indexDocument).toHaveBeenCalledWith(
+      expect(mockSearchService.indexDocumentOrThrow).toHaveBeenCalledWith(
         INDEXES.JOBS,
         expect.objectContaining({ id: '123', salary: 1000 })
       );
@@ -240,21 +240,21 @@ describe('SearchSyncWorker', () => {
 
     it('should remove document on DELETE action', async () => {
       await worker.handleSync(createJob(ENTITY_TYPES.JOB, '123', 'DELETE'));
-      expect(mockSearchService.removeDocument).toHaveBeenCalledWith(INDEXES.JOBS, '123');
+      expect(mockSearchService.removeDocumentOrThrow).toHaveBeenCalledWith(INDEXES.JOBS, '123');
     });
 
     it('should remove from index if entity not found in DB', async () => {
       mockPrisma.driverJob.findUnique.mockResolvedValueOnce(null);
       await worker.handleSync(createJob(ENTITY_TYPES.JOB, '123', 'UPSERT'));
-      expect(mockSearchService.removeDocument).toHaveBeenCalledWith(INDEXES.JOBS, '123');
+      expect(mockSearchService.removeDocumentOrThrow).toHaveBeenCalledWith(INDEXES.JOBS, '123');
     });
   });
 
   describe('unknown entityType', () => {
     it('should log warning and NOT call indexDocument or removeDocument', async () => {
       await worker.handleSync(createJob('UNKNOWN_TYPE', '123', 'UPSERT'));
-      expect(mockSearchService.indexDocument).not.toHaveBeenCalled();
-      expect(mockSearchService.removeDocument).not.toHaveBeenCalled();
+      expect(mockSearchService.indexDocumentOrThrow).not.toHaveBeenCalled();
+      expect(mockSearchService.removeDocumentOrThrow).not.toHaveBeenCalled();
       expect(Logger.prototype.warn).toHaveBeenCalled();
     });
 
@@ -270,8 +270,8 @@ describe('SearchSyncWorker', () => {
         hiddenByOwnerStatus: true,
       });
       await worker.handleSync(createJob(ENTITY_TYPES.LISTING, 'car-hidden', 'UPSERT'));
-      expect(mockSearchService.removeDocument).toHaveBeenCalledWith(INDEXES.LISTINGS, 'car-hidden');
-      expect(mockSearchService.indexDocument).not.toHaveBeenCalled();
+      expect(mockSearchService.removeDocumentOrThrow).toHaveBeenCalledWith(INDEXES.LISTINGS, 'car-hidden');
+      expect(mockSearchService.indexDocumentOrThrow).not.toHaveBeenCalled();
     });
 
     it('should delete document and skip indexing for BUS_LISTING if hiddenByOwnerStatus is true', async () => {
@@ -280,8 +280,8 @@ describe('SearchSyncWorker', () => {
         hiddenByOwnerStatus: true,
       });
       await worker.handleSync(createJob(ENTITY_TYPES.BUS_LISTING, 'bus-hidden', 'UPSERT'));
-      expect(mockSearchService.removeDocument).toHaveBeenCalledWith(INDEXES.BUSES, 'bus-hidden');
-      expect(mockSearchService.indexDocument).not.toHaveBeenCalled();
+      expect(mockSearchService.removeDocumentOrThrow).toHaveBeenCalledWith(INDEXES.BUSES, 'bus-hidden');
+      expect(mockSearchService.indexDocumentOrThrow).not.toHaveBeenCalled();
     });
 
     it('should delete document and skip indexing for EQUIPMENT_LISTING if hiddenByOwnerStatus is true', async () => {
@@ -290,8 +290,8 @@ describe('SearchSyncWorker', () => {
         hiddenByOwnerStatus: true,
       });
       await worker.handleSync(createJob(ENTITY_TYPES.EQUIPMENT_LISTING, 'eq-hidden', 'UPSERT'));
-      expect(mockSearchService.removeDocument).toHaveBeenCalledWith(INDEXES.EQUIPMENT, 'eq-hidden');
-      expect(mockSearchService.indexDocument).not.toHaveBeenCalled();
+      expect(mockSearchService.removeDocumentOrThrow).toHaveBeenCalledWith(INDEXES.EQUIPMENT, 'eq-hidden');
+      expect(mockSearchService.indexDocumentOrThrow).not.toHaveBeenCalled();
     });
 
     it('should delete document and skip indexing for OPERATOR_LISTING if hiddenByOwnerStatus is true', async () => {
@@ -300,8 +300,8 @@ describe('SearchSyncWorker', () => {
         hiddenByOwnerStatus: true,
       });
       await worker.handleSync(createJob(ENTITY_TYPES.OPERATOR_LISTING, 'op-hidden', 'UPSERT'));
-      expect(mockSearchService.removeDocument).toHaveBeenCalledWith(INDEXES.OPERATORS, 'op-hidden');
-      expect(mockSearchService.indexDocument).not.toHaveBeenCalled();
+      expect(mockSearchService.removeDocumentOrThrow).toHaveBeenCalledWith(INDEXES.OPERATORS, 'op-hidden');
+      expect(mockSearchService.indexDocumentOrThrow).not.toHaveBeenCalled();
     });
 
     it('should delete document and skip indexing for SPARE_PART if hiddenByOwnerStatus is true', async () => {
@@ -310,8 +310,8 @@ describe('SearchSyncWorker', () => {
         hiddenByOwnerStatus: true,
       });
       await worker.handleSync(createJob(ENTITY_TYPES.SPARE_PART, 'part-hidden', 'UPSERT'));
-      expect(mockSearchService.removeDocument).toHaveBeenCalledWith(INDEXES.PARTS, 'part-hidden');
-      expect(mockSearchService.indexDocument).not.toHaveBeenCalled();
+      expect(mockSearchService.removeDocumentOrThrow).toHaveBeenCalledWith(INDEXES.PARTS, 'part-hidden');
+      expect(mockSearchService.indexDocumentOrThrow).not.toHaveBeenCalled();
     });
 
     it('should delete document and skip indexing for CAR_SERVICE if hiddenByOwnerStatus is true', async () => {
@@ -320,8 +320,8 @@ describe('SearchSyncWorker', () => {
         hiddenByOwnerStatus: true,
       });
       await worker.handleSync(createJob(ENTITY_TYPES.CAR_SERVICE, 'srv-hidden', 'UPSERT'));
-      expect(mockSearchService.removeDocument).toHaveBeenCalledWith(INDEXES.SERVICES, 'srv-hidden');
-      expect(mockSearchService.indexDocument).not.toHaveBeenCalled();
+      expect(mockSearchService.removeDocumentOrThrow).toHaveBeenCalledWith(INDEXES.SERVICES, 'srv-hidden');
+      expect(mockSearchService.indexDocumentOrThrow).not.toHaveBeenCalled();
     });
 
     it('should delete document and skip indexing for JOB if hiddenByOwnerStatus is true', async () => {
@@ -330,8 +330,8 @@ describe('SearchSyncWorker', () => {
         hiddenByOwnerStatus: true,
       });
       await worker.handleSync(createJob(ENTITY_TYPES.JOB, 'job-hidden', 'UPSERT'));
-      expect(mockSearchService.removeDocument).toHaveBeenCalledWith(INDEXES.JOBS, 'job-hidden');
-      expect(mockSearchService.indexDocument).not.toHaveBeenCalled();
+      expect(mockSearchService.removeDocumentOrThrow).toHaveBeenCalledWith(INDEXES.JOBS, 'job-hidden');
+      expect(mockSearchService.indexDocumentOrThrow).not.toHaveBeenCalled();
     });
   });
 
@@ -404,11 +404,11 @@ describe('SearchSyncWorker', () => {
             where: { id: 'owner-active' },
             select: { status: true },
           });
-          expect(mockSearchService.indexDocument).toHaveBeenCalledWith(
+          expect(mockSearchService.indexDocumentOrThrow).toHaveBeenCalledWith(
             index,
             expect.objectContaining({ id: 'test-1' }),
           );
-          expect(mockSearchService.removeDocument).not.toHaveBeenCalled();
+          expect(mockSearchService.removeDocumentOrThrow).not.toHaveBeenCalled();
         });
 
         it('should remove document and NOT index when owner is BANNED', async () => {
@@ -420,8 +420,8 @@ describe('SearchSyncWorker', () => {
 
           await worker.handleSync(createJob(entityType, 'test-1', 'UPSERT'));
 
-          expect(mockSearchService.removeDocument).toHaveBeenCalledWith(index, 'test-1');
-          expect(mockSearchService.indexDocument).not.toHaveBeenCalled();
+          expect(mockSearchService.removeDocumentOrThrow).toHaveBeenCalledWith(index, 'test-1');
+          expect(mockSearchService.indexDocumentOrThrow).not.toHaveBeenCalled();
         });
 
         it('should remove document and NOT index when owner is SUSPENDED', async () => {
@@ -433,8 +433,8 @@ describe('SearchSyncWorker', () => {
 
           await worker.handleSync(createJob(entityType, 'test-1', 'UPSERT'));
 
-          expect(mockSearchService.removeDocument).toHaveBeenCalledWith(index, 'test-1');
-          expect(mockSearchService.indexDocument).not.toHaveBeenCalled();
+          expect(mockSearchService.removeDocumentOrThrow).toHaveBeenCalledWith(index, 'test-1');
+          expect(mockSearchService.indexDocumentOrThrow).not.toHaveBeenCalled();
         });
 
         it('should remove document and NOT index when owner is not found (null)', async () => {
@@ -446,8 +446,8 @@ describe('SearchSyncWorker', () => {
 
           await worker.handleSync(createJob(entityType, 'test-1', 'UPSERT'));
 
-          expect(mockSearchService.removeDocument).toHaveBeenCalledWith(index, 'test-1');
-          expect(mockSearchService.indexDocument).not.toHaveBeenCalled();
+          expect(mockSearchService.removeDocumentOrThrow).toHaveBeenCalledWith(index, 'test-1');
+          expect(mockSearchService.indexDocumentOrThrow).not.toHaveBeenCalled();
         });
       },
     );

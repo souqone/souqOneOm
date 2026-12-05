@@ -397,8 +397,8 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
 
     it('SearchSyncWorker removes soft-deleted part from Meilisearch index', async () => {
       const searchServiceMock = {
-        removeDocument: jest.fn().mockResolvedValue(undefined),
-        indexDocument: jest.fn().mockResolvedValue(undefined),
+        removeDocumentOrThrow: jest.fn().mockResolvedValue(undefined),
+        indexDocumentOrThrow: jest.fn().mockResolvedValue(undefined),
       };
 
       const worker = new SearchSyncWorker(
@@ -419,8 +419,8 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
         },
       } as any);
 
-      expect(searchServiceMock.removeDocument).toHaveBeenCalledWith(INDEXES.PARTS, mockPart.id);
-      expect(searchServiceMock.indexDocument).not.toHaveBeenCalled();
+      expect(searchServiceMock.removeDocumentOrThrow).toHaveBeenCalledWith(INDEXES.PARTS, mockPart.id);
+      expect(searchServiceMock.indexDocumentOrThrow).not.toHaveBeenCalled();
     });
   });
 });

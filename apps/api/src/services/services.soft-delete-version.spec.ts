@@ -466,8 +466,8 @@ describe('CarServices - Soft Delete, Versioning & Image Cache (Task D-105 / PB-1
 
     it('SearchSyncWorker removes soft-deleted service from Meilisearch index', async () => {
       const searchServiceMock = {
-        removeDocument: jest.fn().mockResolvedValue(undefined),
-        indexDocument: jest.fn().mockResolvedValue(undefined),
+        removeDocumentOrThrow: jest.fn().mockResolvedValue(undefined),
+        indexDocumentOrThrow: jest.fn().mockResolvedValue(undefined),
       };
 
       const worker = new SearchSyncWorker(
@@ -488,8 +488,8 @@ describe('CarServices - Soft Delete, Versioning & Image Cache (Task D-105 / PB-1
         },
       } as any);
 
-      expect(searchServiceMock.removeDocument).toHaveBeenCalledWith(INDEXES.SERVICES, mockService.id);
-      expect(searchServiceMock.indexDocument).not.toHaveBeenCalled();
+      expect(searchServiceMock.removeDocumentOrThrow).toHaveBeenCalledWith(INDEXES.SERVICES, mockService.id);
+      expect(searchServiceMock.indexDocumentOrThrow).not.toHaveBeenCalled();
     });
   });
 });
