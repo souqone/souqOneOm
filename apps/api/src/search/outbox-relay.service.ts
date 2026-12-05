@@ -14,6 +14,14 @@ interface LockedOutboxEvent {
 
 const MAX_ATTEMPTS = 5;
 
+/**
+ * Bull retry policy for search-sync jobs. Exponential backoff waits delay * 2^(n-1) before retry n:
+ * 5 + 10 + 20 + 40 + 80 + 160 + 320 = 635 s (~10.6 min) across 7 retries (8 attempts),
+ * enough to ride out a Meilisearch restart. Failed jobs are kept (removeOnFail not set).
+ */
+export const SEARCH_SYNC_JOB_ATTEMPTS = 8;
+export const SEARCH_SYNC_BACKOFF_DELAY_MS = 5_000;
+
 @Injectable()
 export class OutboxRelayService {
   private readonly logger = new Logger(OutboxRelayService.name);
@@ -75,8 +83,8 @@ export class OutboxRelayService {
               eventId: e.id,
             },
             opts: {
-              attempts: 3,
-              backoff: { type: 'exponential', delay: 1000 },
+              attempts: SEARCH_SYNC_JOB_ATTEMPTS,
+              backoff: { type: 'exponential', delay: SEARCH_SYNC_BACKOFF_DELAY_MS },
               removeOnComplete: true,
             },
           }));

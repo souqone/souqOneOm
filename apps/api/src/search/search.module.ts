@@ -5,6 +5,7 @@ import { SearchService } from './search.service';
 import { SearchController } from './search.controller';
 import { OutboxRelayService } from './outbox-relay.service';
 import { SearchSyncWorker } from './search-sync.worker';
+import { SearchDriftCheckService } from './search-drift-check.service';
 
 /**
  * SearchModule is global — SearchService can be injected anywhere
@@ -18,7 +19,7 @@ import { SearchSyncWorker } from './search-sync.worker';
     }),
   ],
   controllers: [SearchController],
-  providers: [MeiliProvider, SearchService, OutboxRelayService, SearchSyncWorker],
+  providers: [MeiliProvider, SearchService, OutboxRelayService, SearchSyncWorker, SearchDriftCheckService],
   exports: [SearchService],
 })
 export class SearchModule {}

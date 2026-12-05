@@ -1,4 +1,4 @@
-import { Process, Processor } from '@nestjs/bull';
+import { OnQueueFailed, Process, Processor } from '@nestjs/bull';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bull';
 import { PrismaService } from '../prisma/prisma.service';
@@ -25,7 +25,7 @@ export class SearchSyncWorker {
     if (!config) return false;
     const ownerId = entity[config.ownerField];
     if (!ownerId) {
-      await this.searchService.removeDocument(indexName, entityId).catch(() => {});
+      await this.searchService.removeDocumentOrThrow(indexName, entityId);
       return false;
     }
 
@@ -35,11 +35,24 @@ export class SearchSyncWorker {
     });
 
     if (!owner || owner.status !== 'ACTIVE') {
-      await this.searchService.removeDocument(indexName, entityId).catch(() => {});
+      await this.searchService.removeDocumentOrThrow(indexName, entityId);
       return false;
     }
 
     return true;
+  }
+
+  /**
+   * Logs once when a job has used all its attempts (no document body, no secrets).
+   */
+  @OnQueueFailed()
+  onFailed(job: Job, err: Error) {
+    const attempts = job.opts?.attempts ?? 1;
+    if (job.attemptsMade < attempts) return;
+    const { entityType, entityId, action } = job.data ?? {};
+    this.logger.error(
+      `SEARCH_SYNC_FAILED entityType=${entityType} entityId=${entityId} action=${action} attempts=${job.attemptsMade} error=${err?.message}`,
+    );
   }
 
   @Process('sync-entity')
@@ -50,25 +63,25 @@ export class SearchSyncWorker {
     if (action === 'DELETE') {
       switch (entityType) {
         case ENTITY_TYPES.LISTING:
-          await this.searchService.removeDocument(INDEXES.LISTINGS, entityId).catch(() => {});
+          await this.searchService.removeDocumentOrThrow(INDEXES.LISTINGS, entityId);
           break;
         case ENTITY_TYPES.BUS_LISTING:
-          await this.searchService.removeDocument(INDEXES.BUSES, entityId).catch(() => {});
+          await this.searchService.removeDocumentOrThrow(INDEXES.BUSES, entityId);
           break;
         case ENTITY_TYPES.EQUIPMENT_LISTING:
-          await this.searchService.removeDocument(INDEXES.EQUIPMENT, entityId).catch(() => {});
+          await this.searchService.removeDocumentOrThrow(INDEXES.EQUIPMENT, entityId);
           break;
         case ENTITY_TYPES.OPERATOR_LISTING:
-          await this.searchService.removeDocument(INDEXES.OPERATORS, entityId).catch(() => {});
+          await this.searchService.removeDocumentOrThrow(INDEXES.OPERATORS, entityId);
           break;
         case ENTITY_TYPES.SPARE_PART:
-          await this.searchService.removeDocument(INDEXES.PARTS, entityId).catch(() => {});
+          await this.searchService.removeDocumentOrThrow(INDEXES.PARTS, entityId);
           break;
         case ENTITY_TYPES.CAR_SERVICE:
-          await this.searchService.removeDocument(INDEXES.SERVICES, entityId).catch(() => {});
+          await this.searchService.removeDocumentOrThrow(INDEXES.SERVICES, entityId);
           break;
         case ENTITY_TYPES.JOB:
-          await this.searchService.removeDocument(INDEXES.JOBS, entityId).catch(() => {});
+          await this.searchService.removeDocumentOrThrow(INDEXES.JOBS, entityId);
           break;
         default:
           this.logger.warn(`SearchSyncWorker: unknown entityType "${entityType}" for entity ${entityId} — job skipped`);
@@ -90,12 +103,12 @@ export class SearchSyncWorker {
 
         if (!listing) {
           this.logger.warn(`Listing ${entityId} not found during search sync, removing from index if exists`);
-          await this.searchService.removeDocument(INDEXES.LISTINGS, entityId).catch(() => {});
+          await this.searchService.removeDocumentOrThrow(INDEXES.LISTINGS, entityId);
           return;
         }
 
         if (listing.hiddenByOwnerStatus || listing.hiddenByModeration) {
-          await this.searchService.removeDocument(INDEXES.LISTINGS, entityId).catch(() => {});
+          await this.searchService.removeDocumentOrThrow(INDEXES.LISTINGS, entityId);
           return;
         }
 
@@ -103,7 +116,7 @@ export class SearchSyncWorker {
           return;
         }
 
-        await this.searchService.indexDocument(INDEXES.LISTINGS, {
+        await this.searchService.indexDocumentOrThrow(INDEXES.LISTINGS, {
           id: listing.id,
           title: listing.title,
           slug: listing.slug,
@@ -134,12 +147,12 @@ export class SearchSyncWorker {
           include: { images: { orderBy: { order: 'asc' }, take: 1 } },
         });
         if (!bus || bus.deletedAt) {
-          await this.searchService.removeDocument(INDEXES.BUSES, entityId).catch(() => {});
+          await this.searchService.removeDocumentOrThrow(INDEXES.BUSES, entityId);
           return;
         }
 
         if (bus.hiddenByOwnerStatus || bus.hiddenByModeration) {
-          await this.searchService.removeDocument(INDEXES.BUSES, entityId).catch(() => {});
+          await this.searchService.removeDocumentOrThrow(INDEXES.BUSES, entityId);
           return;
         }
 
@@ -147,7 +160,7 @@ export class SearchSyncWorker {
           return;
         }
 
-        await this.searchService.indexDocument(INDEXES.BUSES, {
+        await this.searchService.indexDocumentOrThrow(INDEXES.BUSES, {
           id: bus.id,
           title: bus.title,
           slug: bus.slug,
@@ -177,12 +190,12 @@ export class SearchSyncWorker {
           include: { images: { orderBy: { order: 'asc' }, take: 1 } },
         });
         if (!equipment || equipment.deletedAt) {
-          await this.searchService.removeDocument(INDEXES.EQUIPMENT, entityId).catch(() => {});
+          await this.searchService.removeDocumentOrThrow(INDEXES.EQUIPMENT, entityId);
           return;
         }
 
         if (equipment.hiddenByOwnerStatus || equipment.hiddenByModeration) {
-          await this.searchService.removeDocument(INDEXES.EQUIPMENT, entityId).catch(() => {});
+          await this.searchService.removeDocumentOrThrow(INDEXES.EQUIPMENT, entityId);
           return;
         }
 
@@ -190,7 +203,7 @@ export class SearchSyncWorker {
           return;
         }
 
-        await this.searchService.indexDocument(INDEXES.EQUIPMENT, {
+        await this.searchService.indexDocumentOrThrow(INDEXES.EQUIPMENT, {
           id: equipment.id,
           title: equipment.title,
           slug: equipment.slug,
@@ -218,12 +231,12 @@ export class SearchSyncWorker {
           where: { id: entityId },
         });
         if (!operator) {
-          await this.searchService.removeDocument(INDEXES.OPERATORS, entityId).catch(() => {});
+          await this.searchService.removeDocumentOrThrow(INDEXES.OPERATORS, entityId);
           return;
         }
 
         if (operator.hiddenByOwnerStatus || operator.hiddenByModeration) {
-          await this.searchService.removeDocument(INDEXES.OPERATORS, entityId).catch(() => {});
+          await this.searchService.removeDocumentOrThrow(INDEXES.OPERATORS, entityId);
           return;
         }
 
@@ -231,7 +244,7 @@ export class SearchSyncWorker {
           return;
         }
 
-        await this.searchService.indexDocument(INDEXES.OPERATORS, {
+        await this.searchService.indexDocumentOrThrow(INDEXES.OPERATORS, {
           id: operator.id,
           title: operator.title,
           slug: operator.slug,
@@ -255,12 +268,12 @@ export class SearchSyncWorker {
           include: { images: { orderBy: { order: 'asc' }, take: 1 } },
         });
         if (!part || part.deletedAt) {
-          await this.searchService.removeDocument(INDEXES.PARTS, entityId).catch(() => {});
+          await this.searchService.removeDocumentOrThrow(INDEXES.PARTS, entityId);
           return;
         }
 
         if (part.hiddenByOwnerStatus || part.hiddenByModeration) {
-          await this.searchService.removeDocument(INDEXES.PARTS, entityId).catch(() => {});
+          await this.searchService.removeDocumentOrThrow(INDEXES.PARTS, entityId);
           return;
         }
 
@@ -268,7 +281,7 @@ export class SearchSyncWorker {
           return;
         }
 
-        await this.searchService.indexDocument(INDEXES.PARTS, {
+        await this.searchService.indexDocumentOrThrow(INDEXES.PARTS, {
           id: part.id,
           title: part.title,
           slug: part.slug,
@@ -298,12 +311,12 @@ export class SearchSyncWorker {
           include: { images: { orderBy: { order: 'asc' }, take: 1 } },
         });
         if (!service || service.deletedAt) {
-          await this.searchService.removeDocument(INDEXES.SERVICES, entityId).catch(() => {});
+          await this.searchService.removeDocumentOrThrow(INDEXES.SERVICES, entityId);
           return;
         }
 
         if (service.hiddenByOwnerStatus || service.hiddenByModeration) {
-          await this.searchService.removeDocument(INDEXES.SERVICES, entityId).catch(() => {});
+          await this.searchService.removeDocumentOrThrow(INDEXES.SERVICES, entityId);
           return;
         }
 
@@ -311,7 +324,7 @@ export class SearchSyncWorker {
           return;
         }
 
-        await this.searchService.indexDocument(INDEXES.SERVICES, {
+        await this.searchService.indexDocumentOrThrow(INDEXES.SERVICES, {
           id: service.id,
           title: service.title,
           slug: service.slug,
@@ -335,12 +348,12 @@ export class SearchSyncWorker {
           where: { id: entityId },
         });
         if (!jobEntity) {
-          await this.searchService.removeDocument(INDEXES.JOBS, entityId).catch(() => {});
+          await this.searchService.removeDocumentOrThrow(INDEXES.JOBS, entityId);
           return;
         }
 
         if (jobEntity.hiddenByOwnerStatus) {
-          await this.searchService.removeDocument(INDEXES.JOBS, entityId).catch(() => {});
+          await this.searchService.removeDocumentOrThrow(INDEXES.JOBS, entityId);
           return;
         }
 
@@ -348,7 +361,7 @@ export class SearchSyncWorker {
           return;
         }
 
-        await this.searchService.indexDocument(INDEXES.JOBS, {
+        await this.searchService.indexDocumentOrThrow(INDEXES.JOBS, {
           id: jobEntity.id,
           title: jobEntity.title,
           description: jobEntity.description,

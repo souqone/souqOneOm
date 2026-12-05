@@ -97,7 +97,7 @@ describe('OutboxRelayService', () => {
     expect(queue.addBulk).toHaveBeenCalledWith([{
       name: 'sync-entity',
       data: { entityId: '123', entityType: 'LISTING', action: 'UPSERT', eventId: '1' },
-      opts: { attempts: 3, backoff: { type: 'exponential', delay: 1000 }, removeOnComplete: true },
+      opts: { attempts: 8, backoff: { type: 'exponential', delay: 5000 }, removeOnComplete: true },
     }]);
     expect(tx.outboxEvent.updateMany).toHaveBeenCalledWith({
       where: { id: { in: ['1'] } },

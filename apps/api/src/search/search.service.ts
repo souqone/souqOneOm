@@ -57,6 +57,32 @@ const CATEGORY_ATTRIBUTE: Partial<Record<IndexName, string>> = {
   services: 'serviceType',
 };
 
+/**
+ * Visibility rules shared by reindexAll() and the drift check (single source of truth).
+ * softDelete: model has deletedAt; moderation: model has hiddenByModeration.
+ */
+const VISIBILITY_FLAGS: Record<IndexName, { softDelete: boolean; moderation: boolean }> = {
+  listings: { softDelete: false, moderation: true },
+  parts: { softDelete: true, moderation: true },
+  services: { softDelete: true, moderation: true },
+  jobs: { softDelete: false, moderation: false },
+  buses: { softDelete: true, moderation: true },
+  equipment: { softDelete: true, moderation: true },
+  operators: { softDelete: false, moderation: true },
+};
+
+/** Prisma `where` for rows that must be visible in the given search index. */
+export function buildVisibleWhere(indexName: IndexName): Record<string, unknown> {
+  const flags = VISIBILITY_FLAGS[indexName];
+  return {
+    status: 'ACTIVE',
+    ...(flags.softDelete ? { deletedAt: null } : {}),
+    hiddenByOwnerStatus: false,
+    ...(flags.moderation ? { hiddenByModeration: false } : {}),
+    [getOwnerRelationForDelegate(INDEX_TO_DELEGATE[indexName])]: { status: 'ACTIVE' },
+  };
+}
+
 // ── Index configuration per entity ──
 interface IndexConfig {
   searchableAttributes: string[];
@@ -203,6 +229,24 @@ export class SearchService implements OnModuleInit {
     } catch (err) {
       this.logger.error(`Failed to remove document from "${indexName}": ${(err as Error).message}`);
     }
+  }
+
+  /**
+   * Strict variant for the sync worker: rethrows so the Bull job fails and is retried.
+   * A disabled client (null) is a no-op, same as indexDocument.
+   */
+  async indexDocumentOrThrow(indexName: IndexName, document: Record<string, unknown>): Promise<void> {
+    if (!this.meili) return;
+    await this.meili.index(indexName).addDocuments([this.serializeDocument(document)]);
+  }
+
+  /**
+   * Strict variant for the sync worker: rethrows so the Bull job fails and is retried.
+   * Deleting an id that is not in the index is not an error (Meilisearch enqueues a task that succeeds).
+   */
+  async removeDocumentOrThrow(indexName: IndexName, docId: string): Promise<void> {
+    if (!this.meili) return;
+    await this.meili.index(indexName).deleteDocument(docId);
   }
 
   // ══════════════════════════════════════════
@@ -636,12 +680,7 @@ export class SearchService implements OnModuleInit {
 
     // ── Listings ──
     const listings = await this.prisma.listing.findMany({
-      where: {
-        status: 'ACTIVE',
-        hiddenByOwnerStatus: false,
-        hiddenByModeration: false,
-        [getOwnerRelationForDelegate('listing')]: { status: 'ACTIVE' },
-      },
+      where: buildVisibleWhere(INDEXES.LISTINGS),
       include: { images: { take: 1, orderBy: { order: 'asc' } } },
     });
     const listingDocs = listings.map(l => this.serializeDocument({
@@ -674,13 +713,7 @@ export class SearchService implements OnModuleInit {
 
     // ── Parts ──
     const parts = await this.prisma.sparePart.findMany({
-      where: {
-        status: 'ACTIVE',
-        deletedAt: null,
-        hiddenByOwnerStatus: false,
-        hiddenByModeration: false,
-        [getOwnerRelationForDelegate('sparePart')]: { status: 'ACTIVE' },
-      },
+      where: buildVisibleWhere(INDEXES.PARTS),
       include: { images: { take: 1, orderBy: { order: 'asc' } } },
     });
     const partDocs = parts.map(p => this.serializeDocument({
@@ -712,13 +745,7 @@ export class SearchService implements OnModuleInit {
 
     // ── Services ──
     const services = await this.prisma.carService.findMany({
-      where: {
-        status: 'ACTIVE',
-        deletedAt: null,
-        hiddenByOwnerStatus: false,
-        hiddenByModeration: false,
-        [getOwnerRelationForDelegate('carService')]: { status: 'ACTIVE' },
-      },
+      where: buildVisibleWhere(INDEXES.SERVICES),
       include: { images: { take: 1, orderBy: { order: 'asc' } } },
     });
     const serviceDocs = services.map(s => this.serializeDocument({
@@ -745,11 +772,7 @@ export class SearchService implements OnModuleInit {
 
     // ── Jobs ──
     const jobs = await this.prisma.driverJob.findMany({
-      where: {
-        status: 'ACTIVE',
-        hiddenByOwnerStatus: false,
-        [getOwnerRelationForDelegate('driverJob')]: { status: 'ACTIVE' },
-      },
+      where: buildVisibleWhere(INDEXES.JOBS),
     });
     const jobDocs = jobs.map(j => this.serializeDocument({
       id: j.id,
@@ -774,13 +797,7 @@ export class SearchService implements OnModuleInit {
 
     // ── Buses ──
     const buses = await this.prisma.busListing.findMany({
-      where: {
-        status: 'ACTIVE',
-        deletedAt: null,
-        hiddenByOwnerStatus: false,
-        hiddenByModeration: false,
-        [getOwnerRelationForDelegate('busListing')]: { status: 'ACTIVE' },
-      },
+      where: buildVisibleWhere(INDEXES.BUSES),
       include: { images: { take: 1, orderBy: { order: 'asc' } } },
     });
     const busDocs = buses.map(b => this.serializeDocument({
@@ -811,13 +828,7 @@ export class SearchService implements OnModuleInit {
 
     // ── Equipment ──
     const equipment = await this.prisma.equipmentListing.findMany({
-      where: {
-        status: 'ACTIVE',
-        deletedAt: null,
-        hiddenByOwnerStatus: false,
-        hiddenByModeration: false,
-        [getOwnerRelationForDelegate('equipmentListing')]: { status: 'ACTIVE' },
-      },
+      where: buildVisibleWhere(INDEXES.EQUIPMENT),
       include: { images: { take: 1, orderBy: { order: 'asc' } } },
     });
     const equipmentDocs = equipment.map(e => this.serializeDocument({
@@ -848,12 +859,7 @@ export class SearchService implements OnModuleInit {
 
     // ── Operators ──
     const operators = await this.prisma.operatorListing.findMany({
-      where: {
-        status: 'ACTIVE',
-        hiddenByOwnerStatus: false,
-        hiddenByModeration: false,
-        [getOwnerRelationForDelegate('operatorListing')]: { status: 'ACTIVE' },
-      },
+      where: buildVisibleWhere(INDEXES.OPERATORS),
     });
     const operatorDocs = operators.map(o => this.serializeDocument({
       id: o.id,
