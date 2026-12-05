@@ -1,10 +1,17 @@
-import { IsOptional, IsString, IsInt, IsIn, Min, Max } from 'class-validator';
+import { IsOptional, IsString, IsInt, IsIn, IsNumber, Min, Max, MaxLength } from 'class-validator';
+
+/** Max length of the free-text search query. */
+export const SEARCH_QUERY_MAX_LENGTH = 200;
+
+/** Union of ItemCondition and PartCondition enum values (prisma/schema.prisma). */
+export const SEARCH_CONDITION_VALUES = ['NEW', 'USED', 'LIKE_NEW', 'GOOD', 'FAIR', 'POOR', 'REFURBISHED'] as const;
 import { Type } from 'class-transformer';
 
 export class SearchQueryDto {
   /** Search query text */
   @IsOptional()
   @IsString()
+  @MaxLength(SEARCH_QUERY_MAX_LENGTH)
   q?: string;
 
   /** Filter by entity type */
@@ -15,11 +22,15 @@ export class SearchQueryDto {
   /** Minimum price filter */
   @IsOptional()
   @Type(() => Number)
+  @IsNumber({ allowNaN: false, allowInfinity: false })
+  @Min(0)
   minPrice?: number;
 
   /** Maximum price filter */
   @IsOptional()
   @Type(() => Number)
+  @IsNumber({ allowNaN: false, allowInfinity: false })
+  @Min(0)
   maxPrice?: number;
 
   /** Category / type filter (e.g. partCategory, serviceType) */
@@ -46,7 +57,7 @@ export class SearchQueryDto {
 
   /** Condition filter (for listings/parts) */
   @IsOptional()
-  @IsString()
+  @IsIn(SEARCH_CONDITION_VALUES)
   condition?: string;
 
   /** Listing type filter (SALE / RENTAL) */

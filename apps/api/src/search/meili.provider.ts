@@ -19,7 +19,13 @@ export const MeiliProvider: Provider = {
       logger.warn('MEILI_HOST not set — Meilisearch disabled');
       return null;
     }
-    const apiKey = process.env.MEILI_API_KEY || process.env.MEILI_MASTER_KEY || 'carone_meili_master_key_2024';
+    const configuredKey = process.env.MEILI_API_KEY || process.env.MEILI_MASTER_KEY;
+    if (!configuredKey && process.env.NODE_ENV === 'production') {
+      logger.error('MEILI_API_KEY / MEILI_MASTER_KEY not set in production — Meilisearch disabled');
+      return null;
+    }
+    // Dev-only fallback: the public docker-compose key, never used in production.
+    const apiKey = configuredKey || 'carone_meili_master_key_2024';
     const { Meilisearch } = await importDynamic('meilisearch');
     const client = new Meilisearch({ host, apiKey });
     logger.log(`Meilisearch client initialized: ${host}`);

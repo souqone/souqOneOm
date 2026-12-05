@@ -42,6 +42,21 @@ export const INDEX_TO_DELEGATE: Record<string, VisibilityPrismaDelegateName> = {
   operators: 'operatorListing',
 };
 
+/**
+ * Escape a user-supplied value for use inside a double-quoted Meilisearch filter string.
+ * Meilisearch filter syntax: inside "...", a backslash escapes the next character,
+ * so backslash and double quote must be escaped. The value can never close the quotes.
+ */
+export function escapeMeiliFilterValue(value: string): string {
+  return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+}
+
+/** Category filter attribute per index (only indexes that have one). */
+const CATEGORY_ATTRIBUTE: Partial<Record<IndexName, string>> = {
+  parts: 'partCategory',
+  services: 'serviceType',
+};
+
 // ── Index configuration per entity ──
 interface IndexConfig {
   searchableAttributes: string[];
@@ -63,7 +78,7 @@ const INDEX_CONFIGS: Record<IndexName, IndexConfig> = {
   },
   services: {
     searchableAttributes: ['title', 'description', 'providerName'],
-    filterableAttributes: ['serviceType', 'providerType', 'governorateId', 'wilayaId', 'status', 'isHomeService'],
+    filterableAttributes: ['serviceType', 'providerType', 'governorateId', 'wilayaId', 'status', 'isHomeService', 'priceFrom'],
     sortableAttributes: ['priceFrom', 'createdAt'],
   },
   jobs: {
@@ -204,8 +219,13 @@ export class SearchService implements OnModuleInit {
     const { q = '', entityType, page = 1, limit = 20, sortBy } = dto;
     const offset = (page - 1) * limit;
 
-    // Determine which indexes to search
-    const targetIndexes = entityType ? [entityType] : Object.values(INDEXES);
+    // Determine which indexes to search.
+    // A category only exists on parts/services: without an entityType, search only those indexes.
+    const targetIndexes = entityType
+      ? [entityType]
+      : dto.category
+        ? (Object.keys(CATEGORY_ATTRIBUTE) as IndexName[])
+        : Object.values(INDEXES);
 
     if (targetIndexes.length === 1) {
       // Single-index search
@@ -436,6 +456,12 @@ export class SearchService implements OnModuleInit {
       }
       if (dto.make && (indexName === 'listings' || indexName === 'equipment' || indexName === 'buses')) {
         where.make = { contains: dto.make, mode: 'insensitive' };
+      }
+      if (dto.category && indexName === 'parts') {
+        where.partCategory = dto.category;
+      }
+      if (dto.category && indexName === 'services') {
+        where.serviceType = dto.category;
       }
       
       const supportsImages = ['listings', 'parts', 'services', 'buses', 'equipment'].includes(indexName);
@@ -907,8 +933,9 @@ export class SearchService implements OnModuleInit {
       }
     }
     if (dto.category) {
-      if (!config || config.filterableAttributes.includes('partCategory') || config.filterableAttributes.includes('serviceType')) {
-        filters.push(`(partCategory = "${dto.category}" OR serviceType = "${dto.category}")`);
+      const categoryAttr = indexName ? CATEGORY_ATTRIBUTE[indexName as IndexName] : undefined;
+      if (categoryAttr && config?.filterableAttributes.includes(categoryAttr)) {
+        filters.push(`${categoryAttr} = "${escapeMeiliFilterValue(dto.category)}"`);
       }
     }
     if (dto.governorateId !== undefined) {
@@ -923,12 +950,12 @@ export class SearchService implements OnModuleInit {
     }
     if (dto.make) {
       if (!config || config.filterableAttributes.includes('make')) {
-        filters.push(`make = "${dto.make}"`);
+        filters.push(`make = "${escapeMeiliFilterValue(dto.make)}"`);
       }
     }
     if (dto.condition) {
       if (!config || config.filterableAttributes.includes('condition')) {
-        filters.push(`condition = "${dto.condition}"`);
+        filters.push(`condition = "${escapeMeiliFilterValue(dto.condition)}"`);
       }
     }
     if (dto.listingType) {
