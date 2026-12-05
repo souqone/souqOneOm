@@ -912,3 +912,58 @@ describe('Legal Pages Content & Structural Audit', () => {
     });
   });
 });
+
+describe('D-441: EN legal sync, shared date/operator source, terms gaps', () => {
+  const locales = ['ar', 'en'] as const;
+  const msgs = { ar, en } as const;
+  const keysDeep = (o: any, p = ''): string[] =>
+    Object.keys(o).flatMap((k) =>
+      o[k] && typeof o[k] === 'object' ? keysDeep(o[k], `${p}${k}.`) : [`${p}${k}`],
+    );
+
+  it('(1) last-updated comes from LEGAL_CONFIG for both locales (ديسمبر 2026 / December 2026)', () => {
+    expect(LEGAL_CONFIG.lastUpdated.ar).toBe('ديسمبر 2026');
+    expect(LEGAL_CONFIG.lastUpdated.en).toBe('December 2026');
+    for (const file of ['LegalPageShell.tsx', 'LegalSheet.tsx']) {
+      const src = fs.readFileSync(path.join(__dirname, '../components/legal', file), 'utf8');
+      expect(src).toContain('LEGAL_CONFIG.lastUpdated[locale]');
+    }
+  });
+
+  locales.forEach((locale) => {
+    it(`(2) operator notice in ${locale} has the owner full name and CR 1373251, and both pages carry the same notice`, () => {
+      const notice = LEGAL_CONFIG.operatorNotice[locale];
+      expect(notice).toContain(locale === 'ar' ? 'حميد ناصر حميد الحوسني' : 'Humaid Nasser Humaid Al Hosni');
+      expect(notice).toContain('1373251');
+      const lp = (msgs[locale] as any).legalPages;
+      expect(lp.common.operatorNotice).toBe(notice);
+      expect(lp.privacy.sections.operator.content).toContain(notice);
+      expect(lp.terms.sections.acceptance.content).toContain(notice);
+    });
+
+    it(`(3) terms in ${locale} contain zero-tolerance, moderation and Apple EULA wording`, () => {
+      const t = (msgs[locale] as any).legalPages.terms.sections;
+      if (locale === 'ar') {
+        expect(t.listingRules.content).toContain('لا تتسامح المنصة مطلقاً');
+        expect(t.listingRules.content).toContain('الإبلاغ عن إعلان أو مستخدم أو رسالة أو تقييم');
+        expect(t.listingRules.content).toContain('حظر أي مستخدم');
+        expect(t.acceptance.content).toContain('Apple Standard EULA');
+      } else {
+        expect(t.listingRules.content).toContain('zero tolerance');
+        expect(t.listingRules.content).toContain('report a listing, a user, a message, or a review');
+        expect(t.listingRules.content).toContain('block any other user');
+        expect(t.acceptance.content).toContain('Apple Standard EULA');
+      }
+      const all = JSON.stringify(t);
+      expect(all).not.toMatch(/24 hours|24 ساعة/);
+    });
+  });
+
+  it('(4) ar and en have the same set of legalPages keys (deep) and EN has no stale October / old operator text', () => {
+    expect(keysDeep(en.legalPages).sort()).toEqual(keysDeep(ar.legalPages).sort());
+    const enStr = JSON.stringify(en.legalPages);
+    expect(enStr).not.toContain('October 2026');
+    expect(enStr).not.toContain('individual firm');
+    expect(enStr).not.toContain('will be terminated upon notification');
+  });
+});
