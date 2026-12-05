@@ -4,6 +4,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { INDEXES } from '../search/search.service';
+import { searchSyncOutboxData } from '../search/search-documents';
 import { BaseListingService, ListingConfig } from '../common/services/base-listing.service';
 import { CreateServiceDto } from './dto/create-service.dto';
 import { UpdateServiceDto } from './dto/update-service.dto';
@@ -174,6 +175,8 @@ export class ServicesService extends BaseListingService {
             })),
           });
         }
+        // super.update() queued its UPSERT before the images changed: queue one after (same transaction).
+        await tx.outboxEvent.create(searchSyncOutboxData(ENTITY_TYPES.CAR_SERVICE, id));
       });
       await this.redis.del(`carService:detail:${id}`);
       await this.redis.delPattern('carService:list:*');

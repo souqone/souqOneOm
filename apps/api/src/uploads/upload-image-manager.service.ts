@@ -2,6 +2,11 @@ import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundEx
 import { PrismaService } from '../prisma/prisma.service';
 import { UploadFileStorageService } from './upload-file-storage.service';
 import { RedisService } from '../redis/redis.service';
+import { Prisma } from '@prisma/client';
+import { ENTITY_TYPES, EntityType } from '../common/constants/entity-types.constants';
+import { searchSyncOutboxData } from '../search/search-documents';
+
+type OutboxClient = { outboxEvent: Prisma.TransactionClient['outboxEvent'] };
 
 @Injectable()
 export class UploadImageManagerService {
@@ -21,6 +26,11 @@ export class UploadImageManagerService {
       const urlParts = url.split('/uploads/');
       if (urlParts.length > 1) await this.storage.deleteFile(urlParts[1]);
     }
+  }
+
+  /** The search card shows the first image and the image count: re-sync the document (D-452). */
+  private queueSearchSync(entityType: EntityType, entityId: string, client: OutboxClient = this.prisma) {
+    return client.outboxEvent.create(searchSyncOutboxData(entityType, entityId));
   }
 
   private async invalidateListingCaches(listingId: string): Promise<void> {
@@ -92,9 +102,11 @@ export class UploadImageManagerService {
         });
       }
 
-      return tx.listingImage.create({
+      const created = await tx.listingImage.create({
         data: { url, order: nextOrder, isPrimary: shouldBePrimary, listingId },
       });
+      await this.queueSearchSync(ENTITY_TYPES.LISTING, listingId, tx);
+      return created;
     });
 
     await this.invalidateListingCaches(listingId);
@@ -125,6 +137,7 @@ export class UploadImageManagerService {
       }
     }
 
+    await this.queueSearchSync(ENTITY_TYPES.LISTING, listingId);
     await this.invalidateListingCaches(listingId);
 
     return { message: 'تم حذف الصورة بنجاح' };
@@ -132,6 +145,7 @@ export class UploadImageManagerService {
 
   private async reorderSectionImages(params: {
     entityId: string;
+    searchEntityType: EntityType;
     userId: string;
     imageIds: string[];
     notFoundMessage: string;
@@ -169,6 +183,7 @@ export class UploadImageManagerService {
       ...params.imageIds.map((id, index) =>
         params.updateImageOrder(id, index, index === 0) as any,
       ),
+      this.queueSearchSync(params.searchEntityType, params.entityId),
     ]);
 
     if (params.onMutated) await params.onMutated();
@@ -179,6 +194,7 @@ export class UploadImageManagerService {
   async reorderImages(listingId: string, userId: string, imageIds: string[]) {
     return this.reorderSectionImages({
       entityId: listingId,
+      searchEntityType: ENTITY_TYPES.LISTING,
       userId,
       imageIds,
       notFoundMessage: 'الإعلان غير موجود',
@@ -207,6 +223,7 @@ export class UploadImageManagerService {
   async reorderPartImages(partId: string, userId: string, imageIds: string[]) {
     return this.reorderSectionImages({
       entityId: partId,
+      searchEntityType: ENTITY_TYPES.SPARE_PART,
       userId,
       imageIds,
       notFoundMessage: 'قطعة الغيار غير موجودة',
@@ -235,6 +252,7 @@ export class UploadImageManagerService {
   async reorderServiceImages(serviceId: string, userId: string, imageIds: string[]) {
     return this.reorderSectionImages({
       entityId: serviceId,
+      searchEntityType: ENTITY_TYPES.CAR_SERVICE,
       userId,
       imageIds,
       notFoundMessage: 'الخدمة غير موجودة',
@@ -263,6 +281,7 @@ export class UploadImageManagerService {
   async reorderBusImages(busId: string, userId: string, imageIds: string[]) {
     return this.reorderSectionImages({
       entityId: busId,
+      searchEntityType: ENTITY_TYPES.BUS_LISTING,
       userId,
       imageIds,
       notFoundMessage: 'إعلان الحافلة غير موجود',
@@ -291,6 +310,7 @@ export class UploadImageManagerService {
   async reorderEquipmentImages(equipmentId: string, userId: string, imageIds: string[]) {
     return this.reorderSectionImages({
       entityId: equipmentId,
+      searchEntityType: ENTITY_TYPES.EQUIPMENT_LISTING,
       userId,
       imageIds,
       notFoundMessage: 'إعلان المعدة غير موجود',
@@ -339,6 +359,7 @@ export class UploadImageManagerService {
     const created = await this.prisma.sparePartImage.create({
       data: { url, order: nextOrder, isPrimary: shouldBePrimary, sparePartId: partId },
     });
+    await this.queueSearchSync(ENTITY_TYPES.SPARE_PART, partId);
     await this.invalidateSparePartCaches();
     return created;
   }
@@ -364,6 +385,7 @@ export class UploadImageManagerService {
       }
     }
 
+    await this.queueSearchSync(ENTITY_TYPES.SPARE_PART, image.sparePart.id);
     await this.invalidateSparePartCaches();
 
     return { message: 'تم حذف الصورة بنجاح' };
@@ -391,6 +413,7 @@ export class UploadImageManagerService {
       data: { url, order: nextOrder, isPrimary: shouldBePrimary, carServiceId: serviceId },
     });
 
+    await this.queueSearchSync(ENTITY_TYPES.CAR_SERVICE, serviceId);
     await this.invalidateCarServiceCaches(serviceId);
 
     return created;
@@ -417,12 +440,15 @@ export class UploadImageManagerService {
       }
     }
 
+    await this.queueSearchSync(ENTITY_TYPES.CAR_SERVICE, image.carService.id);
     await this.invalidateCarServiceCaches(image.carService.id);
 
     return { message: 'تم حذف الصورة بنجاح' };
   }
 
   private async addImageToUserOwnedListing<T>(params: {
+    entityId: string;
+    searchEntityType: EntityType;
     userId: string;
     isPrimary: boolean;
     notFoundMessage: string;
@@ -449,11 +475,13 @@ export class UploadImageManagerService {
     const shouldBePrimary = params.isPrimary || imageCount === 0;
 
     const created = await params.createImage(nextOrder, shouldBePrimary);
+    await this.queueSearchSync(params.searchEntityType, params.entityId);
     if (params.onMutated) await params.onMutated();
     return created;
   }
 
   private async removeImageFromUserOwnedListing(params: {
+    searchEntityType: EntityType;
     userId: string;
     findImage: () => Promise<{
       url: string;
@@ -483,12 +511,15 @@ export class UploadImageManagerService {
       }
     }
 
+    await this.queueSearchSync(params.searchEntityType, image.parent.id);
     if (params.onMutated) await params.onMutated(image.parent.id);
     return { message: 'تم حذف الصورة بنجاح' };
   }
 
   async addImageToBus(busId: string, userId: string, url: string, isPrimary: boolean) {
     return this.addImageToUserOwnedListing({
+      entityId: busId,
+      searchEntityType: ENTITY_TYPES.BUS_LISTING,
       userId,
       isPrimary,
       notFoundMessage: 'إعلان الحافلة غير موجود',
@@ -513,6 +544,7 @@ export class UploadImageManagerService {
 
   async removeImageFromBus(imageId: string, userId: string) {
     return this.removeImageFromUserOwnedListing({
+      searchEntityType: ENTITY_TYPES.BUS_LISTING,
       userId,
       findImage: async () => {
         const image = await this.prisma.busListingImage.findUnique({
@@ -532,6 +564,8 @@ export class UploadImageManagerService {
 
   async addImageToEquipment(equipmentId: string, userId: string, url: string, isPrimary: boolean) {
     return this.addImageToUserOwnedListing({
+      entityId: equipmentId,
+      searchEntityType: ENTITY_TYPES.EQUIPMENT_LISTING,
       userId,
       isPrimary,
       notFoundMessage: 'إعلان المعدة غير موجود',
@@ -560,6 +594,7 @@ export class UploadImageManagerService {
 
   async removeImageFromEquipment(imageId: string, userId: string) {
     return this.removeImageFromUserOwnedListing({
+      searchEntityType: ENTITY_TYPES.EQUIPMENT_LISTING,
       userId,
       findImage: async () => {
         const image = await this.prisma.equipmentListingImage.findUnique({

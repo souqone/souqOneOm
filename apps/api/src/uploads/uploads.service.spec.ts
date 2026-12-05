@@ -8,6 +8,7 @@ import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { RedisService } from '../redis/redis.service';
 
 const mockPrisma = {
+  outboxEvent: { create: jest.fn().mockResolvedValue({}) },
   listing: { findUnique: jest.fn() },
   listingImage: {
     aggregate: jest.fn(),

@@ -1,11 +1,16 @@
 import { IsOptional, IsString, IsInt, IsIn, IsNumber, Min, Max, MaxLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import { SEARCHABLE_INDEXES, SearchableIndex } from '../search-visibility';
 
 /** Max length of the free-text search query. */
 export const SEARCH_QUERY_MAX_LENGTH = 200;
 
 /** Union of ItemCondition and PartCondition enum values (prisma/schema.prisma). */
 export const SEARCH_CONDITION_VALUES = ['NEW', 'USED', 'LIKE_NEW', 'GOOD', 'FAIR', 'POOR', 'REFURBISHED'] as const;
-import { Type } from 'class-transformer';
+
+/** view=sections: "all" returned as one section per vertical (D-452). Without it the legacy flat shape is kept. */
+export const SEARCH_VIEW_SECTIONS = 'sections';
+export const SEARCH_VIEWS = [SEARCH_VIEW_SECTIONS] as const;
 
 export class SearchQueryDto {
   /** Search query text */
@@ -14,10 +19,15 @@ export class SearchQueryDto {
   @MaxLength(SEARCH_QUERY_MAX_LENGTH)
   q?: string;
 
-  /** Filter by entity type */
+  /** Filter by entity type (searchable verticals only: jobs are hidden). */
   @IsOptional()
-  @IsIn(['listings', 'parts', 'services', 'jobs', 'buses', 'equipment', 'operators'])
-  entityType?: string;
+  @IsIn(SEARCHABLE_INDEXES)
+  entityType?: SearchableIndex;
+
+  /** Response shape for "all": sections (one per vertical). Ignored when entityType is set. */
+  @IsOptional()
+  @IsIn(SEARCH_VIEWS)
+  view?: (typeof SEARCH_VIEWS)[number];
 
   /** Minimum price filter */
   @IsOptional()
@@ -77,13 +87,13 @@ export class SearchQueryDto {
   @Min(1)
   page?: number = 1;
 
-  /** Results per page */
+  /** Results per page (legacy default 20). With view=sections: per-section limit, default 6, capped at 20. */
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
   @Max(50)
-  limit?: number = 20;
+  limit?: number;
 }
 
 export class AutocompleteQueryDto {

@@ -1,5 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { SubscriptionPlan } from '@prisma/client';
+import { Prisma, SubscriptionPlan } from '@prisma/client';
+import { ENTITY_TYPES, EntityType } from '../common/constants/entity-types.constants';
+import { searchSyncOutboxData } from '../search/search-documents';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 
@@ -21,22 +23,33 @@ export class PaymentActivationService {
     const data = { isPremium: true, featuredUntil };
 
     switch (entityType) {
-      case 'LISTING':
-        await this.prisma.listing.update({ where: { id: entityId }, data });
+      case ENTITY_TYPES.LISTING:
+        await this.activateWithSearchSync(this.prisma.listing.update({ where: { id: entityId }, data }), entityType, entityId);
         break;
-      case 'BUS_LISTING':
-        await this.prisma.busListing.updateMany({
-          where: { id: entityId, deletedAt: null },
-          data,
-        });
+      case ENTITY_TYPES.BUS_LISTING:
+        await this.activateWithSearchSync(
+          this.prisma.busListing.updateMany({ where: { id: entityId, deletedAt: null }, data }),
+          entityType,
+          entityId,
+        );
         break;
-      case 'EQUIPMENT_LISTING':
-        await this.prisma.equipmentListing.updateMany({
-          where: { id: entityId, deletedAt: null },
-          data,
-        });
+      case ENTITY_TYPES.EQUIPMENT_LISTING:
+        await this.activateWithSearchSync(
+          this.prisma.equipmentListing.updateMany({ where: { id: entityId, deletedAt: null }, data }),
+          entityType,
+          entityId,
+        );
         break;
     }
+  }
+
+  /** isPremium is on the search card: the flag change and its search re-sync commit together (D-452). */
+  private async activateWithSearchSync(
+    update: Prisma.PrismaPromise<unknown>,
+    entityType: EntityType,
+    entityId: string,
+  ): Promise<void> {
+    await this.prisma.$transaction([update, this.prisma.outboxEvent.create(searchSyncOutboxData(entityType, entityId))]);
   }
 
   async activateSubscription(userId: string, plan: SubscriptionPlan, paymentId: string): Promise<void> {

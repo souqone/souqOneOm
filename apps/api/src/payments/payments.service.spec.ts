@@ -26,6 +26,7 @@ const createMockPrisma = () => {
       count: jest.fn(),
     },
     paymentEvent: { create: jest.fn() },
+    outboxEvent: { create: jest.fn().mockResolvedValue({}) },
     listing: {
       update: jest.fn(),
       findUnique: jest.fn().mockResolvedValue({ id: 'e1', sellerId: 'u1', status: 'ACTIVE' }),

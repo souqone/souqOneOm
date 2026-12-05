@@ -168,12 +168,11 @@ describe('SearchService - Owner Relation & Visibility Filters', () => {
       fallbackService = module.get<SearchService>(SearchService);
     });
 
-    it('should include ownerRelation: { status: "ACTIVE" } inside where.AND for all 7 indexes', async () => {
+    it('should include ownerRelation: { status: "ACTIVE" } (from buildVisibleWhere) for all 6 searchable indexes', async () => {
       const indexDelegates = [
         { index: 'listings', delegate: mockPrisma.listing, expectedRel: 'seller' },
         { index: 'parts', delegate: mockPrisma.sparePart, expectedRel: 'seller' },
         { index: 'services', delegate: mockPrisma.carService, expectedRel: 'user' },
-        { index: 'jobs', delegate: mockPrisma.driverJob, expectedRel: 'user' },
         { index: 'buses', delegate: mockPrisma.busListing, expectedRel: 'user' },
         { index: 'equipment', delegate: mockPrisma.equipmentListing, expectedRel: 'user' },
         { index: 'operators', delegate: mockPrisma.operatorListing, expectedRel: 'user' },
@@ -190,14 +189,14 @@ describe('SearchService - Owner Relation & Visibility Filters', () => {
             where: expect.objectContaining({
               status: 'ACTIVE',
               hiddenByOwnerStatus: false,
-              AND: expect.arrayContaining([{ [expectedRel]: { status: 'ACTIVE' } }]),
+              [expectedRel]: { status: 'ACTIVE' },
             }),
           }),
         );
       }
     });
 
-    it('should preserve existing search filters in where.AND alongside ownerRelation filter', async () => {
+    it('should preserve existing search filters in where.AND alongside the ownerRelation filter', async () => {
       mockPrisma.listing.findMany.mockResolvedValue([]);
       mockPrisma.listing.count = jest.fn().mockResolvedValue(0);
 
@@ -220,9 +219,9 @@ describe('SearchService - Owner Relation & Visibility Filters', () => {
                   expect.objectContaining({ title: { contains: 'camry', mode: 'insensitive' } }),
                 ]),
               }),
-              // Owner active relation filter
-              { seller: { status: 'ACTIVE' } },
             ]),
+            // Owner active relation filter (buildVisibleWhere)
+            seller: { status: 'ACTIVE' },
           }),
         }),
       );

@@ -1,6 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { NotificationType } from '@prisma/client';
+import { NotificationType, Prisma } from '@prisma/client';
+import { ENTITY_TYPES, EntityType } from '../common/constants/entity-types.constants';
+import { searchSyncOutboxData } from '../search/search-documents';
 import { PrismaService } from '../prisma/prisma.service';
 import { ThawaniService } from './thawani.service';
 import { PaymentsService } from './payments.service';
@@ -93,6 +95,11 @@ export class PaymentsCronService {
 
   /* ─── FEATURED EXPIRY — runs daily at 02:00 ─── */
 
+  /** isPremium is on the search card: the flag change and its search re-sync commit together (D-452). */
+  private async expirePremium(update: Prisma.PrismaPromise<unknown>, entityType: EntityType, entityId: string): Promise<void> {
+    await this.prisma.$transaction([update, this.prisma.outboxEvent.create(searchSyncOutboxData(entityType, entityId))]);
+  }
+
   @Cron(CronExpression.EVERY_DAY_AT_2AM)
   async expireFeaturedListings() {
     const now = new Date();
@@ -129,7 +136,7 @@ export class PaymentsCronService {
     await Promise.allSettled(
       carListings.map((l) =>
         processOne(
-          () => this.prisma.listing.update({ where: { id: l.id }, data: { isPremium: false } }).then(() => {}),
+          () => this.expirePremium(this.prisma.listing.update({ where: { id: l.id }, data: { isPremium: false } }), ENTITY_TYPES.LISTING, l.id),
           l.sellerId, l.title, l.id, 'car',
         ),
       ),
@@ -143,7 +150,7 @@ export class PaymentsCronService {
     await Promise.allSettled(
       busListings.map((l) =>
         processOne(
-          () => this.prisma.busListing.update({ where: { id: l.id }, data: { isPremium: false } }).then(() => {}),
+          () => this.expirePremium(this.prisma.busListing.update({ where: { id: l.id }, data: { isPremium: false } }), ENTITY_TYPES.BUS_LISTING, l.id),
           l.userId, l.title, l.id, 'bus',
         ),
       ),
@@ -157,7 +164,7 @@ export class PaymentsCronService {
     await Promise.allSettled(
       equipListings.map((l) =>
         processOne(
-          () => this.prisma.equipmentListing.update({ where: { id: l.id }, data: { isPremium: false } }).then(() => {}),
+          () => this.expirePremium(this.prisma.equipmentListing.update({ where: { id: l.id }, data: { isPremium: false } }), ENTITY_TYPES.EQUIPMENT_LISTING, l.id),
           l.userId, l.title, l.id, 'equipment',
         ),
       ),

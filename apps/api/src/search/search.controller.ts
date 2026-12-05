@@ -2,6 +2,9 @@ import { Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
 import { SearchService } from './search.service';
 import { SearchQueryDto, AutocompleteQueryDto } from './dto/search-query.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import type { JwtPayload } from '../auth/auth.types';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 
@@ -12,18 +15,21 @@ export class SearchController {
   /**
    * GET /api/search — Unified search across all entities.
    * Supports full-text, fuzzy, filters, sorting, pagination.
+   * Login is optional: a logged-in viewer gets blocked owners filtered out and isOwn on hits.
    */
+  @UseGuards(OptionalJwtAuthGuard)
   @Get()
-  search(@Query() dto: SearchQueryDto) {
-    return this.searchService.search(dto);
+  search(@Query() dto: SearchQueryDto, @CurrentUser() viewer?: JwtPayload) {
+    return this.searchService.search(dto, viewer?.sub);
   }
 
   /**
    * GET /api/search/autocomplete — Fast autocomplete suggestions.
    */
+  @UseGuards(OptionalJwtAuthGuard)
   @Get('autocomplete')
-  autocomplete(@Query() dto: AutocompleteQueryDto) {
-    return this.searchService.autocomplete(dto.q, dto.limit);
+  autocomplete(@Query() dto: AutocompleteQueryDto, @CurrentUser() viewer?: JwtPayload) {
+    return this.searchService.autocomplete(dto.q, dto.limit, viewer?.sub);
   }
 
   /**
