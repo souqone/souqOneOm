@@ -53,6 +53,7 @@ describe('SearchSyncWorker', () => {
   describe('LISTING', () => {
     it('should index document on UPSERT action', async () => {
       mockPrisma.listing.findUnique.mockResolvedValueOnce({
+        status: 'ACTIVE',
         id: '123',
         sellerId: 'owner-1',
         price: 1000,
@@ -81,6 +82,7 @@ describe('SearchSyncWorker', () => {
   describe('BUS_LISTING', () => {
     it('should index document on UPSERT action', async () => {
       mockPrisma.busListing.findUnique.mockResolvedValueOnce({
+        status: 'ACTIVE',
         id: '123',
         userId: 'owner-1',
         price: 1000,
@@ -106,6 +108,7 @@ describe('SearchSyncWorker', () => {
 
     it('should remove from index if bus has deletedAt (soft deleted)', async () => {
       mockPrisma.busListing.findUnique.mockResolvedValueOnce({
+        status: 'ACTIVE',
         id: '123',
         userId: 'owner-1',
         deletedAt: new Date(),
@@ -120,6 +123,7 @@ describe('SearchSyncWorker', () => {
   describe('EQUIPMENT_LISTING', () => {
     it('should index document on UPSERT action', async () => {
       mockPrisma.equipmentListing.findUnique.mockResolvedValueOnce({
+        status: 'ACTIVE',
         id: '123',
         userId: 'owner-1',
         price: 1000,
@@ -147,6 +151,7 @@ describe('SearchSyncWorker', () => {
   describe('OPERATOR_LISTING', () => {
     it('should index document on UPSERT action', async () => {
       mockPrisma.operatorListing.findUnique.mockResolvedValueOnce({
+        status: 'ACTIVE',
         id: '123',
         userId: 'owner-1',
         dailyRate: 1000,
@@ -173,6 +178,7 @@ describe('SearchSyncWorker', () => {
   describe('SPARE_PART', () => {
     it('should index document on UPSERT action', async () => {
       mockPrisma.sparePart.findUnique.mockResolvedValueOnce({
+        status: 'ACTIVE',
         id: '123',
         sellerId: 'owner-1',
         price: 1000,
@@ -200,6 +206,7 @@ describe('SearchSyncWorker', () => {
   describe('CAR_SERVICE', () => {
     it('should index document on UPSERT action', async () => {
       mockPrisma.carService.findUnique.mockResolvedValueOnce({
+        status: 'ACTIVE',
         id: '123',
         userId: 'owner-1',
         priceFrom: 1000,
@@ -227,6 +234,7 @@ describe('SearchSyncWorker', () => {
   describe('JOB', () => {
     it('should index document on UPSERT action', async () => {
       mockPrisma.driverJob.findUnique.mockResolvedValueOnce({
+        status: 'ACTIVE',
         id: '123',
         userId: 'owner-1',
         salary: 1000,
@@ -266,6 +274,7 @@ describe('SearchSyncWorker', () => {
   describe('hiddenByOwnerStatus handling on UPSERT', () => {
     it('should delete document and skip indexing for LISTING if hiddenByOwnerStatus is true', async () => {
       mockPrisma.listing.findUnique.mockResolvedValueOnce({
+        status: 'ACTIVE',
         id: 'car-hidden',
         hiddenByOwnerStatus: true,
       });
@@ -276,6 +285,7 @@ describe('SearchSyncWorker', () => {
 
     it('should delete document and skip indexing for BUS_LISTING if hiddenByOwnerStatus is true', async () => {
       mockPrisma.busListing.findUnique.mockResolvedValueOnce({
+        status: 'ACTIVE',
         id: 'bus-hidden',
         hiddenByOwnerStatus: true,
       });
@@ -286,6 +296,7 @@ describe('SearchSyncWorker', () => {
 
     it('should delete document and skip indexing for EQUIPMENT_LISTING if hiddenByOwnerStatus is true', async () => {
       mockPrisma.equipmentListing.findUnique.mockResolvedValueOnce({
+        status: 'ACTIVE',
         id: 'eq-hidden',
         hiddenByOwnerStatus: true,
       });
@@ -296,6 +307,7 @@ describe('SearchSyncWorker', () => {
 
     it('should delete document and skip indexing for OPERATOR_LISTING if hiddenByOwnerStatus is true', async () => {
       mockPrisma.operatorListing.findUnique.mockResolvedValueOnce({
+        status: 'ACTIVE',
         id: 'op-hidden',
         hiddenByOwnerStatus: true,
       });
@@ -306,6 +318,7 @@ describe('SearchSyncWorker', () => {
 
     it('should delete document and skip indexing for SPARE_PART if hiddenByOwnerStatus is true', async () => {
       mockPrisma.sparePart.findUnique.mockResolvedValueOnce({
+        status: 'ACTIVE',
         id: 'part-hidden',
         hiddenByOwnerStatus: true,
       });
@@ -316,6 +329,7 @@ describe('SearchSyncWorker', () => {
 
     it('should delete document and skip indexing for CAR_SERVICE if hiddenByOwnerStatus is true', async () => {
       mockPrisma.carService.findUnique.mockResolvedValueOnce({
+        status: 'ACTIVE',
         id: 'srv-hidden',
         hiddenByOwnerStatus: true,
       });
@@ -326,6 +340,7 @@ describe('SearchSyncWorker', () => {
 
     it('should delete document and skip indexing for JOB if hiddenByOwnerStatus is true', async () => {
       mockPrisma.driverJob.findUnique.mockResolvedValueOnce({
+        status: 'ACTIVE',
         id: 'job-hidden',
         hiddenByOwnerStatus: true,
       });
@@ -393,6 +408,7 @@ describe('SearchSyncWorker', () => {
       ({ entityType, delegate, index, ownerField, sampleData }) => {
         it('should index document when owner is ACTIVE', async () => {
           (mockPrisma as any)[delegate].findUnique.mockResolvedValueOnce({
+        status: 'ACTIVE',
             ...sampleData,
             [ownerField]: 'owner-active',
           });
@@ -413,6 +429,7 @@ describe('SearchSyncWorker', () => {
 
         it('should remove document and NOT index when owner is BANNED', async () => {
           (mockPrisma as any)[delegate].findUnique.mockResolvedValueOnce({
+        status: 'ACTIVE',
             ...sampleData,
             [ownerField]: 'owner-banned',
           });
@@ -426,6 +443,7 @@ describe('SearchSyncWorker', () => {
 
         it('should remove document and NOT index when owner is SUSPENDED', async () => {
           (mockPrisma as any)[delegate].findUnique.mockResolvedValueOnce({
+        status: 'ACTIVE',
             ...sampleData,
             [ownerField]: 'owner-suspended',
           });
@@ -439,6 +457,7 @@ describe('SearchSyncWorker', () => {
 
         it('should remove document and NOT index when owner is not found (null)', async () => {
           (mockPrisma as any)[delegate].findUnique.mockResolvedValueOnce({
+        status: 'ACTIVE',
             ...sampleData,
             [ownerField]: 'owner-missing',
           });

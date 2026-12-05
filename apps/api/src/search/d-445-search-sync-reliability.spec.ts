@@ -1,7 +1,8 @@
 import { Logger } from '@nestjs/common';
 import { Job } from 'bull';
 import { SearchSyncWorker } from './search-sync.worker';
-import { SearchService, INDEXES, IndexName, buildVisibleWhere } from './search.service';
+import { SearchService, INDEXES, IndexName } from './search.service';
+import { buildVisibleWhere } from './search-visibility';
 import { SEARCH_SYNC_BACKOFF_DELAY_MS, SEARCH_SYNC_JOB_ATTEMPTS } from './outbox-relay.service';
 import { SearchDriftCheckService, DRIFT_ENQUEUE_CAP, DRIFT_STALE_SCAN_CAP, DRIFT_PAGE_SIZE, DRIFT_DELETE_BATCH } from './search-drift-check.service';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
@@ -39,6 +40,7 @@ describe('D-445: search sync reliability', () => {
         listing: {
           findUnique: jest.fn().mockResolvedValue({
             id: 'l1',
+            status: 'ACTIVE',
             sellerId: 'u1',
             hiddenByOwnerStatus: false,
             hiddenByModeration: false,

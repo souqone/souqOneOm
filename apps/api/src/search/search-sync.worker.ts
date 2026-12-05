@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SearchService, INDEXES, IndexName } from './search.service';
 import { ENTITY_TYPES, EntityType } from '../common/constants/entity-types.constants';
 import { OWNER_VISIBILITY_REGISTRY } from '../common/constants/owner-visibility.registry';
+import { VISIBLE_STATUS, VisibilityRow, isRowVisibleForSearch, isVisibleForSearch } from './search-visibility';
 
 @Processor('search-sync')
 export class SearchSyncWorker {
@@ -15,31 +16,33 @@ export class SearchSyncWorker {
     private readonly searchService: SearchService,
   ) {}
 
-  private async ensureOwnerActive(
-    entityType: EntityType,
-    entity: any,
-    indexName: IndexName,
-    entityId: string,
-  ): Promise<boolean> {
+  /** Owner account status for a row (one lookup per job); null when the row has no owner. */
+  private async loadOwnerStatus(entityType: EntityType, row: object): Promise<string | null> {
     const config = OWNER_VISIBILITY_REGISTRY.find((c) => c.entityType === entityType);
-    if (!config) return false;
-    const ownerId = entity[config.ownerField];
-    if (!ownerId) {
-      await this.searchService.removeDocumentOrThrow(indexName, entityId);
-      return false;
+    if (!config) return null;
+    const ownerId = (row as Record<string, unknown>)[config.ownerField];
+    if (typeof ownerId !== 'string' || !ownerId) return null;
+    const owner = await this.prisma.user.findUnique({ where: { id: ownerId }, select: { status: true } });
+    return owner?.status ?? null;
+  }
+
+  /**
+   * Search visibility policy for a searchable vertical: a missing or non-visible row
+   * (SOLD / DRAFT / PENDING / ARCHIVED, deleted, hidden, owner not ACTIVE) is REMOVED.
+   * Returns true only when the row may be indexed.
+   */
+  private async keepIfVisible(
+    indexName: IndexName,
+    entityType: EntityType,
+    entityId: string,
+    row: VisibilityRow | null,
+  ): Promise<boolean> {
+    // Row checks first: the owner lookup only runs for rows that could be visible.
+    if (row && isRowVisibleForSearch(indexName, row)) {
+      if (isVisibleForSearch(indexName, row, await this.loadOwnerStatus(entityType, row))) return true;
     }
-
-    const owner = await this.prisma.user.findUnique({
-      where: { id: ownerId },
-      select: { status: true },
-    });
-
-    if (!owner || owner.status !== 'ACTIVE') {
-      await this.searchService.removeDocumentOrThrow(indexName, entityId);
-      return false;
-    }
-
-    return true;
+    await this.searchService.removeDocumentOrThrow(indexName, entityId);
+    return false;
   }
 
   /**
@@ -101,18 +104,7 @@ export class SearchSyncWorker {
           },
         });
 
-        if (!listing) {
-          this.logger.warn(`Listing ${entityId} not found during search sync, removing from index if exists`);
-          await this.searchService.removeDocumentOrThrow(INDEXES.LISTINGS, entityId);
-          return;
-        }
-
-        if (listing.hiddenByOwnerStatus || listing.hiddenByModeration) {
-          await this.searchService.removeDocumentOrThrow(INDEXES.LISTINGS, entityId);
-          return;
-        }
-
-        if (!(await this.ensureOwnerActive(ENTITY_TYPES.LISTING, listing, INDEXES.LISTINGS, entityId))) {
+        if (!(await this.keepIfVisible(INDEXES.LISTINGS, ENTITY_TYPES.LISTING, entityId, listing)) || !listing) {
           return;
         }
 
@@ -146,17 +138,8 @@ export class SearchSyncWorker {
           where: { id: entityId },
           include: { images: { orderBy: { order: 'asc' }, take: 1 } },
         });
-        if (!bus || bus.deletedAt) {
-          await this.searchService.removeDocumentOrThrow(INDEXES.BUSES, entityId);
-          return;
-        }
 
-        if (bus.hiddenByOwnerStatus || bus.hiddenByModeration) {
-          await this.searchService.removeDocumentOrThrow(INDEXES.BUSES, entityId);
-          return;
-        }
-
-        if (!(await this.ensureOwnerActive(ENTITY_TYPES.BUS_LISTING, bus, INDEXES.BUSES, entityId))) {
+        if (!(await this.keepIfVisible(INDEXES.BUSES, ENTITY_TYPES.BUS_LISTING, entityId, bus)) || !bus) {
           return;
         }
 
@@ -189,17 +172,8 @@ export class SearchSyncWorker {
           where: { id: entityId },
           include: { images: { orderBy: { order: 'asc' }, take: 1 } },
         });
-        if (!equipment || equipment.deletedAt) {
-          await this.searchService.removeDocumentOrThrow(INDEXES.EQUIPMENT, entityId);
-          return;
-        }
 
-        if (equipment.hiddenByOwnerStatus || equipment.hiddenByModeration) {
-          await this.searchService.removeDocumentOrThrow(INDEXES.EQUIPMENT, entityId);
-          return;
-        }
-
-        if (!(await this.ensureOwnerActive(ENTITY_TYPES.EQUIPMENT_LISTING, equipment, INDEXES.EQUIPMENT, entityId))) {
+        if (!(await this.keepIfVisible(INDEXES.EQUIPMENT, ENTITY_TYPES.EQUIPMENT_LISTING, entityId, equipment)) || !equipment) {
           return;
         }
 
@@ -230,17 +204,8 @@ export class SearchSyncWorker {
         const operator = await this.prisma.operatorListing.findUnique({
           where: { id: entityId },
         });
-        if (!operator) {
-          await this.searchService.removeDocumentOrThrow(INDEXES.OPERATORS, entityId);
-          return;
-        }
 
-        if (operator.hiddenByOwnerStatus || operator.hiddenByModeration) {
-          await this.searchService.removeDocumentOrThrow(INDEXES.OPERATORS, entityId);
-          return;
-        }
-
-        if (!(await this.ensureOwnerActive(ENTITY_TYPES.OPERATOR_LISTING, operator, INDEXES.OPERATORS, entityId))) {
+        if (!(await this.keepIfVisible(INDEXES.OPERATORS, ENTITY_TYPES.OPERATOR_LISTING, entityId, operator)) || !operator) {
           return;
         }
 
@@ -267,17 +232,8 @@ export class SearchSyncWorker {
           where: { id: entityId },
           include: { images: { orderBy: { order: 'asc' }, take: 1 } },
         });
-        if (!part || part.deletedAt) {
-          await this.searchService.removeDocumentOrThrow(INDEXES.PARTS, entityId);
-          return;
-        }
 
-        if (part.hiddenByOwnerStatus || part.hiddenByModeration) {
-          await this.searchService.removeDocumentOrThrow(INDEXES.PARTS, entityId);
-          return;
-        }
-
-        if (!(await this.ensureOwnerActive(ENTITY_TYPES.SPARE_PART, part, INDEXES.PARTS, entityId))) {
+        if (!(await this.keepIfVisible(INDEXES.PARTS, ENTITY_TYPES.SPARE_PART, entityId, part)) || !part) {
           return;
         }
 
@@ -310,17 +266,8 @@ export class SearchSyncWorker {
           where: { id: entityId },
           include: { images: { orderBy: { order: 'asc' }, take: 1 } },
         });
-        if (!service || service.deletedAt) {
-          await this.searchService.removeDocumentOrThrow(INDEXES.SERVICES, entityId);
-          return;
-        }
 
-        if (service.hiddenByOwnerStatus || service.hiddenByModeration) {
-          await this.searchService.removeDocumentOrThrow(INDEXES.SERVICES, entityId);
-          return;
-        }
-
-        if (!(await this.ensureOwnerActive(ENTITY_TYPES.CAR_SERVICE, service, INDEXES.SERVICES, entityId))) {
+        if (!(await this.keepIfVisible(INDEXES.SERVICES, ENTITY_TYPES.CAR_SERVICE, entityId, service)) || !service) {
           return;
         }
 
@@ -357,7 +304,8 @@ export class SearchSyncWorker {
           return;
         }
 
-        if (!(await this.ensureOwnerActive(ENTITY_TYPES.JOB, jobEntity, INDEXES.JOBS, entityId))) {
+        if ((await this.loadOwnerStatus(ENTITY_TYPES.JOB, jobEntity)) !== VISIBLE_STATUS) {
+          await this.searchService.removeDocumentOrThrow(INDEXES.JOBS, entityId);
           return;
         }
 

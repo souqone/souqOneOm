@@ -6,7 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { ENTITY_TYPES, EntityType } from '../common/constants/entity-types.constants';
 import { MEILI_CLIENT } from './meili.provider';
-import { INDEXES, IndexName, INDEX_TO_DELEGATE, buildVisibleWhere } from './search.service';
+import { INDEXES, IndexName, INDEX_TO_DELEGATE, buildVisibleWhere } from './search-visibility';
 import { SEARCH_SYNC_BACKOFF_DELAY_MS, SEARCH_SYNC_JOB_ATTEMPTS } from './outbox-relay.service';
 
 export const DRIFT_CHECK_LOCK_KEY = 'lock:search-drift-check';
