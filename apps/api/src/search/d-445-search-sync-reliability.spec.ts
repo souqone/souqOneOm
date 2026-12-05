@@ -3,7 +3,7 @@ import { Job } from 'bull';
 import { SearchSyncWorker } from './search-sync.worker';
 import { SearchService, INDEXES, IndexName, buildVisibleWhere } from './search.service';
 import { SEARCH_SYNC_BACKOFF_DELAY_MS, SEARCH_SYNC_JOB_ATTEMPTS } from './outbox-relay.service';
-import { SearchDriftCheckService } from './search-drift-check.service';
+import { SearchDriftCheckService, DRIFT_ENQUEUE_CAP, DRIFT_STALE_SCAN_CAP, DRIFT_PAGE_SIZE } from './search-drift-check.service';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
 
 function job(data: Record<string, unknown>, attemptsMade = 0, attempts = SEARCH_SYNC_JOB_ATTEMPTS): Job {
@@ -147,10 +147,17 @@ describe('D-445: search sync reliability', () => {
     });
   });
 
-  describe('(c) drift check', () => {
-    type Setup = { db: Partial<Record<IndexName, string[]>>; meili: Partial<Record<IndexName, string[]>>; reindexFails?: boolean };
+  describe('(c) drift check: id compare + targeted heal (D-445b)', () => {
+    type Ids = Partial<Record<IndexName, string[]>>;
+    type Setup = {
+      db: Ids;
+      meili: Ids;
+      waitStatus?: 'succeeded' | 'timeout';
+      failIndex?: IndexName;
+      meiliTotalOverride?: Partial<Record<IndexName, number>>;
+    };
 
-    function setup({ db, meili, reindexFails }: Setup) {
+    function setup({ db, meili, waitStatus = 'succeeded', failIndex, meiliTotalOverride = {} }: Setup) {
       const meiliDocs: Record<string, string[]> = {};
       const dbRows: Record<string, string[]> = {};
       for (const index of Object.values(INDEXES)) {
@@ -158,8 +165,10 @@ describe('D-445: search sync reliability', () => {
         dbRows[index] = [...(db[index] ?? [])];
       }
       const delegateFor = (index: string) => ({
-        count: jest.fn(async () => dbRows[index].length),
-        findMany: jest.fn(async () => dbRows[index].map((id) => ({ id }))),
+        findMany: jest.fn(async () => {
+          if (index === failIndex) throw new Error(`db boom ${index}`);
+          return dbRows[index].map((id) => ({ id }));
+        }),
       });
       const prisma = {
         listing: delegateFor('listings'),
@@ -169,67 +178,139 @@ describe('D-445: search sync reliability', () => {
         busListing: delegateFor('buses'),
         equipmentListing: delegateFor('equipment'),
         operatorListing: delegateFor('operators'),
+        reindexAll: undefined,
       };
-      const deleteDocuments = jest.fn(async (ids: string[]) => {
+      const deleteDocuments = jest.fn((ids: string[]) => {
         for (const index of Object.keys(meiliDocs)) {
           meiliDocs[index] = meiliDocs[index].filter((id) => !ids.includes(id));
         }
+        const p = Promise.resolve({ taskUid: 1 }) as Promise<unknown> & { waitTask: jest.Mock };
+        p.waitTask = jest.fn(async () => {
+          if (waitStatus === 'timeout') throw new Error('timeout of 60000ms has exceeded');
+          return { status: 'succeeded' };
+        });
+        return p;
       });
       const client = {
         index: (name: string) => ({
-          getStats: async () => ({ numberOfDocuments: meiliDocs[name].length }),
           getDocuments: async ({ limit, offset }: { limit: number; offset: number }) => ({
             results: meiliDocs[name].slice(offset, offset + limit).map((id) => ({ id })),
-            total: meiliDocs[name].length,
+            total: meiliTotalOverride[name as IndexName] ?? meiliDocs[name].length,
           }),
           deleteDocuments,
         }),
       };
-      const reindexAll = jest.fn(async () => {
-        if (reindexFails) throw new Error('reindex boom');
-        for (const index of Object.keys(dbRows)) {
-          for (const id of dbRows[index]) if (!meiliDocs[index].includes(id)) meiliDocs[index].push(id);
-        }
-        return { message: 'ok', counts: {} };
-      });
-      const redis = { isReady: () => true, setNX: jest.fn().mockResolvedValue(true), del: jest.fn().mockResolvedValue(undefined) };
-      const service = new SearchDriftCheckService(client as never, prisma as never, { reindexAll } as never, redis as never);
-      service.recountDelayMs = 0;
-      return { service, reindexAll, deleteDocuments, redis };
+      const store = new Map<string, unknown>();
+      const redis = {
+        isReady: () => true,
+        setNX: jest.fn().mockResolvedValue(true),
+        del: jest.fn(async (k: string) => void store.delete(k)),
+        set: jest.fn(async (k: string, v: unknown) => void store.set(k, v)),
+        get: jest.fn(async (k: string) => store.get(k) ?? null),
+      };
+      const queue = { addBulk: jest.fn().mockResolvedValue([]) };
+      const service = new SearchDriftCheckService(client as never, prisma as never, redis as never, queue as never);
+      return { service, deleteDocuments, redis, queue, store };
     }
 
-    it('equal counts: no heal', async () => {
-      const { service, reindexAll, deleteDocuments } = setup({ db: { listings: ['a', 'b'] }, meili: { listings: ['a', 'b'] } });
-      const result = await service.runNightly();
-      expect(result?.drifted).toEqual([]);
-      expect(result?.healed).toBe(false);
-      expect(reindexAll).not.toHaveBeenCalled();
-      expect(deleteDocuments).not.toHaveBeenCalled();
-    });
+    const warnLines = () => (Logger.prototype.warn as jest.Mock).mock.calls.map((c) => String(c[0]));
+    const logLines = () => (Logger.prototype.log as jest.Mock).mock.calls.map((c) => String(c[0]));
 
-    it('DB 5 vs Meili 3: heal called once and drift resolved', async () => {
-      const { service, reindexAll } = setup({
-        db: { listings: ['a', 'b', 'c', 'd', 'e'] },
-        meili: { listings: ['a', 'b', 'c'] },
-      });
+    it('T1 equal counts but different ids: drift detected, stale deleted, one job for the missing id', async () => {
+      const { service, deleteDocuments, queue } = setup({ db: { listings: ['a', 'b'] }, meili: { listings: ['a', 'stale-1'] } });
       const result = await service.runNightly();
       expect(result?.drifted).toEqual(['listings']);
-      expect(reindexAll).toHaveBeenCalledTimes(1);
-      expect(result?.remaining).toEqual([]);
-    });
-
-    it('stale id in Meili is removed', async () => {
-      const { service, deleteDocuments } = setup({ db: { parts: ['p1'] }, meili: { parts: ['p1', 'stale-1'] } });
-      const result = await service.runNightly();
       expect(deleteDocuments).toHaveBeenCalledWith(['stale-1']);
-      expect(result?.staleRemoved).toBe(1);
-      expect(result?.remaining).toEqual([]);
+      expect(queue.addBulk).toHaveBeenCalledTimes(1);
+      const jobs = queue.addBulk.mock.calls[0][0];
+      expect(jobs).toHaveLength(1);
+      expect(jobs[0]).toMatchObject({
+        name: 'sync-entity',
+        data: { entityId: 'b', entityType: 'LISTING', action: 'UPSERT' },
+        opts: { attempts: SEARCH_SYNC_JOB_ATTEMPTS, backoff: { type: 'exponential', delay: SEARCH_SYNC_BACKOFF_DELAY_MS } },
+      });
+      expect(warnLines().some((l) => l.startsWith('SEARCH_INDEX_DRIFT index=listings missing=1 stale=1'))).toBe(true);
+      expect(logLines().some((l) => l.startsWith('SEARCH_INDEX_DRIFT_HEAL_QUEUED index=listings missing=1 stale_removed=1'))).toBe(true);
     });
 
-    it('heal failure does not crash the cron and the lock is released', async () => {
-      const { service, redis } = setup({ db: { listings: ['a'] }, meili: { listings: [] }, reindexFails: true });
-      await expect(service.runNightly()).resolves.toBeDefined();
-      expect(redis.del).toHaveBeenCalled();
+    it('T2 no drift: no delete, no enqueue', async () => {
+      const { service, deleteDocuments, queue } = setup({ db: { listings: ['a', 'b'] }, meili: { listings: ['b', 'a'] } });
+      const result = await service.runNightly();
+      expect(result?.drifted).toEqual([]);
+      expect(deleteDocuments).not.toHaveBeenCalled();
+      expect(queue.addBulk).not.toHaveBeenCalled();
+    });
+
+    it('T3a missing only: enqueue only, no delete (entityType from the index map)', async () => {
+      const { service, deleteDocuments, queue } = setup({ db: { parts: ['p1', 'p2'] }, meili: { parts: ['p1'] } });
+      await service.runNightly();
+      expect(deleteDocuments).not.toHaveBeenCalled();
+      expect(queue.addBulk.mock.calls[0][0][0].data).toMatchObject({ entityId: 'p2', entityType: 'SPARE_PART' });
+    });
+
+    it('T3b stale only: delete only, no enqueue', async () => {
+      const { service, deleteDocuments, queue } = setup({ db: { jobs: ['j1'] }, meili: { jobs: ['j1', 'old'] } });
+      await service.runNightly();
+      expect(deleteDocuments).toHaveBeenCalledWith(['old']);
+      expect(queue.addBulk).not.toHaveBeenCalled();
+    });
+
+    it('T4 reindexAll is not called by the drift check', async () => {
+      const reindexAll = jest.spyOn(SearchService.prototype, 'reindexAll');
+      const { service } = setup({ db: { listings: ['a', 'b', 'c'] }, meili: { listings: ['x'] } });
+      await service.runNightly();
+      expect(reindexAll).not.toHaveBeenCalled();
+      expect(Object.getOwnPropertyNames(SearchDriftCheckService.prototype)).not.toContain('reindexAll');
+    });
+
+    it('T5a enqueue cap logs once and enqueues at most the cap', async () => {
+      const many = Array.from({ length: DRIFT_ENQUEUE_CAP + 5 }, (_, i) => `l${i}`);
+      const extra = ['s1', 's2'];
+      const { service, queue } = setup({ db: { listings: many, services: extra }, meili: {} });
+      const result = await service.runNightly();
+      const enqueued = queue.addBulk.mock.calls.reduce((n, c) => n + c[0].length, 0);
+      expect(enqueued).toBe(DRIFT_ENQUEUE_CAP);
+      expect(result?.enqueueCapHit).toBe(true);
+      expect(warnLines().filter((l) => l.includes('enqueue cap')).length).toBe(1);
+    });
+
+    it('T5b scan cap logs once and does not enqueue unknown missing ids', async () => {
+      const docs = Array.from({ length: DRIFT_STALE_SCAN_CAP }, (_, i) => `m${i}`);
+      const { service, queue } = setup({
+        db: { equipment: ['e-not-scanned'] },
+        meili: { equipment: docs },
+        meiliTotalOverride: { equipment: DRIFT_STALE_SCAN_CAP + DRIFT_PAGE_SIZE },
+      });
+      await service.runNightly();
+      expect(warnLines().filter((l) => l.includes('scan cap')).length).toBe(1);
+      expect(queue.addBulk).not.toHaveBeenCalled();
+    });
+
+    it('T6 task wait timeout is logged as unknown and the cron does not throw', async () => {
+      const { service } = setup({ db: { buses: [] }, meili: { buses: ['gone'] }, waitStatus: 'timeout' });
+      const result = await service.runNightly();
+      expect(result?.indexes.find((i) => i.index === 'buses')?.deleteWait).toBe('unknown');
+      expect(warnLines().some((l) => l.includes('is unknown'))).toBe(true);
+    });
+
+    it('T7 a failure in one index does not stop the others', async () => {
+      const { service, queue } = setup({ db: { operators: ['o1'] }, meili: {}, failIndex: 'listings' });
+      const result = await service.runNightly();
+      expect(result?.indexes.find((i) => i.index === 'listings')?.error).toContain('db boom');
+      expect(queue.addBulk.mock.calls[0][0][0].data).toMatchObject({ entityId: 'o1', entityType: 'OPERATOR_LISTING' });
+    });
+
+    it('logs RESOLVED on the next run when a drifted index is clean (Redis marker)', async () => {
+      const { service, redis, store } = setup({ db: { listings: ['a'] }, meili: {} });
+      await service.runNightly();
+      expect(redis.set).toHaveBeenCalledWith('search-drift:last:listings', 1, 36 * 3600);
+      expect(store.has('search-drift:last:listings')).toBe(true);
+      // Simulate the worker having indexed it before the next night.
+      const next = setup({ db: { listings: ['a'] }, meili: { listings: ['a'] } });
+      next.store.set('search-drift:last:listings', 1);
+      const result = await next.service.runNightly();
+      expect(result?.resolved).toEqual(['listings']);
+      expect(logLines().some((l) => l.startsWith('SEARCH_INDEX_DRIFT_RESOLVED index=listings'))).toBe(true);
     });
 
     it('disabled when the Meili client is null', async () => {
@@ -238,11 +319,11 @@ describe('D-445: search sync reliability', () => {
     });
 
     it('skips when another replica holds the lock', async () => {
-      const { service, redis, reindexAll } = setup({ db: {}, meili: {} });
+      const { service, redis, queue } = setup({ db: { listings: ['a'] }, meili: {} });
       redis.setNX.mockResolvedValueOnce(false);
       const result = await service.runNightly();
       expect(result?.skippedDueToLock).toBe(true);
-      expect(reindexAll).not.toHaveBeenCalled();
+      expect(queue.addBulk).not.toHaveBeenCalled();
     });
   });
 });

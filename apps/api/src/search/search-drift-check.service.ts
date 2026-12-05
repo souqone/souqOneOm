@@ -1,70 +1,96 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
+import { InjectQueue } from '@nestjs/bull';
+import { Queue } from 'bull';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
+import { ENTITY_TYPES, EntityType } from '../common/constants/entity-types.constants';
 import { MEILI_CLIENT } from './meili.provider';
-import {
-  SearchService,
-  INDEXES,
-  IndexName,
-  INDEX_TO_DELEGATE,
-  buildVisibleWhere,
-} from './search.service';
+import { INDEXES, IndexName, INDEX_TO_DELEGATE, buildVisibleWhere } from './search.service';
+import { SEARCH_SYNC_BACKOFF_DELAY_MS, SEARCH_SYNC_JOB_ATTEMPTS } from './outbox-relay.service';
 
 export const DRIFT_CHECK_LOCK_KEY = 'lock:search-drift-check';
 export const DRIFT_CHECK_LOCK_TTL_SECONDS = 1800; // 30 minutes
-/** Max Meilisearch documents scanned per index when looking for stale ids. */
+/** Max Meilisearch documents scanned per index when listing ids. */
 export const DRIFT_STALE_SCAN_CAP = 50_000;
 export const DRIFT_PAGE_SIZE = 1000;
-/** Meilisearch writes are async tasks: wait before re-counting. */
-export const DRIFT_RECOUNT_DELAY_MS = 5_000;
+/** Max missing ids enqueued for re-sync per run (all indexes together). */
+export const DRIFT_ENQUEUE_CAP = 1000;
+/** Batch size for deleteDocuments calls. */
+export const DRIFT_DELETE_BATCH = 1000;
+/** Bounded wait for each Meilisearch delete task. */
+export const DRIFT_TASK_WAIT_TIMEOUT_MS = 60_000;
+/** Marker "this index drifted in the last run", used to log RESOLVED on the next run. */
+export const DRIFT_MARKER_PREFIX = 'search-drift:last:';
+export const DRIFT_MARKER_TTL_SECONDS = 36 * 3600;
+const LOG_ID_SAMPLE = 10;
 
-export interface IndexCount {
+/** Index → entityType consumed by SearchSyncWorker ('sync-entity' job, action 'UPSERT'). */
+export const INDEX_TO_ENTITY_TYPE: Record<IndexName, EntityType> = {
+  listings: ENTITY_TYPES.LISTING,
+  parts: ENTITY_TYPES.SPARE_PART,
+  services: ENTITY_TYPES.CAR_SERVICE,
+  jobs: ENTITY_TYPES.JOB,
+  buses: ENTITY_TYPES.BUS_LISTING,
+  equipment: ENTITY_TYPES.EQUIPMENT_LISTING,
+  operators: ENTITY_TYPES.OPERATOR_LISTING,
+};
+
+export interface IndexDrift {
   index: IndexName;
   dbCount: number;
   meiliCount: number;
+  missing: number;
+  stale: number;
+  enqueued: number;
+  staleRemoved: number;
+  deleteWait: 'none' | 'succeeded' | 'unknown';
+  error?: string;
 }
 
 export interface DriftCheckResult {
-  counts: IndexCount[];
+  indexes: IndexDrift[];
   drifted: IndexName[];
-  healed: boolean;
-  staleRemoved: number;
-  remaining: IndexName[];
+  resolved: IndexName[];
+  enqueueCapHit: boolean;
   skippedDueToLock?: boolean;
 }
 
-type CountDelegate = {
-  count(args: { where: Record<string, unknown> }): Promise<number>;
+type IdDelegate = {
   findMany(args: { where: Record<string, unknown>; select: { id: true } }): Promise<{ id: string }[]>;
 };
 
+/** meilisearch 0.57: write methods return an EnqueuedTaskPromise with `.waitTask(opts)`. */
+type WaitableTask = Promise<unknown> & {
+  waitTask?: (opts?: { timeout?: number; interval?: number }) => Promise<{ status?: string }>;
+};
+
 type MeiliIndexLike = {
-  getStats(): Promise<{ numberOfDocuments: number }>;
   getDocuments(params: { fields: string[]; limit: number; offset: number }): Promise<{
     results: { id: string | number }[];
     total: number;
   }>;
-  deleteDocuments(ids: string[]): Promise<unknown>;
+  deleteDocuments(ids: string[]): WaitableTask;
 };
 
 type MeiliClientLike = { index(name: string): MeiliIndexLike };
 
 /**
- * Nightly check: compares visible DB rows with Meilisearch documents per index,
- * then heals once (idempotent reindexAll + removal of stale ids) and re-counts.
- * Disabled when the Meilisearch client is null.
+ * Nightly check: compares visible DB ids with Meilisearch ids per index.
+ * Stale ids are deleted (bounded wait on the Meili task); missing ids are
+ * enqueued as 'sync-entity' jobs so SearchSyncWorker builds the documents.
+ * Never calls reindexAll. Disabled when the Meilisearch client is null.
  */
 @Injectable()
 export class SearchDriftCheckService {
   private readonly logger = new Logger(SearchDriftCheckService.name);
-  recountDelayMs = DRIFT_RECOUNT_DELAY_MS;
+  taskWaitTimeoutMs = DRIFT_TASK_WAIT_TIMEOUT_MS;
 
   constructor(
     @Inject(MEILI_CLIENT) private readonly meili: MeiliClientLike | null,
     private readonly prisma: PrismaService,
-    private readonly searchService: SearchService,
     private readonly redis: RedisService,
+    @InjectQueue('search-sync') private readonly searchSyncQueue: Queue,
   ) {}
 
   @Cron('0 3 * * *', { name: 'search-drift-check', timeZone: 'Africa/Cairo' })
@@ -76,10 +102,10 @@ export class SearchDriftCheckService {
       lockAcquired = await this.redis.setNX(DRIFT_CHECK_LOCK_KEY, 'locked', DRIFT_CHECK_LOCK_TTL_SECONDS);
       if (!lockAcquired) {
         this.logger.debug('Search drift check: another replica holds the lock, skipping');
-        return { counts: [], drifted: [], healed: false, staleRemoved: 0, remaining: [], skippedDueToLock: true };
+        return { indexes: [], drifted: [], resolved: [], enqueueCapHit: false, skippedDueToLock: true };
       }
     } else {
-      this.logger.warn('Search drift check: Redis not ready, running without lock (heal is idempotent)');
+      this.logger.warn('Search drift check: Redis not ready, running without lock and skipping RESOLVED markers');
     }
 
     try {
@@ -95,84 +121,149 @@ export class SearchDriftCheckService {
   }
 
   async checkAndHeal(): Promise<DriftCheckResult> {
-    const counts = await this.countAll();
-    const drifted = counts.filter((c) => c.dbCount !== c.meiliCount).map((c) => c.index);
-    if (drifted.length === 0) {
-      return { counts, drifted, healed: false, staleRemoved: 0, remaining: [] };
-    }
+    const result: DriftCheckResult = { indexes: [], drifted: [], resolved: [], enqueueCapHit: false };
+    let enqueueBudget = DRIFT_ENQUEUE_CAP;
 
-    for (const c of counts.filter((x) => drifted.includes(x.index))) {
-      this.logger.warn(`SEARCH_INDEX_DRIFT index=${c.index} dbCount=${c.dbCount} meiliCount=${c.meiliCount}`);
-    }
-
-    // Heal once per run.
-    try {
-      await this.searchService.reindexAll();
-    } catch (err) {
-      this.logger.error(`Search drift heal: reindexAll failed: ${(err as Error).message}`);
-    }
-
-    let staleRemoved = 0;
-    for (const index of drifted) {
-      try {
-        staleRemoved += await this.removeStale(index);
-      } catch (err) {
-        this.logger.error(`Search drift heal: stale removal failed for ${index}: ${(err as Error).message}`);
-      }
-    }
-
-    if (this.recountDelayMs > 0) {
-      await new Promise((resolve) => setTimeout(resolve, this.recountDelayMs));
-    }
-
-    const after = await this.countAll();
-    const remaining = after.filter((c) => c.dbCount !== c.meiliCount).map((c) => c.index);
-    for (const c of after.filter((x) => drifted.includes(x.index))) {
-      const tag = c.dbCount === c.meiliCount ? 'SEARCH_INDEX_DRIFT_RESOLVED' : 'SEARCH_INDEX_DRIFT_REMAINS';
-      this.logger.log(`${tag} index=${c.index} dbCount=${c.dbCount} meiliCount=${c.meiliCount}`);
-    }
-
-    return { counts, drifted, healed: true, staleRemoved, remaining };
-  }
-
-  private delegate(index: IndexName): CountDelegate {
-    return (this.prisma as unknown as Record<string, CountDelegate>)[INDEX_TO_DELEGATE[index]];
-  }
-
-  private async countAll(): Promise<IndexCount[]> {
-    const result: IndexCount[] = [];
     for (const index of Object.values(INDEXES)) {
-      const dbCount = await this.delegate(index).count({ where: buildVisibleWhere(index) });
-      const stats = await this.meili!.index(index).getStats();
-      result.push({ index, dbCount, meiliCount: stats.numberOfDocuments });
+      const entry: IndexDrift = {
+        index,
+        dbCount: 0,
+        meiliCount: 0,
+        missing: 0,
+        stale: 0,
+        enqueued: 0,
+        staleRemoved: 0,
+        deleteWait: 'none',
+      };
+      result.indexes.push(entry);
+      try {
+        const { missing, stale } = await this.diffIds(index, entry);
+        entry.missing = missing.length;
+        entry.stale = stale.length;
+
+        if (missing.length === 0 && stale.length === 0) {
+          await this.logResolvedIfMarked(index, entry, result);
+          continue;
+        }
+
+        result.drifted.push(index);
+        this.logger.warn(
+          `SEARCH_INDEX_DRIFT index=${index} missing=${missing.length} stale=${stale.length} ` +
+            `dbCount=${entry.dbCount} meiliCount=${entry.meiliCount} ` +
+            `missingIds=${missing.slice(0, LOG_ID_SAMPLE).join(',')} staleIds=${stale.slice(0, LOG_ID_SAMPLE).join(',')}`,
+        );
+        await this.setMarker(index);
+
+        if (stale.length > 0) {
+          entry.deleteWait = await this.deleteStale(index, stale);
+          entry.staleRemoved = stale.length;
+        }
+
+        if (missing.length > 0) {
+          const toEnqueue = missing.slice(0, enqueueBudget);
+          if (toEnqueue.length < missing.length && !result.enqueueCapHit) {
+            result.enqueueCapHit = true;
+            this.logger.warn(`Search drift heal: enqueue cap ${DRIFT_ENQUEUE_CAP} reached at ${index}`);
+          }
+          if (toEnqueue.length > 0) {
+            await this.enqueueMissing(index, toEnqueue);
+            enqueueBudget -= toEnqueue.length;
+            entry.enqueued = toEnqueue.length;
+          }
+        }
+
+        this.logger.log(
+          `SEARCH_INDEX_DRIFT_HEAL_QUEUED index=${index} missing=${entry.enqueued} stale_removed=${entry.staleRemoved}`,
+        );
+      } catch (err) {
+        entry.error = (err as Error).message;
+        this.logger.error(`Search drift check failed for ${index}: ${entry.error}`);
+      }
     }
     return result;
   }
 
-  /** Deletes Meilisearch ids that are not in the visible DB set. Returns how many were removed. */
-  private async removeStale(index: IndexName): Promise<number> {
-    const visible = await this.delegate(index).findMany({ where: buildVisibleWhere(index), select: { id: true } });
+  private async diffIds(index: IndexName, entry: IndexDrift): Promise<{ missing: string[]; stale: string[] }> {
+    const delegate = (this.prisma as unknown as Record<string, IdDelegate>)[INDEX_TO_DELEGATE[index]];
+    const visible = await delegate.findMany({ where: buildVisibleWhere(index), select: { id: true } });
     const visibleIds = new Set(visible.map((r) => r.id));
-    const meiliIndex = this.meili!.index(index);
+    entry.dbCount = visibleIds.size;
 
-    const stale: string[] = [];
+    const meiliIds = new Set<string>();
+    const meiliIndex = this.meili!.index(index);
     let offset = 0;
+    let total = 0;
     while (offset < DRIFT_STALE_SCAN_CAP) {
       const page = await meiliIndex.getDocuments({ fields: ['id'], limit: DRIFT_PAGE_SIZE, offset });
-      for (const doc of page.results) {
-        const id = String(doc.id);
-        if (!visibleIds.has(id)) stale.push(id);
-      }
+      total = page.total;
+      for (const doc of page.results) meiliIds.add(String(doc.id));
       offset += page.results.length;
       if (page.results.length < DRIFT_PAGE_SIZE || offset >= page.total) break;
     }
-    if (offset >= DRIFT_STALE_SCAN_CAP) {
-      this.logger.warn(`Search drift heal: scan cap ${DRIFT_STALE_SCAN_CAP} reached for ${index}`);
+    entry.meiliCount = total;
+    const capHit = offset >= DRIFT_STALE_SCAN_CAP && total > offset;
+    if (capHit) {
+      this.logger.warn(`Search drift check: scan cap ${DRIFT_STALE_SCAN_CAP} reached for ${index}`);
     }
 
-    if (stale.length > 0) {
-      await meiliIndex.deleteDocuments(stale);
+    const stale = [...meiliIds].filter((id) => !visibleIds.has(id));
+    // A capped scan cannot tell which ids are missing: do not enqueue false positives.
+    const missing = capHit ? [] : [...visibleIds].filter((id) => !meiliIds.has(id));
+    return { missing, stale };
+  }
+
+  /** Deletes in batches and waits (bounded) for each Meili task. Delete errors are rethrown. */
+  private async deleteStale(index: IndexName, stale: string[]): Promise<'succeeded' | 'unknown'> {
+    const meiliIndex = this.meili!.index(index);
+    let outcome: 'succeeded' | 'unknown' = 'succeeded';
+    for (let i = 0; i < stale.length; i += DRIFT_DELETE_BATCH) {
+      const task = meiliIndex.deleteDocuments(stale.slice(i, i + DRIFT_DELETE_BATCH));
+      if (typeof task.waitTask !== 'function') {
+        await task;
+        outcome = 'unknown';
+        continue;
+      }
+      try {
+        const done = await task.waitTask({ timeout: this.taskWaitTimeoutMs });
+        if (done?.status !== 'succeeded') {
+          outcome = 'unknown';
+          this.logger.warn(`Search drift heal: delete task for ${index} ended with status=${done?.status}`);
+        }
+      } catch (err) {
+        outcome = 'unknown';
+        this.logger.warn(`Search drift heal: delete task wait for ${index} is unknown (${(err as Error).message})`);
+      }
     }
-    return stale.length;
+    return outcome;
+  }
+
+  private async enqueueMissing(index: IndexName, ids: string[]): Promise<void> {
+    const entityType = INDEX_TO_ENTITY_TYPE[index];
+    await this.searchSyncQueue.addBulk(
+      ids.map((entityId) => ({
+        name: 'sync-entity',
+        data: { entityId, entityType, action: 'UPSERT', source: 'drift-check' },
+        opts: {
+          attempts: SEARCH_SYNC_JOB_ATTEMPTS,
+          backoff: { type: 'exponential', delay: SEARCH_SYNC_BACKOFF_DELAY_MS },
+          removeOnComplete: true,
+        },
+      })),
+    );
+  }
+
+  private async setMarker(index: IndexName): Promise<void> {
+    if (!this.redis.isReady()) return;
+    await this.redis.set(`${DRIFT_MARKER_PREFIX}${index}`, 1, DRIFT_MARKER_TTL_SECONDS);
+  }
+
+  private async logResolvedIfMarked(index: IndexName, entry: IndexDrift, result: DriftCheckResult): Promise<void> {
+    if (!this.redis.isReady()) return;
+    const key = `${DRIFT_MARKER_PREFIX}${index}`;
+    const marker = await this.redis.get<number>(key);
+    if (!marker) return;
+    result.resolved.push(index);
+    this.logger.log(`SEARCH_INDEX_DRIFT_RESOLVED index=${index} dbCount=${entry.dbCount} meiliCount=${entry.meiliCount}`);
+    await this.redis.del(key).catch(() => undefined);
   }
 }
