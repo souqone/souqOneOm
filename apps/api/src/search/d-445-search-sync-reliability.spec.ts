@@ -3,7 +3,7 @@ import { Job } from 'bull';
 import { SearchSyncWorker } from './search-sync.worker';
 import { SearchService, INDEXES, IndexName, buildVisibleWhere } from './search.service';
 import { SEARCH_SYNC_BACKOFF_DELAY_MS, SEARCH_SYNC_JOB_ATTEMPTS } from './outbox-relay.service';
-import { SearchDriftCheckService, DRIFT_ENQUEUE_CAP, DRIFT_STALE_SCAN_CAP, DRIFT_PAGE_SIZE } from './search-drift-check.service';
+import { SearchDriftCheckService, DRIFT_ENQUEUE_CAP, DRIFT_STALE_SCAN_CAP, DRIFT_PAGE_SIZE, DRIFT_DELETE_BATCH } from './search-drift-check.service';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
 
 function job(data: Record<string, unknown>, attemptsMade = 0, attempts = SEARCH_SYNC_JOB_ATTEMPTS): Job {
@@ -152,12 +152,24 @@ describe('D-445: search sync reliability', () => {
     type Setup = {
       db: Ids;
       meili: Ids;
-      waitStatus?: 'succeeded' | 'timeout';
+      waitStatus?: 'succeeded' | 'timeout' | 'failed';
       failIndex?: IndexName;
       meiliTotalOverride?: Partial<Record<IndexName, number>>;
+      /** Ids that become visible between the snapshot and the delete re-check. */
+      recheckVisible?: string[];
+      recheckFailIndex?: IndexName;
     };
 
-    function setup({ db, meili, waitStatus = 'succeeded', failIndex, meiliTotalOverride = {} }: Setup) {
+    function setup({
+      db,
+      meili,
+      waitStatus = 'succeeded',
+      failIndex,
+      meiliTotalOverride = {},
+      recheckVisible = [],
+      recheckFailIndex,
+    }: Setup) {
+      const calls: string[] = [];
       const meiliDocs: Record<string, string[]> = {};
       const dbRows: Record<string, string[]> = {};
       for (const index of Object.values(INDEXES)) {
@@ -165,9 +177,13 @@ describe('D-445: search sync reliability', () => {
         dbRows[index] = [...(db[index] ?? [])];
       }
       const delegateFor = (index: string) => ({
-        findMany: jest.fn(async () => {
+        findMany: jest.fn(async (args: { where: { id?: { in: string[] } } }) => {
           if (index === failIndex) throw new Error(`db boom ${index}`);
-          return dbRows[index].map((id) => ({ id }));
+          const inIds = args.where.id?.in;
+          if (!inIds) return dbRows[index].map((id) => ({ id }));
+          calls.push(`recheck:${index}:${inIds.length}`);
+          if (index === recheckFailIndex) throw new Error(`recheck boom ${index}`);
+          return inIds.filter((id) => recheckVisible.includes(id) || dbRows[index].includes(id)).map((id) => ({ id }));
         }),
       });
       const prisma = {
@@ -181,12 +197,14 @@ describe('D-445: search sync reliability', () => {
         reindexAll: undefined,
       };
       const deleteDocuments = jest.fn((ids: string[]) => {
+        calls.push(`delete:${ids.length}`);
         for (const index of Object.keys(meiliDocs)) {
           meiliDocs[index] = meiliDocs[index].filter((id) => !ids.includes(id));
         }
         const p = Promise.resolve({ taskUid: 1 }) as Promise<unknown> & { waitTask: jest.Mock };
         p.waitTask = jest.fn(async () => {
           if (waitStatus === 'timeout') throw new Error('timeout of 60000ms has exceeded');
+          if (waitStatus === 'failed') return { status: 'failed' };
           return { status: 'succeeded' };
         });
         return p;
@@ -210,7 +228,7 @@ describe('D-445: search sync reliability', () => {
       };
       const queue = { addBulk: jest.fn().mockResolvedValue([]) };
       const service = new SearchDriftCheckService(client as never, prisma as never, redis as never, queue as never);
-      return { service, deleteDocuments, redis, queue, store };
+      return { service, deleteDocuments, redis, queue, store, prisma, calls };
     }
 
     const warnLines = () => (Logger.prototype.warn as jest.Mock).mock.calls.map((c) => String(c[0]));
@@ -311,6 +329,81 @@ describe('D-445: search sync reliability', () => {
       const result = await next.service.runNightly();
       expect(result?.resolved).toEqual(['listings']);
       expect(logLines().some((l) => l.startsWith('SEARCH_INDEX_DRIFT_RESOLVED index=listings'))).toBe(true);
+    });
+
+
+    describe('D-445c stale race guard', () => {
+      it('T-race: id visible on the re-check is not deleted, skip logged, truly stale ids deleted', async () => {
+        const { service, deleteDocuments, prisma } = setup({
+          db: { listings: ['a'] },
+          meili: { listings: ['a', 'new-1', 'old-1'] },
+          recheckVisible: ['new-1'],
+        });
+        const result = await service.runNightly();
+        expect(deleteDocuments).toHaveBeenCalledTimes(1);
+        expect(deleteDocuments).toHaveBeenCalledWith(['old-1']);
+        expect(prisma.listing.findMany).toHaveBeenCalledWith({
+          where: { ...buildVisibleWhere(INDEXES.LISTINGS), id: { in: ['new-1', 'old-1'] } },
+          select: { id: true },
+        });
+        expect(warnLines()).toContain('SEARCH_INDEX_DRIFT_STALE_SKIPPED_RACE index=listings skipped=1 sample=new-1');
+        expect(result?.indexes.find((i) => i.index === 'listings')?.staleRemoved).toBe(1);
+      });
+
+      it('T-race-all: every id of the batch became visible, deleteDocuments not called', async () => {
+        const { service, deleteDocuments } = setup({
+          db: { parts: [] },
+          meili: { parts: ['n1', 'n2'] },
+          recheckVisible: ['n1', 'n2'],
+        });
+        const result = await service.runNightly();
+        expect(deleteDocuments).not.toHaveBeenCalled();
+        const parts = result?.indexes.find((i) => i.index === 'parts');
+        expect(parts?.staleRemoved).toBe(0);
+        expect(parts?.deleteWait).toBe('none');
+      });
+
+      it('T-recheck-error: nothing deleted for that index, error recorded, next index still runs', async () => {
+        const { service, deleteDocuments, queue } = setup({
+          db: { services: ['s1'] },
+          meili: { listings: ['gone'] },
+          recheckFailIndex: 'listings',
+        });
+        const result = await service.runNightly();
+        expect(deleteDocuments).not.toHaveBeenCalled();
+        expect(result?.indexes.find((i) => i.index === 'listings')?.error).toContain('recheck boom');
+        expect(queue.addBulk.mock.calls[0][0][0].data).toMatchObject({ entityId: 's1', entityType: 'CAR_SERVICE' });
+      });
+
+      it('T-count-succeeded: staleRemoved = deleted, staleDeleteUnknown = 0', async () => {
+        const { service } = setup({ db: {}, meili: { jobs: ['x1', 'x2'] } });
+        const result = await service.runNightly();
+        const jobs = result?.indexes.find((i) => i.index === 'jobs');
+        expect(jobs?.staleRemoved).toBe(2);
+        expect(jobs?.staleDeleteUnknown).toBe(0);
+        expect(logLines()).toContain('SEARCH_INDEX_DRIFT_HEAL_QUEUED index=jobs missing=0 stale_removed=2 stale_delete_unknown=0');
+      });
+
+      it.each(['timeout', 'failed'] as const)('T-count-unknown (%s): staleRemoved = 0, staleDeleteUnknown = requested', async (waitStatus) => {
+        const { service } = setup({ db: {}, meili: { buses: ['b1', 'b2', 'b3'] }, waitStatus });
+        const result = await service.runNightly();
+        const buses = result?.indexes.find((i) => i.index === 'buses');
+        expect(buses?.staleRemoved).toBe(0);
+        expect(buses?.staleDeleteUnknown).toBe(3);
+        expect(logLines()).toContain('SEARCH_INDEX_DRIFT_HEAL_QUEUED index=buses missing=0 stale_removed=0 stale_delete_unknown=3');
+      });
+
+      it('T-batching: one re-check per batch, right before that batch delete', async () => {
+        const stale = Array.from({ length: DRIFT_DELETE_BATCH + 3 }, (_, i) => `st${i}`);
+        const { service, calls } = setup({ db: {}, meili: { equipment: stale } });
+        await service.runNightly();
+        expect(calls).toEqual([
+          `recheck:equipment:${DRIFT_DELETE_BATCH}`,
+          `delete:${DRIFT_DELETE_BATCH}`,
+          'recheck:equipment:3',
+          'delete:3',
+        ]);
+      });
     });
 
     it('disabled when the Meili client is null', async () => {

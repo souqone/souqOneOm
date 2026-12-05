@@ -43,7 +43,10 @@ export interface IndexDrift {
   missing: number;
   stale: number;
   enqueued: number;
+  /** Ids whose delete task ended `succeeded`. */
   staleRemoved: number;
+  /** Ids sent for delete whose outcome is unknown (timeout, non-succeeded status, no waitTask). */
+  staleDeleteUnknown: number;
   deleteWait: 'none' | 'succeeded' | 'unknown';
   error?: string;
 }
@@ -133,6 +136,7 @@ export class SearchDriftCheckService {
         stale: 0,
         enqueued: 0,
         staleRemoved: 0,
+        staleDeleteUnknown: 0,
         deleteWait: 'none',
       };
       result.indexes.push(entry);
@@ -155,8 +159,7 @@ export class SearchDriftCheckService {
         await this.setMarker(index);
 
         if (stale.length > 0) {
-          entry.deleteWait = await this.deleteStale(index, stale);
-          entry.staleRemoved = stale.length;
+          await this.deleteStale(index, stale, entry);
         }
 
         if (missing.length > 0) {
@@ -173,7 +176,7 @@ export class SearchDriftCheckService {
         }
 
         this.logger.log(
-          `SEARCH_INDEX_DRIFT_HEAL_QUEUED index=${index} missing=${entry.enqueued} stale_removed=${entry.staleRemoved}`,
+          `SEARCH_INDEX_DRIFT_HEAL_QUEUED index=${index} missing=${entry.enqueued} stale_removed=${entry.staleRemoved} stale_delete_unknown=${entry.staleDeleteUnknown}`,
         );
       } catch (err) {
         entry.error = (err as Error).message;
@@ -212,29 +215,59 @@ export class SearchDriftCheckService {
     return { missing, stale };
   }
 
-  /** Deletes in batches and waits (bounded) for each Meili task. Delete errors are rethrown. */
-  private async deleteStale(index: IndexName, stale: string[]): Promise<'succeeded' | 'unknown'> {
+  /**
+   * Deletes in batches and waits (bounded) for each Meili task. Right before each
+   * batch, the DB is re-checked with the same visibility rule: ids that became
+   * visible since the snapshot (indexed meanwhile) are skipped, not deleted.
+   * Re-check and delete errors are rethrown (nothing deleted for that batch).
+   * Counts only ids whose delete task ended `succeeded` as removed.
+   */
+  private async deleteStale(index: IndexName, stale: string[], entry: IndexDrift): Promise<void> {
     const meiliIndex = this.meili!.index(index);
-    let outcome: 'succeeded' | 'unknown' = 'succeeded';
-    for (let i = 0; i < stale.length; i += DRIFT_DELETE_BATCH) {
-      const task = meiliIndex.deleteDocuments(stale.slice(i, i + DRIFT_DELETE_BATCH));
-      if (typeof task.waitTask !== 'function') {
-        await task;
-        outcome = 'unknown';
-        continue;
-      }
-      try {
-        const done = await task.waitTask({ timeout: this.taskWaitTimeoutMs });
-        if (done?.status !== 'succeeded') {
-          outcome = 'unknown';
-          this.logger.warn(`Search drift heal: delete task for ${index} ended with status=${done?.status}`);
+    const delegate = (this.prisma as unknown as Record<string, IdDelegate>)[INDEX_TO_DELEGATE[index]];
+    const skipped: string[] = [];
+    try {
+      for (let i = 0; i < stale.length; i += DRIFT_DELETE_BATCH) {
+        const batch = stale.slice(i, i + DRIFT_DELETE_BATCH);
+        const nowVisible = await delegate.findMany({
+          where: { ...buildVisibleWhere(index), id: { in: batch } },
+          select: { id: true },
+        });
+        const nowVisibleIds = new Set(nowVisible.map((r) => r.id));
+        const toDelete = batch.filter((id) => !nowVisibleIds.has(id));
+        skipped.push(...batch.filter((id) => nowVisibleIds.has(id)));
+        if (toDelete.length === 0) continue;
+
+        const task = meiliIndex.deleteDocuments(toDelete);
+        let succeeded = false;
+        if (typeof task.waitTask !== 'function') {
+          await task;
+        } else {
+          try {
+            const done = await task.waitTask({ timeout: this.taskWaitTimeoutMs });
+            succeeded = done?.status === 'succeeded';
+            if (!succeeded) {
+              this.logger.warn(`Search drift heal: delete task for ${index} ended with status=${done?.status}`);
+            }
+          } catch (err) {
+            this.logger.warn(`Search drift heal: delete task wait for ${index} is unknown (${(err as Error).message})`);
+          }
         }
-      } catch (err) {
-        outcome = 'unknown';
-        this.logger.warn(`Search drift heal: delete task wait for ${index} is unknown (${(err as Error).message})`);
+        if (succeeded) {
+          entry.staleRemoved += toDelete.length;
+          if (entry.deleteWait === 'none') entry.deleteWait = 'succeeded';
+        } else {
+          entry.staleDeleteUnknown += toDelete.length;
+          entry.deleteWait = 'unknown';
+        }
+      }
+    } finally {
+      if (skipped.length > 0) {
+        this.logger.warn(
+          `SEARCH_INDEX_DRIFT_STALE_SKIPPED_RACE index=${index} skipped=${skipped.length} sample=${skipped.slice(0, LOG_ID_SAMPLE).join(',')}`,
+        );
       }
     }
-    return outcome;
   }
 
   private async enqueueMissing(index: IndexName, ids: string[]): Promise<void> {
