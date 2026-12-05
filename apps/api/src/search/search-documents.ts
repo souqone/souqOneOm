@@ -209,8 +209,34 @@ export function buildSearchDocument(index: SearchableIndex, row: object): Search
   return serializeSearchDocument(SEARCH_DOCUMENT_BUILDERS[index](row as never));
 }
 
-/** Removes server-only fields (ownerId) and sets isOwn for a logged-in viewer. */
+const FORMATTED_ALLOW_LIST = ['title', 'description'] as const;
+
+function sanitizeFormatted(raw: unknown): Record<string, unknown> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const source = raw as Record<string, unknown>;
+  const clean: Record<string, unknown> = {};
+  for (const key of FORMATTED_ALLOW_LIST) {
+    if (source[key] !== undefined) {
+      clean[key] = source[key];
+    }
+  }
+  return clean;
+}
+
+/** Removes server-only fields (ownerId, Meilisearch meta) and always emits boolean isOwn. */
 export function stripServerOnlyFields(hit: SearchDocument, viewerId?: string): SearchDocument {
-  const { ownerId, ...rest } = hit;
-  return viewerId ? { ...rest, isOwn: ownerId === viewerId } : rest;
+  const {
+    ownerId,
+    _formatted,
+    _matchesPosition,
+    _rankingScore,
+    _rankingScoreDetails,
+    ...rest
+  } = hit;
+  const cleanFormatted = sanitizeFormatted(_formatted);
+  return {
+    ...rest,
+    ...(cleanFormatted !== undefined ? { _formatted: cleanFormatted } : {}),
+    isOwn: Boolean(viewerId && ownerId === viewerId),
+  };
 }
