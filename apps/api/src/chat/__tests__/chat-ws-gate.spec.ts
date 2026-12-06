@@ -6,6 +6,7 @@ import { WsJwtGuard } from '../guards/ws-jwt.guard';
 import { ChatGateway } from '../chat.gateway';
 import { assertVerifiedAccessPayload } from '../../auth/auth-token.validator';
 import { partialEntity } from '../../../test/helpers/dto-builders';
+import { readPrivateField } from '../../../test/helpers/private-access';
 
 describe('Chat WebSocket Verification Gate Specification (AUTH-VERIFY-GATE)', () => {
   const secret = 'super-secret-key-at-least-32-chars-long-for-test!!';
@@ -306,6 +307,7 @@ describe('Chat WebSocket Verification Gate Specification (AUTH-VERIFY-GATE)', ()
       expect(mockRoomEmitter.emit).toHaveBeenCalledWith('account-status', { code: 'ACCOUNT_BANNED' });
       expect(mockServer.in).toHaveBeenCalledWith('user:u-target');
       expect(mockRoomSockets.disconnectSockets).toHaveBeenCalledWith(true);
+      expect(readPrivateField<Map<string, Set<string>>>(gateway, 'connectedUsers').has('u-target')).toBe(false);
       expect(mockRedis.del).toHaveBeenCalledWith('user:online:u-target');
     });
 
@@ -330,6 +332,7 @@ describe('Chat WebSocket Verification Gate Specification (AUTH-VERIFY-GATE)', ()
 
       expect(mockServer.to).not.toHaveBeenCalled();
       expect(mockRoomSockets.disconnectSockets).toHaveBeenCalledWith(true);
+      expect(readPrivateField<Map<string, Set<string>>>(gateway, 'connectedUsers').has('u-nocode')).toBe(false);
       expect(mockRedis.del).toHaveBeenCalledWith('user:online:u-nocode');
     });
 
