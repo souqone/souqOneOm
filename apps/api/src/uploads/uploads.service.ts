@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { UploadFileStorageService } from './upload-file-storage.service';
 import { UploadImageManagerService } from './upload-image-manager.service';
+import type { VisibilityViewer } from '../common/public-visibility';
 
 @Injectable()
 export class UploadsService {
@@ -40,8 +41,8 @@ export class UploadsService {
     return this.images.reorderImages(listingId, userId, imageIds);
   }
 
-  async getListingImages(listingId: string) {
-    return this.images.getListingImages(listingId);
+  async getListingImages(listingId: string, viewer?: VisibilityViewer | string | null) {
+    return this.images.getListingImages(listingId, viewer);
   }
 
   // ─── Spare Part Images ───

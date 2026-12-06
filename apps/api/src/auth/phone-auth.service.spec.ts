@@ -18,6 +18,7 @@ import { BanBlacklistService } from '../ban-blacklist/ban-blacklist.service';
 import { RequestOtpDto } from './dto/request-otp.dto';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
 import { normalizePhoneStrict } from '../common/utils/normalize-phone';
+import { CURRENT_TERMS_VERSION } from '../config/terms.config';
 
 describe('PhoneAuthService', () => {
   let service: PhoneAuthService;
@@ -526,6 +527,89 @@ describe('PhoneAuthService', () => {
         e164: '+96891234567',
         countryCode: '968',
       });
+    });
+  });
+
+  describe('D-460 Fix 5: Terms & Age confirmation gates in verifyOtp', () => {
+    const origTerms = process.env.REQUIRE_TERMS_ON_REGISTER;
+    const origAge = process.env.REQUIRE_AGE_CONFIRMATION_ON_REGISTER;
+
+    afterEach(() => {
+      if (origTerms === undefined) delete process.env.REQUIRE_TERMS_ON_REGISTER;
+      else process.env.REQUIRE_TERMS_ON_REGISTER = origTerms;
+      if (origAge === undefined) delete process.env.REQUIRE_AGE_CONFIRMATION_ON_REGISTER;
+      else process.env.REQUIRE_AGE_CONFIRMATION_ON_REGISTER = origAge;
+    });
+
+    it('rejects new user when REQUIRE_TERMS_ON_REGISTER=true and acceptTerms is omitted', async () => {
+      process.env.REQUIRE_TERMS_ON_REGISTER = 'true';
+      process.env.REQUIRE_AGE_CONFIRMATION_ON_REGISTER = 'true';
+      mockPhoneOtpService.verify.mockResolvedValueOnce(undefined);
+      mockPrisma.user.findUnique.mockResolvedValueOnce(null);
+
+      await expect(
+        service.verifyOtp({ phone: '91234567', code: '123456' }),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockPrisma.user.create).not.toHaveBeenCalled();
+    });
+
+    it('persists termsVersion and ageConfirmedAt when flags are on and acceptTerms/ageConfirmed are true', async () => {
+      process.env.REQUIRE_TERMS_ON_REGISTER = 'true';
+      process.env.REQUIRE_AGE_CONFIRMATION_ON_REGISTER = 'true';
+      mockPhoneOtpService.verify.mockResolvedValueOnce(undefined);
+      mockPrisma.user.findUnique.mockResolvedValueOnce(null);
+      mockPrisma.user.create.mockResolvedValueOnce({
+        id: 'usr_terms_1',
+        phoneE164: '+96891234567',
+        role: UserRole.USER,
+      });
+
+      await service.verifyOtp({
+        phone: '91234567',
+        code: '123456',
+        acceptTerms: true,
+        ageConfirmed: true,
+      });
+
+      expect(mockPrisma.user.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            termsVersion: CURRENT_TERMS_VERSION,
+            termsAcceptedAt: expect.any(Date),
+            ageConfirmedAt: expect.any(Date),
+          }),
+        }),
+      );
+    });
+
+    it('allows existing user login when flags are on and acceptTerms/ageConfirmed are omitted', async () => {
+      process.env.REQUIRE_TERMS_ON_REGISTER = 'true';
+      process.env.REQUIRE_AGE_CONFIRMATION_ON_REGISTER = 'true';
+      mockPhoneOtpService.verify.mockResolvedValueOnce(undefined);
+      mockPrisma.user.findUnique.mockResolvedValueOnce({
+        id: 'usr_existing',
+        phoneE164: '+96891234567',
+        role: UserRole.USER,
+        status: AccountStatus.ACTIVE,
+      });
+
+      const res = await service.verifyOtp({ phone: '91234567', code: '123456' });
+      expect(res.user.id).toBe('usr_existing');
+    });
+
+    it('keeps new-user creation unchanged when flags are off', async () => {
+      delete process.env.REQUIRE_TERMS_ON_REGISTER;
+      delete process.env.REQUIRE_AGE_CONFIRMATION_ON_REGISTER;
+      mockPhoneOtpService.verify.mockResolvedValueOnce(undefined);
+      mockPrisma.user.findUnique.mockResolvedValueOnce(null);
+      mockPrisma.user.create.mockResolvedValueOnce({
+        id: 'usr_flags_off',
+        phoneE164: '+96891234567',
+        role: UserRole.USER,
+      });
+
+      const res = await service.verifyOtp({ phone: '91234567', code: '123456' });
+      expect(res.user.id).toBe('usr_flags_off');
     });
   });
 });

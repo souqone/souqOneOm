@@ -10,6 +10,7 @@ import { SearchService } from '../search/search.service';
 import { GeoService } from '../locations/geo.service';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
+import { UserBlocksService } from '../moderation/user-blocks.service';
 
 // ── Mocks ──
 
@@ -67,6 +68,10 @@ const mockGeoService = {
   validateLocationPair: jest.fn(),
 };
 
+const mockUserBlocks = {
+  getBlockedIdsByBlocker: jest.fn().mockResolvedValue([]),
+};
+
 // ── Test Data ──
 
 const mockBus = {
@@ -116,6 +121,7 @@ describe('BusesService', () => {
         { provide: EventEmitter2, useValue: { emit: jest.fn() } },
         { provide: SellerContactGate, useValue: { assertCanPublish: jest.fn().mockResolvedValue(undefined) } },
         { provide: ActiveListingsLimitService, useValue: { assertWithinLimit: jest.fn().mockResolvedValue(undefined) } },
+        { provide: UserBlocksService, useValue: mockUserBlocks },
       ],
     }).compile();
     service = module.get<BusesService>(BusesService);
@@ -632,6 +638,40 @@ describe('BusesService', () => {
         }),
       });
       expect(mockPrisma.busListing.create).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('D-460 Fix 2: findAll preserves block filter alongside search and price filters', () => {
+    it('preserves userId notIn blockedIds inside where.AND when search text is present', async () => {
+      mockUserBlocks.getBlockedIdsByBlocker.mockResolvedValueOnce(['blocked-user-1']);
+      mockPrisma.busListing.findMany.mockResolvedValueOnce([]);
+      mockPrisma.busListing.count.mockResolvedValueOnce(0);
+
+      await service.findAll({ search: 'Coaster' } as any, 'viewer-1');
+
+      const findManyCall = mockPrisma.busListing.findMany.mock.calls[0][0];
+      expect(findManyCall.where.AND).toEqual(
+        expect.arrayContaining([
+          { userId: { notIn: ['blocked-user-1'] } },
+          expect.objectContaining({ OR: expect.any(Array) }),
+        ]),
+      );
+    });
+
+    it('preserves userId notIn blockedIds inside where.AND when price range is present', async () => {
+      mockUserBlocks.getBlockedIdsByBlocker.mockResolvedValueOnce(['blocked-user-2']);
+      mockPrisma.busListing.findMany.mockResolvedValueOnce([]);
+      mockPrisma.busListing.count.mockResolvedValueOnce(0);
+
+      await service.findAll({ minPrice: '1000', maxPrice: '5000' } as any, 'viewer-1');
+
+      const findManyCall = mockPrisma.busListing.findMany.mock.calls[0][0];
+      expect(findManyCall.where.AND).toEqual(
+        expect.arrayContaining([
+          { userId: { notIn: ['blocked-user-2'] } },
+          expect.objectContaining({ OR: expect.any(Array) }),
+        ]),
+      );
     });
   });
 });

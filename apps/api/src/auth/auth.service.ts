@@ -22,9 +22,9 @@ import { normalizePhoneStrict } from '../common/utils/normalize-phone';
 import { redactEmails } from '../common/utils/mask-email';
 import { ContentFilterService } from '../moderation/content-filter.service';
 import {
+  assertAgeConfirmedForRegistration,
+  assertTermsAcceptedForRegistration,
   CURRENT_TERMS_VERSION,
-  isRequireAgeConfirmationOnRegisterEnabled,
-  isRequireTermsOnRegisterEnabled,
 } from '../config/terms.config';
 
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
@@ -53,23 +53,11 @@ export class AuthService {
   }
 
   private assertTermsAcceptedForRegistration(acceptTerms?: boolean): void {
-    if (isRequireTermsOnRegisterEnabled() && acceptTerms !== true) {
-      throw new BadRequestException({
-        statusCode: 400,
-        code: 'TERMS_REQUIRED',
-        message: 'يجب الموافقة على الشروط والأحكام لإنشاء الحساب',
-      });
-    }
+    assertTermsAcceptedForRegistration(acceptTerms);
   }
 
   private assertAgeConfirmedForRegistration(ageConfirmed?: boolean): void {
-    if (isRequireAgeConfirmationOnRegisterEnabled() && ageConfirmed !== true) {
-      throw new BadRequestException({
-        statusCode: 400,
-        code: 'AGE_CONFIRMATION_REQUIRED',
-        message: 'يجب تأكيد أن عمرك 18 سنة أو أكثر لإنشاء الحساب',
-      });
-    }
+    assertAgeConfirmedForRegistration(ageConfirmed);
   }
 
   async signup(dto: SignupDto, ip?: string) {

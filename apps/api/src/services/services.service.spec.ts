@@ -9,6 +9,7 @@ import { RedisService } from '../redis/redis.service';
 import { SearchService } from '../search/search.service';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
+import { UserBlocksService } from '../moderation/user-blocks.service';
 
 // ── Mocks ──────────────────────────────────────────
 const mockPrisma = {
@@ -80,6 +81,10 @@ const mockLimitService = {
   assertWithinLimit: jest.fn().mockResolvedValue(undefined),
 };
 
+const mockUserBlocks = {
+  getBlockedIdsByBlocker: jest.fn().mockResolvedValue([]),
+};
+
 describe('ServicesService', () => {
   let service: ServicesService;
 
@@ -96,6 +101,7 @@ describe('ServicesService', () => {
         { provide: EventEmitter2, useValue: mockEventEmitter },
         { provide: SellerContactGate, useValue: { assertCanPublish: jest.fn().mockResolvedValue(undefined) } },
         { provide: ActiveListingsLimitService, useValue: mockLimitService },
+        { provide: UserBlocksService, useValue: mockUserBlocks },
       ],
     }).compile();
 
@@ -431,6 +437,72 @@ describe('ServicesService', () => {
         }),
       });
       expect(mockPrisma.carService.create).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('D-460 Fix 1: findAll geo search visibility, bounding box, cap, and block cache bypass', () => {
+    it('applies visibility predicates, block filter, bounding-box prefilter, 500-row cap, and skips shared cache when viewer has blocks', async () => {
+      mockUserBlocks.getBlockedIdsByBlocker.mockResolvedValueOnce(['blocked-owner']);
+      mockPrisma.carService.findMany.mockResolvedValueOnce([
+        {
+          ...mockItem,
+          id: 'svc-near',
+          userId: 'ok-owner',
+          latitude: 23.588,
+          longitude: 58.382,
+        },
+      ]);
+
+      const result = await service.findAll(
+        { latitude: 23.588, longitude: 58.382, radiusKm: 10 } as any,
+        'viewer-1',
+      );
+
+      expect(result.items).toHaveLength(1);
+      expect(mockRedis.get).not.toHaveBeenCalled();
+      expect(mockRedis.set).not.toHaveBeenCalled();
+
+      expect(mockPrisma.carService.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          take: 500,
+          orderBy: { id: 'asc' },
+          where: expect.objectContaining({
+            status: 'ACTIVE',
+            deletedAt: null,
+            hiddenByOwnerStatus: false,
+            hiddenByModeration: false,
+            AND: expect.arrayContaining([{ userId: { notIn: ['blocked-owner'] } }]),
+            latitude: expect.objectContaining({
+              gte: expect.any(Number),
+              lte: expect.any(Number),
+            }),
+            longitude: expect.objectContaining({
+              gte: expect.any(Number),
+              lte: expect.any(Number),
+            }),
+          }),
+        }),
+      );
+    });
+
+    it('reads/writes shared cache on geo query when viewer has no blocks', async () => {
+      mockUserBlocks.getBlockedIdsByBlocker.mockResolvedValueOnce([]);
+      mockPrisma.carService.findMany.mockResolvedValueOnce([
+        {
+          ...mockItem,
+          id: 'svc-near',
+          latitude: 23.588,
+          longitude: 58.382,
+        },
+      ]);
+
+      await service.findAll(
+        { latitude: 23.588, longitude: 58.382, radiusKm: 10 } as any,
+        'viewer-1',
+      );
+
+      expect(mockRedis.get).toHaveBeenCalledTimes(1);
+      expect(mockRedis.set).toHaveBeenCalledTimes(1);
     });
   });
 });

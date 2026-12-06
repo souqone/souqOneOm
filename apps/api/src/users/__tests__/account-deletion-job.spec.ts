@@ -73,6 +73,7 @@ describe('AccountDeletionJob (PR 2B Unit Tests)', () => {
       review: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       payment: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       loginAudit: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      message: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       transportQuote: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       subscription: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
     };
@@ -115,6 +116,7 @@ describe('AccountDeletionJob (PR 2B Unit Tests)', () => {
         count: jest.fn().mockResolvedValue(0),
       },
       message: {
+        findMany: jest.fn().mockResolvedValue([]),
         count: jest.fn().mockResolvedValue(0),
       },
       jobApplication: { findMany: jest.fn().mockResolvedValue([]) },
@@ -859,6 +861,49 @@ describe('AccountDeletionJob (PR 2B Unit Tests)', () => {
       const jobInstance = moduleRef.get<AccountDeletionJob>(AccountDeletionJob);
       expect(jobInstance).toBeDefined();
       expect(jobInstance).toBeInstanceOf(AccountDeletionJob);
+    });
+  });
+
+  describe('D-460 Fix 4: Message & Listing Title Anonymization', () => {
+    it('anonymizes deleted sender messages (content + mediaUrl=null), queues message media for Cloudinary cleanup, and anonymizes titled entities', async () => {
+      const candidate = {
+        id: 'usr-del-msg',
+        email: 'delmsg@example.com',
+        displayName: 'Msg User',
+        status: AccountStatus.ACTIVE,
+        role: UserRole.USER,
+        deletionScheduledAt: new Date(Date.now() - 1000),
+        avatarUrl: null,
+      };
+      mockPrisma.user.findMany
+        .mockResolvedValueOnce([candidate])
+        .mockResolvedValueOnce([]);
+      mockPrisma.message.findMany.mockResolvedValueOnce([
+        { mediaUrl: 'https://res.cloudinary.com/demo/image/upload/v1/carone/chat/msg1.jpg' },
+      ]);
+
+      const result = await job.runAccountDeletion();
+
+      expect(result.processedCount).toBe(1);
+      expect(txMock.message.updateMany).toHaveBeenCalledWith({
+        where: { senderId: candidate.id },
+        data: {
+          content: '[تم حذف الرسالة بواسطة المستخدم]',
+          mediaUrl: null,
+        },
+      });
+      expect(mockCloudinary.delete).toHaveBeenCalledWith('carone/chat/msg1');
+      for (const key of [
+        'listing',
+        'busListing',
+        'equipmentListing',
+        'operatorListing',
+        'sparePart',
+        'carService',
+        'driverJob',
+      ] as const) {
+        expect(ENTITY_ANONYMIZATION_PAYLOADS[key].title).toBe('[تم حذف الإعلان]');
+      }
     });
   });
 });

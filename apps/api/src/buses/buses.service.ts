@@ -254,10 +254,10 @@ export class BusesService {
     }
 
     const where: Prisma.BusListingWhereInput = { status: 'ACTIVE', deletedAt: null, hiddenByOwnerStatus: false, hiddenByModeration: false };
-    if (blockedIds.length > 0) {
-      where.AND = [{ userId: { notIn: blockedIds } }];
-    }
     const andConditions: Prisma.BusListingWhereInput[] = [];
+    if (blockedIds.length > 0) {
+      andConditions.push({ userId: { notIn: blockedIds } });
+    }
 
     if (query.search) {
       andConditions.push({

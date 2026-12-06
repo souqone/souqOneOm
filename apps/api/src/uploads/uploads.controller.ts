@@ -17,6 +17,7 @@ import {
 } from '@nestjs/platform-express';
 import { Throttle } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/auth.types';
 import { UploadsService } from './uploads.service';
@@ -68,9 +69,13 @@ export class UploadsController {
   // ─── Listing Image Management ───
 
   /** Get images for a listing */
+  @UseGuards(OptionalJwtAuthGuard)
   @Get('listings/:listingId/images')
-  async getImages(@Param('listingId') listingId: string) {
-    return this.uploadsService.getListingImages(listingId);
+  async getImages(
+    @Param('listingId') listingId: string,
+    @CurrentUser() user?: JwtPayload,
+  ) {
+    return this.uploadsService.getListingImages(listingId, user);
   }
 
   /** Upload & attach image to a listing */

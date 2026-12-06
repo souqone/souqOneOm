@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsString, Matches } from 'class-validator';
+import { IsBoolean, IsNotEmpty, IsOptional, IsString, Matches } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { normalizeDigits } from '../auth.validators';
 
@@ -12,4 +12,12 @@ export class VerifyOtpDto {
   @IsString({ message: 'رمز التحقق مطلوب' })
   @Matches(/^\d{6}$/, { message: 'رمز التحقق يجب أن يتكون من ٦ أرقام' })
   code!: string;
+
+  @IsOptional()
+  @IsBoolean({ message: 'الموافقة على الشروط يجب أن تكون قيمة منطقية' })
+  acceptTerms?: boolean;
+
+  @IsOptional()
+  @IsBoolean({ message: 'تأكيد العمر يجب أن يكون قيمة منطقية' })
+  ageConfirmed?: boolean;
 }

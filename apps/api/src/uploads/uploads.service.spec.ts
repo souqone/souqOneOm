@@ -430,4 +430,64 @@ describe('UploadsService', () => {
       ).rejects.toThrow(new BadRequestException('لا يمكن إضافة أكثر من 10 صور'));
     });
   });
+
+  describe('D-460 Fix 3: getListingImages visibility gate', () => {
+    it('returns images for an ACTIVE visible listing', async () => {
+      mockPrisma.listing.findUnique.mockResolvedValueOnce({
+        id: 'listing-1',
+        status: 'ACTIVE',
+        sellerId: 'seller-1',
+        hiddenByOwnerStatus: false,
+        hiddenByModeration: false,
+      });
+      mockPrisma.listingImage.findMany.mockResolvedValueOnce([{ id: 'img-1', url: 'https://img.test/1.jpg' }]);
+
+      const res = await service.getListingImages('listing-1');
+      expect(res).toEqual([{ id: 'img-1', url: 'https://img.test/1.jpg' }]);
+    });
+
+    it('throws NotFoundException for non-existent or soft-deleted listing', async () => {
+      mockPrisma.listing.findUnique.mockResolvedValueOnce(null);
+
+      await expect(service.getListingImages('deleted-listing')).rejects.toThrow(NotFoundException);
+      expect(mockPrisma.listingImage.findMany).not.toHaveBeenCalled();
+    });
+
+    it('throws NotFoundException for hiddenByModeration listing', async () => {
+      mockPrisma.listing.findUnique.mockResolvedValueOnce({
+        id: 'listing-mod',
+        status: 'ACTIVE',
+        sellerId: 'seller-1',
+        hiddenByOwnerStatus: false,
+        hiddenByModeration: true,
+      });
+
+      await expect(service.getListingImages('listing-mod')).rejects.toThrow(NotFoundException);
+      expect(mockPrisma.listingImage.findMany).not.toHaveBeenCalled();
+    });
+
+    it('throws NotFoundException for hiddenByOwnerStatus listing to public viewer, allows owner', async () => {
+      mockPrisma.listing.findUnique.mockResolvedValueOnce({
+        id: 'listing-hidden',
+        status: 'ACTIVE',
+        sellerId: 'seller-1',
+        hiddenByOwnerStatus: true,
+        hiddenByModeration: false,
+      });
+
+      await expect(service.getListingImages('listing-hidden')).rejects.toThrow(NotFoundException);
+
+      mockPrisma.listing.findUnique.mockResolvedValueOnce({
+        id: 'listing-hidden',
+        status: 'ACTIVE',
+        sellerId: 'seller-1',
+        hiddenByOwnerStatus: true,
+        hiddenByModeration: false,
+      });
+      mockPrisma.listingImage.findMany.mockResolvedValueOnce([{ id: 'img-own' }]);
+
+      const ownerRes = await service.getListingImages('listing-hidden', { sub: 'seller-1', role: 'USER' });
+      expect(ownerRes).toEqual([{ id: 'img-own' }]);
+    });
+  });
 });

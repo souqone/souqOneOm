@@ -355,8 +355,10 @@ export class ListingsService {
       meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
     };
 
-    // Cache for 5 minutes
-    await this.redis.set(cacheKey, result, 300);
+    // Cache for 5 minutes (only when no blocker filter is active)
+    if (blockedIds.length === 0) {
+      await this.redis.set(cacheKey, result, 300);
+    }
 
     return result;
   }

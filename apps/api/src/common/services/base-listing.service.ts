@@ -160,26 +160,13 @@ export abstract class BaseListingService {
     return item;
   }
 
-  // ══════════════════════════════════
-  // FIND ALL (paginated + filtered + cached)
-  // ══════════════════════════════════
-  async findAll(query: any, viewerId?: string) {
-    const page = parseInt(query.page ?? '1');
-    const limit = Math.min(parseInt(query.limit ?? '20'), 50);
-    const skip = (page - 1) * limit;
-
-    const blockedIds = viewerId
+  protected async getBlockedUserIds(viewerId?: string): Promise<string[]> {
+    return viewerId
       ? (await this.userBlocks?.getBlockedIdsByBlocker(viewerId)) ?? []
       : [];
+  }
 
-    // Cache key based on query hash (bypass shared cache when blocker filter is active)
-    const queryHash = Buffer.from(JSON.stringify(query)).toString('base64url');
-    const cacheKey = this.cacheKey(`list:${queryHash}`);
-    if (blockedIds.length === 0) {
-      const cached = await this.redis.get<any>(cacheKey);
-      if (cached) return cached;
-    }
-
+  protected buildPublicListWhere(query: any, blockedIds: string[]): Record<string, any> {
     const where: Record<string, any> = {
       status: 'ACTIVE',
       hiddenByOwnerStatus: false,
@@ -193,6 +180,28 @@ export abstract class BaseListingService {
         { userId: { notIn: blockedIds } },
       ];
     }
+    return where;
+  }
+
+  // ══════════════════════════════════
+  // FIND ALL (paginated + filtered + cached)
+  // ══════════════════════════════════
+  async findAll(query: any, viewerId?: string) {
+    const page = parseInt(query.page ?? '1');
+    const limit = Math.min(parseInt(query.limit ?? '20'), 50);
+    const skip = (page - 1) * limit;
+
+    const blockedIds = await this.getBlockedUserIds(viewerId);
+
+    // Cache key based on query hash (bypass shared cache when blocker filter is active)
+    const queryHash = Buffer.from(JSON.stringify(query)).toString('base64url');
+    const cacheKey = this.cacheKey(`list:${queryHash}`);
+    if (blockedIds.length === 0) {
+      const cached = await this.redis.get<any>(cacheKey);
+      if (cached) return cached;
+    }
+
+    const where = this.buildPublicListWhere(query, blockedIds);
 
     const [items, total] = await Promise.all([
       this.model.findMany({
