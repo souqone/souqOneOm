@@ -224,14 +224,14 @@ describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
       expect(delegate.findMany.mock.calls[0][0].where.userId).toEqual({ notIn: ['bad'] });
     });
 
-    it('isOwn is true only on the viewer hits; anonymous gets no isOwn', async () => {
+    it('isOwn is true only on the viewer hits; anonymous gets isOwn: false', async () => {
       const meili = meiliEcho();
       const service = new SearchService(meili, {} as never, blocks([]) as never);
       const mine = (await service.search({ q: 'x' }, 'viewer-1')) as { items: Record<string, unknown>[] };
       expect(mine.items.filter((i) => i.isOwn === true).every((i) => String(i.id).endsWith('-mine'))).toBe(true);
       expect(mine.items.some((i) => i.isOwn === false)).toBe(true);
       const anon = (await service.search({ q: 'x' })) as { items: Record<string, unknown>[] };
-      expect(anon.items.every((i) => !('isOwn' in i))).toBe(true);
+      expect(anon.items.every((i) => i.isOwn === false)).toBe(true);
     });
 
     it('an empty blocked list adds no filter (never an invalid "NOT IN []")', async () => {
