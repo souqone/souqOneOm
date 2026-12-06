@@ -10,6 +10,7 @@ import { SearchService } from '../search/search.service';
 import { ListingsRepository } from './listings.repository';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
+import { UserBlocksService } from '../moderation/user-blocks.service';
 
 const mockListing = {
   id: 'listing-1',
@@ -79,6 +80,10 @@ const mockGeoService = {
   validateLocationPair: jest.fn(),
 };
 
+const mockUserBlocks = {
+  getBlockedIdsByBlocker: jest.fn().mockResolvedValue([]),
+};
+
 describe('ListingsService', () => {
   let service: ListingsService;
 
@@ -96,6 +101,7 @@ describe('ListingsService', () => {
         { provide: EventEmitter2, useValue: { emit: jest.fn() } },
         { provide: SellerContactGate, useValue: { assertCanPublish: jest.fn().mockResolvedValue(undefined) } },
         { provide: ActiveListingsLimitService, useValue: { assertWithinLimit: jest.fn().mockResolvedValue(undefined) } },
+        { provide: UserBlocksService, useValue: mockUserBlocks },
       ],
     }).compile();
 
@@ -742,6 +748,36 @@ describe('ListingsService', () => {
       });
 
       await expect(service.findSimilar('orig-draft', 8)).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('D-460 Fix 6: findAll skips cache write when blocker filter is active', () => {
+    beforeEach(() => {
+      mockRedis.get.mockReset().mockResolvedValue(null);
+      mockRedis.set.mockReset().mockResolvedValue(undefined);
+      mockRepo.findMany.mockReset();
+      mockUserBlocks.getBlockedIdsByBlocker.mockReset().mockResolvedValue([]);
+    });
+
+    it('does not call redis.get or redis.set when blockedIds is non-empty', async () => {
+      mockUserBlocks.getBlockedIdsByBlocker.mockResolvedValueOnce(['blocked-seller-1']);
+      mockRepo.findMany.mockResolvedValueOnce([[mockListing], 1]);
+
+      const res = await service.findAll({} as any, 'viewer-1') as { items: unknown[] };
+
+      expect(res.items).toHaveLength(1);
+      expect(mockRedis.get).not.toHaveBeenCalled();
+      expect(mockRedis.set).not.toHaveBeenCalled();
+    });
+
+    it('calls redis.set when blockedIds is empty', async () => {
+      mockUserBlocks.getBlockedIdsByBlocker.mockResolvedValueOnce([]);
+      mockRedis.get.mockResolvedValueOnce(null);
+      mockRepo.findMany.mockResolvedValueOnce([[mockListing], 1]);
+
+      await service.findAll({} as any, 'viewer-1');
+
+      expect(mockRedis.set).toHaveBeenCalledTimes(1);
     });
   });
 });

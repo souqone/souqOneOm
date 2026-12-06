@@ -207,19 +207,31 @@ export class ServicesService extends BaseListingService {
       const limit = Math.min(parseInt(query.limit ?? '20'), 50);
       const skip = (page - 1) * limit;
 
+      const blockedIds = await this.getBlockedUserIds(viewerId);
+
       const queryHash = Buffer.from(JSON.stringify(query)).toString('base64url');
       const cacheKey = `${this.config.modelName}:list:${queryHash}`;
-      const cached = await this.redis.get<any>(cacheKey);
-      if (cached) return cached;
-
-      const where = { status: 'ACTIVE', ...this.buildWhereFilter(query) };
-      
-      const allItems = await this.model.findMany({
-        where,
-        include: this.getListInclude(),
-      });
+      if (blockedIds.length === 0) {
+        const cached = await this.redis.get<any>(cacheKey);
+        if (cached) return cached;
+      }
 
       const radius = query.radiusKm || 10;
+      const latDelta = radius / 111;
+      const cosLat = Math.max(Math.abs(Math.cos((query.latitude * Math.PI) / 180)), 0.01);
+      const lngDelta = radius / (111 * cosLat);
+
+      const where = this.buildPublicListWhere(query, blockedIds);
+      where.latitude = { gte: query.latitude - latDelta, lte: query.latitude + latDelta };
+      where.longitude = { gte: query.longitude - lngDelta, lte: query.longitude + lngDelta };
+
+      // Hard cap of 500 rows (ordered deterministically by id) to bound in-memory Haversine filtering.
+      const allItems = await this.model.findMany({
+        where,
+        take: 500,
+        orderBy: { id: 'asc' },
+        include: this.getListInclude(),
+      });
 
       const withDistance = allItems.map((item: any) => {
         if (item.latitude === null || item.longitude === null || item.latitude === undefined || item.longitude === undefined) {
@@ -242,7 +254,9 @@ export class ServicesService extends BaseListingService {
         .map((item: Record<string, unknown>) => stripModerationFields(item));
 
       const result = { items, meta: { total, page, limit, totalPages: Math.ceil(total / limit) } };
-      await this.redis.set(cacheKey, result, 300);
+      if (blockedIds.length === 0) {
+        await this.redis.set(cacheKey, result, 300);
+      }
       return result;
     }
 

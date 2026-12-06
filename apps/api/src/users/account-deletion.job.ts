@@ -26,12 +26,14 @@ export const ACCOUNT_DELETION_TX_CONFIG = { maxWait: 15000, timeout: 20000 };
 
 export const ENTITY_ANONYMIZATION_PAYLOADS = {
   listing: {
+    title: '[تم حذف الإعلان]',
     description: '[تم حذف التفاصيل بواسطة المستخدم]',
     latitude: null,
     longitude: null,
     whatsappEnabled: false,
   },
   busListing: {
+    title: '[تم حذف الإعلان]',
     description: '[تم حذف التفاصيل بواسطة المستخدم]',
     plateNumber: null,
     latitude: null,
@@ -39,6 +41,7 @@ export const ENTITY_ANONYMIZATION_PAYLOADS = {
     whatsappEnabled: false,
   },
   equipmentListing: {
+    title: '[تم حذف الإعلان]',
     description: '[تم حذف التفاصيل بواسطة المستخدم]',
     contactPhone: null,
     whatsapp: null,
@@ -48,6 +51,7 @@ export const ENTITY_ANONYMIZATION_PAYLOADS = {
     siteDetails: null,
   },
   operatorListing: {
+    title: '[تم حذف الإعلان]',
     description: '[تم حذف التفاصيل بواسطة المستخدم]',
     contactPhone: null,
     whatsapp: null,
@@ -57,6 +61,7 @@ export const ENTITY_ANONYMIZATION_PAYLOADS = {
     profileImageUrl: null,
   },
   sparePart: {
+    title: '[تم حذف الإعلان]',
     description: '[تم حذف التفاصيل بواسطة المستخدم]',
     contactPhone: null,
     whatsapp: null,
@@ -65,6 +70,7 @@ export const ENTITY_ANONYMIZATION_PAYLOADS = {
     longitude: null,
   },
   carService: {
+    title: '[تم حذف الإعلان]',
     description: '[تم حذف التفاصيل بواسطة المستخدم]',
     address: null,
     contactPhone: null,
@@ -75,6 +81,7 @@ export const ENTITY_ANONYMIZATION_PAYLOADS = {
     longitude: null,
   },
   driverJob: {
+    title: '[تم حذف الإعلان]',
     description: '[تم حذف التفاصيل بواسطة المستخدم]',
     contactPhone: null,
     contactEmail: null,
@@ -327,6 +334,17 @@ export class AccountDeletionJob {
               );
             }
 
+            // Message media URLs
+            if (this.prisma.message?.findMany) {
+              const messageMediaRows = await this.prisma.message.findMany({
+                where: { senderId: candidate.id, mediaUrl: { not: null } },
+                select: { mediaUrl: true },
+              });
+              for (const msg of messageMediaRows) {
+                collectedUrls.push(msg.mediaUrl);
+              }
+            }
+
             // Note: JobApplication.resumeUrl is explicitly omitted from Cloudinary collection (free-form external URL)
 
             const cloudinaryPublicIds = new Set<string>();
@@ -460,6 +478,17 @@ export class AccountDeletionJob {
                   where: { applicantId: candidate.id },
                   data: { resumeUrl: null, message: null },
                 });
+
+                // Message: anonymize sender messages and clear mediaUrl while keeping conversations & counterparty messages intact
+                if (tx.message?.updateMany) {
+                  await tx.message.updateMany({
+                    where: { senderId: candidate.id },
+                    data: {
+                      content: '[تم حذف الرسالة بواسطة المستخدم]',
+                      mediaUrl: null,
+                    },
+                  });
+                }
 
                 // Review: replace comment with placeholder, retain rating
                 await tx.review.updateMany({

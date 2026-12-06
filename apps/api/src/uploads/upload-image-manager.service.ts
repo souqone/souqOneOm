@@ -5,6 +5,7 @@ import { RedisService } from '../redis/redis.service';
 import { Prisma } from '@prisma/client';
 import { ENTITY_TYPES, EntityType } from '../common/constants/entity-types.constants';
 import { searchSyncOutboxData } from '../search/search-documents';
+import { assertPublicOrOwner, VisibilityViewer } from '../common/public-visibility';
 
 type OutboxClient = { outboxEvent: Prisma.TransactionClient['outboxEvent'] };
 
@@ -335,7 +336,22 @@ export class UploadImageManagerService {
     });
   }
 
-  async getListingImages(listingId: string) {
+  async getListingImages(listingId: string, viewer?: VisibilityViewer | string | null) {
+    const listing = await this.prisma.listing.findUnique({
+      where: { id: listingId },
+      select: {
+        id: true,
+        status: true,
+        sellerId: true,
+        hiddenByOwnerStatus: true,
+        hiddenByModeration: true,
+      },
+    });
+    if (!listing) {
+      throw new NotFoundException('الإعلان غير موجود');
+    }
+    assertPublicOrOwner('listing', listing, listing.sellerId, viewer, 'الإعلان غير موجود');
+
     return this.prisma.listingImage.findMany({
       where: { listingId },
       orderBy: { order: 'asc' },
