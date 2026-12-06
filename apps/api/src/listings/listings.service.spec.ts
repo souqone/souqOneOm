@@ -763,7 +763,7 @@ describe('ListingsService', () => {
       mockUserBlocks.getBlockedIdsByBlocker.mockResolvedValueOnce(['blocked-seller-1']);
       mockRepo.findMany.mockResolvedValueOnce([[mockListing], 1]);
 
-      const res = await service.findAll({} as any, 'viewer-1');
+      const res = await service.findAll({} as any, 'viewer-1') as { items: unknown[] };
 
       expect(res.items).toHaveLength(1);
       expect(mockRedis.get).not.toHaveBeenCalled();
