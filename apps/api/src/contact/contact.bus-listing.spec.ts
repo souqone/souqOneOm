@@ -5,6 +5,7 @@ import { ContactService } from './contact.service';
 import { ContactController } from './contact.controller';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
+import { JwtPayload } from '../auth/auth.types';
 
 describe('Contact endpoint - BUS_LISTING', () => {
   let service: ContactService;
@@ -28,7 +29,7 @@ describe('Contact endpoint - BUS_LISTING', () => {
     status: ListingStatus.ACTIVE,
     whatsappEnabled: true,
   };
-  const viewer = { sub: 'viewer-1' } as any;
+  const viewer: JwtPayload = { sub: 'viewer-1', username: 'viewer-1', role: 'USER' };
 
   beforeEach(async () => {
     jest.clearAllMocks();

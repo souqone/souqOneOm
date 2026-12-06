@@ -28,11 +28,13 @@ import {
   CHAT_UPLOAD_THROTTLE_TTL_MS,
 } from '../chat-media.constants';
 import { extractOwnedChatMediaKey, validateChatMediaFile } from '../chat-media.validator';
+import { createTypedMock } from '../../../test/helpers/mock-factory';
+import { partialEntity } from '../../../test/helpers/dto-builders';
 
 const makeFile = (
   overrides: Partial<Express.Multer.File> & { buffer: Buffer },
 ): Express.Multer.File =>
-  ({
+  partialEntity<Express.Multer.File>({
     fieldname: 'file',
     originalname: 'sample.bin',
     encoding: '7bit',
@@ -41,9 +43,8 @@ const makeFile = (
     destination: '',
     filename: '',
     path: '',
-    stream: undefined as any,
     ...overrides,
-  }) as Express.Multer.File;
+  });
 
 // Realistic magic-byte fixtures
 const JPEG_BUF = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46]);
@@ -212,18 +213,18 @@ describe('D-B22 Chat Media Upload, Validation & Cloudinary Resource Types', () =
             secure_url: 'https://res.cloudinary.com/demo/raw/upload/v1/carone/chat/doc.pdf',
             public_id: 'carone/chat/doc.pdf',
           });
-          return {
+          return createTypedMock<ReturnType<typeof cloudinary.uploader.upload_stream>>({
             on: jest.fn(),
             once: jest.fn(),
             emit: jest.fn(),
             write: jest.fn(),
             end: jest.fn(),
             removeListener: jest.fn(),
-          } as any;
-        }) as any);
+          });
+        }) as never);
       const destroySpy = jest
         .spyOn(cloudinary.uploader, 'destroy')
-        .mockResolvedValue({ result: 'ok' } as any);
+        .mockResolvedValue({ result: 'ok' } as never);
 
       const svc = new CloudinaryService();
       await svc.upload(

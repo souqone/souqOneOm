@@ -1,6 +1,8 @@
 import { JobsController } from '../jobs.controller';
 import { JobsService } from '../jobs.service';
 import type { Request } from 'express';
+import { createTypedMock } from '../../../test/helpers/mock-factory';
+import { partialEntity } from '../../../test/helpers/dto-builders';
 
 describe('JobsController — IP resolution hardening (Task B1e)', () => {
   let controller: JobsController;
@@ -8,14 +10,14 @@ describe('JobsController — IP resolution hardening (Task B1e)', () => {
 
   beforeEach(() => {
     mockJobsService = {
-      findOne: jest.fn().mockResolvedValue({ id: 'job-123', title: 'Driver' } as any),
+      findOne: jest.fn().mockResolvedValue(partialEntity<Awaited<ReturnType<JobsService['findOne']>>>({ id: 'job-123', title: 'Driver' })),
     };
 
     controller = new JobsController(
-      mockJobsService as any,
-      {} as any,
-      {} as any,
-      {} as any,
+      createTypedMock<JobsService>(mockJobsService),
+      createTypedMock<ConstructorParameters<typeof JobsController>[1]>({}),
+      createTypedMock<ConstructorParameters<typeof JobsController>[2]>({}),
+      createTypedMock<ConstructorParameters<typeof JobsController>[3]>({}),
     );
   });
 

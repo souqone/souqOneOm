@@ -1,4 +1,5 @@
 import { extractCloudinaryPublicId } from './cloudinary-url.util';
+import { invalidInput } from '../../../test/helpers/invalid-input';
 
 describe('extractCloudinaryPublicId', () => {
   it('extracts publicId from standard URL with version and nested folders', () => {
@@ -72,7 +73,7 @@ describe('extractCloudinaryPublicId', () => {
     expect(extractCloudinaryPublicId(undefined)).toBeNull();
     expect(extractCloudinaryPublicId('')).toBeNull();
     expect(extractCloudinaryPublicId('   ')).toBeNull();
-    expect(extractCloudinaryPublicId(123 as any)).toBeNull();
+    expect(extractCloudinaryPublicId(invalidInput<string>(123, 'intentional non-string input'))).toBeNull();
   });
 
   it('returns null for malformed or incomplete Cloudinary URLs', () => {

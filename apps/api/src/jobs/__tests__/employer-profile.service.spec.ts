@@ -4,6 +4,8 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { NotFoundException, ConflictException } from '@nestjs/common';
 import { GeoService } from '../../locations/geo.service';
 import { SellerContactGate } from '../../common/services/seller-contact-gate.service';
+import { partialDto } from '../../../test/helpers/dto-builders';
+import { invalidInput } from '../../../test/helpers/invalid-input';
 
 const mockGeoService = {
   validateLocationPair: jest.fn(),
@@ -43,10 +45,10 @@ describe('EmployerProfileService', () => {
         governorate: 'Muscat',
       });
 
-      const result = await service.create('user1', {
+      const result = await service.create('user1', invalidInput<Parameters<EmployerProfileService['create']>[1]>({
         companyName: 'Test Co',
         governorate: 'Muscat',
-      } as any);
+      }, 'legacy governorate string field'));
 
       expect(result.id).toBe('ep1');
     });
@@ -55,14 +57,14 @@ describe('EmployerProfileService', () => {
       mockPrisma.employerProfile.findUnique.mockResolvedValue({ id: 'existing' });
 
       await expect(
-        service.create('user1', { governorate: 'Muscat' } as any),
+        service.create('user1', invalidInput<Parameters<EmployerProfileService['create']>[1]>({ governorate: 'Muscat' }, 'legacy governorate string field')),
       ).rejects.toThrow(ConflictException);
     });
 
     it('should fail on create if wilaya mismatch (RED)', async () => {
       mockPrisma.employerProfile.findUnique.mockResolvedValue(null);
       mockGeoService.validateLocationPair.mockRejectedValueOnce(new Error('Mismatch'));
-      const dto = { governorateId: 1, wilayaId: 10 } as any;
+      const dto = partialDto<Parameters<EmployerProfileService['create']>[1]>({ governorateId: 1, wilayaId: 10 });
       await expect(service.create('user1', dto)).rejects.toThrow('Mismatch');
     });
   });
@@ -90,7 +92,7 @@ describe('EmployerProfileService', () => {
         companyName: 'Updated Co',
       });
 
-      const result = await service.update('user1', { companyName: 'Updated Co' } as any);
+      const result = await service.update('user1', partialDto<Parameters<EmployerProfileService['update']>[1]>({ companyName: 'Updated Co' }));
       expect(result.companyName).toBe('Updated Co');
     });
 
@@ -98,14 +100,14 @@ describe('EmployerProfileService', () => {
       mockPrisma.employerProfile.findUnique.mockResolvedValue(null);
 
       await expect(
-        service.update('user1', { companyName: 'X' } as any),
+        service.update('user1', partialDto<Parameters<EmployerProfileService['update']>[1]>({ companyName: 'X' })),
       ).rejects.toThrow(NotFoundException);
     });
 
     it('should fail on update if wilaya mismatch (RED)', async () => {
       mockPrisma.employerProfile.findUnique.mockResolvedValue({ id: 'ep1', userId: 'user1' });
       mockGeoService.validateLocationPair.mockRejectedValueOnce(new Error('Mismatch'));
-      const dto = { governorateId: 1, wilayaId: 10 } as any;
+      const dto = partialDto<Parameters<EmployerProfileService['update']>[1]>({ governorateId: 1, wilayaId: 10 });
       await expect(service.update('user1', dto)).rejects.toThrow('Mismatch');
     });
   });

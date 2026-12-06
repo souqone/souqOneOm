@@ -10,13 +10,14 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { CloudinaryService } from '../../cloudinary/cloudinary.service';
 import { RedisService } from '../../redis/redis.service';
 import { JwtAuthGuard } from '../../auth/jwt-auth.guard';
+import { partialEntity } from '../../../test/helpers/dto-builders';
 
 describe('B9 (D-263): Equipment & Bus Image URL Attach and Deletion Endpoints', () => {
   let controller: UploadsController;
   let uploadsService: UploadsService;
   const originalEnv = process.env;
 
-  const mockUser = { sub: 'owner-1', email: 'owner@example.com', username: 'owner', role: 'USER' };
+  const mockUser = partialEntity<Parameters<UploadsController['addEquipmentImageByUrl']>[2]>({ sub: 'owner-1', email: 'owner@example.com', username: 'owner', role: 'USER' });
   const trustedUrl = 'https://res.cloudinary.com/souqone/image/upload/v12345/vehicle.jpg';
 
   const mockPrisma = {
@@ -116,7 +117,7 @@ describe('B9 (D-263): Equipment & Bus Image URL Attach and Deletion Endpoints', 
         equipmentListingId: 'eq-1',
       });
 
-      const result = await controller.addEquipmentImageByUrl('eq-1', { url: trustedUrl }, mockUser as any);
+      const result = await controller.addEquipmentImageByUrl('eq-1', { url: trustedUrl }, mockUser);
 
       expect(result).toMatchObject({ id: 'eq-img-1', isPrimary: true, url: trustedUrl });
       expect(mockPrisma.equipmentListingImage.create).toHaveBeenCalledWith({
@@ -143,7 +144,7 @@ describe('B9 (D-263): Equipment & Bus Image URL Attach and Deletion Endpoints', 
       const result = await controller.addEquipmentImageByUrl(
         'eq-1',
         { url: trustedUrl, isPrimary: true },
-        mockUser as any,
+        mockUser,
       );
 
       expect(result.isPrimary).toBe(true);
@@ -163,7 +164,7 @@ describe('B9 (D-263): Equipment & Bus Image URL Attach and Deletion Endpoints', 
       });
 
       await expect(
-        controller.addEquipmentImageByUrl('eq-1', { url: trustedUrl }, mockUser as any),
+        controller.addEquipmentImageByUrl('eq-1', { url: trustedUrl }, mockUser),
       ).rejects.toThrow(ForbiddenException);
     });
   });
@@ -174,18 +175,18 @@ describe('B9 (D-263): Equipment & Bus Image URL Attach and Deletion Endpoints', 
       const spyBus = jest.spyOn(uploadsService, 'addImageToBus');
 
       await expect(
-        controller.addEquipmentImageByUrl('eq-1', { url: 'https://evil.com/x.jpg' }, mockUser as any),
+        controller.addEquipmentImageByUrl('eq-1', { url: 'https://evil.com/x.jpg' }, mockUser),
       ).rejects.toThrow(BadRequestException);
 
       await expect(
-        controller.addBusImageByUrl('bus-1', { url: 'not-a-url' }, mockUser as any),
+        controller.addBusImageByUrl('bus-1', { url: 'not-a-url' }, mockUser),
       ).rejects.toThrow(BadRequestException);
 
       await expect(
         controller.addBusImageByUrl(
           'bus-1',
           { url: 'https://res.cloudinary.com/other-cloud/image/upload/x.jpg' },
-          mockUser as any,
+          mockUser,
         ),
       ).rejects.toThrow(BadRequestException);
 
@@ -204,7 +205,7 @@ describe('B9 (D-263): Equipment & Bus Image URL Attach and Deletion Endpoints', 
       mockPrisma.equipmentListingImage.count.mockResolvedValue(10);
 
       await expect(
-        controller.addEquipmentImageByUrl('eq-1', { url: trustedUrl }, mockUser as any),
+        controller.addEquipmentImageByUrl('eq-1', { url: trustedUrl }, mockUser),
       ).rejects.toThrow(BadRequestException);
       expect(mockPrisma.equipmentListingImage.create).not.toHaveBeenCalled();
     });
@@ -218,7 +219,7 @@ describe('B9 (D-263): Equipment & Bus Image URL Attach and Deletion Endpoints', 
       mockPrisma.busListingImage.count.mockResolvedValue(10);
 
       await expect(
-        controller.addBusImageByUrl('bus-1', { url: trustedUrl }, mockUser as any),
+        controller.addBusImageByUrl('bus-1', { url: trustedUrl }, mockUser),
       ).rejects.toThrow(BadRequestException);
       expect(mockPrisma.busListingImage.create).not.toHaveBeenCalled();
     });
@@ -241,7 +242,7 @@ describe('B9 (D-263): Equipment & Bus Image URL Attach and Deletion Endpoints', 
         busListingId: 'bus-1',
       });
 
-      const result = await controller.addBusImageByUrl('bus-1', { url: trustedUrl }, mockUser as any);
+      const result = await controller.addBusImageByUrl('bus-1', { url: trustedUrl }, mockUser);
 
       expect(result).toMatchObject({ id: 'bus-img-1', isPrimary: true, busListingId: 'bus-1' });
       expect(mockRedis.del).toHaveBeenCalledWith('busListing:detail:bus-1');
@@ -264,7 +265,7 @@ describe('B9 (D-263): Equipment & Bus Image URL Attach and Deletion Endpoints', 
       mockPrisma.equipmentListingImage.findFirst.mockResolvedValue({ id: 'eq-img-2' });
       mockPrisma.equipmentListingImage.update.mockResolvedValue({ id: 'eq-img-2', isPrimary: true });
 
-      const result = await controller.removeEquipmentImage('eq-img-1', mockUser as any);
+      const result = await controller.removeEquipmentImage('eq-img-1', mockUser);
 
       expect(result).toEqual({ message: 'تم حذف الصورة بنجاح' });
       expect(mockStorage.deleteFile).toHaveBeenCalledWith('carone/listings/eq');
@@ -284,7 +285,7 @@ describe('B9 (D-263): Equipment & Bus Image URL Attach and Deletion Endpoints', 
       });
       mockPrisma.busListingImage.delete.mockResolvedValue({ id: 'bus-img-1' });
 
-      const result = await controller.removeBusImage('bus-img-1', mockUser as any);
+      const result = await controller.removeBusImage('bus-img-1', mockUser);
 
       expect(result).toEqual({ message: 'تم حذف الصورة بنجاح' });
       expect(mockPrisma.busListingImage.delete).toHaveBeenCalledWith({ where: { id: 'bus-img-1' } });
@@ -301,7 +302,7 @@ describe('B9 (D-263): Equipment & Bus Image URL Attach and Deletion Endpoints', 
         equipmentListing: { id: 'eq-1', userId: 'other-user', deletedAt: null },
       });
 
-      await expect(controller.removeEquipmentImage('eq-img-1', mockUser as any)).rejects.toThrow(
+      await expect(controller.removeEquipmentImage('eq-img-1', mockUser)).rejects.toThrow(
         ForbiddenException,
       );
       expect(mockPrisma.equipmentListingImage.delete).not.toHaveBeenCalled();
@@ -315,7 +316,7 @@ describe('B9 (D-263): Equipment & Bus Image URL Attach and Deletion Endpoints', 
         busListing: { id: 'bus-1', userId: 'other-user', deletedAt: null },
       });
 
-      await expect(controller.removeBusImage('bus-img-1', mockUser as any)).rejects.toThrow(
+      await expect(controller.removeBusImage('bus-img-1', mockUser)).rejects.toThrow(
         ForbiddenException,
       );
       expect(mockPrisma.busListingImage.delete).not.toHaveBeenCalled();
@@ -323,7 +324,7 @@ describe('B9 (D-263): Equipment & Bus Image URL Attach and Deletion Endpoints', 
 
     it('throws NotFoundException when bus or equipment image parent is soft-deleted or missing', async () => {
       mockPrisma.busListingImage.findUnique.mockResolvedValue(null);
-      await expect(controller.removeBusImage('missing-img', mockUser as any)).rejects.toThrow(
+      await expect(controller.removeBusImage('missing-img', mockUser)).rejects.toThrow(
         NotFoundException,
       );
 
@@ -333,7 +334,7 @@ describe('B9 (D-263): Equipment & Bus Image URL Attach and Deletion Endpoints', 
         isPrimary: false,
         equipmentListing: { id: 'eq-1', userId: 'owner-1', deletedAt: new Date() },
       });
-      await expect(controller.removeEquipmentImage('eq-img-1', mockUser as any)).rejects.toThrow(
+      await expect(controller.removeEquipmentImage('eq-img-1', mockUser)).rejects.toThrow(
         NotFoundException,
       );
     });

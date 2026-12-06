@@ -4,6 +4,8 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { NotFoundException, ConflictException } from '@nestjs/common';
 import { GeoService } from '../../locations/geo.service';
 import { SellerContactGate } from '../../common/services/seller-contact-gate.service';
+import { partialDto } from '../../../test/helpers/dto-builders';
+import { invalidInput } from '../../../test/helpers/invalid-input';
 
 const mockGeoService = {
   validateLocationPair: jest.fn(),
@@ -46,11 +48,11 @@ describe('DriverProfileService', () => {
         wilayaId: 101,
       });
 
-      const result = await service.create('user1', {
-        licenseTypes: ['HEAVY'] as any,
+      const result = await service.create('user1', partialDto<Parameters<DriverProfileService['create']>[1]>({
+        licenseTypes: invalidInput(['HEAVY'], 'license type string'),
         governorateId: 1,
         wilayaId: 101,
-      } as any);
+      }));
 
       expect(result.id).toBe('dp1');
       expect(mockPrisma.driverProfile.create).toHaveBeenCalled();
@@ -60,14 +62,14 @@ describe('DriverProfileService', () => {
       mockPrisma.driverProfile.findUnique.mockResolvedValue({ id: 'existing' });
 
       await expect(
-        service.create('user1', { licenseTypes: ['HEAVY'], governorateId: 1, wilayaId: 101 } as any),
+        service.create('user1', partialDto<Parameters<DriverProfileService['create']>[1]>({ licenseTypes: invalidInput(['HEAVY'], 'license type string'), governorateId: 1, wilayaId: 101 })),
       ).rejects.toThrow(ConflictException);
     });
 
     it('should fail on create if wilaya mismatch (RED)', async () => {
       mockPrisma.driverProfile.findUnique.mockResolvedValue(null);
       mockGeoService.validateLocationPair.mockRejectedValueOnce(new Error('Mismatch'));
-      const dto = { governorateId: 1, wilayaId: 10 } as any;
+      const dto = partialDto<Parameters<DriverProfileService['create']>[1]>({ governorateId: 1, wilayaId: 10 });
       await expect(service.create('user1', dto)).rejects.toThrow('Mismatch');
     });
   });
@@ -96,7 +98,7 @@ describe('DriverProfileService', () => {
         bio: 'Updated bio',
       });
 
-      const result = await service.update('user1', { bio: 'Updated bio' } as any);
+      const result = await service.update('user1', partialDto<Parameters<DriverProfileService['update']>[1]>({ bio: 'Updated bio' }));
       expect(result.bio).toBe('Updated bio');
     });
 
@@ -104,14 +106,14 @@ describe('DriverProfileService', () => {
       mockPrisma.driverProfile.findUnique.mockResolvedValue(null);
 
       await expect(
-        service.update('user1', { bio: 'test' } as any),
+        service.update('user1', partialDto<Parameters<DriverProfileService['update']>[1]>({ bio: 'test' })),
       ).rejects.toThrow(NotFoundException);
     });
 
     it('should fail on update if wilaya mismatch (RED)', async () => {
       mockPrisma.driverProfile.findUnique.mockResolvedValue({ id: 'dp1', userId: 'user1' });
       mockGeoService.validateLocationPair.mockRejectedValueOnce(new Error('Mismatch'));
-      const dto = { governorateId: 1, wilayaId: 10 } as any;
+      const dto = partialDto<Parameters<DriverProfileService['update']>[1]>({ governorateId: 1, wilayaId: 10 });
       await expect(service.update('user1', dto)).rejects.toThrow('Mismatch');
     });
   });
@@ -136,7 +138,7 @@ describe('DriverProfileService', () => {
       mockPrisma.driverProfile.findMany.mockResolvedValue([{ id: 'dp1' }]);
       mockPrisma.driverProfile.count.mockResolvedValue(1);
 
-      const result = await service.findAll({ page: '1', limit: '10' } as any);
+      const result = await service.findAll(partialDto<Parameters<DriverProfileService['findAll']>[0]>({ page: invalidInput('1', 'query string'), limit: invalidInput('10', 'query string') }));
 
       expect(result.items).toHaveLength(1);
       expect(result.meta.total).toBe(1);
@@ -146,7 +148,7 @@ describe('DriverProfileService', () => {
       mockPrisma.driverProfile.findMany.mockResolvedValue([]);
       mockPrisma.driverProfile.count.mockResolvedValue(0);
 
-      await service.findAll({ governorateId: '1' } as any);
+      await service.findAll(partialDto<Parameters<DriverProfileService['findAll']>[0]>({ governorateId: invalidInput('1', 'query string') }));
 
       expect(mockPrisma.driverProfile.findMany).toHaveBeenCalledWith(
         expect.objectContaining({

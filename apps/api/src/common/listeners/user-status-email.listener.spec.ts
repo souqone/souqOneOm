@@ -5,6 +5,7 @@ import { UserStatusEmailListener } from './user-status-email.listener';
 import { PrismaService } from '../../prisma/prisma.service';
 import { MailService } from '../../mail/mail.service';
 import { UserStatusChangedPayload } from '../events/user-status.events';
+import { invalidInput } from '../../../test/helpers/invalid-input';
 
 describe('UserStatusEmailListener', () => {
   let listener: UserStatusEmailListener;
@@ -58,7 +59,7 @@ describe('UserStatusEmailListener', () => {
 
   describe('Exit guards before database query', () => {
     it('should ignore null or undefined payload without throwing', async () => {
-      await expect(listener.handleUserStatusChanged(null as any)).resolves.not.toThrow();
+      await expect(listener.handleUserStatusChanged(invalidInput<UserStatusChangedPayload>(null, 'intentional null payload'))).resolves.not.toThrow();
       expect(mockPrisma.user.findUnique).not.toHaveBeenCalled();
       expect(mockMailService.sendAccountSuspendedEmail).not.toHaveBeenCalled();
       expect(mockMailService.sendAccountBannedEmail).not.toHaveBeenCalled();

@@ -7,6 +7,7 @@ import { GeoService } from '../../locations/geo.service';
 import { RedisService } from '../../redis/redis.service';
 import { SellerContactGate } from '../../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../../common/services/active-listings-limit.service';
+import { partialDto } from '../../../test/helpers/dto-builders';
 
 describe('D-B14: ServicesService.update Image Handling', () => {
   let service: ServicesService;
@@ -70,7 +71,7 @@ describe('D-B14: ServicesService.update Image Handling', () => {
   });
 
   it('leaves existing carServiceImage untouched when dto.images is undefined', async () => {
-    await service.update('svc-1', 'owner-1', { title: 'خدمة محدثة' } as any);
+    await service.update('svc-1', 'owner-1', partialDto<Parameters<ServicesService['update']>[2]>({ title: 'خدمة محدثة' }));
     expect(mockCarServiceImage.deleteMany).not.toHaveBeenCalled();
     expect(mockCarServiceImage.createMany).not.toHaveBeenCalled();
   });
@@ -80,7 +81,7 @@ describe('D-B14: ServicesService.update Image Handling', () => {
       'https://res.cloudinary.com/souqone/image/upload/v1/a.jpg',
       'https://res.cloudinary.com/souqone/image/upload/v2/b.jpg',
     ];
-    await service.update('svc-1', 'owner-1', { title: 'خدمة محدثة', images: urls } as any);
+    await service.update('svc-1', 'owner-1', partialDto<Parameters<ServicesService['update']>[2]>({ title: 'خدمة محدثة', images: urls }));
 
     expect(mockCarServiceImage.deleteMany).toHaveBeenCalledWith({ where: { carServiceId: 'svc-1' } });
     expect(mockCarServiceImage.createMany).toHaveBeenCalledWith({
@@ -95,9 +96,9 @@ describe('D-B14: ServicesService.update Image Handling', () => {
 
   it('rejects untrusted image URLs and >10 images before mutating', async () => {
     await expect(
-      service.update('svc-1', 'owner-1', {
+      service.update('svc-1', 'owner-1', partialDto<Parameters<ServicesService['update']>[2]>({
         images: ['https://evil.example.com/x.jpg'],
-      } as any),
+      })),
     ).rejects.toThrow(BadRequestException);
 
     const tooMany = Array.from(
@@ -105,7 +106,7 @@ describe('D-B14: ServicesService.update Image Handling', () => {
       (_, i) => `https://res.cloudinary.com/souqone/image/upload/v1/img${i}.jpg`,
     );
     await expect(
-      service.update('svc-1', 'owner-1', { images: tooMany } as any),
+      service.update('svc-1', 'owner-1', partialDto<Parameters<ServicesService['update']>[2]>({ images: tooMany })),
     ).rejects.toThrow(BadRequestException);
 
     expect(mockCarServiceImage.deleteMany).not.toHaveBeenCalled();

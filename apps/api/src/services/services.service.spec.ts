@@ -11,6 +11,8 @@ import { SearchService } from '../search/search.service';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
 import { UserBlocksService } from '../moderation/user-blocks.service';
+import { partialDto } from '../../test/helpers/dto-builders';
+import { invalidInput } from '../../test/helpers/invalid-input';
 
 // ── Mocks ──────────────────────────────────────────
 const mockPrisma = {
@@ -116,7 +118,7 @@ describe('ServicesService', () => {
     it('should create a service and sync to Meilisearch', async () => {
       mockPrisma.carService.create.mockResolvedValue(mockItem);
 
-      const dto = {
+      const dto = partialDto<Parameters<ServicesService['create']>[0]>({
         title: 'خدمة تغيير زيت',
         description: 'وصف الخدمة بالتفصيل',
         serviceType: 'MAINTENANCE',
@@ -124,9 +126,9 @@ describe('ServicesService', () => {
         providerName: 'ورشة الأمان',
         governorateId: 1,
         wilayaId: 101,
-      };
+      });
 
-      const result = await service.create(dto as any, 'user-1');
+      const result = await service.create(dto, 'user-1');
 
       expect(result).toEqual(mockItem);
       expect(mockPrisma.carService.create).toHaveBeenCalledTimes(1);
@@ -137,7 +139,7 @@ describe('ServicesService', () => {
     it('should fail on create if wilaya mismatch (RED)', async () => {
       mockGeoService.validateLocationPair.mockRejectedValueOnce(new BadRequestException('Invalid location pair'));
       await expect(
-        service.create({ governorateId: 1, wilayaId: 999 } as any, 'user-1'),
+        service.create(partialDto<Parameters<ServicesService['create']>[0]>({ governorateId: 1, wilayaId: 999 }), 'user-1'),
       ).rejects.toThrow(BadRequestException);
     });
   });
@@ -173,13 +175,13 @@ describe('ServicesService', () => {
       mockPrisma.carService.count.mockResolvedValue(0);
       mockRedis.get.mockResolvedValue(null);
 
-      await service.findAll({
+      await service.findAll(partialDto<Parameters<ServicesService['findAll']>[0]>({
         search: 'زيت',
-        serviceType: 'MAINTENANCE' as any,
-        governorateId: '1' as any,
-        page: 1 as any,
-        limit: 20 as any,
-      });
+        serviceType: invalidInput('MAINTENANCE', 'raw serviceType string'),
+        governorateId: invalidInput('1', 'query string governorateId'),
+        page: invalidInput(1, 'numeric page'),
+        limit: invalidInput(20, 'numeric limit'),
+      }));
 
       const callArgs = mockPrisma.carService.findMany.mock.calls[0][0];
       expect(callArgs.where.OR).toBeDefined();
@@ -275,7 +277,7 @@ describe('ServicesService', () => {
     it('should fail on update if wilaya mismatch (RED)', async () => {
       mockPrisma.carService.findUnique.mockResolvedValueOnce(mockItem);
       mockGeoService.validateLocationPair.mockRejectedValueOnce(new Error('Mismatch'));
-      const dto = { governorateId: 1, wilayaId: 10 } as any;
+      const dto = partialDto<Parameters<ServicesService['update']>[2]>({ governorateId: 1, wilayaId: 10 });
       await expect(service.update('svc-1', 'user-1', dto)).rejects.toThrow('Mismatch');
     });
 
@@ -358,7 +360,7 @@ describe('ServicesService', () => {
   describe('event emission', () => {
     it('should emit listing.created on create', async () => {
       mockPrisma.carService.create.mockResolvedValue(mockItem);
-      await service.create({ title: 'خدمة', description: 'وصف بالتفصيل', serviceType: 'MAINTENANCE', providerType: 'WORKSHOP', providerName: 'ورشة', governorateId: 1, wilayaId: 101, priceFrom: 10, images: ['https://img.test/1.jpg'] } as any, 'user-1');
+      await service.create(partialDto<Parameters<ServicesService['create']>[0]>({ title: 'خدمة', description: 'وصف بالتفصيل', serviceType: 'MAINTENANCE', providerType: 'WORKSHOP', providerName: 'ورشة', governorateId: 1, wilayaId: 101, priceFrom: 10, images: ['https://img.test/1.jpg'] }), 'user-1');
       expect(mockEventEmitter.emit).toHaveBeenCalledWith('listing.created', expect.objectContaining({ entityType: 'CAR_SERVICE', userId: 'user-1' }));
     });
 
@@ -388,7 +390,7 @@ describe('ServicesService', () => {
     it('throws ConflictException when duplicate car service is created within 5 minutes', async () => {
       mockGeoService.validateLocationPair.mockResolvedValueOnce(undefined);
       mockPrisma.carService.findFirst.mockResolvedValueOnce({ id: 'existing-svc' });
-      const dto = {
+      const dto = partialDto<Parameters<ServicesService['create']>[0]>({
         title: 'خدمة تغيير زيت',
         description: 'تغيير زيت مع فلتر أصلي',
         serviceType: 'MAINTENANCE',
@@ -397,7 +399,7 @@ describe('ServicesService', () => {
         priceFrom: 12,
         governorateId: 1,
         wilayaId: 101,
-      } as any;
+      });
 
       await expect(service.create(dto, 'user-1')).rejects.toThrow(
         new ConflictException('تم نشر إعلان مشابه جداً مؤخراً. يرجى الانتظار قليلاً.'),
@@ -420,7 +422,7 @@ describe('ServicesService', () => {
       mockGeoService.validateLocationPair.mockResolvedValueOnce(undefined);
       mockPrisma.carService.findFirst.mockResolvedValueOnce(null);
       mockPrisma.carService.create.mockResolvedValueOnce(mockItem);
-      const dto = {
+      const dto = partialDto<Parameters<ServicesService['create']>[0]>({
         title: 'خدمة فحص شامل',
         description: 'فحص كمبيوتر وميكانيك',
         serviceType: 'INSPECTION',
@@ -428,7 +430,7 @@ describe('ServicesService', () => {
         providerName: 'ورشة الأمان',
         governorateId: 1,
         wilayaId: 101,
-      } as any;
+      });
 
       await expect(service.create(dto, 'user-1')).resolves.toBeDefined();
       expect(mockPrisma.carService.findFirst).toHaveBeenCalledWith({
@@ -455,7 +457,7 @@ describe('ServicesService', () => {
       ]);
 
       const result = await service.findAll(
-        { latitude: 23.588, longitude: 58.382, radiusKm: 10 } as any,
+        partialDto<Parameters<ServicesService['findAll']>[0]>({ latitude: 23.588, longitude: 58.382, radiusKm: 10 }),
         'viewer-1',
       );
 
@@ -498,7 +500,7 @@ describe('ServicesService', () => {
       ]);
 
       await service.findAll(
-        { latitude: 23.588, longitude: 58.382, radiusKm: 10 } as any,
+        partialDto<Parameters<ServicesService['findAll']>[0]>({ latitude: 23.588, longitude: 58.382, radiusKm: 10 }),
         'viewer-1',
       );
 

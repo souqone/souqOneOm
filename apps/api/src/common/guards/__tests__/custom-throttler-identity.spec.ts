@@ -8,13 +8,14 @@ import type { Request } from 'express';
 import * as jwt from 'jsonwebtoken';
 import { CustomThrottlerGuard, resolveThrottleIdentity } from '../custom-throttler.guard';
 import { getJwtSecret } from '../../../config/jwt.config';
+import { invalidInput } from '../../../../test/helpers/invalid-input';
 
 @Controller('test-throttler-identity')
 class TestThrottlerIdentityController {
   @Get('limited')
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   getLimited(@Req() req: Request) {
-    return { ok: true, identity: (req as any)._throttleIdentity, ip: req.ip };
+    return { ok: true, identity: (req as Request & { _throttleIdentity?: string })._throttleIdentity, ip: req.ip };
   }
 }
 
@@ -92,11 +93,11 @@ describe('CustomThrottlerGuard Identity Hardening (Task B1e)', () => {
     });
 
     it('should fall back to IP if token signature is valid but sub is an object or array', () => {
-      const tokenObjSub = jwt.sign({ sub: { nested: 'obj' } as any }, currentSecret, { algorithm: 'HS256' });
+      const tokenObjSub = jwt.sign({ sub: invalidInput<string>({ nested: 'obj' }, 'invalid object sub') }, currentSecret, { algorithm: 'HS256' });
       const fakeReqObjSub = { headers: { authorization: `Bearer ${tokenObjSub}` }, ip: '1.2.3.4' };
       expect(resolveThrottleIdentity(fakeReqObjSub)).toBe('ip-1.2.3.4');
 
-      const tokenArrSub = jwt.sign({ sub: ['arr1', 'arr2'] as any }, currentSecret, { algorithm: 'HS256' });
+      const tokenArrSub = jwt.sign({ sub: invalidInput<string>(['arr1', 'arr2'], 'invalid array sub') }, currentSecret, { algorithm: 'HS256' });
       const fakeReqArrSub = { headers: { authorization: `Bearer ${tokenArrSub}` }, ip: '1.2.3.4' };
       expect(resolveThrottleIdentity(fakeReqArrSub)).toBe('ip-1.2.3.4');
     });
@@ -113,7 +114,7 @@ describe('CustomThrottlerGuard Identity Hardening (Task B1e)', () => {
       const fakeReqStr = { headers: { authorization: `Bearer ${tokenValidStr}` }, ip: '1.2.3.4' };
       expect(resolveThrottleIdentity(fakeReqStr)).toBe('user-valid-user-uuid-123');
 
-      const tokenValidNum = jwt.sign({ sub: 98765 as any }, currentSecret, { algorithm: 'HS256' });
+      const tokenValidNum = jwt.sign({ sub: invalidInput<string>(98765, 'numeric sub claim') }, currentSecret, { algorithm: 'HS256' });
       const fakeReqNum = { headers: { authorization: `Bearer ${tokenValidNum}` }, ip: '1.2.3.4' };
       expect(resolveThrottleIdentity(fakeReqNum)).toBe('user-98765');
     });

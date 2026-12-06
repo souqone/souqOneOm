@@ -67,7 +67,7 @@ describe('ContactService & ContactController', () => {
   describe('Validation & Entity checks', () => {
     it('throws NotFoundException for non-LISTING entityType in controller', async () => {
       await expect(
-        controller.getContact('SERVICE', 'svc-1', { sub: 'viewer-1' } as any),
+        controller.getContact('SERVICE', 'svc-1', { sub: 'viewer-1', username: 'viewer-1', role: 'USER' }),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -256,7 +256,7 @@ describe('ContactService & ContactController', () => {
     });
 
     it('delegates to contactService from controller', async () => {
-      const result = await controller.getContact('LISTING', 'listing-101', { sub: 'viewer-2' } as any);
+      const result = await controller.getContact('LISTING', 'listing-101', { sub: 'viewer-2', username: 'viewer-2', role: 'USER' });
       expect(result).toEqual({
         phone: '+96891234567',
         whatsappNumber: '+96891234567',

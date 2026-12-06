@@ -1,5 +1,5 @@
 import { GlobalExceptionFilter } from '../http-exception.filter';
-import { ArgumentsHost, ConflictException, HttpException, HttpStatus, NotFoundException } from '@nestjs/common';
+import { ArgumentsHost, ConflictException, HttpException, HttpStatus, Logger, NotFoundException } from '@nestjs/common';
 
 describe('GlobalExceptionFilter - Error Code Support', () => {
   let filter: GlobalExceptionFilter;
@@ -83,7 +83,7 @@ describe('GlobalExceptionFilter - Error Code Support', () => {
 
   it('does NOT include code for non-HttpException unhandled errors', () => {
     const error = new Error('Database connection failed');
-    jest.spyOn((filter as any).logger, 'error').mockImplementation(() => {});
+    jest.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
 
     filter.catch(error, mockArgumentsHost);
 

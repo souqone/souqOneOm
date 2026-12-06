@@ -7,6 +7,7 @@ import { RedisService } from '../../redis/redis.service';
 import { GeoService } from '../../locations/geo.service';
 import { SellerContactGate } from '../../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../../common/services/active-listings-limit.service';
+import { partialEntity } from '../../../test/helpers/dto-builders';
 
 describe('D-B17 Requirement 3: PartsService.findOne IP-rate-limited view counting', () => {
   let service: PartsService;
@@ -78,7 +79,11 @@ describe('D-B17 Requirement 3: PartsService.findOne IP-rate-limited view countin
 
   it('PartsController.findOne forwards req.ip and user to PartsService.findOne', async () => {
     const spy = jest.spyOn(service, 'findOne');
-    await controller.findOne('part-100', { ip: '198.51.100.7' } as any, { sub: 'viewer-1' } as any);
+    await controller.findOne(
+      'part-100',
+      partialEntity<Parameters<PartsController['findOne']>[1]>({ ip: '198.51.100.7' }),
+      partialEntity<NonNullable<Parameters<PartsController['findOne']>[2]>>({ sub: 'viewer-1' }),
+    );
     expect(spy).toHaveBeenCalledWith('part-100', { sub: 'viewer-1' }, '198.51.100.7');
   });
 });

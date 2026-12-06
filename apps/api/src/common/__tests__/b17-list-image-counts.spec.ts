@@ -12,6 +12,11 @@ import { GeoService } from '../../locations/geo.service';
 import { SellerContactGate } from '../services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../services/active-listings-limit.service';
 import { EquipmentViewCounterService } from '../../equipment/equipment-view-counter.service';
+import { QueryEquipmentListingsDto } from '../../equipment/dto/query-equipment-listings.dto';
+import { QueryPartsDto } from '../../parts/dto/query-parts.dto';
+import { QueryServicesDto } from '../../services/dto/query-services.dto';
+import { QueryBusListingsDto } from '../../buses/dto/query-bus-listings.dto';
+import { partialDto } from '../../../test/helpers/dto-builders';
 
 describe('D-B17 Requirement 1: Shared list image count (_count.images) contract per vertical', () => {
   it('shared LIST_FIRST_IMAGE_AND_COUNT_INCLUDE defines take: 1 ordered images and _count.select.images', () => {
@@ -49,7 +54,7 @@ describe('D-B17 Requirement 1: Shared list image count (_count.images) contract 
     }).compile();
 
     const svc = mod.get(EquipmentListingsService);
-    const res = await svc.findAll({ page: 1, limit: 20 } as any);
+    const res = await svc.findAll(partialDto<QueryEquipmentListingsDto>({ page: 1, limit: 20 }));
 
     expect(prismaMock.equipmentListing.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -92,7 +97,7 @@ describe('D-B17 Requirement 1: Shared list image count (_count.images) contract 
     }).compile();
 
     const svc = mod.get(PartsService);
-    const res = await svc.findAll({ page: '1', limit: '20' } as any);
+    const res = await svc.findAll(partialDto<QueryPartsDto>({ page: '1', limit: '20' }));
 
     expect(prismaMock.sparePart.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -139,7 +144,7 @@ describe('D-B17 Requirement 1: Shared list image count (_count.images) contract 
     }).compile();
 
     const svc = mod.get(ServicesService);
-    const res = await svc.findAll({ page: '1', limit: '20' } as any);
+    const res = await svc.findAll(partialDto<QueryServicesDto>({ page: '1', limit: '20' }));
 
     expect(prismaMock.carService.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -175,14 +180,14 @@ describe('D-B17 Requirement 1: Shared list image count (_count.images) contract 
     expect(carsInclude._count).toBeUndefined();
 
     const busesSvc = new BusesService(
-      {} as any,
+      {} as never,
       prismaMock,
-      { get: jest.fn().mockResolvedValue(null), set: jest.fn() } as any,
-      { emit: jest.fn() } as any,
-      {} as any,
-      {} as any,
+      { get: jest.fn().mockResolvedValue(null), set: jest.fn() } as never,
+      { emit: jest.fn() } as never,
+      {} as never,
+      {} as never,
     );
-    await busesSvc.findAll({ page: '1', limit: '20' } as any);
+    await busesSvc.findAll(partialDto<QueryBusListingsDto>({ page: '1', limit: '20' }));
     const busesInclude = prismaMock.busListing.findMany.mock.calls[0][0].include;
     expect(busesInclude.images).toEqual({ orderBy: { order: 'asc' } });
     expect(busesInclude._count).toBeUndefined();

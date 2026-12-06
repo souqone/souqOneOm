@@ -10,6 +10,7 @@ import { EquipmentViewCounterService } from './equipment-view-counter.service';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
 import { LISTING_EVENTS } from '../common/events/listing.events';
 import { isEntityPubliclyVisible } from '../common/public-visibility';
+import { createTypedMock } from '../../test/helpers/mock-factory';
 
 describe('EquipmentListingsService - Soft Delete (Task EB3)', () => {
   let service: EquipmentListingsService;
@@ -331,8 +332,8 @@ describe('EquipmentListingsService - Soft Delete (Task EB3)', () => {
     it('PaymentActivationService.activateFeatured excludes soft-deleted equipment listings', async () => {
       const { PaymentActivationService } = await import('../payments/payment-activation.service');
       const paymentActivation = new PaymentActivationService(
-        prismaMock as any,
-        { create: jest.fn() } as any,
+        createTypedMock<PrismaService>(prismaMock),
+        createTypedMock<ConstructorParameters<typeof PaymentActivationService>[1]>({ create: jest.fn() }),
       );
 
       prismaMock.equipmentListing.updateMany = jest.fn().mockResolvedValue({ count: 0 });
@@ -348,8 +349,8 @@ describe('EquipmentListingsService - Soft Delete (Task EB3)', () => {
     it('FavoritesService skips soft-deleted equipment listings during toggle/resolution', async () => {
       const { FavoritesService } = await import('../favorites/favorites.service');
       const favService = new FavoritesService(
-        prismaMock as any,
-        { create: jest.fn() } as any,
+        createTypedMock<PrismaService>(prismaMock),
+        createTypedMock<ConstructorParameters<typeof FavoritesService>[1]>({ create: jest.fn() }),
       );
 
       // resolveEntityTitle checks findFirst({ where: { id, deletedAt: null } })

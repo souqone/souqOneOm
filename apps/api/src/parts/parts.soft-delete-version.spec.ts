@@ -7,6 +7,13 @@ import { SearchSyncWorker } from '../search/search-sync.worker';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
 import { INDEXES } from '../search/search.service';
 import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { GeoService } from '../locations/geo.service';
+import { SellerContactGate } from '../common/services/seller-contact-gate.service';
+import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
+import { createTypedMock } from '../../test/helpers/mock-factory';
+import { partialDto, partialEntity } from '../../test/helpers/dto-builders';
 
 describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
   let partsService: PartsService;
@@ -97,11 +104,11 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
     };
 
     partsService = new PartsService(
-      geoServiceMock as any,
-      prismaMock as any,
-      eventEmitterMock as any,
-      { assertCanPublish: jest.fn().mockResolvedValue(true) } as any,
-      { assertWithinLimit: jest.fn().mockResolvedValue(true) } as any,
+      createTypedMock<GeoService>(geoServiceMock),
+      createTypedMock<PrismaService>(prismaMock),
+      createTypedMock<EventEmitter2>(eventEmitterMock),
+      createTypedMock<SellerContactGate>({ assertCanPublish: jest.fn().mockResolvedValue(true) }),
+      createTypedMock<ActiveListingsLimitService>({ assertWithinLimit: jest.fn().mockResolvedValue(true) }),
     );
   });
 
@@ -158,7 +165,7 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
     });
 
     it('findAll applies deletedAt: null filter', async () => {
-      await partsService.findAll({} as any);
+      await partsService.findAll(partialDto<Parameters<PartsService['findAll']>[0]>({}));
 
       expect(prismaMock.sparePart.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -188,20 +195,20 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
   describe('Optimistic Concurrency & Versioning in PartsService', () => {
     it('throws ConflictException (409) when supplied version does not match stored version', async () => {
       await expect(
-        partsService.update(mockPart.id, mockPart.sellerId, {
+        partsService.update(mockPart.id, mockPart.sellerId, partialDto<Parameters<PartsService['update']>[2]>({
           title: 'Updated title',
           version: 999, // Stale version
-        } as any),
+        })),
       ).rejects.toThrow(ConflictException);
 
       expect(prismaMock.sparePart.update).not.toHaveBeenCalled();
     });
 
     it('increments version and updates listing when version matches', async () => {
-      await partsService.update(mockPart.id, mockPart.sellerId, {
+      await partsService.update(mockPart.id, mockPart.sellerId, partialDto<Parameters<PartsService['update']>[2]>({
         title: 'Updated title',
         version: 1, // Matches mockPart.version
-      } as any);
+      }));
 
       expect(prismaMock.sparePart.update).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -225,10 +232,10 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
       prismaMock.sparePart.update.mockRejectedValueOnce(p2025Error);
 
       await expect(
-        partsService.update(mockPart.id, mockPart.sellerId, {
+        partsService.update(mockPart.id, mockPart.sellerId, partialDto<Parameters<PartsService['update']>[2]>({
           title: 'Concurrent update',
           version: 1,
-        } as any),
+        })),
       ).rejects.toThrow(ConflictException);
 
       expect(prismaMock.sparePart.update).toHaveBeenCalledTimes(1);
@@ -236,9 +243,9 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
     });
 
     it('allows version-less update for backward compatibility (increments version for future reads)', async () => {
-      await partsService.update(mockPart.id, mockPart.sellerId, {
+      await partsService.update(mockPart.id, mockPart.sellerId, partialDto<Parameters<PartsService['update']>[2]>({
         title: 'Legacy update without version',
-      } as any);
+      }));
 
       expect(prismaMock.sparePart.update).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -253,10 +260,10 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
 
     it('update where-clause contains deletedAt: null both with and without version', async () => {
       // With version
-      await partsService.update(mockPart.id, mockPart.sellerId, {
+      await partsService.update(mockPart.id, mockPart.sellerId, partialDto<Parameters<PartsService['update']>[2]>({
         title: 'Versioned update',
         version: 1,
-      } as any);
+      }));
       expect(prismaMock.sparePart.update).toHaveBeenLastCalledWith(
         expect.objectContaining({
           where: { id: mockPart.id, version: 1, deletedAt: null },
@@ -264,9 +271,9 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
       );
 
       // Without version
-      await partsService.update(mockPart.id, mockPart.sellerId, {
+      await partsService.update(mockPart.id, mockPart.sellerId, partialDto<Parameters<PartsService['update']>[2]>({
         title: 'Versionless update',
-      } as any);
+      }));
       expect(prismaMock.sparePart.update).toHaveBeenLastCalledWith(
         expect.objectContaining({
           where: { id: mockPart.id, deletedAt: null },
@@ -285,10 +292,10 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
       prismaMock.sparePart.update.mockRejectedValueOnce(p2025);
 
       await expect(
-        partsService.update(mockPart.id, mockPart.sellerId, {
+        partsService.update(mockPart.id, mockPart.sellerId, partialDto<Parameters<PartsService['update']>[2]>({
           title: 'Update on concurrently deleted part',
           version: 1,
-        } as any),
+        })),
       ).rejects.toThrow(NotFoundException);
 
       expect(prismaMock.sparePart.update).toHaveBeenCalledTimes(1);
@@ -330,9 +337,9 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
     it('UploadImageManagerService.addImageToPart throws NotFoundException for soft-deleted part', async () => {
       prismaMock.sparePart.findFirst.mockResolvedValueOnce(null);
       const uploadService = new UploadImageManagerService(
-        prismaMock as any,
-        { deleteFile: jest.fn() } as any,
-        { del: jest.fn(), delPattern: jest.fn() } as any,
+        createTypedMock<PrismaService>(prismaMock),
+        createTypedMock<ConstructorParameters<typeof UploadImageManagerService>[1]>({ deleteFile: jest.fn() }),
+        createTypedMock<ConstructorParameters<typeof UploadImageManagerService>[2]>({ del: jest.fn(), delPattern: jest.fn() }),
       );
 
       await expect(
@@ -352,9 +359,9 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
       });
 
       const uploadService = new UploadImageManagerService(
-        prismaMock as any,
-        { deleteFile: jest.fn() } as any,
-        { del: jest.fn(), delPattern: jest.fn() } as any,
+        createTypedMock<PrismaService>(prismaMock),
+        createTypedMock<ConstructorParameters<typeof UploadImageManagerService>[1]>({ deleteFile: jest.fn() }),
+        createTypedMock<ConstructorParameters<typeof UploadImageManagerService>[2]>({ del: jest.fn(), delPattern: jest.fn() }),
       );
 
       await expect(
@@ -364,8 +371,8 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
 
     it('FavoritesService skips soft-deleted parts across resolvers', async () => {
       const favService = new FavoritesService(
-        prismaMock as any,
-        { create: jest.fn() } as any,
+        createTypedMock<PrismaService>(prismaMock),
+        createTypedMock<ConstructorParameters<typeof FavoritesService>[1]>({ create: jest.fn() }),
       );
 
       // findFirst returns null for deletedAt: null
@@ -390,7 +397,7 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
       });
 
       await expect(
-        entry.loadTarget(prismaMock as any, mockPart.id),
+        entry.loadTarget(createTypedMock<PrismaService>(prismaMock), mockPart.id),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -401,8 +408,8 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
       };
 
       const worker = new SearchSyncWorker(
-        prismaMock as any,
-        searchServiceMock as any,
+        createTypedMock<PrismaService>(prismaMock),
+        createTypedMock<ConstructorParameters<typeof SearchSyncWorker>[1]>(searchServiceMock),
       );
 
       prismaMock.sparePart.findUnique.mockResolvedValueOnce({
@@ -410,13 +417,13 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
         deletedAt: new Date(),
       });
 
-      await worker.handleSync({
+      await worker.handleSync(partialEntity<Parameters<SearchSyncWorker['handleSync']>[0]>({
         data: {
           entityType: ENTITY_TYPES.SPARE_PART,
           entityId: mockPart.id,
           action: 'UPSERT',
         },
-      } as any);
+      }));
 
       expect(searchServiceMock.removeDocumentOrThrow).toHaveBeenCalledWith(INDEXES.PARTS, mockPart.id);
       expect(searchServiceMock.indexDocumentOrThrow).not.toHaveBeenCalled();

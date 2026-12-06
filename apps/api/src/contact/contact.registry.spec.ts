@@ -1,6 +1,8 @@
 import { NotFoundException } from '@nestjs/common';
 import { CONTACT_REGISTRY } from './contact.registry';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
+import { PrismaService } from '../prisma/prisma.service';
+import { createMockPrisma as wrapPrisma } from '../../test/helpers/mock-factory';
 
 describe('CONTACT_REGISTRY targets unit tests', () => {
   const createMockPrisma = () => ({
@@ -28,7 +30,7 @@ describe('CONTACT_REGISTRY targets unit tests', () => {
         hiddenByOwnerStatus: false,
       });
 
-      const res = await CONTACT_REGISTRY[ENTITY_TYPES.LISTING].loadTarget(prisma as any, 'car-1');
+      const res = await CONTACT_REGISTRY[ENTITY_TYPES.LISTING].loadTarget(wrapPrisma<PrismaService>(prisma), 'car-1');
       expect(res).toEqual({ ownerId: 'user-1', whatsappEnabled: true });
     });
 
@@ -43,7 +45,7 @@ describe('CONTACT_REGISTRY targets unit tests', () => {
       });
 
       await expect(
-        CONTACT_REGISTRY[ENTITY_TYPES.LISTING].loadTarget(prisma as any, 'car-1'),
+        CONTACT_REGISTRY[ENTITY_TYPES.LISTING].loadTarget(wrapPrisma<PrismaService>(prisma), 'car-1'),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -58,7 +60,7 @@ describe('CONTACT_REGISTRY targets unit tests', () => {
       });
 
       await expect(
-        CONTACT_REGISTRY[ENTITY_TYPES.LISTING].loadTarget(prisma as any, 'car-1'),
+        CONTACT_REGISTRY[ENTITY_TYPES.LISTING].loadTarget(wrapPrisma<PrismaService>(prisma), 'car-1'),
       ).rejects.toThrow(NotFoundException);
     });
   });
@@ -75,7 +77,7 @@ describe('CONTACT_REGISTRY targets unit tests', () => {
         deletedAt: null,
       });
 
-      const res = await CONTACT_REGISTRY[ENTITY_TYPES.BUS_LISTING].loadTarget(prisma as any, 'bus-1');
+      const res = await CONTACT_REGISTRY[ENTITY_TYPES.BUS_LISTING].loadTarget(wrapPrisma<PrismaService>(prisma), 'bus-1');
       expect(res).toEqual({ ownerId: 'user-2', whatsappEnabled: false });
     });
 
@@ -91,7 +93,7 @@ describe('CONTACT_REGISTRY targets unit tests', () => {
       });
 
       await expect(
-        CONTACT_REGISTRY[ENTITY_TYPES.BUS_LISTING].loadTarget(prisma as any, 'bus-1'),
+        CONTACT_REGISTRY[ENTITY_TYPES.BUS_LISTING].loadTarget(wrapPrisma<PrismaService>(prisma), 'bus-1'),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -107,7 +109,7 @@ describe('CONTACT_REGISTRY targets unit tests', () => {
       });
 
       await expect(
-        CONTACT_REGISTRY[ENTITY_TYPES.BUS_LISTING].loadTarget(prisma as any, 'bus-1'),
+        CONTACT_REGISTRY[ENTITY_TYPES.BUS_LISTING].loadTarget(wrapPrisma<PrismaService>(prisma), 'bus-1'),
       ).rejects.toThrow(NotFoundException);
     });
   });
@@ -124,7 +126,7 @@ describe('CONTACT_REGISTRY targets unit tests', () => {
         deletedAt: null,
       });
 
-      const res = await CONTACT_REGISTRY[ENTITY_TYPES.EQUIPMENT_LISTING].loadTarget(prisma as any, 'eq-1');
+      const res = await CONTACT_REGISTRY[ENTITY_TYPES.EQUIPMENT_LISTING].loadTarget(wrapPrisma<PrismaService>(prisma), 'eq-1');
       expect(res).toEqual({ ownerId: 'user-3', whatsappEnabled: true });
     });
 
@@ -140,7 +142,7 @@ describe('CONTACT_REGISTRY targets unit tests', () => {
       });
 
       await expect(
-        CONTACT_REGISTRY[ENTITY_TYPES.EQUIPMENT_LISTING].loadTarget(prisma as any, 'eq-1'),
+        CONTACT_REGISTRY[ENTITY_TYPES.EQUIPMENT_LISTING].loadTarget(wrapPrisma<PrismaService>(prisma), 'eq-1'),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -149,7 +151,7 @@ describe('CONTACT_REGISTRY targets unit tests', () => {
       prisma.equipmentListing.findFirst.mockResolvedValue(null);
 
       await expect(
-        CONTACT_REGISTRY[ENTITY_TYPES.EQUIPMENT_LISTING].loadTarget(prisma as any, 'eq-1'),
+        CONTACT_REGISTRY[ENTITY_TYPES.EQUIPMENT_LISTING].loadTarget(wrapPrisma<PrismaService>(prisma), 'eq-1'),
       ).rejects.toThrow(NotFoundException);
     });
   });
@@ -165,7 +167,7 @@ describe('CONTACT_REGISTRY targets unit tests', () => {
         hiddenByOwnerStatus: false,
       });
 
-      const res = await CONTACT_REGISTRY[ENTITY_TYPES.OPERATOR_LISTING].loadTarget(prisma as any, 'op-1');
+      const res = await CONTACT_REGISTRY[ENTITY_TYPES.OPERATOR_LISTING].loadTarget(wrapPrisma<PrismaService>(prisma), 'op-1');
       expect(res).toEqual({ ownerId: 'user-4', whatsappEnabled: false });
     });
 
@@ -180,7 +182,7 @@ describe('CONTACT_REGISTRY targets unit tests', () => {
       });
 
       await expect(
-        CONTACT_REGISTRY[ENTITY_TYPES.OPERATOR_LISTING].loadTarget(prisma as any, 'op-1'),
+        CONTACT_REGISTRY[ENTITY_TYPES.OPERATOR_LISTING].loadTarget(wrapPrisma<PrismaService>(prisma), 'op-1'),
       ).rejects.toThrow(NotFoundException);
     });
   });
@@ -196,7 +198,7 @@ describe('CONTACT_REGISTRY targets unit tests', () => {
         hiddenByOwnerStatus: false,
       });
 
-      const res = await CONTACT_REGISTRY[ENTITY_TYPES.SPARE_PART].loadTarget(prisma as any, 'part-1');
+      const res = await CONTACT_REGISTRY[ENTITY_TYPES.SPARE_PART].loadTarget(wrapPrisma<PrismaService>(prisma), 'part-1');
       expect(res).toEqual({ ownerId: 'user-5', whatsappEnabled: true });
     });
 
@@ -211,7 +213,7 @@ describe('CONTACT_REGISTRY targets unit tests', () => {
       });
 
       await expect(
-        CONTACT_REGISTRY[ENTITY_TYPES.SPARE_PART].loadTarget(prisma as any, 'part-1'),
+        CONTACT_REGISTRY[ENTITY_TYPES.SPARE_PART].loadTarget(wrapPrisma<PrismaService>(prisma), 'part-1'),
       ).rejects.toThrow(NotFoundException);
     });
   });
@@ -227,7 +229,7 @@ describe('CONTACT_REGISTRY targets unit tests', () => {
         hiddenByOwnerStatus: false,
       });
 
-      const res = await CONTACT_REGISTRY[ENTITY_TYPES.CAR_SERVICE].loadTarget(prisma as any, 'svc-1');
+      const res = await CONTACT_REGISTRY[ENTITY_TYPES.CAR_SERVICE].loadTarget(wrapPrisma<PrismaService>(prisma), 'svc-1');
       expect(res).toEqual({ ownerId: 'user-6', whatsappEnabled: true });
     });
 
@@ -242,7 +244,7 @@ describe('CONTACT_REGISTRY targets unit tests', () => {
       });
 
       await expect(
-        CONTACT_REGISTRY[ENTITY_TYPES.CAR_SERVICE].loadTarget(prisma as any, 'svc-1'),
+        CONTACT_REGISTRY[ENTITY_TYPES.CAR_SERVICE].loadTarget(wrapPrisma<PrismaService>(prisma), 'svc-1'),
       ).rejects.toThrow(NotFoundException);
     });
   });
@@ -258,7 +260,7 @@ describe('CONTACT_REGISTRY targets unit tests', () => {
         hiddenByOwnerStatus: false,
       });
 
-      const res = await CONTACT_REGISTRY[ENTITY_TYPES.DRIVER_JOB].loadTarget(prisma as any, 'job-1');
+      const res = await CONTACT_REGISTRY[ENTITY_TYPES.DRIVER_JOB].loadTarget(wrapPrisma<PrismaService>(prisma), 'job-1');
       expect(res).toEqual({ ownerId: 'user-7', whatsappEnabled: true });
     });
 
@@ -273,7 +275,7 @@ describe('CONTACT_REGISTRY targets unit tests', () => {
       });
 
       await expect(
-        CONTACT_REGISTRY[ENTITY_TYPES.DRIVER_JOB].loadTarget(prisma as any, 'job-1'),
+        CONTACT_REGISTRY[ENTITY_TYPES.DRIVER_JOB].loadTarget(wrapPrisma<PrismaService>(prisma), 'job-1'),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -288,7 +290,7 @@ describe('CONTACT_REGISTRY targets unit tests', () => {
       });
 
       await expect(
-        CONTACT_REGISTRY[ENTITY_TYPES.DRIVER_JOB].loadTarget(prisma as any, 'job-1'),
+        CONTACT_REGISTRY[ENTITY_TYPES.DRIVER_JOB].loadTarget(wrapPrisma<PrismaService>(prisma), 'job-1'),
       ).rejects.toThrow(NotFoundException);
     });
   });
@@ -303,7 +305,7 @@ describe('CONTACT_REGISTRY targets unit tests', () => {
         hiddenByOwnerStatus: false,
       });
 
-      const res = await CONTACT_REGISTRY[ENTITY_TYPES.DRIVER_PROFILE].loadTarget(prisma as any, 'dp-1');
+      const res = await CONTACT_REGISTRY[ENTITY_TYPES.DRIVER_PROFILE].loadTarget(wrapPrisma<PrismaService>(prisma), 'dp-1');
       expect(res).toEqual({ ownerId: 'user-8', whatsappEnabled: true });
     });
 
@@ -317,7 +319,7 @@ describe('CONTACT_REGISTRY targets unit tests', () => {
       });
 
       await expect(
-        CONTACT_REGISTRY[ENTITY_TYPES.DRIVER_PROFILE].loadTarget(prisma as any, 'dp-1'),
+        CONTACT_REGISTRY[ENTITY_TYPES.DRIVER_PROFILE].loadTarget(wrapPrisma<PrismaService>(prisma), 'dp-1'),
       ).rejects.toThrow(NotFoundException);
     });
   });
@@ -332,7 +334,7 @@ describe('CONTACT_REGISTRY targets unit tests', () => {
         hiddenByOwnerStatus: false,
       });
 
-      const res = await CONTACT_REGISTRY[ENTITY_TYPES.EMPLOYER_PROFILE].loadTarget(prisma as any, 'ep-1');
+      const res = await CONTACT_REGISTRY[ENTITY_TYPES.EMPLOYER_PROFILE].loadTarget(wrapPrisma<PrismaService>(prisma), 'ep-1');
       expect(res).toEqual({ ownerId: 'user-9', whatsappEnabled: true });
     });
 
@@ -346,7 +348,7 @@ describe('CONTACT_REGISTRY targets unit tests', () => {
       });
 
       await expect(
-        CONTACT_REGISTRY[ENTITY_TYPES.EMPLOYER_PROFILE].loadTarget(prisma as any, 'ep-1'),
+        CONTACT_REGISTRY[ENTITY_TYPES.EMPLOYER_PROFILE].loadTarget(wrapPrisma<PrismaService>(prisma), 'ep-1'),
       ).rejects.toThrow(NotFoundException);
     });
   });
@@ -361,7 +363,7 @@ describe('CONTACT_REGISTRY targets unit tests', () => {
         hiddenByOwnerStatus: false,
       });
 
-      const res = await CONTACT_REGISTRY[ENTITY_TYPES.CARRIER_PROFILE].loadTarget(prisma as any, 'cp-1');
+      const res = await CONTACT_REGISTRY[ENTITY_TYPES.CARRIER_PROFILE].loadTarget(wrapPrisma<PrismaService>(prisma), 'cp-1');
       expect(res).toEqual({ ownerId: 'user-10', whatsappEnabled: true });
     });
 
@@ -375,7 +377,7 @@ describe('CONTACT_REGISTRY targets unit tests', () => {
       });
 
       await expect(
-        CONTACT_REGISTRY[ENTITY_TYPES.CARRIER_PROFILE].loadTarget(prisma as any, 'cp-1'),
+        CONTACT_REGISTRY[ENTITY_TYPES.CARRIER_PROFILE].loadTarget(wrapPrisma<PrismaService>(prisma), 'cp-1'),
       ).rejects.toThrow(NotFoundException);
     });
   });
@@ -390,7 +392,7 @@ describe('CONTACT_REGISTRY targets unit tests', () => {
         hiddenByOwnerStatus: false,
       });
 
-      const res = await CONTACT_REGISTRY[ENTITY_TYPES.TRANSPORT_REQUEST].loadTarget(prisma as any, 'tr-1');
+      const res = await CONTACT_REGISTRY[ENTITY_TYPES.TRANSPORT_REQUEST].loadTarget(wrapPrisma<PrismaService>(prisma), 'tr-1');
       expect(res).toEqual({ ownerId: 'user-11', whatsappEnabled: false });
     });
 
@@ -403,7 +405,7 @@ describe('CONTACT_REGISTRY targets unit tests', () => {
         hiddenByOwnerStatus: false,
       });
 
-      const res = await CONTACT_REGISTRY[ENTITY_TYPES.TRANSPORT_REQUEST].loadTarget(prisma as any, 'tr-1');
+      const res = await CONTACT_REGISTRY[ENTITY_TYPES.TRANSPORT_REQUEST].loadTarget(wrapPrisma<PrismaService>(prisma), 'tr-1');
       expect(res).toEqual({ ownerId: 'user-11', whatsappEnabled: false });
     });
 
@@ -417,7 +419,7 @@ describe('CONTACT_REGISTRY targets unit tests', () => {
       });
 
       await expect(
-        CONTACT_REGISTRY[ENTITY_TYPES.TRANSPORT_REQUEST].loadTarget(prisma as any, 'tr-1'),
+        CONTACT_REGISTRY[ENTITY_TYPES.TRANSPORT_REQUEST].loadTarget(wrapPrisma<PrismaService>(prisma), 'tr-1'),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -431,7 +433,7 @@ describe('CONTACT_REGISTRY targets unit tests', () => {
       });
 
       await expect(
-        CONTACT_REGISTRY[ENTITY_TYPES.TRANSPORT_REQUEST].loadTarget(prisma as any, 'tr-1'),
+        CONTACT_REGISTRY[ENTITY_TYPES.TRANSPORT_REQUEST].loadTarget(wrapPrisma<PrismaService>(prisma), 'tr-1'),
       ).rejects.toThrow(NotFoundException);
     });
   });
