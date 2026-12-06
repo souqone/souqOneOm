@@ -195,7 +195,6 @@ describe('AccountStatusService', () => {
 
   describe('liftExpiredSuspensions (Cron Job)', () => {
     it('lifts expired suspensions for found users in batch, invalidating gate and emitting events', async () => {
-      const pastDate = new Date(Date.now() - 5000);
       mockPrisma.user.findMany.mockResolvedValue([
         { id: 'u-batch-1' },
         { id: 'u-batch-2' },

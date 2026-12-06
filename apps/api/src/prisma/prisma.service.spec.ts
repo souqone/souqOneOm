@@ -41,7 +41,7 @@ describe('PrismaService - cleanupPolymorphicOrphans', () => {
     expect(reviewSpy).not.toHaveBeenCalled();
 
     expect(transactionSpy).toHaveBeenCalledTimes(1);
-    const ops = transactionSpy.mock.calls[0][0] as any[];
+    const ops = transactionSpy.mock.calls[0][0] as unknown as unknown[];
     expect(ops).toHaveLength(2);
     expect(ops).toEqual([favoriteOp, conversationOp]);
   });
@@ -80,7 +80,7 @@ describe('PrismaService - cleanupPolymorphicOrphans', () => {
     await service.cleanupPolymorphicOrphans('JOB', 'job-123');
 
     expect(reviewSpy).not.toHaveBeenCalled();
-    const ops = transactionSpy.mock.calls[0][0] as any[];
+    const ops = transactionSpy.mock.calls[0][0] as unknown as unknown[];
     expect(ops).toHaveLength(2);
   });
 
@@ -116,7 +116,7 @@ describe('PrismaService - cleanupPolymorphicOrphans', () => {
     });
 
     expect(transactionSpy).toHaveBeenCalledTimes(1);
-    const ops = transactionSpy.mock.calls[0][0] as any[];
+    const ops = transactionSpy.mock.calls[0][0] as unknown as unknown[];
     expect(ops).toHaveLength(3);
     expect(ops).toEqual([favoriteOp, conversationOp, reviewOp]);
   });

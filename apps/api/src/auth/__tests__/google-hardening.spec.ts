@@ -16,7 +16,6 @@ import * as bcrypt from 'bcryptjs';
 
 describe('B3: Google Hardening & Pre-Hijacking Mitigation (AuthService.googleAuth)', () => {
   let authService: AuthService;
-  let tokenService: AuthTokenService;
   let accountStatusService: AccountStatusService;
   let mockOtp: any;
   let mockBanBlacklistService: any;
@@ -109,7 +108,6 @@ describe('B3: Google Hardening & Pre-Hijacking Mitigation (AuthService.googleAut
     }).compile();
 
     authService = module.get<AuthService>(AuthService);
-    tokenService = module.get<AuthTokenService>(AuthTokenService);
     accountStatusService = module.get<AccountStatusService>(AccountStatusService);
 
     // Mock OAuth2Client verifyIdToken on the service instance

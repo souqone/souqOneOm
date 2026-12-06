@@ -8,7 +8,6 @@ import {
   HttpStatus,
   INestApplication,
   Post,
-  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import { JwtModule, JwtService } from '@nestjs/jwt';
@@ -30,7 +29,6 @@ import { MailService } from '../../mail/mail.service';
 import { RedisService } from '../../redis/redis.service';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { GlobalExceptionFilter } from '../../common/filters/http-exception.filter';
-import { VERIFICATION_TOKEN_TTL } from '../auth.constants';
 import { BanBlacklistService } from '../../ban-blacklist/ban-blacklist.service';
 
 const mockBanBlacklistService = {
@@ -78,7 +76,6 @@ describe('AUTH-VERIFY-GATE Backend Specification Suite', () => {
   let jwtStrategy: JwtStrategy;
   let authTokenService: AuthTokenService;
   let authService: AuthService;
-  let authAuditService: AuthAuditService;
 
   const mockPrisma = {
     user: {
@@ -124,7 +121,7 @@ describe('AUTH-VERIFY-GATE Backend Specification Suite', () => {
     }),
     getTTL: jest.fn().mockResolvedValue(900),
     expire: jest.fn().mockResolvedValue(undefined),
-    trySetNX: jest.fn().mockImplementation(async (k: string, v: string, ttl: number) => {
+    trySetNX: jest.fn().mockImplementation(async (k: string, v: string, _ttl: number) => {
       if (redisStore.has(k)) return 'exists';
       redisStore.set(k, v);
       return 'acquired';
@@ -133,7 +130,7 @@ describe('AUTH-VERIFY-GATE Backend Specification Suite', () => {
 
   const mockOtp = {
     issue: jest.fn().mockResolvedValue('112233'),
-    verify: jest.fn().mockImplementation(async (userId: string, purpose: any, code: string) => {
+    verify: jest.fn().mockImplementation(async (_userId: string, _purpose: any, code: string) => {
       if (code === '112233' || code === '123456') return 'OK';
       return 'INVALID';
     }),
@@ -144,7 +141,7 @@ describe('AUTH-VERIFY-GATE Backend Specification Suite', () => {
     jest.clearAllMocks();
     redisStore.clear();
     mockOtp.issue.mockResolvedValue('112233');
-    mockOtp.verify.mockImplementation(async (userId: string, purpose: any, code: string) => {
+    mockOtp.verify.mockImplementation(async (_userId: string, _purpose: any, code: string) => {
       if (code === '112233' || code === '123456') return 'OK';
       return 'INVALID';
     });
@@ -439,7 +436,6 @@ describe('AUTH-VERIFY-GATE Backend Specification Suite', () => {
       }).compile();
 
       authService = moduleRef.get<AuthService>(AuthService);
-      authAuditService = moduleRef.get<AuthAuditService>(AuthAuditService);
       authTokenService = moduleRef.get<AuthTokenService>(AuthTokenService);
       jwtService = moduleRef.get<JwtService>(JwtService);
     });
@@ -533,9 +529,10 @@ describe('AUTH-VERIFY-GATE Backend Specification Suite', () => {
 
       expect(res.accessToken).toBeDefined();
       expect(res.refreshToken).toBeDefined();
-      expect(res.user.isVerified).toBe(true);
+      expect(res.user).toBeDefined();
+      expect(res.user!.isVerified).toBe(true);
 
-      const payload: any = jwtService.verify(res.accessToken);
+      const payload: any = jwtService.verify(res.accessToken!);
       expect(payload.verified).toBe(true);
     });
 

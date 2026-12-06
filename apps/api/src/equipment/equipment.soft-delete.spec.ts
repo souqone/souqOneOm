@@ -52,7 +52,7 @@ describe('EquipmentListingsService - Soft Delete (Task EB3)', () => {
         }),
         findMany: jest.fn().mockResolvedValue([{ ...mockListing }]),
         count: jest.fn().mockResolvedValue(1),
-        update: jest.fn().mockImplementation(({ where, data }: any) => {
+        update: jest.fn().mockImplementation(({ where: _where, data }: any) => {
           return Promise.resolve({ ...mockListing, ...data });
         }),
         delete: jest.fn(),
@@ -314,7 +314,7 @@ describe('EquipmentListingsService - Soft Delete (Task EB3)', () => {
   describe('4. cross-consumer soft-delete enforcement (Uploads, Favorites, Payments Activation)', () => {
     it('UploadImageManagerService.addImageToEquipment throws 404 for soft-deleted listing', async () => {
       const { UploadImageManagerService } = await import('../uploads/upload-image-manager.service');
-      const uploadService = new UploadImageManagerService(prismaMock as any);
+      const uploadService = new UploadImageManagerService(prismaMock as never, {} as never, {} as never);
 
       // findFirst returns null when deletedAt: null is queried against deleted listing
       prismaMock.equipmentListing.findFirst.mockResolvedValueOnce(null);

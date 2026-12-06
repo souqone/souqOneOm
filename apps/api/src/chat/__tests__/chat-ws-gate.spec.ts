@@ -3,7 +3,6 @@ import * as jwt from 'jsonwebtoken';
 import { WsJwtGuard } from '../guards/ws-jwt.guard';
 import { ChatGateway } from '../chat.gateway';
 import { assertVerifiedAccessPayload } from '../../auth/auth-token.validator';
-import { AccessTokenGate } from '../../auth/access-token-gate.service';
 
 describe('Chat WebSocket Verification Gate Specification (AUTH-VERIFY-GATE)', () => {
   const secret = 'super-secret-key-at-least-32-chars-long-for-test!!';

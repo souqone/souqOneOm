@@ -102,7 +102,7 @@ describe('mail.templates', () => {
 
     let match: RegExpExecArray | null;
     while ((match = tokenRegex.exec(html)) !== null) {
-      const [full, comment, doctype, styleTag, scriptTag, tag, text] = match;
+      const [_full, comment, doctype, styleTag, scriptTag, tag, text] = match;
       if (comment || doctype || styleTag || scriptTag) continue;
 
       if (tag) {
@@ -241,7 +241,7 @@ describe('mail.templates', () => {
       expectedPreheader: `تلقينا طلباً لإعادة تعيين كلمة المرور. ينتهي الرمز خلال ${VERIFICATION_CODE_TTL_MINUTES} دقيقة.`,
       expectedBodySentence: 'تلقينا طلباً لإعادة تعيين كلمة المرور الخاصة بحسابكم في <bdi dir="ltr">SouqOne</bdi>. يرجى إدخال الرمز التالي في التطبيق للمتابعة:',
     },
-  ])('$name', ({ name, builder, expectedSubject, expectedPreheader, expectedBodySentence }) => {
+  ])('$name', ({ builder, expectedSubject, expectedPreheader, expectedBodySentence }) => {
     it('should generate valid subject, html, and text with code and TTL', () => {
       const result = builder({ code: sampleCode });
 
@@ -313,8 +313,9 @@ describe('mail.templates', () => {
       expect(result.html).toContain(BRAND_LOGO_URL);
 
       // Logo alt text is exactly the English brand
-      expect(extractAttribute(imgs[0], 'alt')).toBe('SouqOne');
-      expect(extractAttribute(imgs[0], 'id')).toBe('brand-logo');
+      expect(imgs[0]).toBeDefined();
+      expect(extractAttribute(imgs[0]!, 'alt')).toBe('SouqOne');
+      expect(extractAttribute(imgs[0]!, 'id')).toBe('brand-logo');
 
       // #009CB5 is preserved for borders and lines, never as text color
       expect(result.html).not.toMatch(/(?<!background-)color\s*:\s*#009CB5/i);

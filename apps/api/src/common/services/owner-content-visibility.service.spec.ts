@@ -1,7 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   OwnerContentVisibilityService,
-  VISIBILITY_BATCH_CHUNK_SIZE,
   VisibilityCrossVerticalError,
 } from './owner-content-visibility.service';
 import { PrismaService } from '../../prisma/prisma.service';

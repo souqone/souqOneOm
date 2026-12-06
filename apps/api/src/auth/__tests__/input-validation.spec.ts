@@ -1,4 +1,4 @@
-import { ValidationPipe, BadRequestException, NotFoundException } from '@nestjs/common';
+import { ValidationPipe, BadRequestException } from '@nestjs/common';
 import { VerifyEmailDto } from '../dto/verify-email.dto';
 import { ResetPasswordDto } from '../dto/reset-password.dto';
 import { SignupDto } from '../dto/signup.dto';
@@ -6,7 +6,6 @@ import { ChangePasswordDto } from '../../users/dto/change-password.dto';
 import { UpdateProfileDto } from '../../users/dto/update-profile.dto';
 import { AuthTokenService } from '../auth-token.service';
 import { AuthService } from '../auth.service';
-import { AuthAuditService } from '../auth-audit.service';
 import { normalizeDigits } from '../auth.validators';
 
 describe('Auth & Input Validation Suite', () => {

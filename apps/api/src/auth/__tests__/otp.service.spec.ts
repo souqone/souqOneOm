@@ -1,5 +1,4 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import * as crypto from 'crypto';
 import { OtpService } from '../otp.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { OtpPurpose } from '@prisma/client';
@@ -12,7 +11,6 @@ describe('OtpService Unit Tests', () => {
   const mockPrisma = {
     otpChallenge: {
       findFirst: jest.fn().mockImplementation(async ({ where, orderBy }) => {
-        const now = new Date();
         const matches = challenges.filter((c) => {
           if (where.userId && c.userId !== where.userId) return false;
           if (where.phoneE164 && c.phoneE164 !== where.phoneE164) return false;
@@ -31,7 +29,6 @@ describe('OtpService Unit Tests', () => {
       }),
       updateMany: jest.fn().mockImplementation(async ({ where, data }) => {
         let count = 0;
-        const now = new Date();
         for (const c of challenges) {
           if (where.id && c.id !== where.id) continue;
           if (where.userId && c.userId !== where.userId) continue;

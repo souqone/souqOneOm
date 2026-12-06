@@ -40,7 +40,7 @@ describe('Outbox Integration', () => {
         if (typeof cb === 'function') return cb(mockPrisma);
         if (Array.isArray(cb)) return Promise.all(cb);
       }),
-      busListing: { create: jest.fn().mockResolvedValue({ id: '1' }), update: jest.fn().mockResolvedValue({ id: '1' }), delete: jest.fn().mockResolvedValue({ id: '1' }), findUnique: jest.fn().mockResolvedValue({ id: '1', userId: 'owner', sellerId: 'owner' }), findFirst: jest.fn().mockResolvedValue(null) },
+      busListing: { create: jest.fn().mockResolvedValue({ id: '1' }), update: jest.fn().mockResolvedValue({ id: '1' }), delete: jest.fn().mockResolvedValue({ id: '1' }), findUnique: jest.fn().mockResolvedValue({ id: '1', userId: 'owner', sellerId: 'owner', version: 1 }), findFirst: jest.fn().mockResolvedValue(null) },
       equipmentListing: { create: jest.fn().mockResolvedValue({ id: '1' }), update: jest.fn().mockResolvedValue({ id: '1' }), delete: jest.fn().mockResolvedValue({ id: '1' }), findUnique: jest.fn().mockResolvedValue({ id: '1', userId: 'owner', sellerId: 'owner' }), findFirst: jest.fn().mockResolvedValue(null) },
       operatorListing: { create: jest.fn().mockResolvedValue({ id: '1' }), update: jest.fn().mockResolvedValue({ id: '1' }), delete: jest.fn().mockResolvedValue({ id: '1' }), findUnique: jest.fn().mockResolvedValue({ id: '1', userId: 'owner', sellerId: 'owner' }), findFirst: jest.fn().mockResolvedValue(null) },
       operatorDeletionRequest: { findUnique: jest.fn().mockResolvedValue({ id: 'req-1', operatorListingId: '1', userId: 'owner', status: 'PENDING' }), update: jest.fn().mockResolvedValue({ id: 'req-1' }), findFirst: jest.fn().mockResolvedValue(null) },
@@ -106,7 +106,7 @@ describe('Outbox Integration', () => {
       expect(mockPrisma.outboxEvent.create).toHaveBeenCalledWith(expect.objectContaining({ data: { entityType: ENTITY_TYPES.BUS_LISTING, entityId: '1', action: 'UPSERT' } }));
     });
     it('should create OutboxEvent with BUS_LISTING + UPSERT on bus update', async () => {
-      await busesService.update('1', 'owner', {});
+      await busesService.update('1', 'owner', { version: 1 });
       expect(mockPrisma.outboxEvent.create).toHaveBeenCalledWith(expect.objectContaining({ data: { entityType: ENTITY_TYPES.BUS_LISTING, entityId: '1', action: 'UPSERT' } }));
     });
     it('should create OutboxEvent with BUS_LISTING + DELETE on bus delete', async () => {

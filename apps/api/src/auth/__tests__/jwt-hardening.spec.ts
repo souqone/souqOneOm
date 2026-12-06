@@ -7,7 +7,6 @@ import {
   getJwtSecret,
   getJwtPreviousSecret,
   getJwtModuleOptions,
-  resolveJwtSecretForToken,
   verifyAccessToken,
   MIN_JWT_SECRET_LENGTH,
   DEV_FALLBACK_SECRET,

@@ -1,5 +1,4 @@
 import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
-import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PartsService } from './parts.service';
 import { UploadImageManagerService } from '../uploads/upload-image-manager.service';
 import { FavoritesService } from '../favorites/favorites.service';
@@ -50,7 +49,7 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
         }),
         findMany: jest.fn().mockResolvedValue([{ ...mockPart }]),
         count: jest.fn().mockResolvedValue(1),
-        update: jest.fn().mockImplementation(({ where, data }: any) => {
+        update: jest.fn().mockImplementation(({ where: _where, data }: any) => {
           return Promise.resolve({ ...mockPart, ...data, version: (mockPart.version || 1) + 1 });
         }),
         delete: jest.fn(),

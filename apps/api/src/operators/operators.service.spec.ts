@@ -489,6 +489,9 @@ describe('OperatorsService', () => {
       });
 
       const res = await service.findOne('op-1', 'owner-id');
+      if (!('pendingDeletionRequest' in res) || !res.pendingDeletionRequest) {
+        throw new Error('Expected pendingDeletionRequest to be defined');
+      }
       expect(res.pendingDeletionRequest).toBeDefined();
       expect(res.pendingDeletionRequest.id).toBe('req-1');
       expect(res.pendingDeletionRequest.status).toBe(OperatorDeletionStatus.PENDING);
@@ -499,17 +502,17 @@ describe('OperatorsService', () => {
       prisma.operatorDeletionRequest.findFirst.mockResolvedValue(null);
 
       const res = await service.findOne('op-1', 'owner-id');
-      expect(res.pendingDeletionRequest).toBeNull();
+      expect('pendingDeletionRequest' in res ? res.pendingDeletionRequest : undefined).toBeNull();
     });
 
     it('should NOT include pendingDeletionRequest at all if requested by someone else (public view)', async () => {
       prisma.operatorListing.findUnique.mockResolvedValue({ id: 'op-1', userId: 'owner-id', status: 'ACTIVE', hiddenByOwnerStatus: false });
       // Call with no userId or a different userId
       const res = await service.findOne('op-1', 'other-user');
-      expect(res.pendingDeletionRequest).toBeUndefined();
+      expect('pendingDeletionRequest' in res ? res.pendingDeletionRequest : undefined).toBeUndefined();
 
       const res2 = await service.findOne('op-1');
-      expect(res2.pendingDeletionRequest).toBeUndefined();
+      expect('pendingDeletionRequest' in res2 ? res2.pendingDeletionRequest : undefined).toBeUndefined();
 
       expect(prisma.operatorDeletionRequest.findFirst).not.toHaveBeenCalled();
     });
@@ -533,7 +536,7 @@ describe('OperatorsService', () => {
       expect(res.length).toBe(2);
       
       expect(res[0].pendingDeletionRequest).toBeDefined();
-      expect(res[0].pendingDeletionRequest.id).toBe('req-1');
+      expect(res[0].pendingDeletionRequest!.id).toBe('req-1');
       
       expect(res[1].pendingDeletionRequest).toBeNull();
       

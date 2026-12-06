@@ -25,7 +25,7 @@ describe('Buses Soft-Delete Gaps Enforcement (Task D-046)', () => {
 
   describe('UploadImageManagerService.addImageToBus', () => {
     it('throws 404 when bus listing is soft-deleted (findFirst returns null for deletedAt: null)', async () => {
-      const service = new UploadImageManagerService(prismaMock as any);
+      const service = new UploadImageManagerService(prismaMock as never, {} as never, {} as never);
       prismaMock.busListing.findFirst.mockResolvedValueOnce(null);
 
       await expect(

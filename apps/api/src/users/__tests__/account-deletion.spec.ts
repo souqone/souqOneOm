@@ -1,10 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   BadRequestException,
-  ForbiddenException,
-  NotFoundException,
   UnauthorizedException,
-  ConflictException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { UsersService } from '../users.service';
@@ -798,8 +795,6 @@ describe('Account Deletion (PR 2A & PR 2B) — Comprehensive Test Suite', () => 
     });
 
     it('handles concurrent deletion requests with compare-and-set: winner schedules, loser returns existing date, hooks run once', async () => {
-      const scheduledDate = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000);
-
       mockPrisma.user.findUnique.mockImplementation(async () => ({
         id: 'user-concurrent',
         email: 'concurrent@souqone.om',

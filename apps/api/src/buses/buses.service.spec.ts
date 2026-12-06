@@ -40,12 +40,13 @@ const mockPrisma = {
     create: jest.fn(),
   },
   outboxEvent: { create: jest.fn() },
-  $transaction: jest.fn(async (cb) => {
-    if (typeof cb === 'function') return cb(mockPrisma);
-    if (Array.isArray(cb)) return Promise.all(cb);
-  }),
+  $transaction: jest.fn(),
   cleanupPolymorphicOrphans: jest.fn(),
 };
+mockPrisma.$transaction.mockImplementation(async (cb: unknown) => {
+  if (typeof cb === 'function') return cb(mockPrisma);
+  if (Array.isArray(cb)) return Promise.all(cb);
+});
 
 const mockRedis = {
   setNX: jest.fn(),

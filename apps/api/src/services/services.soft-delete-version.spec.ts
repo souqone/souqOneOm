@@ -64,7 +64,7 @@ describe('CarServices - Soft Delete, Versioning & Image Cache (Task D-105 / PB-1
         }),
         findMany: jest.fn().mockResolvedValue([{ ...mockService }]),
         count: jest.fn().mockResolvedValue(1),
-        update: jest.fn().mockImplementation(({ where, data }: any) => {
+        update: jest.fn().mockImplementation(({ where: _where, data }: any) => {
           return Promise.resolve({ ...mockService, ...data, version: (mockService.version || 1) + 1 });
         }),
         delete: jest.fn(),

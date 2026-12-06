@@ -1,12 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import {
-  BadRequestException,
-  ConflictException,
   ForbiddenException,
-  HttpException,
   HttpStatus,
-  NotFoundException,
-  UnauthorizedException,
 } from '@nestjs/common';
 import { UsersService } from '../users.service';
 import { PrismaService } from '../../prisma/prisma.service';

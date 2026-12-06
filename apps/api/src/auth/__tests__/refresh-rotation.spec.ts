@@ -48,7 +48,6 @@ describe('RefreshToken Rotation & Family Tracking Suite', () => {
         return row ? { ...row } : null;
       }),
       findMany: jest.fn().mockImplementation(async ({ where }) => {
-        const now = new Date();
         return tokens
           .filter((t) => {
             if (where.userId && t.userId !== where.userId) return false;
@@ -305,9 +304,9 @@ describe('RefreshToken Rotation & Family Tracking Suite', () => {
 
   describe('7. UsersService.revokeSession', () => {
     it('revokes the entire family when a session is revoked', async () => {
-      const rawToken1 = await tokenService.generateRefreshToken('u-1');
+      await tokenService.generateRefreshToken('u-1');
       const familyId = tokens[0].familyId;
-      const rawToken2 = await tokenService.generateRefreshToken('u-1', familyId);
+      await tokenService.generateRefreshToken('u-1', familyId);
 
       expect(tokens.filter((t) => t.familyId === familyId && t.revokedAt === null).length).toBe(2);
 

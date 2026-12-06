@@ -79,12 +79,14 @@ describe('AdminUsersService', () => {
 
   const adminJwt: JwtPayload = {
     sub: 'admin-uuid-1',
+    username: 'admin',
     role: UserRole.ADMIN,
     email: 'admin@example.test',
   };
 
   const moderatorJwt: JwtPayload = {
     sub: 'mod-uuid-2',
+    username: 'moderator',
     role: UserRole.MODERATOR,
     email: 'mod@example.test',
   };
@@ -170,7 +172,7 @@ describe('AdminUsersService', () => {
     it('searches full email with equals insensitive when q contains @ and domain', async () => {
       mockPrisma.user.findMany.mockResolvedValue([]);
 
-      await service.listUsers({ q: 'exact@example.test' });
+      await service.listUsers({ q: 'exact@example.test', limit: 20 });
 
       expect(mockPrisma.user.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -184,7 +186,7 @@ describe('AdminUsersService', () => {
     it('searches full phone with equals when q is all digits', async () => {
       mockPrisma.user.findMany.mockResolvedValue([]);
 
-      await service.listUsers({ q: '96891234567' });
+      await service.listUsers({ q: '96891234567', limit: 20 });
 
       expect(mockPrisma.user.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -201,7 +203,7 @@ describe('AdminUsersService', () => {
     it('searches username and displayName with contains when q is regular text', async () => {
       mockPrisma.user.findMany.mockResolvedValue([]);
 
-      await service.listUsers({ q: 'mahmoud' });
+      await service.listUsers({ q: 'mahmoud', limit: 20 });
 
       expect(mockPrisma.user.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -287,6 +289,7 @@ describe('AdminUsersService', () => {
         action: USER_BAN,
         from: '2026-10-01T00:00:00Z',
         to: '2026-10-15T23:59:59Z',
+        limit: 20,
       });
 
       expect(result.logs).toHaveLength(1);

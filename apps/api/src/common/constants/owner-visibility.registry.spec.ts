@@ -1,6 +1,5 @@
 import {
   OWNER_VISIBILITY_REGISTRY,
-  OwnerVisibilityConfig,
 } from './owner-visibility.registry';
 import { ENTITY_TYPES } from './entity-types.constants';
 
