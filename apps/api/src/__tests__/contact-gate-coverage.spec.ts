@@ -21,7 +21,6 @@ import { BusesService } from '../buses/buses.service';
 import { EquipmentListingsService } from '../equipment/equipment-listings.service';
 import { OperatorsService } from '../operators/operators.service';
 import { PartsService } from '../parts/parts.service';
-import { BaseListingService } from '../common/services/base-listing.service';
 import { ServicesService } from '../services/services.service';
 import { JobsService } from '../jobs/jobs.service';
 import { DriverProfileService } from '../jobs/driver-profile.service';

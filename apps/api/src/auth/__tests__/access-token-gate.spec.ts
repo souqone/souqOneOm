@@ -44,7 +44,7 @@ describe('AccessTokenGate (Unit Tests)', () => {
   it('accepts token without tv claim (grace period transition)', async () => {
     mockRedis.get.mockResolvedValue({ tv: 3, status: AccountStatus.ACTIVE, role: UserRole.USER });
 
-    const result = await gate.validate({ sub: 'user-1', role: 'USER' });
+    const result = await gate.validate({ sub: 'user-1', username: 'user-1', role: 'USER' });
     expect(result).toEqual({ tv: 3, status: AccountStatus.ACTIVE, role: UserRole.USER });
     expect(mockPrisma.user.findUnique).not.toHaveBeenCalled();
   });
@@ -53,21 +53,21 @@ describe('AccessTokenGate (Unit Tests)', () => {
     mockRedis.get.mockResolvedValue({ tv: 2, status: AccountStatus.ACTIVE, role: UserRole.USER });
 
     await expect(
-      gate.validate({ sub: 'user-1', role: 'USER', tv: 1 }),
+      gate.validate({ sub: 'user-1', username: 'user-1', role: 'USER', tv: 1 }),
     ).rejects.toThrow(UnauthorizedException);
   });
 
   it('accepts token if payload.tv matches current tokenVersion', async () => {
     mockRedis.get.mockResolvedValue({ tv: 2, status: AccountStatus.ACTIVE, role: UserRole.USER });
 
-    const result = await gate.validate({ sub: 'user-1', role: 'USER', tv: 2 });
+    const result = await gate.validate({ sub: 'user-1', username: 'user-1', role: 'USER', tv: 2 });
     expect(result).toEqual({ tv: 2, status: AccountStatus.ACTIVE, role: UserRole.USER });
   });
 
   it('rejects with 401 if user status is BANNED, SUSPENDED, or DELETED with appropriate error code', async () => {
     mockRedis.get.mockResolvedValue({ tv: 1, status: AccountStatus.BANNED, role: UserRole.USER });
     try {
-      await gate.validate({ sub: 'user-1', role: 'USER', tv: 1 });
+      await gate.validate({ sub: 'user-1', username: 'user-1', role: 'USER', tv: 1 });
       fail('Expected UnauthorizedException');
     } catch (err: any) {
       expect(err).toBeInstanceOf(UnauthorizedException);
@@ -81,7 +81,7 @@ describe('AccessTokenGate (Unit Tests)', () => {
 
     mockRedis.get.mockResolvedValue({ tv: 1, status: AccountStatus.SUSPENDED, role: UserRole.USER });
     try {
-      await gate.validate({ sub: 'user-1', role: 'USER', tv: 1 });
+      await gate.validate({ sub: 'user-1', username: 'user-1', role: 'USER', tv: 1 });
       fail('Expected UnauthorizedException');
     } catch (err: any) {
       expect(err).toBeInstanceOf(UnauthorizedException);
@@ -95,7 +95,7 @@ describe('AccessTokenGate (Unit Tests)', () => {
 
     mockRedis.get.mockResolvedValue({ tv: 1, status: AccountStatus.DELETED, role: UserRole.USER });
     try {
-      await gate.validate({ sub: 'user-1', role: 'USER', tv: 1 });
+      await gate.validate({ sub: 'user-1', username: 'user-1', role: 'USER', tv: 1 });
       fail('Expected UnauthorizedException');
     } catch (err: any) {
       expect(err).toBeInstanceOf(UnauthorizedException);
@@ -117,7 +117,7 @@ describe('AccessTokenGate (Unit Tests)', () => {
       role: UserRole.USER,
     });
 
-    const result = await gate.validate({ sub: 'user-1', role: 'USER', tv: 4 });
+    const result = await gate.validate({ sub: 'user-1', username: 'user-1', role: 'USER', tv: 4 });
     expect(result).toEqual({ tv: 4, status: AccountStatus.ACTIVE, role: UserRole.USER });
     expect(mockPrisma.user.findUnique).toHaveBeenCalledWith({
       where: { id: 'user-1' },
@@ -140,7 +140,7 @@ describe('AccessTokenGate (Unit Tests)', () => {
       role: UserRole.ADMIN,
     });
 
-    const result = await gate.validate({ sub: 'user-1', role: 'USER', tv: 2 });
+    const result = await gate.validate({ sub: 'user-1', username: 'user-1', role: 'USER', tv: 2 });
     expect(result).toEqual({ tv: 2, status: AccountStatus.ACTIVE, role: UserRole.ADMIN });
     expect(mockPrisma.user.findUnique).toHaveBeenCalledWith({
       where: { id: 'user-1' },
@@ -162,7 +162,7 @@ describe('AccessTokenGate (Unit Tests)', () => {
       role: UserRole.USER,
     });
 
-    const result = await gate.validate({ sub: 'user-1', role: 'USER', tv: 2 });
+    const result = await gate.validate({ sub: 'user-1', username: 'user-1', role: 'USER', tv: 2 });
     expect(result).toEqual({ tv: 2, status: AccountStatus.ACTIVE, role: UserRole.USER });
     expect(mockPrisma.user.findUnique).toHaveBeenCalledWith({
       where: { id: 'user-1' },
@@ -179,7 +179,7 @@ describe('AccessTokenGate (Unit Tests)', () => {
       role: UserRole.USER,
     });
 
-    const result = await gate.validate({ sub: 'user-1', role: 'USER', tv: 2 });
+    const result = await gate.validate({ sub: 'user-1', username: 'user-1', role: 'USER', tv: 2 });
     expect(result).toEqual({ tv: 2, status: AccountStatus.ACTIVE, role: UserRole.USER });
     expect(mockPrisma.user.findUnique).toHaveBeenCalledWith({
       where: { id: 'user-1' },
@@ -192,7 +192,7 @@ describe('AccessTokenGate (Unit Tests)', () => {
     mockPrisma.user.findUnique.mockRejectedValue(new Error('Postgres connection timeout / dead pool'));
 
     await expect(
-      gate.validate({ sub: 'user-1', role: 'USER', tv: 1 }),
+      gate.validate({ sub: 'user-1', username: 'user-1', role: 'USER', tv: 1 }),
     ).rejects.toThrow(UnauthorizedException);
   });
 
@@ -201,7 +201,7 @@ describe('AccessTokenGate (Unit Tests)', () => {
     mockPrisma.user.findUnique.mockResolvedValue(null);
 
     await expect(
-      gate.validate({ sub: 'user-missing', role: 'USER', tv: 1 }),
+      gate.validate({ sub: 'user-missing', username: 'user-missing', role: 'USER', tv: 1 }),
     ).rejects.toThrow(UnauthorizedException);
   });
 
@@ -229,7 +229,7 @@ describe('AccessTokenGate (Unit Tests)', () => {
       role: UserRole.USER,
     });
 
-    const res1 = await gate.validate({ sub: 'user-1', role: 'USER', tv: 2 });
+    const res1 = await gate.validate({ sub: 'user-1', username: 'user-1', role: 'USER', tv: 2 });
     expect(res1).toEqual({ tv: 2, status: AccountStatus.ACTIVE, role: UserRole.USER });
     expect(mockPrisma.user.findUnique).toHaveBeenCalledWith({
       where: { id: 'user-1' },
@@ -246,7 +246,7 @@ describe('AccessTokenGate (Unit Tests)', () => {
       role: UserRole.USER,
     });
 
-    const res2 = await gate.validate({ sub: 'user-1', role: 'USER', tv: 2 });
+    const res2 = await gate.validate({ sub: 'user-1', username: 'user-1', role: 'USER', tv: 2 });
     expect(res2).toEqual({ tv: 2, status: AccountStatus.ACTIVE, role: UserRole.USER });
     expect(mockPrisma.user.findUnique).toHaveBeenCalledTimes(1);
 
@@ -260,7 +260,7 @@ describe('AccessTokenGate (Unit Tests)', () => {
       role: UserRole.USER,
     });
 
-    const res3 = await gate.validate({ sub: 'user-1', role: 'USER', tv: 2 });
+    const res3 = await gate.validate({ sub: 'user-1', username: 'user-1', role: 'USER', tv: 2 });
     expect(res3).toEqual({ tv: 2, status: AccountStatus.ACTIVE, role: UserRole.USER });
     expect(mockPrisma.user.findUnique).toHaveBeenCalledTimes(1);
   });

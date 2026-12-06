@@ -6,7 +6,6 @@ import { PhoneAuthController } from './phone-auth.controller';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { MailService } from '../mail/mail.service';
-import { WHATSAPP_OTP_SENDER } from '../whatsapp/senders';
 
 @Global()
 @Module({
@@ -37,8 +36,9 @@ describe('PhoneAuthModule Dependency Injection', () => {
       banBlacklistEntry: {
         findFirst: jest.fn(),
       },
-      $transaction: jest.fn((cb) => cb(mockPrisma)),
+      $transaction: jest.fn(),
     };
+    mockPrisma.$transaction.mockImplementation((cb: (tx: typeof mockPrisma) => unknown) => cb(mockPrisma));
 
     const moduleRef = await Test.createTestingModule({
       imports: [PhoneAuthModule, MockInfrastructureModule],

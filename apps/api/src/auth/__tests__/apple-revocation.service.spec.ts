@@ -1,7 +1,4 @@
 import {
-  BadRequestException,
-  ServiceUnavailableException,
-  UnauthorizedException,
   Logger,
 } from '@nestjs/common';
 import * as crypto from 'crypto';

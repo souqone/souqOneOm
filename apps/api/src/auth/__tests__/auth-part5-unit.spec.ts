@@ -178,7 +178,7 @@ describe('Auth Part 5 Unit Tests (Null Email & Dual-Write)', () => {
 
       mockPrisma.user.create.mockResolvedValue(createdUser);
 
-      const result = await authService.googleAuth('valid-token-1', '127.0.0.1', 'jest');
+      const result = await authService.googleAuth({ credential: 'valid-token-1' }, '127.0.0.1', 'jest');
 
       expect(mockPrisma.user.create).toHaveBeenCalled();
       expect(mockPrisma.authIdentity.upsert).toHaveBeenCalledWith({
@@ -234,7 +234,7 @@ describe('Auth Part 5 Unit Tests (Null Email & Dual-Write)', () => {
         passwordHash: null,
       });
 
-      const result = await authService.googleAuth('valid-token-2', '127.0.0.1', 'jest');
+      const result = await authService.googleAuth({ credential: 'valid-token-2' }, '127.0.0.1', 'jest');
 
       expect(mockPrisma.user.updateMany).toHaveBeenCalled();
       expect(mockPrisma.authIdentity.upsert).toHaveBeenCalledWith({

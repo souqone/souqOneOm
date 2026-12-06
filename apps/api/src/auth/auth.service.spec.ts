@@ -12,7 +12,6 @@ import { OtpService } from './otp.service';
 import { AccessTokenGate } from './access-token-gate.service';
 import { AccountStatusService } from './account-status.service';
 import { BanBlacklistService } from '../ban-blacklist/ban-blacklist.service';
-import { OtpPurpose } from '@prisma/client';
 
 const mockBanBlacklistService = {
   isPhoneBlocked: jest.fn().mockResolvedValue(false),
@@ -72,7 +71,7 @@ function hashToken(token: string) {
 
 const mockOtp = {
   issue: jest.fn().mockResolvedValue('123456'),
-  verify: jest.fn().mockImplementation(async (userId: string, purpose: any, code: string) => {
+  verify: jest.fn().mockImplementation(async (_userId: string, _purpose: any, code: string) => {
     if (code === '123456' || code === '654321') return 'OK';
     if (code === 'expired') return 'MISSING_OR_EXPIRED';
     return 'INVALID';
@@ -91,7 +90,7 @@ describe('AuthService', () => {
     mockRedis.incr.mockResolvedValue(1);
 
     mockOtp.issue.mockResolvedValue('123456');
-    mockOtp.verify.mockImplementation(async (userId: string, purpose: any, code: string) => {
+    mockOtp.verify.mockImplementation(async (_userId: string, _purpose: any, code: string) => {
       if (code === '123456' || code === '654321') return 'OK';
       if (code === 'expired') return 'MISSING_OR_EXPIRED';
       return 'INVALID';
@@ -446,7 +445,8 @@ describe('AuthService', () => {
       const result = await service.verifyEmail('user-1', '123456');
       expect(result.accessToken).toBe('mock-access-token');
       expect(result.refreshToken).toBeDefined();
-      expect(result.user.isVerified).toBe(true);
+      expect(result.user).toBeDefined();
+      expect(result.user!.isVerified).toBe(true);
     });
 
     it('should throw for wrong code', async () => {
@@ -1046,7 +1046,7 @@ describe('AuthService', () => {
         });
 
         await expect(
-          service.googleAuth({ idToken: 'valid-google-token' }),
+          service.googleAuth({ credential: 'valid-google-token' }),
         ).rejects.toThrow(ForbiddenException);
 
         expect(mockAccountStatusService.assertCanAuthenticate).toHaveBeenCalledWith(

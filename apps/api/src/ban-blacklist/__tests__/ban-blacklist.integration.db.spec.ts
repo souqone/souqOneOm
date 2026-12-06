@@ -10,7 +10,6 @@ import {
   BanBlacklistKind,
   OtpPurpose,
 } from '@prisma/client';
-import { ForbiddenException } from '@nestjs/common';
 import { BanBlacklistService, computeBanBlacklistHash } from '../ban-blacklist.service';
 import { AdminUsersService } from '../../admin-users/admin-users.service';
 import { PhoneVerificationService } from '../../whatsapp/phone-verification.service';
@@ -153,16 +152,6 @@ describeOrSkip('BanBlacklist Integration & Real PostgreSQL Deterministic Concurr
     const mockMail = {
       sendVerificationEmail: jest.fn().mockResolvedValue(undefined),
       sendPasswordResetEmail: jest.fn().mockResolvedValue(undefined),
-    };
-    const mockRedis = {
-      get: jest.fn().mockResolvedValue(null),
-      set: jest.fn().mockResolvedValue(undefined),
-      del: jest.fn().mockResolvedValue(undefined),
-      incr: jest.fn().mockResolvedValue(1),
-      getTTL: jest.fn().mockResolvedValue(900),
-    };
-    const mockJwt = {
-      signAsync: jest.fn().mockResolvedValue('mock-jwt-token'),
     };
     const mockAuthAudit = {
       record: jest.fn().mockResolvedValue({}),

@@ -17,7 +17,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { MailService } from '../../mail/mail.service';
 import { RedisService } from '../../redis/redis.service';
 import { GeoService } from '../../locations/geo.service';
-import { AccountStatus, AuthProvider, OtpPurpose } from '@prisma/client';
+import { AccountStatus } from '@prisma/client';
 import { BanBlacklistService } from '../../ban-blacklist/ban-blacklist.service';
 import { OwnerContentVisibilityService } from '../../common/services/owner-content-visibility.service';
 import * as bcrypt from 'bcryptjs';
@@ -189,7 +189,7 @@ describe('Auth Part 5 Security Review Specification (Report 063)', () => {
       });
 
       expect(res.accessToken).toBeDefined();
-      const decoded = jwt.decode(res.accessToken) as any;
+      const decoded = jwt.decode(res.accessToken!) as any;
       expect(typeof decoded.tv).toBe('number');
       expect(decoded.tv).toBe(5);
       expect(decoded.sub).toBe('user-login-1');
@@ -225,7 +225,7 @@ describe('Auth Part 5 Security Review Specification (Report 063)', () => {
       });
 
       expect(res.accessToken).toBeDefined();
-      const decoded = jwt.decode(res.accessToken) as any;
+      const decoded = jwt.decode(res.accessToken!) as any;
       expect(typeof decoded.tv).toBe('number');
       expect(decoded.tv).toBe(0);
       expect(decoded.sub).toBe('user-google-1');
@@ -256,7 +256,7 @@ describe('Auth Part 5 Security Review Specification (Report 063)', () => {
       const res = await authService.verifyEmail('user-verify-1', '123456');
 
       expect(res.accessToken).toBeDefined();
-      const decoded = jwt.decode(res.accessToken) as any;
+      const decoded = jwt.decode(res.accessToken!) as any;
       expect(typeof decoded.tv).toBe('number');
       expect(decoded.tv).toBe(2);
       expect(decoded.sub).toBe('user-verify-1');
@@ -322,19 +322,13 @@ describe('Auth Part 5 Security Review Specification (Report 063)', () => {
       });
 
       expect(res.accessToken).toBeDefined();
-      const decoded = jwt.decode(res.accessToken) as any;
+      const decoded = jwt.decode(res.accessToken!) as any;
       expect(typeof decoded.tv).toBe('number');
       expect(decoded.tv).toBe(4);
       expect(decoded.sub).toBe('user-change-1');
     });
 
     it('اختبار الرفض: بعد تزويد tokenVersion يرفض التوكن القديم بينما يحمل التوكن الجديد النسخة المحدثة', async () => {
-      const oldToken = jwt.sign(
-        { sub: 'user-revoked-1', role: 'USER', verified: true, tv: 1 },
-        TEST_JWT_SECRET,
-        { algorithm: 'HS256', expiresIn: '15m' },
-      );
-
       // Current tokenVersion in DB is now 2
       mockPrisma.user.findUnique.mockResolvedValue({
         id: 'user-revoked-1',
@@ -345,7 +339,7 @@ describe('Auth Part 5 Security Review Specification (Report 063)', () => {
 
       // Old token with tv=1 is rejected by AccessTokenGate
       await expect(
-        gate.validate({ sub: 'user-revoked-1', role: 'USER', tv: 1 }),
+        gate.validate({ sub: 'user-revoked-1', username: 'user-revoked-1', role: 'USER', tv: 1 }),
       ).rejects.toThrow(UnauthorizedException);
 
       // Newly signed token with tv=2 is accepted
@@ -377,7 +371,7 @@ describe('Auth Part 5 Security Review Specification (Report 063)', () => {
       mockPrisma.user.findUnique.mockRejectedValue(new Error('Postgres connection pool exhausted'));
 
       await expect(
-        gate.validate({ sub: 'user-pg-fail', role: 'USER', tv: 1 }),
+        gate.validate({ sub: 'user-pg-fail', username: 'user-pg-fail', role: 'USER', tv: 1 }),
       ).rejects.toThrow(UnauthorizedException);
     });
 
@@ -389,7 +383,7 @@ describe('Auth Part 5 Security Review Specification (Report 063)', () => {
         status: AccountStatus.ACTIVE,
       });
 
-      const res = await gate.validate({ sub: 'user-corrupted-cache', role: 'USER', tv: 3 });
+      const res = await gate.validate({ sub: 'user-corrupted-cache', username: 'user-corrupted-cache', role: 'USER', tv: 3 });
       expect(res).toEqual({ tv: 3, status: AccountStatus.ACTIVE });
       expect(mockPrisma.user.findUnique).toHaveBeenCalledTimes(1);
     });

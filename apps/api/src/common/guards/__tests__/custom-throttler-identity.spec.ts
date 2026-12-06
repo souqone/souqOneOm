@@ -7,7 +7,7 @@ import request from 'supertest';
 import type { Request } from 'express';
 import * as jwt from 'jsonwebtoken';
 import { CustomThrottlerGuard, resolveThrottleIdentity } from '../custom-throttler.guard';
-import { getJwtSecret, getJwtPreviousSecret } from '../../../config/jwt.config';
+import { getJwtSecret } from '../../../config/jwt.config';
 
 @Controller('test-throttler-identity')
 class TestThrottlerIdentityController {

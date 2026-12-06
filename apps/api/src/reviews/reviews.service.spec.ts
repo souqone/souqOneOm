@@ -7,8 +7,6 @@ import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
 
 describe('ReviewsService', () => {
   let service: ReviewsService;
-  let prisma: any;
-  let notifications: any;
 
   const mockPrisma = {
     conversation: {
@@ -72,8 +70,6 @@ describe('ReviewsService', () => {
     }).compile();
 
     service = module.get<ReviewsService>(ReviewsService);
-    prisma = module.get<PrismaService>(PrismaService);
-    notifications = module.get<NotificationsService>(NotificationsService);
   });
 
   describe('Self Review Validation', () => {

@@ -154,19 +154,19 @@ describe('PhoneOtpService', () => {
             phoneE164: '+96891234567',
             purpose: 'PHONE_VERIFY',
           })
-          .then((res) => ({ success: true, res }))
-          .catch((err) => ({ success: false, err })),
+          .then((res) => ({ success: true as const, res }))
+          .catch((err: HttpException) => ({ success: false as const, err })),
       );
 
       const results = await Promise.all(promises);
       const successes = results.filter((r) => r.success);
-      const failures = results.filter((r) => !r.success);
+      const failures = results.filter((r): r is { success: false; err: HttpException } => !r.success);
 
       expect(successes).toHaveLength(1);
       expect(failures).toHaveLength(9);
       for (const f of failures) {
         expect(f.err.getStatus()).toBe(HttpStatus.TOO_MANY_REQUESTS);
-        expect(f.err.getResponse().code).toBe('OTP_COOLDOWN');
+        expect((f.err.getResponse() as { code?: string }).code).toBe('OTP_COOLDOWN');
       }
     });
 

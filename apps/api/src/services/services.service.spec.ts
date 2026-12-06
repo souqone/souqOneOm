@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException, ForbiddenException, BadRequestException, ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { ServicesService } from './services.service';
+import { UpdateServiceDto } from './dto/update-service.dto';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../prisma/prisma.service';
 import { GeoService } from '../locations/geo.service';
@@ -282,7 +283,7 @@ describe('ServicesService', () => {
       mockPrisma.carService.findUnique.mockResolvedValueOnce({ ...mockItem, status: 'ACTIVE', hiddenByOwnerStatus: false });
       mockPrisma.carService.update.mockResolvedValueOnce({ ...mockItem, title: 'عنوان محدث' });
 
-      await service.update('svc-1', 'user-1', { title: 'عنوان محدث', status: 'ACTIVE' });
+      await service.update('svc-1', 'user-1', { title: 'عنوان محدث', status: 'ACTIVE' } as UpdateServiceDto);
       expect(mockLimitService.assertWithinLimit).not.toHaveBeenCalled();
     });
 
@@ -290,7 +291,7 @@ describe('ServicesService', () => {
       mockPrisma.carService.findUnique.mockResolvedValue({ ...mockItem, status: 'INACTIVE', hiddenByOwnerStatus: false });
       mockPrisma.carService.update.mockResolvedValueOnce({ ...mockItem, status: 'ACTIVE' });
 
-      await service.update('svc-1', 'user-1', { status: 'ACTIVE' });
+      await service.update('svc-1', 'user-1', { status: 'ACTIVE' } as UpdateServiceDto);
       expect(mockLimitService.assertWithinLimit).toHaveBeenCalledWith('user-1', expect.anything(), 'services');
     });
   });

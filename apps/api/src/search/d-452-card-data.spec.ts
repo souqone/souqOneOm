@@ -319,22 +319,23 @@ describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
     });
 
     it('premium expiry (cron) writes an UPSERT with each flag change', async () => {
-      const prisma: Record<string, jest.Mock & Record<string, jest.Mock>> = {
+      const txMock = jest.fn().mockResolvedValue([]);
+      const prisma = {
         listing: { findMany: jest.fn().mockResolvedValue([{ id: 'l1', title: 't', sellerId: 'u1' }]), update: jest.fn() },
         busListing: { findMany: jest.fn().mockResolvedValue([]), update: jest.fn() },
         equipmentListing: { findMany: jest.fn().mockResolvedValue([{ id: 'e1', title: 't', userId: 'u1' }]), update: jest.fn() },
         outboxEvent: { create: jest.fn().mockReturnValue('outbox-op') },
-        $transaction: jest.fn().mockResolvedValue([]),
+        $transaction: txMock,
       };
       const cron = new PaymentsCronService(prisma as never, {} as never, {} as never, { create: jest.fn() } as never);
       await cron.expireFeaturedListings();
       expect(prisma.outboxEvent.create).toHaveBeenCalledWith(upsert(ENTITY_TYPES.LISTING, 'l1'));
       expect(prisma.outboxEvent.create).toHaveBeenCalledWith(upsert(ENTITY_TYPES.EQUIPMENT_LISTING, 'e1'));
-      expect(prisma.$transaction.mock.calls.every((c: unknown[][]) => (c[0] as unknown[]).includes('outbox-op'))).toBe(true);
+      expect(txMock.mock.calls.every((c: unknown[][]) => (c[0] as unknown[]).includes('outbox-op'))).toBe(true);
     });
 
     it('featured activation writes an UPSERT with the flag change', async () => {
-      const prisma: Record<string, jest.Mock & Record<string, jest.Mock>> = {
+      const prisma = {
         listing: { update: jest.fn().mockReturnValue('update-op') },
         outboxEvent: { create: jest.fn().mockReturnValue('outbox-op') },
         $transaction: jest.fn().mockResolvedValue([]),

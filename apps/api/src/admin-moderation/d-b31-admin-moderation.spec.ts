@@ -307,7 +307,7 @@ describe('D-B31: Admin Moderation Routes, Roles, Audit, Visibility & Normalizer'
           targetId: 'lst-1',
           targetModel: 'listing',
           targetOwnerId: 'owner-1',
-          reason: ReportReason.FRAUD,
+          reason: ReportReason.SCAM,
           status: ReportStatus.OPEN,
           createdAt: t2,
         },
@@ -318,7 +318,7 @@ describe('D-B31: Admin Moderation Routes, Roles, Audit, Visibility & Normalizer'
           targetId: 'lst-1',
           targetModel: 'listing',
           targetOwnerId: 'owner-1',
-          reason: ReportReason.FRAUD,
+          reason: ReportReason.SCAM,
           status: ReportStatus.OPEN,
           createdAt: t1,
         },
@@ -340,7 +340,7 @@ describe('D-B31: Admin Moderation Routes, Roles, Audit, Visibility & Normalizer'
       const listRes = await service.listReports({ status: ReportStatus.OPEN, page: 1, limit: 20 });
       expect(listRes.items).toHaveLength(1);
       expect(listRes.items[0].reporterCount).toBe(2);
-      expect(listRes.items[0].topReason).toBe(ReportReason.FRAUD);
+      expect(listRes.items[0].topReason).toBe(ReportReason.SCAM);
       expect(listRes.items[0].firstReportedAt).toEqual(t1);
       expect(listRes.items[0].lastReportedAt).toEqual(t2);
       expect(listRes.items[0].targetPreview.owner?.phone).toBe('+968***67');
@@ -360,7 +360,7 @@ describe('D-B31: Admin Moderation Routes, Roles, Audit, Visibility & Normalizer'
         targetId: 'lst-1',
         targetModel: 'listing',
         targetOwnerId: 'owner-1',
-        reason: ReportReason.FRAUD,
+        reason: ReportReason.SCAM,
         details: 'suspicious price',
         status: ReportStatus.OPEN,
         resolvedById: null,
@@ -370,8 +370,8 @@ describe('D-B31: Admin Moderation Routes, Roles, Audit, Visibility & Normalizer'
         createdAt: t2,
       });
       prismaMock.report.findMany.mockResolvedValueOnce([
-        { reason: ReportReason.FRAUD, details: 'suspicious price', createdAt: t2 },
-        { reason: ReportReason.FRAUD, details: null, createdAt: t1 },
+        { reason: ReportReason.SCAM, details: 'suspicious price', createdAt: t2 },
+        { reason: ReportReason.SCAM, details: null, createdAt: t1 },
       ]);
       prismaMock.report.count.mockResolvedValueOnce(3);
       prismaMock.adminAuditLog.findMany.mockResolvedValueOnce([

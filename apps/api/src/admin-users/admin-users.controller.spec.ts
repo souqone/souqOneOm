@@ -1,6 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { Reflector } from '@nestjs/core';
-import { THROTTLER_OPTIONS } from '@nestjs/throttler';
 import { AdminUsersController } from './admin-users.controller';
 import { AdminUsersService } from './admin-users.service';
 import { ROLES_KEY } from '../common/decorators/roles.decorator';

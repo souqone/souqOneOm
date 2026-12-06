@@ -1,11 +1,10 @@
 import { execSync } from 'child_process';
 import * as path from 'path';
-import { PrismaClient, AccountStatus, UserRole, OtpPurpose, BanBlacklistKind } from '@prisma/client';
+import { PrismaClient, AccountStatus, BanBlacklistKind } from '@prisma/client';
 import { BanBlacklistService } from '../../ban-blacklist/ban-blacklist.service';
 import { AccountStatusService } from '../account-status.service';
 import { PhoneAuthService } from '../phone-auth.service';
 import { PhoneOtpService } from '../../whatsapp/phone-otp.service';
-import { ForbiddenException } from '@nestjs/common';
 
 function getLocalDbUrls(): { testDbName: string; baseUrl: string; testDbUrl: string } | null {
   const rawUrl = process.env.DATABASE_URL;

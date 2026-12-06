@@ -67,7 +67,7 @@ describe('BanBlacklistModule (DI Proof)', () => {
       .useValue(mockPrisma)
       .compile();
 
-    const authService = moduleRef.get<AuthService>(AuthService);
+    const authService = moduleRef.get<InstanceType<typeof AuthService>>(AuthService);
     const blacklistService = moduleRef.get<BanBlacklistService>(BanBlacklistService);
 
     expect(authService).toBeDefined();

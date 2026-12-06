@@ -1,7 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   SearchService,
-  INDEXES,
   getOwnerRelationForDelegate,
   INDEX_TO_DELEGATE,
 } from './search.service';
@@ -53,7 +52,7 @@ describe('SearchService - Owner Relation & Visibility Filters', () => {
         { index: 'operators', delegate: INDEX_TO_DELEGATE['operators'], expected: 'user' },
       ];
 
-      for (const { index, delegate, expected } of expectations) {
+      for (const { delegate, expected } of expectations) {
         expect(delegate).toBeDefined();
         const rel = getOwnerRelationForDelegate(delegate);
         expect(rel).toBe(expected);
