@@ -137,6 +137,19 @@ export const FILTER_SUPPORT: Record<IndexName, FilterSupport> = Object.fromEntri
   }),
 ) as Record<IndexName, FilterSupport>;
 
+/** Maps public listingType filter values (SALE/RENTAL) to each index's enum values (D-455). */
+const EQUIPMENT_LISTING_TYPE_MAP: Record<string, string> = {
+  SALE: 'EQUIPMENT_SALE',
+  RENTAL: 'EQUIPMENT_RENT',
+};
+
+export function toIndexListingType(indexName: IndexName, value: string): string {
+  if (indexName === INDEXES.EQUIPMENT) {
+    return EQUIPMENT_LISTING_TYPE_MAP[value] ?? value;
+  }
+  return value;
+}
+
 /** True when the index supports every filter set in the request (used to build "all"). */
 export function supportsRequestedFilters(indexName: IndexName, dto: SearchQueryDto): boolean {
   const s = FILTER_SUPPORT[indexName];
@@ -538,7 +551,7 @@ export class SearchService implements OnModuleInit {
       };
     }
     if (dto.condition && s.condition) where.condition = dto.condition;
-    if (dto.listingType && s.listingType) where.listingType = dto.listingType;
+    if (dto.listingType && s.listingType) where.listingType = toIndexListingType(indexName, dto.listingType);
     if (dto.make && s.make) where.make = { contains: dto.make, mode: 'insensitive' };
     if (dto.category && s.category) where[s.category] = dto.category;
     if (viewer.blockedOwnerIds.length > 0) {
@@ -753,7 +766,9 @@ export class SearchService implements OnModuleInit {
     if (dto.wilayaId !== undefined) filters.push(`wilayaId = ${dto.wilayaId}`);
     if (dto.make && s.make) filters.push(`make = "${escapeMeiliFilterValue(dto.make)}"`);
     if (dto.condition && s.condition) filters.push(`condition = "${escapeMeiliFilterValue(dto.condition)}"`);
-    if (dto.listingType && s.listingType) filters.push(`listingType = "${escapeMeiliFilterValue(dto.listingType)}"`);
+    if (dto.listingType && s.listingType) {
+      filters.push(`listingType = "${escapeMeiliFilterValue(toIndexListingType(indexName, dto.listingType))}"`);
+    }
 
     const blockedFilter = buildBlockedOwnersFilter(viewer.blockedOwnerIds);
     if (blockedFilter) filters.push(blockedFilter);
