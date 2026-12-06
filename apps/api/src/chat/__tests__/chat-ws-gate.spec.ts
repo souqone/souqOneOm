@@ -1,8 +1,12 @@
+import { ExecutionContext } from '@nestjs/common';
 import { WsException } from '@nestjs/websockets';
 import * as jwt from 'jsonwebtoken';
+import { Socket } from 'socket.io';
 import { WsJwtGuard } from '../guards/ws-jwt.guard';
 import { ChatGateway } from '../chat.gateway';
 import { assertVerifiedAccessPayload } from '../../auth/auth-token.validator';
+import { partialEntity } from '../../../test/helpers/dto-builders';
+import { readPrivateField } from '../../../test/helpers/private-access';
 
 describe('Chat WebSocket Verification Gate Specification (AUTH-VERIFY-GATE)', () => {
   const secret = 'super-secret-key-at-least-32-chars-long-for-test!!';
@@ -54,11 +58,11 @@ describe('Chat WebSocket Verification Gate Specification (AUTH-VERIFY-GATE)', ()
     let guard: WsJwtGuard;
 
     beforeEach(() => {
-      guard = new WsJwtGuard({ validate: jest.fn().mockResolvedValue(undefined) } as any);
+      guard = new WsJwtGuard({ validate: jest.fn().mockResolvedValue(undefined) } as never);
     });
 
     function createWsContext(token?: string) {
-      const client: any = {
+      const client: { handshake: { auth: { token?: string }; headers: Record<string, string> }; data: Record<string, unknown> } = {
         handshake: {
           auth: token ? { token } : {},
           headers: {},
@@ -70,7 +74,7 @@ describe('Chat WebSocket Verification Gate Specification (AUTH-VERIFY-GATE)', ()
           switchToWs: () => ({
             getClient: () => client,
           }),
-        } as any,
+        } as unknown as ExecutionContext,
         client,
       };
     }
@@ -149,22 +153,22 @@ describe('Chat WebSocket Verification Gate Specification (AUTH-VERIFY-GATE)', ()
       gateway = new ChatGateway(
         mockChatService,
         mockRedis,
-        { validate: jest.fn().mockResolvedValue(undefined) } as any,
+        { validate: jest.fn().mockResolvedValue(undefined) } as never,
       );
     });
 
     function createMockSocket(token?: string) {
-      return {
+      return partialEntity<Socket>({
         id: 'socket-test-1',
         handshake: {
           auth: token ? { token } : {},
           headers: {},
         },
-        data: {} as any,
+        data: {},
         join: jest.fn(),
         emit: jest.fn(),
         disconnect: jest.fn(),
-      } as any;
+      });
     }
 
     it('accepts connection for verified user, sets online in Redis, joins rooms, and emits connected', async () => {
@@ -264,11 +268,11 @@ describe('Chat WebSocket Verification Gate Specification (AUTH-VERIFY-GATE)', ()
 
     beforeEach(() => {
       mockChatService = { getConversationIds: jest.fn().mockResolvedValue([]) };
-      mockRedis = { del: jest.fn().mockResolvedValue(1) };
+      mockRedis = { set: jest.fn().mockResolvedValue('OK'), del: jest.fn().mockResolvedValue(1) };
       gateway = new ChatGateway(
         mockChatService,
         mockRedis,
-        { validate: jest.fn().mockResolvedValue(undefined) } as any,
+        { validate: jest.fn().mockResolvedValue(undefined) } as never,
       );
 
       mockRoomEmitter = { emit: jest.fn() };
@@ -281,8 +285,21 @@ describe('Chat WebSocket Verification Gate Specification (AUTH-VERIFY-GATE)', ()
     });
 
     it('emits account-status to user room, disconnects sockets, cleans map and redis', async () => {
-      // Simulate connected user
-      (gateway as any).connectedUsers.set('u-target', new Set(['sock-1', 'sock-2']));
+      const token = jwt.sign(
+        { sub: 'u-target', username: 'target', role: 'USER', verified: true },
+        secret,
+        { algorithm: 'HS256', expiresIn: '15m' },
+      );
+      await gateway.handleConnection(
+        partialEntity<Socket>({
+          id: 'sock-1',
+          handshake: { auth: { token }, headers: {} },
+          data: {},
+          join: jest.fn(),
+          emit: jest.fn(),
+          disconnect: jest.fn(),
+        }),
+      );
 
       await gateway.disconnectUser('u-target', 'ACCOUNT_BANNED');
 
@@ -290,18 +307,32 @@ describe('Chat WebSocket Verification Gate Specification (AUTH-VERIFY-GATE)', ()
       expect(mockRoomEmitter.emit).toHaveBeenCalledWith('account-status', { code: 'ACCOUNT_BANNED' });
       expect(mockServer.in).toHaveBeenCalledWith('user:u-target');
       expect(mockRoomSockets.disconnectSockets).toHaveBeenCalledWith(true);
-      expect((gateway as any).connectedUsers.has('u-target')).toBe(false);
+      expect(readPrivateField<Map<string, Set<string>>>(gateway, 'connectedUsers').has('u-target')).toBe(false);
       expect(mockRedis.del).toHaveBeenCalledWith('user:online:u-target');
     });
 
     it('disconnects sockets and cleans up when called without code', async () => {
-      (gateway as any).connectedUsers.set('u-nocode', new Set(['sock-3']));
+      const token = jwt.sign(
+        { sub: 'u-nocode', username: 'nocode', role: 'USER', verified: true },
+        secret,
+        { algorithm: 'HS256', expiresIn: '15m' },
+      );
+      await gateway.handleConnection(
+        partialEntity<Socket>({
+          id: 'sock-3',
+          handshake: { auth: { token }, headers: {} },
+          data: {},
+          join: jest.fn(),
+          emit: jest.fn(),
+          disconnect: jest.fn(),
+        }),
+      );
 
       await gateway.disconnectUser('u-nocode');
 
       expect(mockServer.to).not.toHaveBeenCalled();
       expect(mockRoomSockets.disconnectSockets).toHaveBeenCalledWith(true);
-      expect((gateway as any).connectedUsers.has('u-nocode')).toBe(false);
+      expect(readPrivateField<Map<string, Set<string>>>(gateway, 'connectedUsers').has('u-nocode')).toBe(false);
       expect(mockRedis.del).toHaveBeenCalledWith('user:online:u-nocode');
     });
 

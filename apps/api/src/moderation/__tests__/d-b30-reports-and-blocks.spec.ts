@@ -6,17 +6,23 @@ import {
   NotFoundException,
   ValidationPipe,
 } from '@nestjs/common';
-import { ReportReason, ReportStatus, ReportTargetType } from '@prisma/client';
+import { NotificationType, ReportReason, ReportStatus, ReportTargetType } from '@prisma/client';
+import { Socket } from 'socket.io';
 import { ReportsService, MAX_REPORTS_PER_24H } from '../reports.service';
 import { UserBlocksService, MAX_BLOCKS_PER_USER } from '../user-blocks.service';
 import { CreateReportDto } from '../dto/create-report.dto';
 import { ChatService } from '../../chat/chat.service';
 import { ChatGateway } from '../../chat/chat.gateway';
+import { CreateConversationDto } from '../../chat/dto/create-conversation.dto';
+import { SendMessageDto } from '../../chat/dto/send-message.dto';
 import { ReviewsService } from '../../reviews/reviews.service';
+import { CreateReviewDto } from '../../reviews/dto/create-review.dto';
 import { ContactService } from '../../contact/contact.service';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { ListingsService } from '../../listings/listings.service';
+import { QueryListingsDto } from '../../listings/dto/query-listings.dto';
 import { AccountDeletionJob } from '../../users/account-deletion.job';
+import { partialDto, partialEntity } from '../../../test/helpers/dto-builders';
 
 describe('D-B30 — Reports, User Blocks & Enforcement', () => {
   describe('CreateReportDto whitelist validation', () => {
@@ -282,11 +288,11 @@ describe('D-B30 — Reports, User Blocks & Enforcement', () => {
       const chatService = new ChatService(prisma, events, notifications, undefined, userBlocks);
 
       await expect(
-        chatService.createOrGetConversation({ entityType: 'LISTING', entityId: 'l-1' } as any, 'u-buyer'),
+        chatService.createOrGetConversation(partialDto<CreateConversationDto>({ entityType: 'LISTING', entityId: 'l-1' }), 'u-buyer'),
       ).rejects.toThrow(ForbiddenException);
 
       await expect(
-        chatService.sendMessage('conv-1', { content: 'Hi' } as any, 'u-buyer'),
+        chatService.sendMessage('conv-1', partialDto<SendMessageDto>({ content: 'Hi' }), 'u-buyer'),
       ).rejects.toThrow(ForbiddenException);
       expect(prisma.message.create).not.toHaveBeenCalled();
       expect(notifications.create).not.toHaveBeenCalled();
@@ -294,11 +300,11 @@ describe('D-B30 — Reports, User Blocks & Enforcement', () => {
       // WebSocket send-message goes through ChatService.sendMessage and returns success: false
       const gateway = new ChatGateway(
         chatService,
-        { isReady: () => false } as any,
+        { isReady: () => false } as never,
         prisma,
       );
       const wsRes = await gateway.handleSendMessage(
-        { data: { user: { sub: 'u-buyer' } }, emit: jest.fn() } as any,
+        partialEntity<Socket>({ data: { user: { sub: 'u-buyer' } }, emit: jest.fn() }),
         { conversationId: 'conv-1', content: 'Hi' },
       );
       expect(wsRes).toEqual(expect.objectContaining({ success: false }));
@@ -310,10 +316,10 @@ describe('D-B30 — Reports, User Blocks & Enforcement', () => {
         user: { findUnique: jest.fn().mockResolvedValue({ id: 'u-seller' }) },
       };
       const userBlocks: any = { isBlockedEitherWay: jest.fn().mockResolvedValue(true) };
-      const reviewsService = new ReviewsService(prisma, { create: jest.fn() } as any, userBlocks);
+      const reviewsService = new ReviewsService(prisma, { create: jest.fn() } as never, userBlocks);
 
       await expect(
-        reviewsService.create({ rating: 5, entityType: 'USER', entityId: 'u-seller' } as any, 'u-buyer'),
+        reviewsService.create(partialDto<CreateReviewDto>({ rating: 5, entityType: 'USER', entityId: 'u-seller' }), 'u-buyer'),
       ).rejects.toThrow(ForbiddenException);
     });
 
@@ -345,14 +351,14 @@ describe('D-B30 — Reports, User Blocks & Enforcement', () => {
       const userBlocks: any = { isBlockedEitherWay: jest.fn().mockResolvedValue(true) };
       const notifService = new NotificationsService(
         prisma,
-        { emit: jest.fn() } as any,
-        { sendToUser: jest.fn() } as any,
-        { sendToUser: jest.fn() } as any,
+        { emit: jest.fn() } as never,
+        { sendToUser: jest.fn() } as never,
+        { sendToUser: jest.fn() } as never,
         userBlocks,
       );
 
       const res = await notifService.create({
-        type: 'MESSAGE' as any,
+        type: NotificationType.MESSAGE,
         title: 'New msg',
         body: 'Hello',
         userId: 'u-recipient',
@@ -371,18 +377,18 @@ describe('D-B30 — Reports, User Blocks & Enforcement', () => {
         ),
       };
       const listingsService = new ListingsService(
-        {} as any,
+        {} as never,
         redis,
-        {} as any,
+        {} as never,
         repo,
-        { emit: jest.fn() } as any,
-        {} as any,
-        {} as any,
+        { emit: jest.fn() } as never,
+        {} as never,
+        {} as never,
         userBlocks,
       );
 
       // Blocker sees sellerId notIn ['u-blocked']
-      await listingsService.findAll({ page: 1, limit: 20 } as any, 'u-blocker');
+      await listingsService.findAll(partialDto<QueryListingsDto>({ page: 1, limit: 20 }), 'u-blocker');
       expect(repo.findMany).toHaveBeenLastCalledWith(
         expect.objectContaining({
           AND: expect.arrayContaining([{ sellerId: { notIn: ['u-blocked'] } }]),
@@ -393,7 +399,7 @@ describe('D-B30 — Reports, User Blocks & Enforcement', () => {
       );
 
       // Blocked user does NOT get blocker excluded
-      await listingsService.findAll({ page: 1, limit: 20 } as any, 'u-blocked');
+      await listingsService.findAll(partialDto<QueryListingsDto>({ page: 1, limit: 20 }), 'u-blocked');
       const secondWhere = repo.findMany.mock.calls[1][0];
       expect(secondWhere.AND).toBeUndefined();
     });
@@ -470,11 +476,11 @@ describe('D-B30 — Reports, User Blocks & Enforcement', () => {
       };
       const job = new AccountDeletionJob(
         prisma,
-        { isReady: () => false } as any,
-        { hideAllForUser: jest.fn().mockResolvedValue(undefined) } as any,
-        { deleteByPublicId: jest.fn().mockResolvedValue(undefined) } as any,
-        { sendFinalDeletionEmail: jest.fn().mockResolvedValue(undefined) } as any,
-        { revokeUserTokens: jest.fn().mockResolvedValue(undefined), bumpTokenVersion: jest.fn().mockResolvedValue(undefined) } as any,
+        { isReady: () => false } as never,
+        { hideAllForUser: jest.fn().mockResolvedValue(undefined) } as never,
+        { deleteByPublicId: jest.fn().mockResolvedValue(undefined) } as never,
+        { sendFinalDeletionEmail: jest.fn().mockResolvedValue(undefined) } as never,
+        { revokeUserTokens: jest.fn().mockResolvedValue(undefined), bumpTokenVersion: jest.fn().mockResolvedValue(undefined) } as never,
       );
 
       await job.runAccountDeletion();

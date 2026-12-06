@@ -3,6 +3,8 @@ import { BadRequestException, ForbiddenException, NotFoundException } from '@nes
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { MessageType } from '@prisma/client';
 import { ChatService } from './chat.service';
+import { SendMessageDto } from './dto/send-message.dto';
+import { partialDto } from '../../test/helpers/dto-builders';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { UploadsService } from '../uploads/uploads.service';
@@ -314,7 +316,7 @@ describe('ChatService', () => {
         });
 
         await expect(
-          service.sendMessage('conv-1', dtoPayload as any, 'buyer-1'),
+          service.sendMessage('conv-1', partialDto<SendMessageDto>(dtoPayload), 'buyer-1'),
         ).rejects.toThrow(new BadRequestException('محتوى الرسالة مطلوب'));
         expect(mockPrisma.message.create).not.toHaveBeenCalled();
       },
@@ -345,7 +347,7 @@ describe('ChatService', () => {
         });
 
         await expect(
-          service.sendMessage('conv-1', dtoPayload as any, 'buyer-1'),
+          service.sendMessage('conv-1', partialDto<SendMessageDto>(dtoPayload), 'buyer-1'),
         ).rejects.toThrow(BadRequestException);
         expect(mockPrisma.message.create).not.toHaveBeenCalled();
       },

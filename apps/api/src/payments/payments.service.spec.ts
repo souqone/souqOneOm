@@ -8,6 +8,8 @@ import { PaymentsService } from './payments.service';
 import { PaymentActivationService } from './payment-activation.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ThawaniService } from './thawani.service';
+import { invalidInput } from '../../test/helpers/invalid-input';
+import { CreateSubscriptionPaymentDto } from './dto/create-subscription-payment.dto';
 import { NotificationsService } from '../notifications/notifications.service';
 import { ListingStatus } from '@prisma/client';
 
@@ -270,7 +272,7 @@ describe('PaymentsService', () => {
       prisma.payment.count.mockResolvedValue(0);
 
       await expect(
-        service.createSubscriptionPayment({ plan: 'INVALID' as any }, 'u1'),
+        service.createSubscriptionPayment({ plan: invalidInput<CreateSubscriptionPaymentDto['plan']>('INVALID', 'intentional invalid plan for validation test') }, 'u1'),
       ).rejects.toThrow(BadRequestException);
     });
   });

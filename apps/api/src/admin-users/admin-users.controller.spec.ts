@@ -109,7 +109,7 @@ describe('AdminUsersController', () => {
     });
 
     it('getUserDetail passes id to service', async () => {
-      mockAdminUsersService.getUserDetail.mockResolvedValue({ id: 'u-1' } as any);
+      mockAdminUsersService.getUserDetail.mockResolvedValue({ id: 'u-1' });
 
       const res = await controller.getUserDetail('u-1');
       expect(service.getUserDetail).toHaveBeenCalledWith('u-1');
@@ -118,7 +118,7 @@ describe('AdminUsersController', () => {
 
     it('suspendUser passes admin, id, dto, ip, and user-agent', async () => {
       const dto = { reason: 'Violation of platform policies and terms' };
-      mockAdminUsersService.suspendUser.mockResolvedValue({ id: 'u-1', status: AccountStatus.SUSPENDED } as any);
+      mockAdminUsersService.suspendUser.mockResolvedValue({ id: 'u-1', status: AccountStatus.SUSPENDED });
 
       const res = await controller.suspendUser(adminUser, 'u-1', dto, fakeReq);
       expect(service.suspendUser).toHaveBeenCalledWith(adminUser, 'u-1', dto, '127.0.0.1', 'JestClient');
@@ -127,7 +127,7 @@ describe('AdminUsersController', () => {
 
     it('unsuspendUser passes admin, id, dto, ip, and user-agent', async () => {
       const dto = { reason: 'Review cleared the user after investigation' };
-      mockAdminUsersService.unsuspendUser.mockResolvedValue({ id: 'u-1', status: AccountStatus.ACTIVE } as any);
+      mockAdminUsersService.unsuspendUser.mockResolvedValue({ id: 'u-1', status: AccountStatus.ACTIVE });
 
       const res = await controller.unsuspendUser(adminUser, 'u-1', dto, fakeReq);
       expect(service.unsuspendUser).toHaveBeenCalledWith(adminUser, 'u-1', dto, '127.0.0.1', 'JestClient');
@@ -136,7 +136,7 @@ describe('AdminUsersController', () => {
 
     it('banUser passes admin, id, dto, ip, and user-agent', async () => {
       const dto = { reason: 'Severe recurring terms violation permanently banned' };
-      mockAdminUsersService.banUser.mockResolvedValue({ id: 'u-1', status: AccountStatus.BANNED } as any);
+      mockAdminUsersService.banUser.mockResolvedValue({ id: 'u-1', status: AccountStatus.BANNED });
 
       const res = await controller.banUser(adminUser, 'u-1', dto, fakeReq);
       expect(service.banUser).toHaveBeenCalledWith(adminUser, 'u-1', dto, '127.0.0.1', 'JestClient');
@@ -145,7 +145,7 @@ describe('AdminUsersController', () => {
 
     it('unbanUser passes admin, id, dto, ip, and user-agent', async () => {
       const dto = { reason: 'Appeal accepted by administrator review' };
-      mockAdminUsersService.unbanUser.mockResolvedValue({ id: 'u-1', status: AccountStatus.ACTIVE } as any);
+      mockAdminUsersService.unbanUser.mockResolvedValue({ id: 'u-1', status: AccountStatus.ACTIVE });
 
       const res = await controller.unbanUser(adminUser, 'u-1', dto, fakeReq);
       expect(service.unbanUser).toHaveBeenCalledWith(adminUser, 'u-1', dto, '127.0.0.1', 'JestClient');
@@ -158,7 +158,7 @@ describe('AdminUsersController', () => {
         reason: 'Promotion to content moderator team',
         adminPassword: 'SecretPassword123!',
       };
-      mockAdminUsersService.changeUserRole.mockResolvedValue({ id: 'u-1', role: UserRole.MODERATOR } as any);
+      mockAdminUsersService.changeUserRole.mockResolvedValue({ id: 'u-1', role: UserRole.MODERATOR });
 
       const res = await controller.changeUserRole(adminUser, 'u-1', dto, fakeReq);
       expect(service.changeUserRole).toHaveBeenCalledWith(adminUser, 'u-1', dto, '127.0.0.1', 'JestClient');

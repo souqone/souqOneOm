@@ -7,6 +7,8 @@ import {
 } from '@nestjs/common';
 import { OperatorDeletionStatus, NotificationType } from '@prisma/client';
 import { OperatorsService } from './operators.service';
+import { CreateOperatorListingDto } from './dto/create-operator-listing.dto';
+import { partialDto } from '../../test/helpers/dto-builders';
 import { PrismaService } from '../prisma/prisma.service';
 import { GeoService } from '../locations/geo.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -90,7 +92,7 @@ describe('OperatorsService', () => {
       prisma.operatorListing.findFirst.mockResolvedValue({ id: 'op-1', userId: 'user-1' });
 
       await expect(
-        service.create({ title: 'Title', description: 'Desc', operatorType: 'DRIVER' } as any, 'user-1'),
+        service.create(partialDto<CreateOperatorListingDto>({ title: 'Title', description: 'Desc', operatorType: 'DRIVER' }), 'user-1'),
       ).rejects.toThrow(ConflictException);
       expect(prisma.operatorListing.findFirst).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
     });
@@ -104,14 +106,14 @@ describe('OperatorsService', () => {
       });
 
       const res = await service.create(
-        {
+        partialDto<CreateOperatorListingDto>({
           title: 'Title',
           description: 'Desc',
           operatorType: 'DRIVER',
           governorateId: 1,
           wilayaId: 101,
           profileImageUrl: 'https://example.com/pic.jpg',
-        } as any,
+        }),
         'user-1',
       );
 
@@ -136,13 +138,13 @@ describe('OperatorsService', () => {
 
       await expect(
         service.create(
-          {
+          partialDto<CreateOperatorListingDto>({
             title: 'Title',
             description: 'Desc',
             operatorType: 'DRIVER',
             governorateId: 1,
             wilayaId: 101,
-          } as any,
+          }),
           'user-1',
         ),
       ).rejects.toThrow(ConflictException);
@@ -157,20 +159,21 @@ describe('OperatorsService', () => {
       // Simulate concurrent race: precheck findFirst returns null, but DB unique constraint trips on insert
       prisma.operatorListing.findFirst.mockResolvedValue(null);
       prisma.operatorDeletionRequest.findFirst.mockResolvedValue(null);
-      const p2002Error = new Error('Unique constraint failed on the fields: (`userId`)');
-      (p2002Error as any).code = 'P2002';
-      (p2002Error as any).meta = { target: ['userId'] };
+      const p2002Error = Object.assign(
+        new Error('Unique constraint failed on the fields: (`userId`)'),
+        { code: 'P2002', meta: { target: ['userId'] } },
+      );
       prisma.operatorListing.create.mockRejectedValue(p2002Error);
 
       await expect(
         service.create(
-          {
+          partialDto<CreateOperatorListingDto>({
             title: 'Operator Profile',
             description: 'Heavy equipment driver',
             operatorType: 'DRIVER',
             governorateId: 1,
             wilayaId: 101,
-          } as any,
+          }),
           'user-1',
         ),
       ).rejects.toThrow(new ConflictException('لديك بروفايل مشغّل بالفعل، يمكنك تعديله أو طلب حذفه'));
@@ -179,20 +182,21 @@ describe('OperatorsService', () => {
     it('(D-222 F2) should map Prisma P2002 unique constraint violation on slug to distinct slug ConflictException', async () => {
       prisma.operatorListing.findFirst.mockResolvedValue(null);
       prisma.operatorDeletionRequest.findFirst.mockResolvedValue(null);
-      const slugP2002Error = new Error('Unique constraint failed on the fields: (`slug`)');
-      (slugP2002Error as any).code = 'P2002';
-      (slugP2002Error as any).meta = { target: ['slug'] };
+      const slugP2002Error = Object.assign(
+        new Error('Unique constraint failed on the fields: (`slug`)'),
+        { code: 'P2002', meta: { target: ['slug'] } },
+      );
       prisma.operatorListing.create.mockRejectedValue(slugP2002Error);
 
       await expect(
         service.create(
-          {
+          partialDto<CreateOperatorListingDto>({
             title: 'Operator Profile',
             description: 'Heavy equipment driver',
             operatorType: 'DRIVER',
             governorateId: 1,
             wilayaId: 101,
-          } as any,
+          }),
           'user-1',
         ),
       ).rejects.toThrow(new ConflictException('تعذر إنشاء المعرف التعريفي للبروفايل بسبب تعارض، يرجى إعادة المحاولة'));
@@ -201,20 +205,21 @@ describe('OperatorsService', () => {
     it('(D-222 F2) should rethrow P2002 on unknown targets unchanged without claiming duplicate profile', async () => {
       prisma.operatorListing.findFirst.mockResolvedValue(null);
       prisma.operatorDeletionRequest.findFirst.mockResolvedValue(null);
-      const unknownP2002Error = new Error('Unique constraint failed on unknown field');
-      (unknownP2002Error as any).code = 'P2002';
-      (unknownP2002Error as any).meta = { target: ['otherField'] };
+      const unknownP2002Error = Object.assign(
+        new Error('Unique constraint failed on unknown field'),
+        { code: 'P2002', meta: { target: ['otherField'] } },
+      );
       prisma.operatorListing.create.mockRejectedValue(unknownP2002Error);
 
       await expect(
         service.create(
-          {
+          partialDto<CreateOperatorListingDto>({
             title: 'Operator Profile',
             description: 'Heavy equipment driver',
             operatorType: 'DRIVER',
             governorateId: 1,
             wilayaId: 101,
-          } as any,
+          }),
           'user-1',
         ),
       ).rejects.toThrow(unknownP2002Error);
@@ -228,13 +233,13 @@ describe('OperatorsService', () => {
 
       await expect(
         service.create(
-          {
+          partialDto<CreateOperatorListingDto>({
             title: 'Operator Profile',
             description: 'Heavy equipment driver',
             operatorType: 'DRIVER',
             governorateId: 1,
             wilayaId: 101,
-          } as any,
+          }),
           'user-1',
         ),
       ).rejects.toThrow('Database connection failed');
@@ -254,13 +259,13 @@ describe('OperatorsService', () => {
       });
 
       const res = await service.create(
-        {
+        partialDto<CreateOperatorListingDto>({
           title: 'Title 2',
           description: 'Desc',
           operatorType: 'DRIVER',
           governorateId: 1,
           wilayaId: 101,
-        } as any,
+        }),
         'user-1',
       );
 

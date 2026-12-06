@@ -7,6 +7,7 @@ import {
   WhatsappWebhookController,
   safeSecretCompare,
 } from './whatsapp-webhook.controller';
+import { invalidInput } from '../../test/helpers/invalid-input';
 
 describe('WhatsappWebhookController', () => {
   let controller: WhatsappWebhookController;
@@ -53,7 +54,12 @@ describe('WhatsappWebhookController', () => {
       expect(safeSecretCompare('secret', undefined)).toBe(false);
       expect(safeSecretCompare('', 'secret')).toBe(false);
       expect(safeSecretCompare('secret', '')).toBe(false);
-      expect(safeSecretCompare(null as any, null as any)).toBe(false);
+      expect(
+        safeSecretCompare(
+          invalidInput<string>(null, 'intentional null secret'),
+          invalidInput<string>(null, 'intentional null secret'),
+        ),
+      ).toBe(false);
     });
   });
 

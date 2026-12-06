@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { GeoService } from '../geo.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import { invalidInput } from '../../../test/helpers/invalid-input';
 
 // ── Prisma Mock ────────────────────────────────────────────────────────────
 
@@ -61,8 +62,8 @@ describe('GeoService', () => {
       [23.5,      NaN,       'lng=NaN'],
       [Infinity,  58.4,      'lat=Infinity'],
       [23.5,      Infinity,  'lng=Infinity'],
-      [null as any, 58.4,   'lat=null'],
-      [23.5,      null as any, 'lng=null'],
+      [invalidInput<number>(null, 'intentional null lat for validation test'), 58.4,   'lat=null'],
+      [23.5,      invalidInput<number>(null, 'intentional null lng for validation test'), 'lng=null'],
     ])('should reject lat=%s lng=%s (%s)', async (lat, lng, _description) => {
       const result = await service.syncLocation('users', 'record-1', lat, lng);
 

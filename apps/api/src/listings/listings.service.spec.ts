@@ -3,6 +3,10 @@ import { NotFoundException, ForbiddenException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ListingStatus } from '@prisma/client';
 import { ListingsService } from './listings.service';
+import { CreateListingDto } from './dto/create-listing.dto';
+import { UpdateListingDto } from './dto/update-listing.dto';
+import { QueryListingsDto } from './dto/query-listings.dto';
+import { partialDto } from '../../test/helpers/dto-builders';
 import { GeoService } from '../locations/geo.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
@@ -111,14 +115,14 @@ describe('ListingsService', () => {
   describe('create', () => {
     it('should create a listing and return it', async () => {
       const result = await service.create(
-        {
+        partialDto<CreateListingDto>({
           title: 'تويوتا كامري 2024',
           description: 'سيارة ممتازة',
           brandId: 'brand-1',
           carModelId: 'model-1',
           year: 2024,
           price: 12000,
-        } as any,
+        }),
         'seller-1',
       );
 
@@ -128,7 +132,7 @@ describe('ListingsService', () => {
     });
 
     it('should persist all six rental fields on RENTAL create, preserving 0 for depositAmount and kmLimitPerDay', async () => {
-      const dto = {
+      const dto = partialDto<CreateListingDto>({
         title: 'تويوتا كامري إيجار',
         description: 'سيارة للإيجار',
         brandId: 'brand-1',
@@ -146,7 +150,7 @@ describe('ListingsService', () => {
         insuranceIncluded: true,
         governorateId: 1,
         wilayaId: 1,
-      } as any;
+      });
 
       await service.create(dto, 'seller-1');
 
@@ -161,7 +165,7 @@ describe('ListingsService', () => {
     });
 
     it('should not persist rental fields on SALE create even if provided in DTO', async () => {
-      const dto = {
+      const dto = partialDto<CreateListingDto>({
         title: 'تويوتا كامري للبيع',
         description: 'سيارة للبيع',
         brandId: 'brand-1',
@@ -178,7 +182,7 @@ describe('ListingsService', () => {
         insuranceIncluded: true,
         governorateId: 1,
         wilayaId: 1,
-      } as any;
+      });
 
       await service.create(dto, 'seller-1');
 
@@ -194,7 +198,7 @@ describe('ListingsService', () => {
     });
 
     it('should throw BadRequestException on RENTAL create without positive dailyPrice', async () => {
-      const dto = {
+      const dto = partialDto<CreateListingDto>({
         title: 'تويوتا كامري إيجار',
         brandId: 'brand-1',
         carModelId: 'model-1',
@@ -202,13 +206,13 @@ describe('ListingsService', () => {
         price: 0,
         listingType: 'RENTAL',
         dailyPrice: 0,
-      } as any;
+      });
 
       await expect(service.create(dto, 'seller-1')).rejects.toThrow('سعر الإيجار اليومي مطلوب لإعلانات الإيجار');
     });
 
     it('should persist whatsappEnabled: true when specified on create', async () => {
-      const dto = {
+      const dto = partialDto<CreateListingDto>({
         title: 'تويوتا كامري 2024',
         brandId: 'brand-1',
         carModelId: 'model-1',
@@ -217,7 +221,7 @@ describe('ListingsService', () => {
         whatsappEnabled: true,
         governorateId: 1,
         wilayaId: 1,
-      } as any;
+      });
 
       await service.create(dto, 'seller-1');
 
@@ -226,7 +230,7 @@ describe('ListingsService', () => {
     });
 
     it('should default whatsappEnabled to false when omitted on create', async () => {
-      const dto = {
+      const dto = partialDto<CreateListingDto>({
         title: 'تويوتا كامري 2024',
         brandId: 'brand-1',
         carModelId: 'model-1',
@@ -234,7 +238,7 @@ describe('ListingsService', () => {
         price: 12000,
         governorateId: 1,
         wilayaId: 1,
-      } as any;
+      });
 
       await service.create(dto, 'seller-1');
 
@@ -250,12 +254,12 @@ describe('ListingsService', () => {
         new Error('الولاية لا تتبع للمحافظة المحددة')
       );
 
-      const dto = {
+      const dto = partialDto<CreateListingDto>({
         title: 'سيارة',
         price: 12000,
         governorateId: 1, // Muscat
         wilayaId: 10, // Salalah (Mismatch!)
-      } as any;
+      });
 
       await expect(service.create(dto, 'seller-1')).rejects.toThrow('الولاية لا تتبع للمحافظة المحددة');
     });
@@ -287,7 +291,7 @@ describe('ListingsService', () => {
       async (hiddenStatus) => {
         mockRepo.findMany.mockResolvedValueOnce([[mockListing], 1]);
 
-        await service.findAll({ status: hiddenStatus as any });
+        await service.findAll(partialDto<QueryListingsDto>({ status: hiddenStatus }));
 
         expect(mockRepo.findMany).toHaveBeenCalledWith(
           expect.objectContaining({ status: ListingStatus.ACTIVE }),
@@ -494,7 +498,7 @@ describe('ListingsService', () => {
       mockRepo.findById.mockResolvedValueOnce(mockListing);
       mockRepo.update.mockResolvedValueOnce({ ...mockListing, whatsappEnabled: true });
 
-      await service.update('listing-1', { version: 1, whatsappEnabled: true } as any, 'seller-1');
+      await service.update('listing-1', partialDto<UpdateListingDto>({ version: 1, whatsappEnabled: true }), 'seller-1');
 
       expect(mockRepo.update).toHaveBeenCalledWith('listing-1', expect.objectContaining({ whatsappEnabled: true }), 1);
     });
@@ -503,7 +507,7 @@ describe('ListingsService', () => {
       mockRepo.findById.mockResolvedValueOnce({ ...mockListing, whatsappEnabled: true });
       mockRepo.update.mockResolvedValueOnce({ ...mockListing, whatsappEnabled: false });
 
-      await service.update('listing-1', { version: 1, whatsappEnabled: false } as any, 'seller-1');
+      await service.update('listing-1', partialDto<UpdateListingDto>({ version: 1, whatsappEnabled: false }), 'seller-1');
 
       expect(mockRepo.update).toHaveBeenCalledWith('listing-1', expect.objectContaining({ whatsappEnabled: false }), 1);
     });
@@ -512,7 +516,7 @@ describe('ListingsService', () => {
       mockRepo.findById.mockResolvedValueOnce(mockListing);
       mockRepo.update.mockResolvedValueOnce(mockListing);
 
-      await service.update('listing-1', { version: 1, title: 'عنوان جديد' } as any, 'seller-1');
+      await service.update('listing-1', partialDto<UpdateListingDto>({ version: 1, title: 'عنوان جديد' }), 'seller-1');
 
       const updateData = mockRepo.update.mock.calls[mockRepo.update.mock.calls.length - 1][1];
       expect(updateData).not.toHaveProperty('whatsappEnabled');
@@ -763,7 +767,7 @@ describe('ListingsService', () => {
       mockUserBlocks.getBlockedIdsByBlocker.mockResolvedValueOnce(['blocked-seller-1']);
       mockRepo.findMany.mockResolvedValueOnce([[mockListing], 1]);
 
-      const res = await service.findAll({} as any, 'viewer-1') as { items: unknown[] };
+      const res = await service.findAll(partialDto<QueryListingsDto>({}), 'viewer-1') as { items: unknown[] };
 
       expect(res.items).toHaveLength(1);
       expect(mockRedis.get).not.toHaveBeenCalled();
@@ -775,7 +779,7 @@ describe('ListingsService', () => {
       mockRedis.get.mockResolvedValueOnce(null);
       mockRepo.findMany.mockResolvedValueOnce([[mockListing], 1]);
 
-      await service.findAll({} as any, 'viewer-1');
+      await service.findAll(partialDto<QueryListingsDto>({}), 'viewer-1');
 
       expect(mockRedis.set).toHaveBeenCalledTimes(1);
     });

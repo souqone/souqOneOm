@@ -146,7 +146,7 @@ describe('BusesService detail - visibility gate and privacy', () => {
     it('findAll selects USER_SELECT_LISTING_PUBLIC and strips members-only fields for everyone', async () => {
       prisma.busListing.findMany.mockResolvedValue([makeBus()]);
       prisma.busListing.count.mockResolvedValue(1);
-      const res: any = await service.findAll({} as any);
+      const res = await service.findAll({});
       expect(prisma.busListing.findMany.mock.calls[0][0].include.user.select).toBe(USER_SELECT_LISTING_PUBLIC);
       for (const f of SENSITIVE) expect(res.items[0]).not.toHaveProperty(f);
     });

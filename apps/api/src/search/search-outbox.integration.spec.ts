@@ -17,6 +17,13 @@ import { SellerContactGate } from '../common/services/seller-contact-gate.servic
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
 import { EquipmentViewCounterService } from '../equipment/equipment-view-counter.service';
 import { OperatorViewCounterService } from '../operators/operator-view-counter.service';
+import { CreateBusListingDto } from '../buses/dto/create-bus-listing.dto';
+import { CreateEquipmentListingDto } from '../equipment/dto/create-equipment-listing.dto';
+import { CreateOperatorListingDto } from '../operators/dto/create-operator-listing.dto';
+import { CreatePartDto } from '../parts/dto/create-part.dto';
+import { CreateServiceDto } from '../services/dto/create-service.dto';
+import { CreateJobDto } from '../jobs/dto/create-job.dto';
+import { partialDto } from '../../test/helpers/dto-builders';
 
 describe('Outbox Integration', () => {
   let mockPrisma: any;
@@ -102,7 +109,7 @@ describe('Outbox Integration', () => {
 
   describe('Buses', () => {
     it('should create OutboxEvent with BUS_LISTING + UPSERT on bus create', async () => {
-      await busesService.create({ title: 'test' } as any, 'owner');
+      await busesService.create(partialDto<CreateBusListingDto>({ title: 'test' }), 'owner');
       expect(mockPrisma.outboxEvent.create).toHaveBeenCalledWith(expect.objectContaining({ data: { entityType: ENTITY_TYPES.BUS_LISTING, entityId: '1', action: 'UPSERT' } }));
     });
     it('should create OutboxEvent with BUS_LISTING + UPSERT on bus update', async () => {
@@ -117,7 +124,7 @@ describe('Outbox Integration', () => {
 
   describe('Equipment', () => {
     it('should create OutboxEvent with EQUIPMENT_LISTING + UPSERT on create', async () => {
-      await equipmentService.create({ title: 'test' } as any, 'owner');
+      await equipmentService.create(partialDto<CreateEquipmentListingDto>({ title: 'test' }), 'owner');
       expect(mockPrisma.outboxEvent.create).toHaveBeenCalledWith(expect.objectContaining({ data: { entityType: ENTITY_TYPES.EQUIPMENT_LISTING, entityId: '1', action: 'UPSERT' } }));
     });
     it('should create OutboxEvent with EQUIPMENT_LISTING + UPSERT on update', async () => {
@@ -132,7 +139,7 @@ describe('Outbox Integration', () => {
 
   describe('Operators', () => {
     it('should create OutboxEvent with OPERATOR_LISTING + UPSERT on create', async () => {
-      await operatorsService.create({ title: 'test' } as any, 'owner');
+      await operatorsService.create(partialDto<CreateOperatorListingDto>({ title: 'test' }), 'owner');
       expect(mockPrisma.outboxEvent.create).toHaveBeenCalledWith(expect.objectContaining({ data: { entityType: ENTITY_TYPES.OPERATOR_LISTING, entityId: '1', action: 'UPSERT' } }));
     });
     it('should create OutboxEvent with OPERATOR_LISTING + UPSERT on update', async () => {
@@ -147,7 +154,7 @@ describe('Outbox Integration', () => {
 
   describe('Parts', () => {
     it('should create OutboxEvent with SPARE_PART + UPSERT on create', async () => {
-      await partsService.create({ title: 'test', price: 10 } as any, 'owner');
+      await partsService.create(partialDto<CreatePartDto>({ title: 'test', price: 10 }), 'owner');
       expect(mockPrisma.outboxEvent.create).toHaveBeenCalledWith(expect.objectContaining({ data: { entityType: ENTITY_TYPES.SPARE_PART, entityId: '1', action: 'UPSERT' } }));
     });
     it('should create OutboxEvent with SPARE_PART + UPSERT on update', async () => {
@@ -162,7 +169,7 @@ describe('Outbox Integration', () => {
 
   describe('Services', () => {
     it('should create OutboxEvent with CAR_SERVICE + UPSERT on create', async () => {
-      await servicesService.create({ title: 'test' } as any, 'owner');
+      await servicesService.create(partialDto<CreateServiceDto>({ title: 'test' }), 'owner');
       expect(mockPrisma.outboxEvent.create).toHaveBeenCalledWith(expect.objectContaining({ data: { entityType: ENTITY_TYPES.CAR_SERVICE, entityId: '1', action: 'UPSERT' } }));
     });
     it('should create OutboxEvent with CAR_SERVICE + UPSERT on update', async () => {
@@ -181,7 +188,7 @@ describe('Outbox Integration', () => {
 
   describe('Jobs', () => {
     it('should create OutboxEvent with JOB + UPSERT on create', async () => {
-      await jobsService.create('user1', { title: 'test' } as any);
+      await jobsService.create('user1', partialDto<CreateJobDto>({ title: 'test' }));
       expect(mockPrisma.outboxEvent.create).toHaveBeenCalledWith(expect.objectContaining({ data: { entityType: ENTITY_TYPES.JOB, entityId: '1', action: 'UPSERT' } }));
     });
     it('should create OutboxEvent with JOB + UPSERT on update', async () => {

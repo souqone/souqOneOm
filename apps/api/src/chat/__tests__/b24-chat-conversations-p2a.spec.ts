@@ -56,8 +56,8 @@ describe('D-B24 Chat Conversations API P2a', () => {
     service = new ChatService(
       mockPrisma,
       mockEvents as unknown as EventEmitter2,
-      mockNotifications as any,
-      { deleteFile: jest.fn() } as any,
+      mockNotifications as never,
+      { deleteFile: jest.fn() } as never,
     );
   });
 
@@ -386,8 +386,8 @@ describe('D-B24 Chat Conversations API P2a', () => {
       };
       const gateway = new ChatGateway(
         service,
-        { set: jest.fn(), del: jest.fn(), exists: jest.fn(), expire: jest.fn(), incr: jest.fn() } as any,
-        { validate: jest.fn() } as any,
+        { set: jest.fn(), del: jest.fn(), exists: jest.fn(), expire: jest.fn(), incr: jest.fn() } as never,
+        { validate: jest.fn() } as never,
       );
       gateway.server = mockServer;
 
@@ -418,8 +418,8 @@ describe('D-B24 Chat Conversations API P2a', () => {
 
       const gateway = new ChatGateway(
         service,
-        { set: jest.fn(), del: jest.fn(), exists: jest.fn(), expire: jest.fn(), incr: jest.fn() } as any,
-        { validate: jest.fn() } as any,
+        { set: jest.fn(), del: jest.fn(), exists: jest.fn(), expire: jest.fn(), incr: jest.fn() } as never,
+        { validate: jest.fn() } as never,
       );
       gateway.server = mockServer;
 

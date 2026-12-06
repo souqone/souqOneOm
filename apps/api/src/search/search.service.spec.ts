@@ -6,6 +6,9 @@ import {
 } from './search.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { MEILI_CLIENT } from './meili.provider';
+import { SearchableIndex } from './search-visibility';
+import { VisibilityPrismaDelegateName } from '../common/constants/owner-visibility.registry';
+import { invalidInput } from '../../test/helpers/invalid-input';
 
 describe('SearchService - Owner Relation & Visibility Filters', () => {
   let service: SearchService;
@@ -60,7 +63,7 @@ describe('SearchService - Owner Relation & Visibility Filters', () => {
     });
 
     it('should throw clear error when delegate is not found in OWNER_VISIBILITY_REGISTRY', () => {
-      expect(() => getOwnerRelationForDelegate('unknownDelegate' as any)).toThrow(
+      expect(() => getOwnerRelationForDelegate(invalidInput<VisibilityPrismaDelegateName>('unknownDelegate', 'intentional unknown delegate'))).toThrow(
         'Owner relation not found in OWNER_VISIBILITY_REGISTRY for delegate "unknownDelegate"',
       );
     });
@@ -156,11 +159,16 @@ describe('SearchService - Owner Relation & Visibility Filters', () => {
     let fallbackService: SearchService;
 
     beforeEach(async () => {
+      const failingMeili = {
+        index: jest.fn().mockReturnValue({
+          search: jest.fn().mockRejectedValue(new Error('Meilisearch down')),
+        }),
+      };
       const module: TestingModule = await Test.createTestingModule({
         providers: [
           SearchService,
           { provide: PrismaService, useValue: mockPrisma },
-          { provide: MEILI_CLIENT, useValue: null },
+          { provide: MEILI_CLIENT, useValue: failingMeili },
         ],
       }).compile();
 
@@ -168,7 +176,11 @@ describe('SearchService - Owner Relation & Visibility Filters', () => {
     });
 
     it('should include ownerRelation: { status: "ACTIVE" } (from buildVisibleWhere) for all 6 searchable indexes', async () => {
-      const indexDelegates = [
+      const indexDelegates: Array<{
+        index: SearchableIndex;
+        delegate: { findMany: jest.Mock; count?: jest.Mock };
+        expectedRel: string;
+      }> = [
         { index: 'listings', delegate: mockPrisma.listing, expectedRel: 'seller' },
         { index: 'parts', delegate: mockPrisma.sparePart, expectedRel: 'seller' },
         { index: 'services', delegate: mockPrisma.carService, expectedRel: 'user' },
@@ -181,7 +193,7 @@ describe('SearchService - Owner Relation & Visibility Filters', () => {
         delegate.findMany.mockResolvedValue([]);
         delegate.count = jest.fn().mockResolvedValue(0);
 
-        await (fallbackService as any).fallbackSearch(index, '', { q: '' }, 1, 10);
+        await fallbackService.search({ entityType: index, q: '', page: 1, limit: 10 });
 
         expect(delegate.findMany).toHaveBeenCalledWith(
           expect.objectContaining({
@@ -199,7 +211,7 @@ describe('SearchService - Owner Relation & Visibility Filters', () => {
       mockPrisma.listing.findMany.mockResolvedValue([]);
       mockPrisma.listing.count = jest.fn().mockResolvedValue(0);
 
-      await (fallbackService as any).fallbackSearch('listings', 'toyota camry', { q: 'toyota camry' }, 1, 10);
+      await fallbackService.search({ entityType: 'listings', q: 'toyota camry', page: 1, limit: 10 });
 
       expect(mockPrisma.listing.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -231,11 +243,16 @@ describe('SearchService - Owner Relation & Visibility Filters', () => {
     let fallbackService: SearchService;
 
     beforeEach(async () => {
+      const failingMeili = {
+        index: jest.fn().mockReturnValue({
+          search: jest.fn().mockRejectedValue(new Error('Meilisearch down')),
+        }),
+      };
       const module: TestingModule = await Test.createTestingModule({
         providers: [
           SearchService,
           { provide: PrismaService, useValue: mockPrisma },
-          { provide: MEILI_CLIENT, useValue: null },
+          { provide: MEILI_CLIENT, useValue: failingMeili },
         ],
       }).compile();
 

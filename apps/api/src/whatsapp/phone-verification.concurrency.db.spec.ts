@@ -1,6 +1,7 @@
 import { execSync } from 'child_process';
 import * as path from 'path';
 import { PrismaClient, OtpPurpose } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
 import { OtpService } from '../auth/otp.service';
 import { WhatsappLimitsService } from './whatsapp-limits.service';
 import { PhoneOtpService } from './phone-otp.service';
@@ -83,18 +84,18 @@ describeOrSkip('PhoneVerificationService Real PostgreSQL Concurrency (127.0.0.1)
     await prisma.$connect();
 
     // 4. Instantiate real services
-    otpService = new OtpService(prisma as any);
+    otpService = new OtpService(prisma as unknown as PrismaService);
     limitsService = new WhatsappLimitsService();
     mockSender = new MockWhatsappOtpSender();
     phoneOtpService = new PhoneOtpService(
-      prisma as any,
+      prisma as unknown as PrismaService,
       otpService,
       limitsService,
       mockSender,
     );
-    const banBlacklistService = new BanBlacklistService(prisma as any);
+    const banBlacklistService = new BanBlacklistService(prisma as unknown as PrismaService);
     verificationService = new PhoneVerificationService(
-      prisma as any,
+      prisma as unknown as PrismaService,
       phoneOtpService,
       banBlacklistService,
     );

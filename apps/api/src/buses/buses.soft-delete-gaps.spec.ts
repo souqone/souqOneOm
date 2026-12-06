@@ -41,8 +41,8 @@ describe('Buses Soft-Delete Gaps Enforcement (Task D-046)', () => {
   describe('PaymentActivationService.activateFeatured', () => {
     it('applies updateMany with deletedAt: null to avoid activating soft-deleted buses', async () => {
       const service = new PaymentActivationService(
-        prismaMock as any,
-        { create: jest.fn() } as any,
+        prismaMock as never,
+        { create: jest.fn() } as never,
       );
       prismaMock.busListing.updateMany.mockResolvedValueOnce({ count: 0 });
 
@@ -58,8 +58,8 @@ describe('Buses Soft-Delete Gaps Enforcement (Task D-046)', () => {
   describe('FavoritesService', () => {
     it('skips soft-deleted bus listings during toggle/resolution (throws 404 for missing/deleted entity)', async () => {
       const service = new FavoritesService(
-        prismaMock as any,
-        { create: jest.fn() } as any,
+        prismaMock as never,
+        { create: jest.fn() } as never,
       );
       prismaMock.busListing.findFirst.mockResolvedValueOnce(null);
 

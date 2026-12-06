@@ -1,6 +1,7 @@
 import { INestApplication } from '@nestjs/common';
-import { SwaggerModule } from '@nestjs/swagger';
+import { OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
 import { setupSwagger } from '../swagger.config';
+import { partialEntity } from '../../../test/helpers/dto-builders';
 
 describe('Swagger Documentation Security (Production Disable)', () => {
   const originalEnv = process.env.NODE_ENV;
@@ -9,7 +10,7 @@ describe('Swagger Documentation Security (Production Disable)', () => {
   beforeEach(() => {
     jest.resetModules();
     mockApp = {};
-    jest.spyOn(SwaggerModule, 'createDocument').mockReturnValue({} as any);
+    jest.spyOn(SwaggerModule, 'createDocument').mockReturnValue(partialEntity<OpenAPIObject>({}));
     jest.spyOn(SwaggerModule, 'setup').mockImplementation(() => {});
   });
 

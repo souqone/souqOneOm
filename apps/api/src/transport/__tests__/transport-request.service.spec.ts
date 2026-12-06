@@ -5,6 +5,9 @@ import { RedisService } from '../../redis/redis.service';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { GeoService } from '../../locations/geo.service';
 import { NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
+import { CreateTransportRequestDto } from '../dto/create-transport-request.dto';
+import { partialDto } from '../../../test/helpers/dto-builders';
+import { TransportServiceType } from '@prisma/client';
 
 const mockGeoService = {
   validateLocationPair: jest.fn(),
@@ -76,7 +79,7 @@ describe('TransportRequestService', () => {
       mockPrisma.transportRequest.create.mockResolvedValue({ id: 'r1', ...dto });
       mockPrisma.carrierProfile.findMany.mockResolvedValue([]);
 
-      const result = await service.create('user1', dto as any);
+      const result = await service.create('user1', partialDto<CreateTransportRequestDto>({ ...dto, serviceType: dto.serviceType as TransportServiceType }));
       expect(result.id).toBe('r1');
       expect(mockPrisma.transportRequest.create).toHaveBeenCalled();
     });
@@ -106,7 +109,7 @@ describe('TransportRequestService', () => {
   describe('create', () => {
     it('should fail on create if wilaya mismatch (RED)', async () => {
       mockGeoService.validateLocationPair.mockRejectedValueOnce(new Error('Mismatch'));
-      const dto = { pickupGovId: 1, pickupWilayaId: 10, dropoffGovId: 2, dropoffWilayaId: 2 } as any;
+      const dto = partialDto<CreateTransportRequestDto>({ pickupGovId: 1, pickupWilayaId: 10, dropoffGovId: 2, dropoffWilayaId: 2 });
       await expect(service.create('user1', dto)).rejects.toThrow('Mismatch');
     });
   });
