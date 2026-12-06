@@ -72,6 +72,9 @@ jobs:
         run: npx turbo run typecheck
         if: github.event_name == 'push'
 
+      - name: TypeCheck API Specs
+        run: npx tsc --noEmit -p apps/api/tsconfig.spec.json
+
       - name: Build
         run: npx turbo run build
 

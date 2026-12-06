@@ -298,10 +298,10 @@ describe('Admin Users API (e2e)', () => {
     let lastAdminError: any;
     try {
       await adminUsersService.changeUserRole(
-        { sub: adminB.user.id, role: 'ADMIN', tokenVersion: 0 } as any,
+        { sub: adminB.user.id, role: 'ADMIN', tokenVersion: 0, username: 'admin-b', email: 'adminb@test.local' } as Parameters<AdminUsersService['changeUserRole']>[0],
         adminA.user.id,
         {
-          role: 'MODERATOR' as any,
+          role: 'MODERATOR' as Parameters<AdminUsersService['changeUserRole']>[2]['role'],
           reason: 'Attempting to demote the sole remaining active admin',
           adminPassword: 'AdminBPassword123!',
         },

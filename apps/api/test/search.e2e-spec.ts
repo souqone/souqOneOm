@@ -13,14 +13,16 @@ afterAll(async () => {
 describe('Search API (e2e)', () => {
   describe('GET /api/search', () => {
     it('should fallback to postgresql when meilisearch throws error', async () => {
-      const searchService = getApp().get(SearchService);
-      
+      const searchService = getApp().get(SearchService) as unknown as {
+        meili: { multiSearch: jest.Mock };
+      };
+
       // Provide a dummy object if null, so spyOn works
-      if (!(searchService as any).meili) {
-        (searchService as any).meili = {};
+      if (!searchService.meili) {
+        searchService.meili = { multiSearch: jest.fn() };
       }
-      (searchService as any).meili.multiSearch = jest.fn();
-      jest.spyOn((searchService as any).meili, 'multiSearch').mockRejectedValue(new Error('Meilisearch down'));
+      searchService.meili.multiSearch = jest.fn();
+      jest.spyOn(searchService.meili, 'multiSearch').mockRejectedValue(new Error('Meilisearch down'));
 
       const res = await request(getApp().getHttpServer())
         .get('/api/search?q=test')
@@ -32,15 +34,17 @@ describe('Search API (e2e)', () => {
     });
 
     it('should fallback to postgresql for single index search when meilisearch throws error', async () => {
-      const searchService = getApp().get(SearchService);
-      
-      if (!(searchService as any).meili) {
-        (searchService as any).meili = {};
+      const searchService = getApp().get(SearchService) as unknown as {
+        meili: { index: jest.Mock };
+      };
+
+      if (!searchService.meili) {
+        searchService.meili = { index: jest.fn() };
       }
-      (searchService as any).meili.index = jest.fn();
-      jest.spyOn((searchService as any).meili, 'index').mockReturnValue({
+      searchService.meili.index = jest.fn();
+      jest.spyOn(searchService.meili, 'index').mockReturnValue({
         search: jest.fn().mockRejectedValue(new Error('Meilisearch down')),
-      } as any);
+      });
 
       const res = await request(getApp().getHttpServer())
         .get('/api/search?q=test&entityType=listings')

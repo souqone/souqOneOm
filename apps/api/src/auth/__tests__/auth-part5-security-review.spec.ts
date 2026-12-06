@@ -17,10 +17,14 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { MailService } from '../../mail/mail.service';
 import { RedisService } from '../../redis/redis.service';
 import { GeoService } from '../../locations/geo.service';
-import { AccountStatus } from '@prisma/client';
+import { AccountStatus, UserRole } from '@prisma/client';
 import { BanBlacklistService } from '../../ban-blacklist/ban-blacklist.service';
 import { OwnerContentVisibilityService } from '../../common/services/owner-content-visibility.service';
 import * as bcrypt from 'bcryptjs';
+import { readPrivateField } from '../../../test/helpers/private-access';
+import { partialEntity } from '../../../test/helpers/dto-builders';
+
+type DecodedTvPayload = { sub: string; username: string; role: string; tv: number };
 
 const TEST_JWT_SECRET = 'super-secret-key-at-least-32-chars-long-for-test!!';
 
@@ -161,7 +165,7 @@ describe('Auth Part 5 Security Review Specification (Report 063)', () => {
     wsGuard = module.get<WsJwtGuard>(WsJwtGuard);
     chatGateway = module.get<ChatGateway>(ChatGateway);
 
-    (authService as any).googleClient = {
+    (authService as unknown as { googleClient: { verifyIdToken: jest.Mock } }).googleClient = {
       verifyIdToken: jest.fn(),
     };
   });
@@ -189,14 +193,14 @@ describe('Auth Part 5 Security Review Specification (Report 063)', () => {
       });
 
       expect(res.accessToken).toBeDefined();
-      const decoded = jwt.decode(res.accessToken!) as any;
+      const decoded = jwt.decode(res.accessToken!) as DecodedTvPayload;
       expect(typeof decoded.tv).toBe('number');
       expect(decoded.tv).toBe(5);
       expect(decoded.sub).toBe('user-login-1');
     });
 
     it('مسار 2 (googleAuth): يصدر access token يحتوي على tv كـ number ويطابق tokenVersion', async () => {
-      (authService as any).googleClient.verifyIdToken.mockResolvedValue({
+      (authService as unknown as { googleClient: { verifyIdToken: jest.Mock } }).googleClient.verifyIdToken.mockResolvedValue({
         getPayload: () => ({
           email: 'google.user@gmail.com',
           sub: 'google-sub-777',
@@ -225,7 +229,7 @@ describe('Auth Part 5 Security Review Specification (Report 063)', () => {
       });
 
       expect(res.accessToken).toBeDefined();
-      const decoded = jwt.decode(res.accessToken!) as any;
+      const decoded = jwt.decode(res.accessToken!) as DecodedTvPayload;
       expect(typeof decoded.tv).toBe('number');
       expect(decoded.tv).toBe(0);
       expect(decoded.sub).toBe('user-google-1');
@@ -256,7 +260,7 @@ describe('Auth Part 5 Security Review Specification (Report 063)', () => {
       const res = await authService.verifyEmail('user-verify-1', '123456');
 
       expect(res.accessToken).toBeDefined();
-      const decoded = jwt.decode(res.accessToken!) as any;
+      const decoded = jwt.decode(res.accessToken!) as DecodedTvPayload;
       expect(typeof decoded.tv).toBe('number');
       expect(decoded.tv).toBe(2);
       expect(decoded.sub).toBe('user-verify-1');
@@ -291,7 +295,7 @@ describe('Auth Part 5 Security Review Specification (Report 063)', () => {
       const res = await authTokenService.rotateRefreshToken(rawToken);
 
       expect(res).not.toBeNull();
-      const decoded = jwt.decode(res!.accessToken) as any;
+      const decoded = jwt.decode(res!.accessToken) as DecodedTvPayload;
       expect(typeof decoded.tv).toBe('number');
       expect(decoded.tv).toBe(7);
       expect(decoded.sub).toBe('user-rotate-1');
@@ -322,7 +326,7 @@ describe('Auth Part 5 Security Review Specification (Report 063)', () => {
       });
 
       expect(res.accessToken).toBeDefined();
-      const decoded = jwt.decode(res.accessToken!) as any;
+      const decoded = jwt.decode(res.accessToken!) as DecodedTvPayload;
       expect(typeof decoded.tv).toBe('number');
       expect(decoded.tv).toBe(4);
       expect(decoded.sub).toBe('user-change-1');
@@ -347,12 +351,12 @@ describe('Auth Part 5 Security Review Specification (Report 063)', () => {
         id: 'user-revoked-1',
         email: 'revoked@example.com',
         username: 'revoked_user',
-        role: 'USER' as any,
+        role: UserRole.USER,
         isVerified: true,
         tokenVersion: 2,
       };
-      const newToken = await authTokenService.signAccessToken(updatedUser as any);
-      const newPayload = jwt.decode(newToken) as any;
+      const newToken = await authTokenService.signAccessToken(partialEntity<Parameters<AuthTokenService['signAccessToken']>[0]>(updatedUser));
+      const newPayload = jwt.decode(newToken) as DecodedTvPayload;
       expect(newPayload.tv).toBe(2);
 
       await expect(gate.validate(newPayload)).resolves.toEqual({
@@ -450,17 +454,18 @@ describe('Auth Part 5 Security Review Specification (Report 063)', () => {
      ══════════════════════════════════════════════════════════════ */
   describe('البند 3: حقن البوابة الإجباري في Services و Guards و Gateways', () => {
     it('يتأكد من حقن AccessTokenGate بنجاح (ليس undefined) في كل المكونات', () => {
-      expect((jwtStrategy as any).accessTokenGate).toBeDefined();
-      expect((jwtStrategy as any).accessTokenGate).toBe(gate);
+      // Private DI field checks to verify AccessTokenGate injection across auth components
+      expect(readPrivateField(jwtStrategy, 'accessTokenGate')).toBeDefined();
+      expect(readPrivateField(jwtStrategy, 'accessTokenGate')).toBe(gate);
 
-      expect((usersService as any).accessTokenGate).toBeDefined();
-      expect((usersService as any).accessTokenGate).toBe(gate);
+      expect(readPrivateField(usersService, 'accessTokenGate')).toBeDefined();
+      expect(readPrivateField(usersService, 'accessTokenGate')).toBe(gate);
 
-      expect((wsGuard as any).accessTokenGate).toBeDefined();
-      expect((wsGuard as any).accessTokenGate).toBe(gate);
+      expect(readPrivateField(wsGuard, 'accessTokenGate')).toBeDefined();
+      expect(readPrivateField(wsGuard, 'accessTokenGate')).toBe(gate);
 
-      expect((chatGateway as any).accessTokenGate).toBeDefined();
-      expect((chatGateway as any).accessTokenGate).toBe(gate);
+      expect(readPrivateField(chatGateway, 'accessTokenGate')).toBeDefined();
+      expect(readPrivateField(chatGateway, 'accessTokenGate')).toBe(gate);
     });
 
     it('يرفض اتصال WebSocket إذا كان التوكن يحمل tv قديم', async () => {
@@ -534,7 +539,7 @@ describe('Auth Part 5 Security Review Specification (Report 063)', () => {
      ══════════════════════════════════════════════════════════════ */
   describe('البند 4: تسجيل emailVerifiedAt مع جوجل وعند التحقق', () => {
     it('يكتب emailVerifiedAt كتاريخ عند إنشاء مستخدم جديد عبر Google', async () => {
-      (authService as any).googleClient.verifyIdToken.mockResolvedValue({
+      (authService as unknown as { googleClient: { verifyIdToken: jest.Mock } }).googleClient.verifyIdToken.mockResolvedValue({
         getPayload: () => ({
           email: 'google.new@example.com',
           sub: 'google-sub-new-account',
@@ -565,7 +570,7 @@ describe('Auth Part 5 Security Review Specification (Report 063)', () => {
     });
 
     it('يكتب emailVerifiedAt كتاريخ عند ربط جوجل بحساب موجود غير موثق (Pre-Hijacking Mitigation)', async () => {
-      (authService as any).googleClient.verifyIdToken.mockResolvedValue({
+      (authService as unknown as { googleClient: { verifyIdToken: jest.Mock } }).googleClient.verifyIdToken.mockResolvedValue({
         getPayload: () => ({
           email: 'unverified.target@gmail.com',
           sub: 'google-sub-link',

@@ -26,6 +26,9 @@ import { JobsService } from '../jobs/jobs.service';
 import { DriverProfileService } from '../jobs/driver-profile.service';
 import { EmployerProfileService } from '../jobs/employer-profile.service';
 import { CarrierProfileService } from '../transport/carrier-profile.service';
+import { invalidInput } from '../../test/helpers/invalid-input';
+import { partialDto } from '../../test/helpers/dto-builders';
+import { createTypedMock } from '../../test/helpers/mock-factory';
 
 describe('Part 6a: Contact Gate Coverage & Registry Unit Tests', () => {
   describe('SellerContactGate', () => {
@@ -171,9 +174,9 @@ describe('Part 6a: Contact Gate Coverage & Registry Unit Tests', () => {
     });
 
     it('handles falsy or non-object inputs safely', () => {
-      expect(stripDeprecatedContactFields(null as any)).toBeNull();
-      expect(stripDeprecatedContactFields(undefined as any)).toBeUndefined();
-      expect(stripDeprecatedContactFields('string' as any)).toBe('string');
+      expect(stripDeprecatedContactFields(invalidInput<Record<string, unknown>>(null, 'null input'))).toBeNull();
+      expect(stripDeprecatedContactFields(invalidInput<Record<string, unknown>>(undefined, 'undefined input'))).toBeUndefined();
+      expect(stripDeprecatedContactFields(invalidInput<Record<string, unknown>>('string', 'non-object string input'))).toBe('string');
     });
   });
 
@@ -326,9 +329,9 @@ describe('Part 6a: Contact Gate Coverage & Registry Unit Tests', () => {
 
     it('1. Listing (cars) create throws PROFILE_PHONE_REQUIRED when profile lacks phone', async () => {
       const s = new ListingsService(
-        {} as any, {} as any, {} as any, {} as any, {} as any, mockGateThrows, {} as any,
+        {} as never, {} as never, {} as never, {} as never, {} as never, mockGateThrows, {} as never,
       );
-      await expect(s.create({} as any, 'user-1')).rejects.toMatchObject({
+      await expect(s.create(partialDto<Parameters<ListingsService['create']>[0]>({}), 'user-1')).rejects.toMatchObject({
         response: { code: 'PROFILE_PHONE_REQUIRED' },
       });
       expect(mockGateThrows.assertCanPublish).toHaveBeenCalledWith('user-1');
@@ -336,9 +339,9 @@ describe('Part 6a: Contact Gate Coverage & Registry Unit Tests', () => {
 
     it('2. BusListing create throws PROFILE_PHONE_REQUIRED when profile lacks phone', async () => {
       const s = new BusesService(
-        {} as any, {} as any, {} as any, {} as any, mockGateThrows, {} as any,
+        {} as never, {} as never, {} as never, {} as never, mockGateThrows, {} as never,
       );
-      await expect(s.create({} as any, 'user-1')).rejects.toMatchObject({
+      await expect(s.create(partialDto<Parameters<BusesService['create']>[0]>({}), 'user-1')).rejects.toMatchObject({
         response: { code: 'PROFILE_PHONE_REQUIRED' },
       });
       expect(mockGateThrows.assertCanPublish).toHaveBeenCalledWith('user-1');
@@ -346,9 +349,9 @@ describe('Part 6a: Contact Gate Coverage & Registry Unit Tests', () => {
 
     it('3. EquipmentListing create throws PROFILE_PHONE_REQUIRED when profile lacks phone', async () => {
       const s = new EquipmentListingsService(
-        {} as any, {} as any, {} as any, mockGateThrows, {} as any, {} as any,
+        {} as never, {} as never, {} as never, mockGateThrows, {} as never, {} as never,
       );
-      await expect(s.create({} as any, 'user-1')).rejects.toMatchObject({
+      await expect(s.create(partialDto<Parameters<EquipmentListingsService['create']>[0]>({}), 'user-1')).rejects.toMatchObject({
         response: { code: 'PROFILE_PHONE_REQUIRED' },
       });
       expect(mockGateThrows.assertCanPublish).toHaveBeenCalledWith('user-1');
@@ -356,9 +359,9 @@ describe('Part 6a: Contact Gate Coverage & Registry Unit Tests', () => {
 
     it('4. OperatorListing create throws PROFILE_PHONE_REQUIRED when profile lacks phone', async () => {
       const s = new OperatorsService(
-        {} as any, {} as any, {} as any, mockGateThrows, {} as any, {} as any, {} as any,
+        {} as never, {} as never, {} as never, mockGateThrows, {} as never, {} as never, {} as never,
       );
-      await expect(s.create({} as any, 'user-1')).rejects.toMatchObject({
+      await expect(s.create(partialDto<Parameters<OperatorsService['create']>[0]>({}), 'user-1')).rejects.toMatchObject({
         response: { code: 'PROFILE_PHONE_REQUIRED' },
       });
       expect(mockGateThrows.assertCanPublish).toHaveBeenCalledWith('user-1');
@@ -366,9 +369,9 @@ describe('Part 6a: Contact Gate Coverage & Registry Unit Tests', () => {
 
     it('5. SparePart create throws PROFILE_PHONE_REQUIRED when profile lacks phone', async () => {
       const s = new PartsService(
-        {} as any, {} as any, {} as any, mockGateThrows, {} as any,
+        {} as never, {} as never, {} as never, mockGateThrows, {} as never,
       );
-      await expect(s.create({} as any, 'user-1')).rejects.toMatchObject({
+      await expect(s.create(partialDto<Parameters<PartsService['create']>[0]>({}), 'user-1')).rejects.toMatchObject({
         response: { code: 'PROFILE_PHONE_REQUIRED' },
       });
       expect(mockGateThrows.assertCanPublish).toHaveBeenCalledWith('user-1');
@@ -376,9 +379,9 @@ describe('Part 6a: Contact Gate Coverage & Registry Unit Tests', () => {
 
     it('6. CarService (ServicesService) create throws PROFILE_PHONE_REQUIRED when profile lacks phone', async () => {
       const s = new ServicesService(
-        { validateLocationPair: jest.fn() } as any, {} as any, {} as any, {} as any, mockGateThrows, {} as any,
+        createTypedMock<ConstructorParameters<typeof ServicesService>[0]>({ validateLocationPair: jest.fn() }), {} as never, {} as never, {} as never, mockGateThrows, {} as never,
       );
-      await expect(s.create({} as any, 'user-1')).rejects.toMatchObject({
+      await expect(s.create(partialDto<Parameters<ServicesService['create']>[0]>({}), 'user-1')).rejects.toMatchObject({
         response: { code: 'PROFILE_PHONE_REQUIRED' },
       });
       expect(mockGateThrows.assertCanPublish).toHaveBeenCalledWith('user-1');
@@ -386,9 +389,9 @@ describe('Part 6a: Contact Gate Coverage & Registry Unit Tests', () => {
 
     it('7. DriverJob create throws PROFILE_PHONE_REQUIRED when profile lacks phone', async () => {
       const s = new JobsService(
-        {} as any, {} as any, {} as any, {} as any, mockGateThrows, {} as any,
+        {} as never, {} as never, {} as never, {} as never, mockGateThrows, {} as never,
       );
-      await expect(s.create('user-1', {} as any)).rejects.toMatchObject({
+      await expect(s.create('user-1', partialDto<Parameters<JobsService['create']>[1]>({}))).rejects.toMatchObject({
         response: { code: 'PROFILE_PHONE_REQUIRED' },
       });
       expect(mockGateThrows.assertCanPublish).toHaveBeenCalledWith('user-1');
@@ -396,9 +399,9 @@ describe('Part 6a: Contact Gate Coverage & Registry Unit Tests', () => {
 
     it('8. DriverProfile create throws PROFILE_PHONE_REQUIRED when profile lacks phone', async () => {
       const s = new DriverProfileService(
-        {} as any, {} as any, mockGateThrows,
+        {} as never, {} as never, mockGateThrows,
       );
-      await expect(s.create('user-1', {} as any)).rejects.toMatchObject({
+      await expect(s.create('user-1', partialDto<Parameters<DriverProfileService['create']>[1]>({}))).rejects.toMatchObject({
         response: { code: 'PROFILE_PHONE_REQUIRED' },
       });
       expect(mockGateThrows.assertCanPublish).toHaveBeenCalledWith('user-1');
@@ -406,9 +409,9 @@ describe('Part 6a: Contact Gate Coverage & Registry Unit Tests', () => {
 
     it('9. EmployerProfile create throws PROFILE_PHONE_REQUIRED when profile lacks phone', async () => {
       const s = new EmployerProfileService(
-        {} as any, {} as any, mockGateThrows,
+        {} as never, {} as never, mockGateThrows,
       );
-      await expect(s.create('user-1', {} as any)).rejects.toMatchObject({
+      await expect(s.create('user-1', partialDto<Parameters<EmployerProfileService['create']>[1]>({}))).rejects.toMatchObject({
         response: { code: 'PROFILE_PHONE_REQUIRED' },
       });
       expect(mockGateThrows.assertCanPublish).toHaveBeenCalledWith('user-1');
@@ -416,9 +419,9 @@ describe('Part 6a: Contact Gate Coverage & Registry Unit Tests', () => {
 
     it('10. CarrierProfile create throws PROFILE_PHONE_REQUIRED when profile lacks phone', async () => {
       const s = new CarrierProfileService(
-        {} as any, {} as any, mockGateThrows,
+        {} as never, {} as never, mockGateThrows,
       );
-      await expect(s.create('user-1', {} as any)).rejects.toMatchObject({
+      await expect(s.create('user-1', partialDto<Parameters<CarrierProfileService['create']>[1]>({}))).rejects.toMatchObject({
         response: { code: 'PROFILE_PHONE_REQUIRED' },
       });
       expect(mockGateThrows.assertCanPublish).toHaveBeenCalledWith('user-1');
@@ -452,12 +455,12 @@ describe('Part 6a: Contact Gate Coverage & Registry Unit Tests', () => {
         delPattern: jest.fn().mockResolvedValue(1),
       };
       service = new JobsService(
-        { validateLocationPair: jest.fn() } as any,
+        createTypedMock<ConstructorParameters<typeof JobsService>[0]>({ validateLocationPair: jest.fn() }),
         mockPrisma,
         mockRedis,
-        {} as any,
+        {} as never,
         mockGate,
-        {} as any,
+        {} as never,
       );
     });
 

@@ -112,7 +112,7 @@ describe('B3: Google Hardening & Pre-Hijacking Mitigation (AuthService.googleAut
 
     // Mock OAuth2Client verifyIdToken on the service instance
     verifyIdTokenMock = jest.fn();
-    (authService as any).googleClient = {
+    (authService as unknown as { googleClient: { verifyIdToken: jest.Mock } }).googleClient = {
       verifyIdToken: verifyIdTokenMock,
     };
   });

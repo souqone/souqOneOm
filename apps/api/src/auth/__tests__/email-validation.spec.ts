@@ -6,6 +6,10 @@ import { ResetPasswordDto } from '../dto/reset-password.dto';
 import { normalizeEmail, isValidNormalizedEmail } from '../auth.validators';
 import { AuthService } from '../auth.service';
 import { AuthAuditService } from '../auth-audit.service';
+import { PrismaService } from '../../prisma/prisma.service';
+import { RedisService } from '../../redis/redis.service';
+import { createTypedMock } from '../../../test/helpers/mock-factory';
+import { partialDto } from '../../../test/helpers/dto-builders';
 
 describe('AUTH-4A-1 Email Normalization & Validation', () => {
   const hiddenChars = [
@@ -211,7 +215,7 @@ describe('AUTH-4A-1 Email Normalization & Validation', () => {
         },
       };
 
-      auditService = new AuthAuditService(mockPrisma as any, mockRedis as any);
+      auditService = new AuthAuditService(createTypedMock<PrismaService>(mockPrisma), createTypedMock<RedisService>(mockRedis));
 
       mockMailService = {
         sendVerificationEmail: jest.fn().mockResolvedValue(undefined),
@@ -250,14 +254,14 @@ describe('AUTH-4A-1 Email Normalization & Validation', () => {
       };
 
       authService = new AuthService(
-        mockPrisma as any,
-        mockMailService as any,
-        mockTokens as any,
+        createTypedMock<PrismaService>(mockPrisma),
+        createTypedMock<ConstructorParameters<typeof AuthService>[1]>(mockMailService),
+        createTypedMock<ConstructorParameters<typeof AuthService>[2]>(mockTokens),
         auditService,
-        mockOtp as any,
-        mockAccessTokenGate as any,
-        mockAccountStatusService as any,
-        mockBanBlacklistService as any,
+        createTypedMock<ConstructorParameters<typeof AuthService>[4]>(mockOtp),
+        createTypedMock<ConstructorParameters<typeof AuthService>[5]>(mockAccessTokenGate),
+        createTypedMock<ConstructorParameters<typeof AuthService>[6]>(mockAccountStatusService),
+        createTypedMock<ConstructorParameters<typeof AuthService>[7]>(mockBanBlacklistService),
       );
     });
 
@@ -268,12 +272,12 @@ describe('AUTH-4A-1 Email Normalization & Validation', () => {
         username: 'testuser',
       });
 
-      await authService.signup({
+      await authService.signup(partialDto<Parameters<AuthService['signup']>[0]>({
         email: '\u200Fuser@example.com',
         username: 'testuser',
         password: 'Password123!',
         displayName: 'Test',
-      } as any);
+      }));
 
       expect(mockPrisma.user.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -290,12 +294,12 @@ describe('AUTH-4A-1 Email Normalization & Validation', () => {
 
     it('signup: throws 400 when email is invalid and does NOT call prisma.user.create', async () => {
       await expect(
-        authService.signup({
+        authService.signup(partialDto<Parameters<AuthService['signup']>[0]>({
           email: 'invalid-email',
           username: 'testuser',
           password: 'Password123!',
           displayName: 'Test',
-        } as any),
+        })),
       ).rejects.toThrow(BadRequestException);
 
       expect(mockPrisma.user.create).not.toHaveBeenCalled();

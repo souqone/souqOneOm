@@ -3,6 +3,10 @@ import * as path from 'path';
 import { PrismaClient } from '@prisma/client';
 import { ConflictException } from '@nestjs/common';
 import { OperatorsService } from '../operators/operators.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { createTypedMock } from '../../test/helpers/mock-factory';
+import { partialDto } from '../../test/helpers/dto-builders';
+import { invalidInput } from '../../test/helpers/invalid-input';
 
 function getLocalDbUrls() {
   const rawUrl = process.env.DATABASE_URL || 'postgresql://postgres:postgres@127.0.0.1:5433/postgres';
@@ -78,9 +82,6 @@ describeOrSkip('Operator Profile Uniqueness Real PostgreSQL Concurrency (D-222)'
     const mockGeoService = {
       validateLocationPair: jest.fn().mockResolvedValue(true),
     };
-    const mockNotificationsService = {
-      notify: jest.fn().mockResolvedValue(undefined),
-    };
     const mockSellerGate = {
       assertCanPublish: jest.fn().mockResolvedValue(undefined),
     };
@@ -97,13 +98,13 @@ describeOrSkip('Operator Profile Uniqueness Real PostgreSQL Concurrency (D-222)'
     };
 
     service = new OperatorsService(
-      mockGeoService as any,
-      prisma as any,
-      mockNotificationsService as any,
-      mockSellerGate as any,
-      mockLimitService as any,
-      mockViewCounter as any,
-      mockRedisService as any,
+      createTypedMock<ConstructorParameters<typeof OperatorsService>[0]>(mockGeoService),
+      createTypedMock<PrismaService>(prisma),
+      createTypedMock<ConstructorParameters<typeof OperatorsService>[2]>({}),
+      createTypedMock<ConstructorParameters<typeof OperatorsService>[3]>(mockSellerGate),
+      createTypedMock<ConstructorParameters<typeof OperatorsService>[4]>(mockLimitService),
+      createTypedMock<ConstructorParameters<typeof OperatorsService>[5]>(mockViewCounter),
+      createTypedMock<ConstructorParameters<typeof OperatorsService>[6]>(mockRedisService),
     );
 
     // 5. Seed test user
@@ -172,7 +173,10 @@ describeOrSkip('Operator Profile Uniqueness Real PostgreSQL Concurrency (D-222)'
 
     // Run N creates concurrently through the service
     const promises = Array.from({ length: N }).map(() =>
-      service.create(createDto as any, TEST_USER_ID)
+      service.create(partialDto<Parameters<OperatorsService['create']>[0]>({
+        ...createDto,
+        equipmentTypes: invalidInput(createDto.equipmentTypes, 'raw enum string array'),
+      }), TEST_USER_ID)
     );
 
     const results = await Promise.allSettled(promises);

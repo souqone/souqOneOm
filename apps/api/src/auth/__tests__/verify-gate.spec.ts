@@ -460,8 +460,8 @@ describe('AUTH-VERIFY-GATE Backend Specification Suite', () => {
       expect(res.emailSent).toBe(true);
       expect(res.verificationToken).toBeDefined();
       expect(res.user).toEqual({ email: 'new@example.com' });
-      expect((res as any).accessToken).toBeUndefined();
-      expect((res as any).refreshToken).toBeUndefined();
+      expect((res as Record<string, unknown>).accessToken).toBeUndefined();
+      expect((res as Record<string, unknown>).refreshToken).toBeUndefined();
       expect(mockPrisma.refreshToken.create).not.toHaveBeenCalled();
     });
 
@@ -502,8 +502,8 @@ describe('AUTH-VERIFY-GATE Backend Specification Suite', () => {
       expect(res.verificationToken).toBeDefined();
       expect(res.emailSent).toBe(true);
       expect(res.user).toEqual({ email: 'unv@example.com' });
-      expect((res as any).accessToken).toBeUndefined();
-      expect((res as any).refreshToken).toBeUndefined();
+      expect((res as Record<string, unknown>).accessToken).toBeUndefined();
+      expect((res as Record<string, unknown>).refreshToken).toBeUndefined();
       expect(mockMail.sendVerificationEmail).toHaveBeenCalled();
       expect(mockOtp.issue).toHaveBeenCalledWith('u-unv', 'EMAIL_VERIFY', expect.any(Number));
     });
@@ -588,8 +588,8 @@ describe('AUTH-VERIFY-GATE Backend Specification Suite', () => {
 
       expect(res.alreadyVerified).toBe(true);
       expect(res.message).toBe('البريد موثق بالفعل. يرجى تسجيل الدخول.');
-      expect((res as any).accessToken).toBeUndefined();
-      expect((res as any).refreshToken).toBeUndefined();
+      expect((res as Record<string, unknown>).accessToken).toBeUndefined();
+      expect((res as Record<string, unknown>).refreshToken).toBeUndefined();
       expect(signSpy).not.toHaveBeenCalled();
       expect(refreshSpy).not.toHaveBeenCalled();
       signSpy.mockRestore();

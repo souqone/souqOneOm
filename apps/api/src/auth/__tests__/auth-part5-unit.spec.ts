@@ -101,7 +101,7 @@ describe('Auth Part 5 Unit Tests (Null Email & Dual-Write)', () => {
     }).compile();
 
     authService = module.get<AuthService>(AuthService);
-    (authService as any).googleClient = {
+    (authService as unknown as { googleClient: { verifyIdToken: jest.Mock } }).googleClient = {
       verifyIdToken: jest.fn(),
     };
   });
@@ -156,7 +156,7 @@ describe('Auth Part 5 Unit Tests (Null Email & Dual-Write)', () => {
         email_verified: true,
       };
 
-      (authService as any).googleClient.verifyIdToken.mockResolvedValue({
+      (authService as unknown as { googleClient: { verifyIdToken: jest.Mock } }).googleClient.verifyIdToken.mockResolvedValue({
         getPayload: () => googlePayload,
       });
 
@@ -207,7 +207,7 @@ describe('Auth Part 5 Unit Tests (Null Email & Dual-Write)', () => {
         email_verified: true,
       };
 
-      (authService as any).googleClient.verifyIdToken.mockResolvedValue({
+      (authService as unknown as { googleClient: { verifyIdToken: jest.Mock } }).googleClient.verifyIdToken.mockResolvedValue({
         getPayload: () => googlePayload,
       });
 

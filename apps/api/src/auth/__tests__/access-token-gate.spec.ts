@@ -5,6 +5,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../../redis/redis.service';
 import { AccountStatus, UserRole } from '@prisma/client';
 import { JwtStrategy } from '../jwt.strategy';
+import { partialEntity } from '../../../test/helpers/dto-builders';
 
 describe('AccessTokenGate (Unit Tests)', () => {
   let gate: AccessTokenGate;
@@ -36,7 +37,7 @@ describe('AccessTokenGate (Unit Tests)', () => {
   });
 
   it('rejects with 401 if payload.sub is missing', async () => {
-    await expect(gate.validate({ sub: '', role: 'USER' } as any)).rejects.toThrow(
+    await expect(gate.validate(partialEntity<Parameters<AccessTokenGate['validate']>[0]>({ sub: '', role: 'USER' }))).rejects.toThrow(
       UnauthorizedException,
     );
   });

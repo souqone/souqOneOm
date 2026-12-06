@@ -20,6 +20,9 @@ import { OtpService } from '../../auth/otp.service';
 import { AuthService } from '../../auth/auth.service';
 import { AccountStatusService } from '../../auth/account-status.service';
 import { getAuthPepper } from '../../config/pepper.config';
+import { PrismaService } from '../../prisma/prisma.service';
+import { createTypedMock } from '../../../test/helpers/mock-factory';
+import { partialEntity } from '../../../test/helpers/dto-builders';
 
 function getLocalDbUrls() {
   const rawUrl = process.env.DATABASE_URL;
@@ -71,11 +74,11 @@ describeOrSkip('BanBlacklist Integration & Real PostgreSQL Deterministic Concurr
   let authService: AuthService;
   let otpService: OtpService;
 
-  const adminJwt = {
+  const adminJwt = partialEntity<Parameters<AdminUsersService['banUser']>[0]>({
     sub: 'admin_master_1',
     role: UserRole.ADMIN,
     email: 'admin@souqone.app',
-  } as any;
+  });
 
   beforeAll(async () => {
     // 1. Create fresh isolated temporary database
@@ -103,7 +106,8 @@ describeOrSkip('BanBlacklist Integration & Real PostgreSQL Deterministic Concurr
     await prisma.$connect();
 
     // 4. Instantiate real services
-    banBlacklistService = new BanBlacklistService(prisma as any);
+    const typedPrisma = createTypedMock<PrismaService>(prisma);
+    banBlacklistService = new BanBlacklistService(typedPrisma);
 
     const mockTokenService = {
       revokeAllRefreshTokens: jest.fn().mockResolvedValue(undefined),
@@ -125,26 +129,26 @@ describeOrSkip('BanBlacklist Integration & Real PostgreSQL Deterministic Concurr
     };
 
     adminUsersService = new AdminUsersService(
-      prisma as any,
-      mockTokenService as any,
-      mockGate as any,
-      mockChatGateway as any,
-      mockAdminAudit as any,
+      typedPrisma,
+      createTypedMock<ConstructorParameters<typeof AdminUsersService>[1]>(mockTokenService),
+      createTypedMock<ConstructorParameters<typeof AdminUsersService>[2]>(mockGate),
+      createTypedMock<ConstructorParameters<typeof AdminUsersService>[3]>(mockChatGateway),
+      createTypedMock<ConstructorParameters<typeof AdminUsersService>[4]>(mockAdminAudit),
       banBlacklistService,
     );
 
-    otpService = new OtpService(prisma as any);
+    otpService = new OtpService(typedPrisma);
     const limitsService = new WhatsappLimitsService();
     const mockSender = new MockWhatsappOtpSender();
     phoneOtpService = new PhoneOtpService(
-      prisma as any,
+      typedPrisma,
       otpService,
       limitsService,
       mockSender,
     );
 
     verificationService = new PhoneVerificationService(
-      prisma as any,
+      typedPrisma,
       phoneOtpService,
       banBlacklistService,
     );
@@ -158,17 +162,17 @@ describeOrSkip('BanBlacklist Integration & Real PostgreSQL Deterministic Concurr
       logAudit: jest.fn().mockResolvedValue({}),
     };
     const accountStatusService = new AccountStatusService(
-      prisma as any,
-      mockGate as any,
+      typedPrisma,
+      createTypedMock<ConstructorParameters<typeof AccountStatusService>[1]>(mockGate),
     );
 
     authService = new AuthService(
-      prisma as any,
-      mockMail as any,
-      mockTokenService as any,
-      mockAuthAudit as any,
+      typedPrisma,
+      createTypedMock<ConstructorParameters<typeof AuthService>[1]>(mockMail),
+      createTypedMock<ConstructorParameters<typeof AuthService>[2]>(mockTokenService),
+      createTypedMock<ConstructorParameters<typeof AuthService>[3]>(mockAuthAudit),
       otpService,
-      mockGate as any,
+      createTypedMock<ConstructorParameters<typeof AuthService>[5]>(mockGate),
       accountStatusService,
       banBlacklistService,
     );
@@ -365,7 +369,7 @@ describeOrSkip('BanBlacklist Integration & Real PostgreSQL Deterministic Concurr
       });
 
       // 1. googleAuth with the banned sub
-      (authService as any).googleClient = {
+      (authService as unknown as { googleClient: { verifyIdToken: jest.Mock } }).googleClient = {
         verifyIdToken: jest.fn().mockResolvedValue({
           getPayload: () => ({
             sub: bannedGoogleSub,
@@ -450,7 +454,7 @@ describeOrSkip('BanBlacklist Integration & Real PostgreSQL Deterministic Concurr
       expect(orphanEntries[1].userId).toBeNull();
 
       // 1. googleAuth with the deleted account's Google sub
-      (authService as any).googleClient = {
+      (authService as unknown as { googleClient: { verifyIdToken: jest.Mock } }).googleClient = {
         verifyIdToken: jest.fn().mockResolvedValue({
           getPayload: () => ({
             sub: deletedGoogleSub,

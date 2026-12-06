@@ -3,17 +3,18 @@ import { UsersController } from '../users.controller';
 import { UsersService } from '../users.service';
 import { ExpoPushService } from '../../notifications/expo-push.service';
 import type { JwtPayload } from '../../auth/auth.types';
+import { partialDto, partialEntity } from '../../../test/helpers/dto-builders';
 
 describe('UsersController — Account Linking & Unlinking', () => {
   let controller: UsersController;
   let mockUsersService: any;
   let mockExpoPushService: any;
 
-  const mockJwtUser: JwtPayload = {
+  const mockJwtUser = partialEntity<JwtPayload>({
     sub: 'user-controller-test-id',
     email: 'test@example.com',
     role: 'USER',
-  } as any;
+  });
 
   const mockReq: any = {
     ip: '192.168.1.100',
@@ -130,7 +131,7 @@ describe('UsersController — Account Linking & Unlinking', () => {
 
   it('updateProfile passes authenticated user.sub (owner-only) and toggle DTO to usersService.updateProfile', async () => {
     const dto = { showPhoneOnProfile: true, showWhatsappOnProfile: true };
-    const res = await controller.updateProfile(mockJwtUser, dto as any);
+    const res = await controller.updateProfile(mockJwtUser, partialDto<Parameters<UsersController['updateProfile']>[1]>(dto));
 
     expect(mockUsersService.updateProfile).toHaveBeenCalledWith('user-controller-test-id', dto);
     expect(res).toEqual({
