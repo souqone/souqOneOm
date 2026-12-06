@@ -103,7 +103,7 @@ describe('Bus detail never leaks contactPhone/whatsapp, even from legacy (pre-PR
   it('lists (findAll) omit them too', async () => {
     prisma.busListing.findMany.mockResolvedValue([makeBus()]);
     prisma.busListing.count.mockResolvedValue(1);
-    const res: any = await service.findAll({} as any);
+    const res = await service.findAll({});
     expectNoListingPhone(res.items[0]);
   });
 

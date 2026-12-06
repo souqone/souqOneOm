@@ -4,6 +4,10 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { GeoService } from '../../locations/geo.service';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { SellerContactGate } from '../../common/services/seller-contact-gate.service';
+import { CreateCarrierProfileDto } from '../dto/create-carrier-profile.dto';
+import { UpdateCarrierProfileDto } from '../dto/update-carrier-profile.dto';
+import { QueryCarriersDto } from '../dto/query-carriers.dto';
+import { partialDto } from '../../../test/helpers/dto-builders';
 
 const mockPrisma = {
   carrierProfile: {
@@ -41,19 +45,19 @@ describe('CarrierProfileService', () => {
     it('should throw ConflictException if profile already exists', async () => {
       mockPrisma.carrierProfile.findUnique.mockResolvedValue({ id: 'existing' });
       await expect(
-        service.create('user1', { vehicleTypes: [], serviceTypes: [], governorateId: 1, wilayaId: 101 } as any),
+        service.create('user1', partialDto<CreateCarrierProfileDto>({ vehicleTypes: [], serviceTypes: [], governorateId: 1, wilayaId: 101 })),
       ).rejects.toThrow(ConflictException);
     });
 
     it('should create a new carrier profile', async () => {
       mockPrisma.carrierProfile.findUnique.mockResolvedValue(null);
       mockPrisma.carrierProfile.create.mockResolvedValue({ id: 'new', userId: 'user1' });
-      const result = await service.create('user1', {
+      const result = await service.create('user1', partialDto<CreateCarrierProfileDto>({
         vehicleTypes: ['PICKUP'],
         serviceTypes: ['GOODS'],
         governorateId: 1,
         wilayaId: 101,
-      } as any);
+      }));
       expect(result).toEqual({ id: 'new', userId: 'user1' });
       expect(mockGeoService.validateLocationPair).toHaveBeenCalledWith(1, 101);
       expect(mockPrisma.carrierProfile.create).toHaveBeenCalled();
@@ -76,13 +80,13 @@ describe('CarrierProfileService', () => {
   describe('update', () => {
     it('should throw NotFoundException if no profile', async () => {
       mockPrisma.carrierProfile.findUnique.mockResolvedValue(null);
-      await expect(service.update('user1', {} as any)).rejects.toThrow(NotFoundException);
+      await expect(service.update('user1', partialDto<UpdateCarrierProfileDto>({}))).rejects.toThrow(NotFoundException);
     });
 
     it('should update profile', async () => {
       mockPrisma.carrierProfile.findUnique.mockResolvedValue({ id: 'p1' });
       mockPrisma.carrierProfile.update.mockResolvedValue({ id: 'p1', bio: 'updated' });
-      const result = await service.update('user1', { bio: 'updated' } as any);
+      const result = await service.update('user1', partialDto<UpdateCarrierProfileDto>({ bio: 'updated' }));
       expect(result.bio).toBe('updated');
     });
   });
@@ -91,7 +95,7 @@ describe('CarrierProfileService', () => {
     it('should return paginated carriers with filters', async () => {
       const items = [{ id: 'p1' }];
       mockPrisma.$transaction.mockResolvedValue([items, 1]);
-      const result = await service.findAll({ governorateId: '1' } as any);
+      const result = await service.findAll(partialDto<QueryCarriersDto>({ governorateId: '1' }));
       expect(result.items).toEqual(items);
       expect(result.meta.total).toBe(1);
     });

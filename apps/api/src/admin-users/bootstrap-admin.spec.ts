@@ -587,7 +587,7 @@ describe('bootstrap-admin script (Unit Tests)', () => {
       process.argv[1] = 'C:\\workspace\\node_modules\\jest\\bin\\jest-runner-bootstrap-admin.js';
       process.env.BOOTSTRAP_ADMIN_EMAIL = 'accidental_auto_run@example.test';
 
-      const exitSpy = jest.spyOn(process, 'exit').mockImplementation((() => {}) as any);
+      const exitSpy = jest.spyOn(process, 'exit').mockImplementation((() => undefined) as never);
 
       try {
         let importedModule: any;

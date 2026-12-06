@@ -1,8 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { ListingStatus, Prisma } from '@prisma/client';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { BusesService } from './buses.service';
+import { CreateBusListingDto } from './dto/create-bus-listing.dto';
+import { UpdateBusListingDto } from './dto/update-bus-listing.dto';
+import { QueryBusListingsDto } from './dto/query-bus-listings.dto';
+import { partialDto } from '../../test/helpers/dto-builders';
+import { invalidInput } from '../../test/helpers/invalid-input';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -264,7 +269,7 @@ describe('BusesService', () => {
         mockPrisma.busListing.findUnique.mockResolvedValue({ ...mockBus, status: from });
         mockPrisma.busListing.update.mockResolvedValue({ ...mockBus, status: to });
 
-        await service.update('bus-1', 'user-1', { version: 1, status: to as any });
+        await service.update('bus-1', 'user-1', partialDto<UpdateBusListingDto>({ version: 1, status: to as ListingStatus }));
 
         expect(mockPrisma.busListing.update).toHaveBeenCalled();
       },
@@ -276,7 +281,7 @@ describe('BusesService', () => {
         mockPrisma.busListing.findUnique.mockResolvedValue({ ...mockBus, status: from });
 
         await expect(
-          service.update('bus-1', 'user-1', { version: 1, status: to as any }),
+          service.update('bus-1', 'user-1', partialDto<UpdateBusListingDto>({ version: 1, status: invalidInput<ListingStatus>(to, 'invalid transition status') })),
         ).rejects.toThrow(BadRequestException);
       },
     );
@@ -422,7 +427,7 @@ describe('BusesService', () => {
       mockPrisma.busListing.update.mockResolvedValue({ ...mockBus, status: 'SOLD' });
       mockPrisma.busListingStatusLog.create.mockResolvedValue({});
 
-      await service.update('bus-1', 'user-1', { version: 1, status: 'SOLD' as any });
+      await service.update('bus-1', 'user-1', partialDto<UpdateBusListingDto>({ version: 1, status: 'SOLD' }));
 
       expect(mockPrisma.busListingStatusLog.create).toHaveBeenCalledWith({
         data: {
@@ -527,13 +532,13 @@ describe('BusesService', () => {
       mockPrisma.busListing.create.mockResolvedValue(mockBus);
       mockRedis.get.mockResolvedValue(null);
 
-      await service.create({
+      await service.create(invalidInput<CreateBusListingDto>({
         title: 'حافلة جديدة',
         description: 'وصف',
-        busListingType: 'BUS_SALE' as any,
-        busType: 'COASTER' as any,
+        busListingType: 'BUS_SALE',
+        busType: 'COASTER',
         governorate: 'مسقط',
-      } as any, 'user-1');
+      }, 'legacy governorate field in test'), 'user-1');
 
       expect(mockRedis.delPattern).toHaveBeenCalledWith('busListing:list:*');
     });
@@ -545,7 +550,7 @@ describe('BusesService', () => {
       mockPrisma.busListing.update.mockResolvedValue({ ...mockBus, price: { toString: () => '12000' } });
       mockPrisma.busListingPriceHistory.create.mockResolvedValue({});
 
-      await service.update('bus-1', 'user-1', { version: 1, price: 12000 } as any);
+      await service.update('bus-1', 'user-1', partialDto<UpdateBusListingDto>({ version: 1, price: 12000 }));
 
       expect(mockPrisma.busListingPriceHistory.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
@@ -567,14 +572,14 @@ describe('BusesService', () => {
   describe('cross-validation for locations (RED)', () => {
     it('should fail on create if wilaya mismatch', async () => {
       mockGeoService.validateLocationPair.mockRejectedValueOnce(new Error('Mismatch'));
-      const dto = { title: 'Bus', governorateId: 1, wilayaId: 10 } as any;
+      const dto = partialDto<CreateBusListingDto>({ title: 'Bus', governorateId: 1, wilayaId: 10 });
       await expect(service.create(dto, 'user-1')).rejects.toThrow('Mismatch');
     });
 
     it('should fail on update if wilaya mismatch', async () => {
       mockPrisma.busListing.findUnique.mockResolvedValueOnce(mockBus);
       mockGeoService.validateLocationPair.mockRejectedValueOnce(new Error('Mismatch'));
-      const dto = { version: 1, governorateId: 1, wilayaId: 10 } as any;
+      const dto = partialDto<UpdateBusListingDto>({ version: 1, governorateId: 1, wilayaId: 10 });
       await expect(service.update('bus-1', 'user-1', dto)).rejects.toThrow('Mismatch');
     });
   });
@@ -583,7 +588,7 @@ describe('BusesService', () => {
     it('throws ConflictException when duplicate bus listing (with price=null) is created within 5 minutes', async () => {
       mockGeoService.validateLocationPair.mockResolvedValueOnce(undefined);
       mockPrisma.busListing.findFirst.mockResolvedValueOnce({ id: 'existing-bus' });
-      const dto = {
+      const dto = partialDto<CreateBusListingDto>({
         title: 'حافلة للإيجار',
         description: 'حافلة 30 راكب مع سائق',
         busListingType: 'BUS_RENT',
@@ -594,7 +599,7 @@ describe('BusesService', () => {
         capacity: 30,
         governorateId: 1,
         wilayaId: 101,
-      } as any;
+      });
 
       await expect(service.create(dto, 'user-1')).rejects.toThrow(
         new ConflictException('تم نشر إعلان مشابه جداً مؤخراً. يرجى الانتظار قليلاً.'),
@@ -617,7 +622,7 @@ describe('BusesService', () => {
       mockGeoService.validateLocationPair.mockResolvedValueOnce(undefined);
       mockPrisma.busListing.findFirst.mockResolvedValueOnce(null);
       mockPrisma.busListing.create.mockResolvedValueOnce(mockBus);
-      const dto = {
+      const dto = partialDto<CreateBusListingDto>({
         title: 'حافلة للبيع',
         description: 'حافلة نظيفة جداً',
         busListingType: 'BUS_SALE',
@@ -629,7 +634,7 @@ describe('BusesService', () => {
         price: 8500,
         governorateId: 1,
         wilayaId: 101,
-      } as any;
+      });
 
       await expect(service.create(dto, 'user-1')).resolves.toBeDefined();
       expect(mockPrisma.busListing.findFirst).toHaveBeenCalledWith({
@@ -648,7 +653,7 @@ describe('BusesService', () => {
       mockPrisma.busListing.findMany.mockResolvedValueOnce([]);
       mockPrisma.busListing.count.mockResolvedValueOnce(0);
 
-      await service.findAll({ search: 'Coaster' } as any, 'viewer-1');
+      await service.findAll(partialDto<QueryBusListingsDto>({ search: 'Coaster' }), 'viewer-1');
 
       const findManyCall = mockPrisma.busListing.findMany.mock.calls[0][0];
       expect(findManyCall.where.AND).toEqual(
@@ -664,7 +669,7 @@ describe('BusesService', () => {
       mockPrisma.busListing.findMany.mockResolvedValueOnce([]);
       mockPrisma.busListing.count.mockResolvedValueOnce(0);
 
-      await service.findAll({ minPrice: '1000', maxPrice: '5000' } as any, 'viewer-1');
+      await service.findAll(partialDto<QueryBusListingsDto>({ minPrice: '1000', maxPrice: '5000' }), 'viewer-1');
 
       const findManyCall = mockPrisma.busListing.findMany.mock.calls[0][0];
       expect(findManyCall.where.AND).toEqual(

@@ -41,9 +41,15 @@ describe('OutboxRelayService', () => {
   });
 
   it('should skip processing if already running (isProcessing guard)', async () => {
-    (service as any).isProcessing = true;
+    let releaseTx!: () => void;
+    prisma.$transaction.mockImplementationOnce(
+      () => new Promise<void>((resolve) => { releaseTx = resolve; }),
+    );
+    const firstRun = service.processOutboxEvents();
     await service.processOutboxEvents();
-    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    releaseTx();
+    await firstRun;
   });
 
   it('should not process events where availableAt is in the future', async () => {

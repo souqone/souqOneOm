@@ -4,6 +4,8 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../../redis/redis.service';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
+import { CreateQuoteDto } from '../dto/create-quote.dto';
+import { partialDto } from '../../../test/helpers/dto-builders';
 
 const mockPrisma: any = {
   carrierProfile: { findUnique: jest.fn() },
@@ -61,7 +63,7 @@ describe('TransportQuoteService', () => {
     it('should throw NotFoundException if no carrier profile', async () => {
       mockPrisma.carrierProfile.findUnique.mockResolvedValue(null);
       await expect(
-        service.submitQuote('r1', 'user1', { price: 10 } as any),
+        service.submitQuote('r1', 'user1', partialDto<CreateQuoteDto>({ price: 10 })),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -69,7 +71,7 @@ describe('TransportQuoteService', () => {
       mockPrisma.carrierProfile.findUnique.mockResolvedValue({ id: 'c1', userId: 'user1' });
       mockPrisma.transportRequest.findUnique.mockResolvedValue(null);
       await expect(
-        service.submitQuote('bad', 'user1', { price: 10 } as any),
+        service.submitQuote('bad', 'user1', partialDto<CreateQuoteDto>({ price: 10 })),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -77,7 +79,7 @@ describe('TransportQuoteService', () => {
       mockPrisma.carrierProfile.findUnique.mockResolvedValue({ id: 'c1', userId: 'user1' });
       mockPrisma.transportRequest.findUnique.mockResolvedValue({ id: 'r1', userId: 'user1', status: 'OPEN' });
       await expect(
-        service.submitQuote('r1', 'user1', { price: 10 } as any),
+        service.submitQuote('r1', 'user1', partialDto<CreateQuoteDto>({ price: 10 })),
       ).rejects.toThrow(ForbiddenException);
     });
 
@@ -86,7 +88,7 @@ describe('TransportQuoteService', () => {
       mockPrisma.transportRequest.findUnique.mockResolvedValue({ id: 'r1', userId: 'other', status: 'OPEN' });
       mockPrisma.transportQuote.findUnique.mockResolvedValue({ id: 'existing' });
       await expect(
-        service.submitQuote('r1', 'user1', { price: 10 } as any),
+        service.submitQuote('r1', 'user1', partialDto<CreateQuoteDto>({ price: 10 })),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -99,7 +101,7 @@ describe('TransportQuoteService', () => {
         carrier: { user: { displayName: 'Test Carrier', username: 'testcarrier' } },
       });
 
-      const result = await service.submitQuote('r1', 'user1', { price: 10 } as any);
+      const result = await service.submitQuote('r1', 'user1', partialDto<CreateQuoteDto>({ price: 10 }));
       expect(result.id).toBe('q1');
       expect(mockNotifications.create).toHaveBeenCalled();
     });

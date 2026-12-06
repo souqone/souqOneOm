@@ -1,5 +1,16 @@
+import { Expo } from 'expo-server-sdk';
 import { ExpoPushService } from './expo-push.service';
 import { PrismaService } from '../prisma/prisma.service';
+
+const mockSendPushNotificationsAsync = jest.fn();
+
+jest.mock('expo-server-sdk', () => {
+  const actual = jest.requireActual('expo-server-sdk') as { Expo: typeof Expo };
+  class MockExpo extends actual.Expo {
+    override sendPushNotificationsAsync = mockSendPushNotificationsAsync;
+  }
+  return { ...actual, Expo: MockExpo };
+});
 
 interface PushTokenRow {
   id: string;
@@ -68,9 +79,8 @@ describe('ExpoPushService — Push Token Ownership & Unregister (D-B20)', () => 
     };
 
     service = new ExpoPushService(prismaMock as unknown as PrismaService);
-    sendPushSpy = jest
-      .spyOn((service as any).expo, 'sendPushNotificationsAsync')
-      .mockResolvedValue([{ status: 'ok', id: 'ticket-1' }]);
+    mockSendPushNotificationsAsync.mockReset().mockResolvedValue([{ status: 'ok', id: 'ticket-1' }]);
+    sendPushSpy = mockSendPushNotificationsAsync;
   });
 
   afterEach(() => {

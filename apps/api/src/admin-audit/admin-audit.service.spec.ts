@@ -3,6 +3,7 @@ import { AdminAuditService, sanitizeAuditState } from './admin-audit.service';
 import { USER_SUSPEND, USER_BAN } from './admin-audit-actions.constant';
 import { AdminAuditEntry } from './admin-audit.types';
 import { Prisma } from '@prisma/client';
+import { createTypedMock } from '../../test/helpers/mock-factory';
 
 describe('AdminAuditService', () => {
   let service: AdminAuditService;
@@ -13,7 +14,7 @@ describe('AdminAuditService', () => {
 
   describe('1. Reason Validation', () => {
     it('should throw BadRequestException if reason is missing', async () => {
-      const mockClient = { adminAuditLog: { create: jest.fn() } } as any;
+      const mockClient = createTypedMock<Prisma.TransactionClient>({ adminAuditLog: { create: jest.fn() } });
       const entry: AdminAuditEntry = {
         adminId: 'admin-1',
         action: USER_SUSPEND,
@@ -27,7 +28,7 @@ describe('AdminAuditService', () => {
     });
 
     it('should throw BadRequestException if reason is shorter than 10 characters', async () => {
-      const mockClient = { adminAuditLog: { create: jest.fn() } } as any;
+      const mockClient = createTypedMock<Prisma.TransactionClient>({ adminAuditLog: { create: jest.fn() } });
       const entry: AdminAuditEntry = {
         adminId: 'admin-1',
         action: USER_SUSPEND,
@@ -41,7 +42,7 @@ describe('AdminAuditService', () => {
     });
 
     it('should throw BadRequestException if reason is whitespace-padded but less than 10 non-whitespace chars', async () => {
-      const mockClient = { adminAuditLog: { create: jest.fn() } } as any;
+      const mockClient = createTypedMock<Prisma.TransactionClient>({ adminAuditLog: { create: jest.fn() } });
       const entry: AdminAuditEntry = {
         adminId: 'admin-1',
         action: USER_SUSPEND,

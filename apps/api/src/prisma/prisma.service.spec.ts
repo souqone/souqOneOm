@@ -18,17 +18,17 @@ describe('PrismaService - cleanupPolymorphicOrphans', () => {
 
     const favoriteSpy = jest
       .spyOn(service.favorite, 'deleteMany')
-      .mockReturnValue(favoriteOp as any);
+      .mockReturnValue(favoriteOp as never);
     const conversationSpy = jest
       .spyOn(service.conversation, 'deleteMany')
-      .mockReturnValue(conversationOp as any);
+      .mockReturnValue(conversationOp as never);
     const reviewSpy = jest
       .spyOn(service.review, 'deleteMany')
-      .mockReturnValue({ op: 'review.deleteMany' } as any);
+      .mockReturnValue({ op: 'review.deleteMany' } as never);
 
     const transactionSpy = jest
       .spyOn(service, '$transaction')
-      .mockResolvedValue([{ count: 1 }, { count: 0 }] as any);
+      .mockResolvedValue([{ count: 1 }, { count: 0 }] as never);
 
     await service.cleanupPolymorphicOrphans('TRANSPORT_REQUEST', 'tr-123');
 
@@ -49,10 +49,10 @@ describe('PrismaService - cleanupPolymorphicOrphans', () => {
   it('DOES include review.deleteMany for SPARE_PART and CAR_SERVICE (D-B17)', async () => {
     const reviewSpy = jest
       .spyOn(service.review, 'deleteMany')
-      .mockReturnValue({} as any);
-    jest.spyOn(service.favorite, 'deleteMany').mockReturnValue({} as any);
-    jest.spyOn(service.conversation, 'deleteMany').mockReturnValue({} as any);
-    jest.spyOn(service, '$transaction').mockResolvedValue([{ count: 0 }, { count: 0 }, { count: 0 }] as any);
+      .mockReturnValue({} as never);
+    jest.spyOn(service.favorite, 'deleteMany').mockReturnValue({} as never);
+    jest.spyOn(service.conversation, 'deleteMany').mockReturnValue({} as never);
+    jest.spyOn(service, '$transaction').mockResolvedValue([{ count: 0 }, { count: 0 }, { count: 0 }] as never);
 
     await service.cleanupPolymorphicOrphans('SPARE_PART', 'part-123');
     expect(reviewSpy).toHaveBeenCalledWith({
@@ -69,13 +69,13 @@ describe('PrismaService - cleanupPolymorphicOrphans', () => {
     const favoriteOp = { op: 'favorite.deleteMany' };
     const conversationOp = { op: 'conversation.deleteMany' };
 
-    jest.spyOn(service.favorite, 'deleteMany').mockReturnValue(favoriteOp as any);
-    jest.spyOn(service.conversation, 'deleteMany').mockReturnValue(conversationOp as any);
+    jest.spyOn(service.favorite, 'deleteMany').mockReturnValue(favoriteOp as never);
+    jest.spyOn(service.conversation, 'deleteMany').mockReturnValue(conversationOp as never);
     const reviewSpy = jest.spyOn(service.review, 'deleteMany');
 
     const transactionSpy = jest
       .spyOn(service, '$transaction')
-      .mockResolvedValue([{ count: 0 }, { count: 0 }] as any);
+      .mockResolvedValue([{ count: 0 }, { count: 0 }] as never);
 
     await service.cleanupPolymorphicOrphans('JOB', 'job-123');
 
@@ -91,17 +91,17 @@ describe('PrismaService - cleanupPolymorphicOrphans', () => {
 
     const favoriteSpy = jest
       .spyOn(service.favorite, 'deleteMany')
-      .mockReturnValue(favoriteOp as any);
+      .mockReturnValue(favoriteOp as never);
     const conversationSpy = jest
       .spyOn(service.conversation, 'deleteMany')
-      .mockReturnValue(conversationOp as any);
+      .mockReturnValue(conversationOp as never);
     const reviewSpy = jest
       .spyOn(service.review, 'deleteMany')
-      .mockReturnValue(reviewOp as any);
+      .mockReturnValue(reviewOp as never);
 
     const transactionSpy = jest
       .spyOn(service, '$transaction')
-      .mockResolvedValue([{ count: 2 }, { count: 1 }, { count: 3 }] as any);
+      .mockResolvedValue([{ count: 2 }, { count: 1 }, { count: 3 }] as never);
 
     await service.cleanupPolymorphicOrphans('OPERATOR_LISTING', 'op-456');
 
@@ -124,10 +124,10 @@ describe('PrismaService - cleanupPolymorphicOrphans', () => {
   it('DOES include review.deleteMany for other ReviewEntityType values like LISTING and BUS_LISTING', async () => {
     const reviewSpy = jest
       .spyOn(service.review, 'deleteMany')
-      .mockReturnValue({} as any);
-    jest.spyOn(service.favorite, 'deleteMany').mockReturnValue({} as any);
-    jest.spyOn(service.conversation, 'deleteMany').mockReturnValue({} as any);
-    jest.spyOn(service, '$transaction').mockResolvedValue([{ count: 0 }, { count: 0 }, { count: 0 }] as any);
+      .mockReturnValue({} as never);
+    jest.spyOn(service.favorite, 'deleteMany').mockReturnValue({} as never);
+    jest.spyOn(service.conversation, 'deleteMany').mockReturnValue({} as never);
+    jest.spyOn(service, '$transaction').mockResolvedValue([{ count: 0 }, { count: 0 }, { count: 0 }] as never);
 
     await service.cleanupPolymorphicOrphans('LISTING', 'listing-1');
     expect(reviewSpy).toHaveBeenCalledWith({
@@ -141,8 +141,8 @@ describe('PrismaService - cleanupPolymorphicOrphans', () => {
   });
 
   it('catches and logs error without throwing if transaction fails', async () => {
-    jest.spyOn(service.favorite, 'deleteMany').mockReturnValue({} as any);
-    jest.spyOn(service.conversation, 'deleteMany').mockReturnValue({} as any);
+    jest.spyOn(service.favorite, 'deleteMany').mockReturnValue({} as never);
+    jest.spyOn(service.conversation, 'deleteMany').mockReturnValue({} as never);
     jest.spyOn(service, '$transaction').mockRejectedValue(new Error('DB failure'));
 
     await expect(

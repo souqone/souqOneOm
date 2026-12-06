@@ -1,23 +1,31 @@
+import { Logger } from '@nestjs/common';
 import { RedisService } from './redis.service';
 import { userOnlineKey } from './presence.helper';
 
+const mockPipeline = {
+  exists: jest.fn().mockReturnThis(),
+  exec: jest.fn(),
+};
+const mockClient = {
+  on: jest.fn(),
+  connect: jest.fn(),
+  quit: jest.fn(),
+  exists: jest.fn(),
+  pipeline: jest.fn(() => mockPipeline),
+};
+
+jest.mock('ioredis', () => jest.fn(() => mockClient));
+
 describe('RedisService Presence Helpers', () => {
   let service: RedisService;
-  let mockPipeline: { exists: jest.Mock; exec: jest.Mock };
-  let mockClient: { exists: jest.Mock; pipeline: jest.Mock };
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    mockPipeline.exists.mockReturnThis();
+    mockClient.connect.mockResolvedValue(undefined);
+    mockClient.pipeline.mockImplementation(() => mockPipeline);
     service = new RedisService();
-    mockPipeline = {
-      exists: jest.fn().mockReturnThis(),
-      exec: jest.fn(),
-    };
-    mockClient = {
-      exists: jest.fn(),
-      pipeline: jest.fn(() => mockPipeline),
-    };
-    (service as any).client = mockClient;
-    (service as any).connected = true;
+    await service.onModuleInit();
   });
 
   it('userOnlineKey builds canonical user:online:{id} key', () => {
@@ -44,8 +52,8 @@ describe('RedisService Presence Helpers', () => {
     mockPipeline.exec.mockRejectedValueOnce(new Error('Redis ECONNREFUSED'));
     await expect(service.getOnlineUserIds(['u-1'])).resolves.toEqual(new Set());
 
-    (service as any).connected = false;
-    await expect(service.getOnlineUserIds(['u-1'])).resolves.toEqual(new Set());
+    const disconnected = new RedisService();
+    await expect(disconnected.getOnlineUserIds(['u-1'])).resolves.toEqual(new Set());
   });
 
   it('isUserOnline returns true/false and falls back to false on Redis error or disconnect', async () => {
@@ -56,27 +64,27 @@ describe('RedisService Presence Helpers', () => {
     mockClient.exists.mockRejectedValueOnce(new Error('Redis timeout'));
     await expect(service.isUserOnline('u-1')).resolves.toBe(false);
 
-    (service as any).connected = false;
-    await expect(service.isUserOnline('u-1')).resolves.toBe(false);
+    const disconnected = new RedisService();
+    await expect(disconnected.isUserOnline('u-1')).resolves.toBe(false);
   });
 
   it('rate-limits presence warn logs to at most once per 60 seconds across repeated failures', async () => {
-    const warnSpy = jest.spyOn((service as any).logger, 'warn').mockImplementation(() => {});
+    const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
     const nowSpy = jest.spyOn(Date, 'now');
     nowSpy.mockReturnValue(100_000);
-    (service as any).connected = false;
+    const disconnected = new RedisService();
 
-    await service.isUserOnline('u-1');
-    await service.isUserOnline('u-2');
-    await service.getOnlineUserIds(['u-1', 'u-2']);
+    await disconnected.isUserOnline('u-1');
+    await disconnected.isUserOnline('u-2');
+    await disconnected.getOnlineUserIds(['u-1', 'u-2']);
     expect(warnSpy).toHaveBeenCalledTimes(1);
 
     nowSpy.mockReturnValue(159_999);
-    await service.isUserOnline('u-3');
+    await disconnected.isUserOnline('u-3');
     expect(warnSpy).toHaveBeenCalledTimes(1);
 
     nowSpy.mockReturnValue(160_000);
-    await service.isUserOnline('u-3');
+    await disconnected.isUserOnline('u-3');
     expect(warnSpy).toHaveBeenCalledTimes(2);
 
     nowSpy.mockRestore();

@@ -1,8 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import {
-  ServiceUnavailableException,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { Logger, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { PaymentsController } from './payments.controller';
 import { PaymentsService } from './payments.service';
 import { PAYMENT_WEBHOOK_QUEUE } from './payment-webhook.processor';
@@ -99,7 +96,7 @@ describe('PaymentsController — Webhook Fail-Closed & Timing-Safe', () => {
 
     it('W06 — should log missing secret warning only once across multiple requests', async () => {
       delete process.env.THAWANI_WEBHOOK_SECRET;
-      const loggerErrorSpy = jest.spyOn((controller as any).logger, 'error');
+      const loggerErrorSpy = jest.spyOn(Logger.prototype, 'error');
 
       // Request 1
       await expect(controller.webhook({ test: 1 })).rejects.toThrow(ServiceUnavailableException);

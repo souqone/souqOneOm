@@ -16,6 +16,8 @@ import {
 } from '../chat-security.constants';
 import { ChatGateway } from '../chat.gateway';
 import { ChatService } from '../chat.service';
+import { Socket, Server } from 'socket.io';
+import { partialEntity } from '../../../test/helpers/dto-builders';
 import { SendMessageDto } from '../dto/send-message.dto';
 import { createCorsOptions, isCorsOriginAllowed } from '../../config/cors.config';
 
@@ -167,9 +169,9 @@ describe('D-B23 Chat Security, Gateway Redis Limits & Validation', () => {
       };
       service = new ChatService(
         mockPrisma,
-        { emit: jest.fn() } as any,
-        { create: jest.fn() } as any,
-        { deleteFile: jest.fn() } as any,
+        { emit: jest.fn() } as never,
+        { create: jest.fn() } as never,
+        { deleteFile: jest.fn() } as never,
       );
     });
 
@@ -252,17 +254,17 @@ describe('D-B23 Chat Security, Gateway Redis Limits & Validation', () => {
     function createClient(userId: string, joinedRooms: string[] = []) {
       const roomEmit = jest.fn();
       const rooms = new Set<string>(['socket-' + userId, `user:${userId}`, ...joinedRooms]);
-      return {
+      return partialEntity<Socket & { _roomEmit: jest.Mock; emit: jest.Mock }>({
         id: 'socket-' + userId,
         data: { user: { sub: userId, username: 'u-' + userId, role: 'USER' } },
         rooms,
         emit: jest.fn(),
         disconnect: jest.fn(),
-        join: jest.fn((r: string) => rooms.add(r)),
-        leave: jest.fn((r: string) => rooms.delete(r)),
+        join: jest.fn((r: string) => { rooms.add(r); }),
+        leave: jest.fn((r: string) => { rooms.delete(r); }),
         to: jest.fn().mockReturnValue({ emit: roomEmit }),
         _roomEmit: roomEmit,
-      } as any;
+      }) as Socket & { _roomEmit: jest.Mock; emit: jest.Mock };
     }
 
     beforeEach(() => {
@@ -290,8 +292,8 @@ describe('D-B23 Chat Security, Gateway Redis Limits & Validation', () => {
         }),
       };
 
-      gateway = new ChatGateway(mockChatService, mockRedis, { validate: jest.fn() } as any);
-      gateway.server = { to: jest.fn().mockReturnValue({ emit: jest.fn() }) } as any;
+      gateway = new ChatGateway(mockChatService, mockRedis, { validate: jest.fn() } as never);
+      gateway.server = partialEntity<Server>({ to: jest.fn().mockReturnValue({ emit: jest.fn() }) });
     });
 
     afterEach(() => {

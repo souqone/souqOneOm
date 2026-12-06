@@ -1,5 +1,7 @@
+import { Socket } from 'socket.io';
 import { ChatGateway } from '../chat.gateway';
 import { CHAT_WS_SEND_KEY_PREFIX, CHAT_WS_SEND_WINDOW_SEC } from '../chat-security.constants';
+import { partialEntity } from '../../../test/helpers/dto-builders';
 
 describe('ChatGateway WebSocket Rate Limiting (Redis-backed)', () => {
   let gateway: ChatGateway;
@@ -56,7 +58,7 @@ describe('ChatGateway WebSocket Rate Limiting (Redis-backed)', () => {
   });
 
   function createMockClient(userId: string) {
-    return {
+    return partialEntity<Socket>({
       id: 'socket-' + userId,
       data: {
         user: { sub: userId, username: 'user-' + userId, role: 'USER' },
@@ -66,7 +68,7 @@ describe('ChatGateway WebSocket Rate Limiting (Redis-backed)', () => {
       join: jest.fn(),
       leave: jest.fn(),
       to: jest.fn().mockReturnValue({ emit: jest.fn() }),
-    } as any;
+    });
   }
 
   it('allows up to 5 messages within 10 seconds using Redis INCR', async () => {

@@ -5,6 +5,7 @@ import { SearchService, INDEXES } from './search.service';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
 import { Job } from 'bull';
 import { Logger } from '@nestjs/common';
+import { partialEntity } from '../../test/helpers/dto-builders';
 
 const mockPrisma = {
   user: { findUnique: jest.fn() },
@@ -44,10 +45,10 @@ describe('SearchSyncWorker', () => {
   });
 
   const createJob = (entityType: string, entityId: string, action: string): Job => {
-    return {
+    return partialEntity<Job>({
       id: 1,
       data: { entityType, entityId, action },
-    } as any;
+    });
   };
 
   describe('LISTING', () => {
@@ -407,7 +408,7 @@ describe('SearchSyncWorker', () => {
       'for entity $entityType',
       ({ entityType, delegate, index, ownerField, sampleData }) => {
         it('should index document when owner is ACTIVE', async () => {
-          (mockPrisma as any)[delegate].findUnique.mockResolvedValueOnce({
+          (mockPrisma[delegate as keyof typeof mockPrisma] as { findUnique: jest.Mock }).findUnique.mockResolvedValueOnce({
         status: 'ACTIVE',
             ...sampleData,
             [ownerField]: 'owner-active',
@@ -428,7 +429,7 @@ describe('SearchSyncWorker', () => {
         });
 
         it('should remove document and NOT index when owner is BANNED', async () => {
-          (mockPrisma as any)[delegate].findUnique.mockResolvedValueOnce({
+          (mockPrisma[delegate as keyof typeof mockPrisma] as { findUnique: jest.Mock }).findUnique.mockResolvedValueOnce({
         status: 'ACTIVE',
             ...sampleData,
             [ownerField]: 'owner-banned',
@@ -442,7 +443,7 @@ describe('SearchSyncWorker', () => {
         });
 
         it('should remove document and NOT index when owner is SUSPENDED', async () => {
-          (mockPrisma as any)[delegate].findUnique.mockResolvedValueOnce({
+          (mockPrisma[delegate as keyof typeof mockPrisma] as { findUnique: jest.Mock }).findUnique.mockResolvedValueOnce({
         status: 'ACTIVE',
             ...sampleData,
             [ownerField]: 'owner-suspended',
@@ -456,7 +457,7 @@ describe('SearchSyncWorker', () => {
         });
 
         it('should remove document and NOT index when owner is not found (null)', async () => {
-          (mockPrisma as any)[delegate].findUnique.mockResolvedValueOnce({
+          (mockPrisma[delegate as keyof typeof mockPrisma] as { findUnique: jest.Mock }).findUnique.mockResolvedValueOnce({
         status: 'ACTIVE',
             ...sampleData,
             [ownerField]: 'owner-missing',

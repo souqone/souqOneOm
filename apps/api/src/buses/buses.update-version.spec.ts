@@ -49,14 +49,14 @@ describe('BusesService.update - optimistic concurrency (version)', () => {
   });
 
   it('stale version (older than stored) -> 409 and nothing is written', async () => {
-    await expect(service.update('bus-1', 'owner-1', { version: 2, title: 'x' } as any)).rejects.toThrow(ConflictException);
+    await expect(service.update('bus-1', 'owner-1', { version: 2, title: 'x' })).rejects.toThrow(ConflictException);
     expect(prisma.busListing.update).not.toHaveBeenCalled();
     expect(prisma.outboxEvent.create).not.toHaveBeenCalled();
     expect(redis.delPattern).not.toHaveBeenCalled();
   });
 
   it('matching version -> guarded UPDATE with version in WHERE and increment in data', async () => {
-    await service.update('bus-1', 'owner-1', { version: 3, title: 'new' } as any);
+    await service.update('bus-1', 'owner-1', { version: 3, title: 'new' });
     const arg = prisma.busListing.update.mock.calls[0][0];
     expect(arg.where).toEqual({ id: 'bus-1', version: 3 });
     expect(arg.data.version).toEqual({ increment: 1 });
@@ -64,7 +64,7 @@ describe('BusesService.update - optimistic concurrency (version)', () => {
   });
 
   it('the client-sent version is never written as a plain value', async () => {
-    await service.update('bus-1', 'owner-1', { version: 3, title: 'new' } as any);
+    await service.update('bus-1', 'owner-1', { version: 3, title: 'new' });
     expect(prisma.busListing.update.mock.calls[0][0].data.version).not.toBe(3);
   });
 
@@ -72,16 +72,16 @@ describe('BusesService.update - optimistic concurrency (version)', () => {
     prisma.busListing.update.mockRejectedValue(
       new Prisma.PrismaClientKnownRequestError('Record not found', { code: 'P2025', clientVersion: 'x' }),
     );
-    await expect(service.update('bus-1', 'owner-1', { version: 3, title: 'x' } as any)).rejects.toThrow(ConflictException);
+    await expect(service.update('bus-1', 'owner-1', { version: 3, title: 'x' })).rejects.toThrow(ConflictException);
   });
 
   it('other database errors are not swallowed', async () => {
     prisma.busListing.update.mockRejectedValue(new Error('db down'));
-    await expect(service.update('bus-1', 'owner-1', { version: 3 } as any)).rejects.toThrow('db down');
+    await expect(service.update('bus-1', 'owner-1', { version: 3 })).rejects.toThrow('db down');
   });
 
   it('returns the updated record carrying the incremented version', async () => {
-    const res = await service.update('bus-1', 'owner-1', { version: 3, title: 'new' } as any);
+    const res = await service.update('bus-1', 'owner-1', { version: 3, title: 'new' });
     expect(res.version).toBe(4);
   });
 });
@@ -126,14 +126,14 @@ describe('Slug cache invalidation', () => {
   });
 
   it('update invalidates slug keys with SCAN-based delPattern (not a literal del of "*")', async () => {
-    await service.update('bus-1', 'owner-1', { version: 3, title: 'x' } as any);
+    await service.update('bus-1', 'owner-1', { version: 3, title: 'x' });
     expect(redis.delPattern).toHaveBeenCalledWith('busListing:slug:*');
     expect(redis.del).not.toHaveBeenCalledWith('busListing:slug:*');
     expect(redis.del).toHaveBeenCalledWith('busListing:detail:bus-1');
   });
 
   it('update also drops cached similar lists and list pages', async () => {
-    await service.update('bus-1', 'owner-1', { version: 3, title: 'x' } as any);
+    await service.update('bus-1', 'owner-1', { version: 3, title: 'x' });
     expect(redis.delPattern).toHaveBeenCalledWith('busListing:similar:*');
     expect(redis.delPattern).toHaveBeenCalledWith('busListing:list:*');
   });

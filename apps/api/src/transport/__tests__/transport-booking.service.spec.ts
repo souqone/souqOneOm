@@ -177,8 +177,8 @@ describe('TransportBookingService', () => {
       mockPrisma.transportBooking.findUnique.mockResolvedValue(cancelledBooking);
       const res = await service.getBooking('b1', 'shipper-1');
       expect(res.status).toBe('CANCELLED');
-      expect((res.request.user as any).phone).toBeUndefined();
-      expect((res.quote.carrier.user as any).phone).toBeUndefined();
+      expect('phone' in res.request.user ? res.request.user.phone : undefined).toBeUndefined();
+      expect('phone' in res.quote.carrier.user ? res.quote.carrier.user.phone : undefined).toBeUndefined();
     });
   });
 });
