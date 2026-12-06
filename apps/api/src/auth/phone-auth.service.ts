@@ -20,11 +20,6 @@ import {
 } from '../common/utils/normalize-phone';
 import { RequestOtpDto } from './dto/request-otp.dto';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
-import {
-  assertAgeConfirmedForRegistration,
-  assertTermsAcceptedForRegistration,
-  CURRENT_TERMS_VERSION,
-} from '../config/terms.config';
 
 export interface PhoneAuthResponse {
   accessToken: string;
@@ -178,10 +173,7 @@ export class PhoneAuthService {
       });
     }
 
-    // 4. Signup v2: enforce terms/age gates on new user creation, then create user
-    assertTermsAcceptedForRegistration(dto.acceptTerms);
-    assertAgeConfirmedForRegistration(dto.ageConfirmed);
-
+    // 4. Signup v2: create new user with auto username and displayName
     const displayName = `مستخدم ${phoneE164.slice(-4)}`;
     const MAX_USERNAME_RETRIES = 3;
     let createdUser: User | null = null;
@@ -212,10 +204,6 @@ export class PhoneAuthService {
               phoneVerifiedAt: new Date(),
               isVerified: true,
               status: AccountStatus.ACTIVE,
-              ...(dto.acceptTerms === true
-                ? { termsAcceptedAt: new Date(), termsVersion: CURRENT_TERMS_VERSION }
-                : {}),
-              ...(dto.ageConfirmed === true ? { ageConfirmedAt: new Date() } : {}),
             },
           });
         });
