@@ -11,6 +11,7 @@ import { ActiveListingsLimitService } from '../common/services/active-listings-l
 import { EquipmentViewCounterService } from './equipment-view-counter.service';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
 import { stripSensitive } from '../common/interceptors/sanitize.interceptor';
+import { partialEntity } from '../../test/helpers/dto-builders';
 
 describe('EquipmentListingsService - Stats and Status History', () => {
   let service: EquipmentListingsService;
@@ -186,7 +187,7 @@ describe('EquipmentListingsService - Stats and Status History', () => {
       prismaMock.equipmentListing.findUnique.mockResolvedValue(mockEquipment);
       prismaMock.equipmentListingStatusLog.findMany.mockResolvedValue(mockLogs);
 
-      const res = await controller.getStatusHistory('eq-123', { sub: 'owner-1' } as any);
+      const res = await controller.getStatusHistory('eq-123', partialEntity<Parameters<EquipmentController['getStatusHistory']>[1]>({ sub: 'owner-1' }));
       expect(res).toEqual(mockLogs);
     });
 
@@ -196,7 +197,7 @@ describe('EquipmentListingsService - Stats and Status History', () => {
       prismaMock.conversation.count.mockResolvedValue(2);
       prismaMock.equipmentListingStatusLog.findMany.mockResolvedValue([]);
 
-      const res = await controller.getStats('eq-123', { sub: 'owner-1' } as any);
+      const res = await controller.getStats('eq-123', partialEntity<Parameters<EquipmentController['getStats']>[1]>({ sub: 'owner-1' }));
       expect(res.viewCount).toBe(142);
       expect(res.favoritesCount).toBe(5);
       expect(res.conversationsCount).toBe(2);

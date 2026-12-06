@@ -8,11 +8,12 @@ import { UploadFileStorageService } from '../upload-file-storage.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CloudinaryService } from '../../cloudinary/cloudinary.service';
 import { RedisService } from '../../redis/redis.service';
+import { partialEntity } from '../../../test/helpers/dto-builders';
 
 describe('D-B14: Generalized Images Reorder Across All 5 Sections', () => {
   let controller: UploadsController;
 
-  const mockUser = { sub: 'owner-1', email: 'owner@example.com', username: 'owner', role: 'USER' };
+  const mockUser = partialEntity<Parameters<UploadsController['reorderImages']>[2]>({ sub: 'owner-1', email: 'owner@example.com', username: 'owner', role: 'USER' });
 
   const makeImageModel = () => ({
     findMany: jest.fn(),
@@ -66,7 +67,7 @@ describe('D-B14: Generalized Images Reorder Across All 5 Sections', () => {
       { id: 'img-1', listingId: 'car-1' },
     ]);
 
-    const res = await controller.reorderImages('car-1', { imageIds: ['img-2', 'img-1'] }, mockUser as any);
+    const res = await controller.reorderImages('car-1', { imageIds: ['img-2', 'img-1'] }, mockUser);
     expect(res).toEqual({ message: 'تم إعادة ترتيب الصور بنجاح' });
     expect(mockPrisma.listingImage.update).toHaveBeenCalledWith({
       where: { id: 'img-2' },
@@ -86,7 +87,7 @@ describe('D-B14: Generalized Images Reorder Across All 5 Sections', () => {
       { id: 'p1', sparePartId: 'part-1' },
     ]);
 
-    const res = await (controller as any).reorderPartImages('part-1', { imageIds: ['p2', 'p1'] }, mockUser as any);
+    const res = await controller.reorderPartImages('part-1', { imageIds: ['p2', 'p1'] }, mockUser);
     expect(res).toEqual({ message: 'تم إعادة ترتيب الصور بنجاح' });
     expect(mockPrisma.sparePartImage.update).toHaveBeenCalledWith({
       where: { id: 'p2' },
@@ -94,17 +95,17 @@ describe('D-B14: Generalized Images Reorder Across All 5 Sections', () => {
     });
 
     await expect(
-      (controller as any).reorderPartImages('part-1', { imageIds: ['p1', 'p1'] }, mockUser as any),
+      controller.reorderPartImages('part-1', { imageIds: ['p1', 'p1'] }, mockUser),
     ).rejects.toThrow(BadRequestException);
 
     mockPrisma.sparePart.findFirst.mockResolvedValueOnce(null);
     await expect(
-      (controller as any).reorderPartImages('missing', { imageIds: ['p1'] }, mockUser as any),
+      controller.reorderPartImages('missing', { imageIds: ['p1'] }, mockUser),
     ).rejects.toThrow(NotFoundException);
 
     mockPrisma.sparePart.findFirst.mockResolvedValueOnce({ id: 'part-1', sellerId: 'other-user', deletedAt: null });
     await expect(
-      (controller as any).reorderPartImages('part-1', { imageIds: ['p1'] }, mockUser as any),
+      controller.reorderPartImages('part-1', { imageIds: ['p1'] }, mockUser),
     ).rejects.toThrow(ForbiddenException);
   });
 
@@ -115,7 +116,7 @@ describe('D-B14: Generalized Images Reorder Across All 5 Sections', () => {
       { id: 's1', carServiceId: 'svc-1' },
     ]);
 
-    const res = await (controller as any).reorderServiceImages('svc-1', { imageIds: ['s2', 's1'] }, mockUser as any);
+    const res = await controller.reorderServiceImages('svc-1', { imageIds: ['s2', 's1'] }, mockUser);
     expect(res).toEqual({ message: 'تم إعادة ترتيب الصور بنجاح' });
     expect(mockPrisma.carServiceImage.update).toHaveBeenCalledWith({
       where: { id: 's2' },
@@ -132,7 +133,7 @@ describe('D-B14: Generalized Images Reorder Across All 5 Sections', () => {
       { id: 'b1', busListingId: 'bus-1' },
     ]);
 
-    const res = await (controller as any).reorderBusImages('bus-1', { imageIds: ['b2', 'b1'] }, mockUser as any);
+    const res = await controller.reorderBusImages('bus-1', { imageIds: ['b2', 'b1'] }, mockUser);
     expect(res).toEqual({ message: 'تم إعادة ترتيب الصور بنجاح' });
     expect(mockPrisma.busListingImage.update).toHaveBeenCalledWith({
       where: { id: 'b2' },
@@ -149,7 +150,7 @@ describe('D-B14: Generalized Images Reorder Across All 5 Sections', () => {
       { id: 'e1', equipmentListingId: 'eq-1' },
     ]);
 
-    const res = await (controller as any).reorderEquipmentImages('eq-1', { imageIds: ['e2', 'e1'] }, mockUser as any);
+    const res = await controller.reorderEquipmentImages('eq-1', { imageIds: ['e2', 'e1'] }, mockUser);
     expect(res).toEqual({ message: 'تم إعادة ترتيب الصور بنجاح' });
     expect(mockPrisma.equipmentListingImage.update).toHaveBeenCalledWith({
       where: { id: 'e2' },
@@ -160,7 +161,7 @@ describe('D-B14: Generalized Images Reorder Across All 5 Sections', () => {
       { id: 'e2', equipmentListingId: 'eq-other' },
     ]);
     await expect(
-      (controller as any).reorderEquipmentImages('eq-1', { imageIds: ['e2'] }, mockUser as any),
+      controller.reorderEquipmentImages('eq-1', { imageIds: ['e2'] }, mockUser),
     ).rejects.toThrow(ForbiddenException);
   });
 });

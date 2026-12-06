@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import {
+  ArgumentsHost,
   BadRequestException,
   ConflictException,
   ExecutionContext,
@@ -12,6 +13,7 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import request from 'supertest';
 import { GlobalExceptionFilter } from '../filters/http-exception.filter';
+import { partialEntity } from '../../../test/helpers/dto-builders';
 import {
   ALL_ALLOWED_FIELD_ERROR_FIELDS,
   ALL_STRUCTURED_VALIDATION_DTOS,
@@ -66,11 +68,12 @@ function runThroughFilter(exception: unknown): { status: number; body: Record<st
     },
   };
 
-  const host = {
-    switchToHttp: () => ({
-      getResponse: () => mockResponse,
-    }),
-  } as any;
+  const host = partialEntity<ArgumentsHost>({
+    switchToHttp: () =>
+      partialEntity<ReturnType<ArgumentsHost['switchToHttp']>>({
+        getResponse: <T = unknown>() => mockResponse as unknown as T,
+      }),
+  });
 
   filter.catch(exception, host);
   return { status: capturedStatus, body: capturedBody };
@@ -303,13 +306,13 @@ describe('Parts Validation fieldErrors (F7)', () => {
   describe('4. Non-Parts DTOs, non-validation 400s, and filter sanitization', () => {
     it('does NOT emit fieldErrors for non-Parts DTOs (VerifyEmailDto, QueryPartsDto)', async () => {
       const verifyExc = await transformAndCatch({ code: 'abc' }, VerifyEmailDto);
-      expect((verifyExc.getResponse() as any).fieldErrors).toBeUndefined();
+      expect((verifyExc.getResponse() as Record<string, unknown>).fieldErrors).toBeUndefined();
       const verifyFiltered = runThroughFilter(verifyExc);
       expect(verifyFiltered.status).toBe(400);
       expect(verifyFiltered.body).not.toHaveProperty('fieldErrors');
 
       const queryExc = await transformAndCatch({ page: 'not-num' }, QueryPartsDto);
-      expect((queryExc.getResponse() as any).fieldErrors).toBeUndefined();
+      expect((queryExc.getResponse() as Record<string, unknown>).fieldErrors).toBeUndefined();
       const queryFiltered = runThroughFilter(queryExc);
       expect(queryFiltered.status).toBe(400);
       expect(queryFiltered.body).not.toHaveProperty('fieldErrors');

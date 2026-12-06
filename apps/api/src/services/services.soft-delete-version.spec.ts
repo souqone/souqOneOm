@@ -7,6 +7,14 @@ import { SearchSyncWorker } from '../search/search-sync.worker';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
 import { INDEXES } from '../search/search.service';
 import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { RedisService } from '../redis/redis.service';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { GeoService } from '../locations/geo.service';
+import { SellerContactGate } from '../common/services/seller-contact-gate.service';
+import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
+import { createTypedMock } from '../../test/helpers/mock-factory';
+import { partialDto, partialEntity } from '../../test/helpers/dto-builders';
 
 describe('CarServices - Soft Delete, Versioning & Image Cache (Task D-105 / PB-1)', () => {
   let servicesService: ServicesService;
@@ -111,12 +119,12 @@ describe('CarServices - Soft Delete, Versioning & Image Cache (Task D-105 / PB-1
     };
 
     servicesService = new ServicesService(
-      geoServiceMock as any,
-      prismaMock as any,
-      redisMock as any,
-      eventEmitterMock as any,
-      { assertCanPublish: jest.fn().mockResolvedValue(true) } as any,
-      { assertWithinLimit: jest.fn().mockResolvedValue(true) } as any,
+      createTypedMock<GeoService>(geoServiceMock),
+      createTypedMock<PrismaService>(prismaMock),
+      createTypedMock<RedisService>(redisMock),
+      createTypedMock<EventEmitter2>(eventEmitterMock),
+      createTypedMock<SellerContactGate>({ assertCanPublish: jest.fn().mockResolvedValue(true) }),
+      createTypedMock<ActiveListingsLimitService>({ assertWithinLimit: jest.fn().mockResolvedValue(true) }),
     );
   });
 
@@ -183,7 +191,7 @@ describe('CarServices - Soft Delete, Versioning & Image Cache (Task D-105 / PB-1
     });
 
     it('findAll applies deletedAt: null filter', async () => {
-      await servicesService.findAll({} as any);
+      await servicesService.findAll(partialDto<Parameters<ServicesService['findAll']>[0]>({}));
 
       expect(prismaMock.carService.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -367,9 +375,9 @@ describe('CarServices - Soft Delete, Versioning & Image Cache (Task D-105 / PB-1
   describe('Service Image Upload Cache Invalidation (Audit 316 Claim 6 Defect 1)', () => {
     it('addImageToService invalidates carService:detail:<id> and carService:list:* cache', async () => {
       const uploadService = new UploadImageManagerService(
-        prismaMock as any,
-        { deleteFile: jest.fn() } as any,
-        redisMock as any,
+        createTypedMock<PrismaService>(prismaMock),
+        createTypedMock<ConstructorParameters<typeof UploadImageManagerService>[1]>({ deleteFile: jest.fn() }),
+        createTypedMock<RedisService>(redisMock),
       );
 
       await uploadService.addImageToService(
@@ -385,9 +393,9 @@ describe('CarServices - Soft Delete, Versioning & Image Cache (Task D-105 / PB-1
 
     it('removeImageFromService invalidates carService:detail:<id> and carService:list:* cache', async () => {
       const uploadService = new UploadImageManagerService(
-        prismaMock as any,
-        { deleteFile: jest.fn() } as any,
-        redisMock as any,
+        createTypedMock<PrismaService>(prismaMock),
+        createTypedMock<ConstructorParameters<typeof UploadImageManagerService>[1]>({ deleteFile: jest.fn() }),
+        createTypedMock<RedisService>(redisMock),
       );
 
       await uploadService.removeImageFromService('img-srv-1', mockService.userId);
@@ -399,9 +407,9 @@ describe('CarServices - Soft Delete, Versioning & Image Cache (Task D-105 / PB-1
     it('addImageToService throws NotFoundException for soft-deleted service', async () => {
       prismaMock.carService.findFirst.mockResolvedValueOnce(null);
       const uploadService = new UploadImageManagerService(
-        prismaMock as any,
-        { deleteFile: jest.fn() } as any,
-        redisMock as any,
+        createTypedMock<PrismaService>(prismaMock),
+        createTypedMock<ConstructorParameters<typeof UploadImageManagerService>[1]>({ deleteFile: jest.fn() }),
+        createTypedMock<RedisService>(redisMock),
       );
 
       await expect(
@@ -421,9 +429,9 @@ describe('CarServices - Soft Delete, Versioning & Image Cache (Task D-105 / PB-1
       });
 
       const uploadService = new UploadImageManagerService(
-        prismaMock as any,
-        { deleteFile: jest.fn() } as any,
-        redisMock as any,
+        createTypedMock<PrismaService>(prismaMock),
+        createTypedMock<ConstructorParameters<typeof UploadImageManagerService>[1]>({ deleteFile: jest.fn() }),
+        createTypedMock<RedisService>(redisMock),
       );
 
       await expect(
@@ -435,8 +443,8 @@ describe('CarServices - Soft Delete, Versioning & Image Cache (Task D-105 / PB-1
   describe('Consumer Integration: Favorites, Contact, Search', () => {
     it('FavoritesService skips soft-deleted services across resolvers', async () => {
       const favService = new FavoritesService(
-        prismaMock as any,
-        { create: jest.fn() } as any,
+        createTypedMock<PrismaService>(prismaMock),
+        createTypedMock<ConstructorParameters<typeof FavoritesService>[1]>({ create: jest.fn() }),
       );
 
       prismaMock.carService.findFirst.mockResolvedValue(null);
@@ -460,7 +468,7 @@ describe('CarServices - Soft Delete, Versioning & Image Cache (Task D-105 / PB-1
       });
 
       await expect(
-        entry.loadTarget(prismaMock as any, mockService.id),
+        entry.loadTarget(createTypedMock<PrismaService>(prismaMock), mockService.id),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -471,8 +479,8 @@ describe('CarServices - Soft Delete, Versioning & Image Cache (Task D-105 / PB-1
       };
 
       const worker = new SearchSyncWorker(
-        prismaMock as any,
-        searchServiceMock as any,
+        createTypedMock<PrismaService>(prismaMock),
+        createTypedMock<ConstructorParameters<typeof SearchSyncWorker>[1]>(searchServiceMock),
       );
 
       prismaMock.carService.findUnique.mockResolvedValueOnce({
@@ -480,13 +488,13 @@ describe('CarServices - Soft Delete, Versioning & Image Cache (Task D-105 / PB-1
         deletedAt: new Date(),
       });
 
-      await worker.handleSync({
+      await worker.handleSync(partialEntity<Parameters<SearchSyncWorker['handleSync']>[0]>({
         data: {
           entityType: ENTITY_TYPES.CAR_SERVICE,
           entityId: mockService.id,
           action: 'UPSERT',
         },
-      } as any);
+      }));
 
       expect(searchServiceMock.removeDocumentOrThrow).toHaveBeenCalledWith(INDEXES.SERVICES, mockService.id);
       expect(searchServiceMock.indexDocumentOrThrow).not.toHaveBeenCalled();

@@ -1,7 +1,8 @@
 import { GlobalExceptionFilter } from './http-exception.filter';
-import { ArgumentsHost, BadRequestException, ForbiddenException, HttpStatus, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { ArgumentsHost, BadRequestException, ForbiddenException, HttpStatus, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { CustomThrottlerGuard } from '../guards/custom-throttler.guard';
+import { readPrivateField } from '../../../test/helpers/private-access';
 
 describe('GlobalExceptionFilter', () => {
   let filter: GlobalExceptionFilter;
@@ -139,7 +140,7 @@ describe('GlobalExceptionFilter', () => {
 
   it('defaults unhandled exceptions to 500 without leaking technical details', () => {
     const exception = new Error('Sensitive DB connection string: postgres://user:pass@secret:5432');
-    const loggerSpy = jest.spyOn((filter as any).logger, 'error').mockImplementation(() => {});
+    const loggerSpy = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
 
     filter.catch(exception, mockArgumentsHost);
 
@@ -203,10 +204,10 @@ describe('GlobalExceptionFilter', () => {
   });
 
   it('correctly formats RATE_LIMITED exception thrown by CustomThrottlerGuard', async () => {
-    const guard = new CustomThrottlerGuard({} as any, {} as any, {} as any);
-    let thrownError: any;
+    const guard = new CustomThrottlerGuard({} as never, {} as never, {} as never);
+    let thrownError: unknown;
     try {
-      await (guard as any).throwThrottlingException();
+      await readPrivateField<() => Promise<void>>(guard, 'throwThrottlingException').call(guard);
     } catch (err) {
       thrownError = err;
     }

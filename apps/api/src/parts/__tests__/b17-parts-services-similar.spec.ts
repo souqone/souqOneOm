@@ -9,6 +9,7 @@ import { GeoService } from '../../locations/geo.service';
 import { SellerContactGate } from '../../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../../common/services/active-listings-limit.service';
 import { PUBLIC_ROUTES_ALLOWLIST } from '../../common/constants/public-routes.allowlist';
+import { partialDto } from '../../../test/helpers/dto-builders';
 
 describe('D-B17 Requirement 2: PartsService.findSimilar & ServicesService.findSimilar', () => {
   describe('PUBLIC_ROUTES_ALLOWLIST registration', () => {
@@ -159,12 +160,12 @@ describe('D-B17 Requirement 2: PartsService.findSimilar & ServicesService.findSi
     });
 
     it('invalidates sparePart:similar:* cache on create, update, and remove', async () => {
-      await service.create({ title: 'T', description: 'D', partCategory: 'ENGINE', price: 10, governorateId: 1, wilayaId: 1 } as any, 'seller-1');
+      await service.create(partialDto<Parameters<PartsService['create']>[0]>({ title: 'T', description: 'D', partCategory: 'ENGINE', price: 10, governorateId: 1, wilayaId: 1 }), 'seller-1');
       expect(redisMock.delPattern).toHaveBeenCalledWith('sparePart:similar:*');
 
       redisMock.delPattern.mockClear();
       prismaMock.sparePart.findUnique.mockResolvedValueOnce({ id: 'part-1', sellerId: 'seller-1', version: 1, deletedAt: null });
-      await service.update('part-1', 'seller-1', { title: 'U', version: 1 } as any);
+      await service.update('part-1', 'seller-1', partialDto<Parameters<PartsService['update']>[2]>({ title: 'U', version: 1 }));
       expect(redisMock.delPattern).toHaveBeenCalledWith('sparePart:similar:*');
 
       redisMock.delPattern.mockClear();
@@ -276,12 +277,12 @@ describe('D-B17 Requirement 2: PartsService.findSimilar & ServicesService.findSi
     });
 
     it('invalidates carService:similar:* cache on create, update, remove, and toggleStatus', async () => {
-      await service.create({ title: 'S', description: 'D', serviceType: 'MAINTENANCE', providerType: 'WORKSHOP', providerName: 'P', governorateId: 1, wilayaId: 1 } as any, 'user-1');
+      await service.create(partialDto<Parameters<ServicesService['create']>[0]>({ title: 'S', description: 'D', serviceType: 'MAINTENANCE', providerType: 'WORKSHOP', providerName: 'P', governorateId: 1, wilayaId: 1 }), 'user-1');
       expect(redisMock.delPattern).toHaveBeenCalledWith('carService:similar:*');
 
       redisMock.delPattern.mockClear();
       prismaMock.carService.findUnique.mockResolvedValue({ id: 'svc-1', userId: 'user-1', status: 'ACTIVE', version: 1, deletedAt: null });
-      await service.update('svc-1', 'user-1', { title: 'U' } as any);
+      await service.update('svc-1', 'user-1', partialDto<Parameters<ServicesService['update']>[2]>({ title: 'U' }));
       expect(redisMock.delPattern).toHaveBeenCalledWith('carService:similar:*');
 
       redisMock.delPattern.mockClear();

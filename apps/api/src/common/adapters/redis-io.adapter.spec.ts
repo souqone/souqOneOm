@@ -33,7 +33,7 @@ describe('RedisIoAdapter', () => {
   });
 
   it('initializes without throwing', async () => {
-    const adapter = new RedisIoAdapter({} as any);
+    const adapter = new RedisIoAdapter({} as never);
     await expect(adapter.connectToRedis()).resolves.not.toThrow();
   });
 
@@ -41,7 +41,7 @@ describe('RedisIoAdapter', () => {
     const prevUrl = process.env.REDIS_URL;
     process.env.REDIS_URL = 'redis://localhost:6379';
 
-    const adapter = new RedisIoAdapter({} as any);
+    const adapter = new RedisIoAdapter({} as never);
     await adapter.connectToRedis();
 
     expect(lastCreateClientOptions?.socket?.reconnectStrategy).toBeInstanceOf(Function);
@@ -53,7 +53,7 @@ describe('RedisIoAdapter', () => {
     const prevUrl = process.env.REDIS_URL;
     delete process.env.REDIS_URL;
 
-    const adapter = new RedisIoAdapter({} as any);
+    const adapter = new RedisIoAdapter({} as never);
     await adapter.connectToRedis();
 
     expect(lastCreateClientOptions?.socket?.reconnectStrategy).toBeInstanceOf(Function);
@@ -64,7 +64,7 @@ describe('RedisIoAdapter', () => {
   it('reconnectStrategy backs off and eventually gives up', async () => {
     process.env.REDIS_URL = 'redis://localhost:6379';
 
-    const adapter = new RedisIoAdapter({} as any);
+    const adapter = new RedisIoAdapter({} as never);
     await adapter.connectToRedis();
 
     const strategy = lastCreateClientOptions.socket.reconnectStrategy;

@@ -8,6 +8,8 @@ import { Prisma } from '@prisma/client';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
 import { EquipmentViewCounterService } from './equipment-view-counter.service';
+import { partialDto } from '../../test/helpers/dto-builders';
+import { readPrivateField } from '../../test/helpers/private-access';
 
 describe('EquipmentListingsService - Image Handling', () => {
   let service: EquipmentListingsService;
@@ -221,7 +223,7 @@ describe('EquipmentListingsService - Image Handling', () => {
 
     it('findOne passes viewerId to recordView when viewer object is passed as second argument', async () => {
       prisma.equipmentListing.findUnique.mockResolvedValueOnce(mockListing);
-      const viewCounter: any = (service as any).viewCounterService;
+      const viewCounter = readPrivateField<EquipmentViewCounterService>(service, 'viewCounterService');
 
       await service.findOne('eq-detail-1', { sub: 'owner-1', role: 'USER' }, '192.168.1.50');
 
@@ -237,7 +239,7 @@ describe('EquipmentListingsService - Image Handling', () => {
 
     it('findBySlug passes viewerId to recordView when viewer object is passed as second argument', async () => {
       prisma.equipmentListing.findUnique.mockResolvedValueOnce(mockListing);
-      const viewCounter: any = (service as any).viewCounterService;
+      const viewCounter = readPrivateField<EquipmentViewCounterService>(service, 'viewCounterService');
 
       await service.findBySlug('excavator-cat-320', { sub: 'guest-1', role: 'USER' }, '192.168.1.50');
 
@@ -255,7 +257,7 @@ describe('EquipmentListingsService - Image Handling', () => {
   describe('5-minute duplicate guard', () => {
     it('throws ConflictException when duplicate equipment listing is created within 5 minutes', async () => {
       prisma.equipmentListing.findFirst.mockResolvedValueOnce({ id: 'existing-eq' });
-      const dto = {
+      const dto = partialDto<Parameters<EquipmentListingsService['create']>[0]>({
         title: 'حفارة كاتربيلر 320',
         description: 'حفارة بحالة ممتازة',
         equipmentType: 'EXCAVATOR',
@@ -263,7 +265,7 @@ describe('EquipmentListingsService - Image Handling', () => {
         price: 15000,
         governorateId: 1,
         wilayaId: 101,
-      } as any;
+      });
 
       await expect(service.create(dto, 'user-123')).rejects.toThrow(
         new ConflictException('تم نشر إعلان مشابه جداً مؤخراً. يرجى الانتظار قليلاً.'),
@@ -291,14 +293,14 @@ describe('EquipmentListingsService - Image Handling', () => {
           outboxEvent: { create: jest.fn().mockResolvedValue({}) },
         }),
       );
-      const dto = {
+      const dto = partialDto<Parameters<EquipmentListingsService['create']>[0]>({
         title: 'مطلوب رافعة شوكية',
         description: 'مطلوب رافعة شوكية للإيجار',
         equipmentType: 'FORKLIFT',
         listingType: 'EQUIPMENT_WANTED',
         governorateId: 1,
         wilayaId: 101,
-      } as any;
+      });
 
       await expect(service.create(dto, 'user-123')).resolves.toBeDefined();
       expect(prisma.equipmentListing.findFirst).toHaveBeenCalledWith({

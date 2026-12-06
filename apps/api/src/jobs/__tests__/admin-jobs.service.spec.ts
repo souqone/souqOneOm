@@ -5,6 +5,7 @@ import { RedisService } from '../../redis/redis.service';
 import { SearchService } from '../../search/search.service';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { NotFoundException } from '@nestjs/common';
+import { invalidInput } from '../../../test/helpers/invalid-input';
 
 const mockPrisma = {
   driverJob: {
@@ -85,7 +86,7 @@ describe('AdminJobsService', () => {
       mockPrisma.driverJob.findUnique.mockResolvedValue({ id: 'j1', status: 'ACTIVE', slug: null, userId: 'u1', title: 'Job' });
       mockPrisma.driverJob.update.mockResolvedValue({ id: 'j1', status: 'CLOSED' });
 
-      await service.updateJob('j1', { status: 'CLOSED', userId: 'hacked' } as any);
+      await service.updateJob('j1', invalidInput<Parameters<AdminJobsService['updateJob']>[1]>({ status: 'CLOSED', userId: 'hacked' }, 'H-7 non-whitelisted userId strip test'));
 
       expect(mockPrisma.driverJob.update).toHaveBeenCalledWith(
         expect.objectContaining({

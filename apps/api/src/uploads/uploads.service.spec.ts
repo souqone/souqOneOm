@@ -6,6 +6,7 @@ import { UploadImageManagerService } from './upload-image-manager.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { RedisService } from '../redis/redis.service';
+import { invalidInput } from '../../test/helpers/invalid-input';
 
 const mockPrisma = {
   outboxEvent: { create: jest.fn().mockResolvedValue({}) },
@@ -97,7 +98,7 @@ describe('UploadsService', () => {
     });
 
     it('should reject when no file provided', async () => {
-      await expect(service.uploadFile(null as any)).rejects.toThrow(BadRequestException);
+      await expect(service.uploadFile(invalidInput<Express.Multer.File>(null, 'null file rejection test'))).rejects.toThrow(BadRequestException);
     });
   });
 

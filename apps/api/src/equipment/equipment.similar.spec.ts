@@ -110,7 +110,7 @@ describe('EquipmentListingsService.findSimilar (Task EB4)', () => {
       prismaMock.equipmentListing.findFirst.mockResolvedValueOnce(mockOriginal());
       prismaMock.equipmentListing.findMany.mockResolvedValueOnce([]);
 
-      await service.findSimilar('eq-1', inputLimit as any);
+      await service.findSimilar('eq-1', inputLimit);
 
       expect(prismaMock.equipmentListing.findMany).toHaveBeenCalledWith(
         expect.objectContaining({

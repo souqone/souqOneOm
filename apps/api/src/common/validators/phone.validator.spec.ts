@@ -64,7 +64,7 @@ describe('IsValidPhone validator', () => {
   });
 
   it('should fail for non-string values', async () => {
-    const dto = new TestPhoneDto(12345678 as any);
+    const dto = new TestPhoneDto(12345678 as unknown as string);
     const errors = await validate(dto);
     expect(errors).toHaveLength(1);
     expect(errors[0].constraints?.isValidPhone).toBe('رقم الهاتف غير صالح');

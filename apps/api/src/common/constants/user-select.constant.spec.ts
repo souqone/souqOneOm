@@ -28,7 +28,7 @@ describe('user-select.constant', () => {
       'username',
     ]);
 
-    expect((USER_SELECT_LISTING_PUBLIC as any).phone).toBeUndefined();
+    expect((USER_SELECT_LISTING_PUBLIC as Record<string, unknown>).phone).toBeUndefined();
     expect('phone' in USER_SELECT_LISTING_PUBLIC).toBe(false);
   });
 

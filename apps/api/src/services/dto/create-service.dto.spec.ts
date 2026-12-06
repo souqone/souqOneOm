@@ -25,8 +25,8 @@ describe('CreateServiceDto Validation', () => {
   });
 
   it('should fail if priceFrom is missing', async () => {
-    const payload = { ...validBasePayload };
-    delete (payload as any).priceFrom;
+    const payload: Partial<typeof validBasePayload> = { ...validBasePayload };
+    delete payload.priceFrom;
     const dto = plainToInstance(CreateServiceDto, payload);
     const errors = await validate(dto);
     const priceFromError = errors.find((e) => e.property === 'priceFrom');
@@ -42,8 +42,8 @@ describe('CreateServiceDto Validation', () => {
   });
 
   it('should succeed if priceTo is omitted (priceTo is optional)', async () => {
-    const payload = { ...validBasePayload };
-    delete (payload as any).priceTo;
+    const payload: Partial<typeof validBasePayload> = { ...validBasePayload };
+    delete payload.priceTo;
     const dto = plainToInstance(CreateServiceDto, payload);
     const errors = await validate(dto);
     expect(errors.length).toBe(0);
@@ -75,8 +75,8 @@ describe('CreateServiceDto Validation', () => {
   });
 
   it('should fail if images is missing', async () => {
-    const payload = { ...validBasePayload };
-    delete (payload as any).images;
+    const payload: Partial<typeof validBasePayload> = { ...validBasePayload };
+    delete payload.images;
     const dto = plainToInstance(CreateServiceDto, payload);
     const errors = await validate(dto);
     const imagesError = errors.find((e) => e.property === 'images');

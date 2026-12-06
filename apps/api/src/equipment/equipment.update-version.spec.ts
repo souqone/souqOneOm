@@ -12,6 +12,8 @@ import { GeoService } from '../locations/geo.service';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
 import { EquipmentViewCounterService } from './equipment-view-counter.service';
+import { partialDto } from '../../test/helpers/dto-builders';
+import { invalidInput } from '../../test/helpers/invalid-input';
 
 describe('EquipmentListingsService - Optimistic Concurrency (version)', () => {
   let service: EquipmentListingsService;
@@ -61,7 +63,7 @@ describe('EquipmentListingsService - Optimistic Concurrency (version)', () => {
 
   it('stale version (older than stored) -> 409 Conflict and nothing is updated', async () => {
     await expect(
-      service.update('eq-1', 'owner-1', { version: 2, title: 'x' } as any),
+      service.update('eq-1', 'owner-1', partialDto<UpdateEquipmentListingDto>({ version: 2, title: 'x' })),
     ).rejects.toThrow(ConflictException);
 
     expect(prismaMock.equipmentListing.update).not.toHaveBeenCalled();
@@ -70,14 +72,14 @@ describe('EquipmentListingsService - Optimistic Concurrency (version)', () => {
 
   it('future version mismatch -> 409 Conflict', async () => {
     await expect(
-      service.update('eq-1', 'owner-1', { version: 5, title: 'x' } as any),
+      service.update('eq-1', 'owner-1', partialDto<UpdateEquipmentListingDto>({ version: 5, title: 'x' })),
     ).rejects.toThrow(ConflictException);
 
     expect(prismaMock.equipmentListing.update).not.toHaveBeenCalled();
   });
 
   it('matching version -> guarded UPDATE with version in WHERE and increment in data', async () => {
-    await service.update('eq-1', 'owner-1', { version: 3, title: 'new title' } as any);
+    await service.update('eq-1', 'owner-1', partialDto<UpdateEquipmentListingDto>({ version: 3, title: 'new title' }));
 
     const callArg = prismaMock.equipmentListing.update.mock.calls[0][0];
     expect(callArg.where).toEqual({ id: 'eq-1', version: 3 });
@@ -86,7 +88,7 @@ describe('EquipmentListingsService - Optimistic Concurrency (version)', () => {
   });
 
   it('the client-sent version is never written as a plain value into data', async () => {
-    await service.update('eq-1', 'owner-1', { version: 3, title: 'new title' } as any);
+    await service.update('eq-1', 'owner-1', partialDto<UpdateEquipmentListingDto>({ version: 3, title: 'new title' }));
     expect(prismaMock.equipmentListing.update.mock.calls[0][0].data.version).not.toBe(3);
   });
 
@@ -99,7 +101,7 @@ describe('EquipmentListingsService - Optimistic Concurrency (version)', () => {
     );
 
     await expect(
-      service.update('eq-1', 'owner-1', { version: 3, title: 'x' } as any),
+      service.update('eq-1', 'owner-1', partialDto<UpdateEquipmentListingDto>({ version: 3, title: 'x' })),
     ).rejects.toThrow(ConflictException);
   });
 
@@ -107,7 +109,7 @@ describe('EquipmentListingsService - Optimistic Concurrency (version)', () => {
     prismaMock.equipmentListing.update.mockRejectedValue(new Error('db connection lost'));
 
     await expect(
-      service.update('eq-1', 'owner-1', { version: 3, title: 'x' } as any),
+      service.update('eq-1', 'owner-1', partialDto<UpdateEquipmentListingDto>({ version: 3, title: 'x' })),
     ).rejects.toThrow('db connection lost');
   });
 
@@ -122,7 +124,7 @@ describe('EquipmentListingsService - Optimistic Concurrency (version)', () => {
   });
 
   it('version: null payload is treated as omitted (does not throw 409)', async () => {
-    const res = await service.update('eq-1', 'owner-1', { version: null as any, title: 'updated with null version' });
+    const res = await service.update('eq-1', 'owner-1', partialDto<UpdateEquipmentListingDto>({ version: invalidInput<number>(null, 'explicit null version'), title: 'updated with null version' }));
     expect(res.version).toBe(4);
     const callArg = prismaMock.equipmentListing.update.mock.calls[0][0];
     expect(callArg.where).toEqual({ id: 'eq-1' });
@@ -130,7 +132,7 @@ describe('EquipmentListingsService - Optimistic Concurrency (version)', () => {
   });
 
   it('returns the updated record carrying the incremented version', async () => {
-    const res = await service.update('eq-1', 'owner-1', { version: 3, title: 'new title' } as any);
+    const res = await service.update('eq-1', 'owner-1', partialDto<UpdateEquipmentListingDto>({ version: 3, title: 'new title' }));
     expect(res.version).toBe(4);
   });
 });

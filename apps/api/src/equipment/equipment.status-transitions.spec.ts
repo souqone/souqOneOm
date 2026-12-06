@@ -85,7 +85,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
         version: 2,
       });
 
-      const res = await service.update('eq-1', 'owner-1', { status: 'ACTIVE' as any });
+      const res = await service.update('eq-1', 'owner-1', { status: ListingStatus.ACTIVE });
 
       expect(res.status).toBe('ACTIVE');
       expect(prismaMock.equipmentListingStatusLog.create).toHaveBeenCalledWith({
@@ -110,7 +110,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
         version: 2,
       });
 
-      const res = await service.update('eq-1', 'owner-1', { status: 'SOLD' as any });
+      const res = await service.update('eq-1', 'owner-1', { status: ListingStatus.SOLD });
 
       expect(res.status).toBe('SOLD');
       expect(prismaMock.equipmentListingStatusLog.create).toHaveBeenCalledWith({
@@ -142,7 +142,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
         version: 2,
       });
 
-      const res = await service.update('eq-1', 'owner-1', { status: 'RENTED' as any });
+      const res = await service.update('eq-1', 'owner-1', { status: ListingStatus.RENTED });
 
       expect(res.status).toBe('RENTED');
       expect(prismaMock.equipmentListingStatusLog.create).toHaveBeenCalledWith({
@@ -163,7 +163,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
         version: 2,
       });
 
-      const res = await service.update('eq-1', 'owner-1', { status: 'ARCHIVED' as any });
+      const res = await service.update('eq-1', 'owner-1', { status: ListingStatus.ARCHIVED });
       expect(res.status).toBe('ARCHIVED');
     });
 
@@ -175,7 +175,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
         version: 2,
       });
 
-      const res = await service.update('eq-1', 'owner-1', { status: 'SUSPENDED' as any });
+      const res = await service.update('eq-1', 'owner-1', { status: ListingStatus.SUSPENDED });
       expect(res.status).toBe('SUSPENDED');
     });
 
@@ -190,7 +190,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
         version: 2,
       });
 
-      const res = await service.update('eq-1', 'owner-1', { status: 'ACTIVE' as any });
+      const res = await service.update('eq-1', 'owner-1', { status: ListingStatus.ACTIVE });
       expect(res.status).toBe('ACTIVE');
     });
 
@@ -206,7 +206,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
         version: 2,
       });
 
-      const res = await service.update('eq-1', 'owner-1', { status: 'ACTIVE' as any });
+      const res = await service.update('eq-1', 'owner-1', { status: ListingStatus.ACTIVE });
       expect(res.status).toBe('ACTIVE');
     });
   });
@@ -219,7 +219,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
       });
 
       await expect(
-        service.update('eq-1', 'owner-1', { status: 'ACTIVE' as any }),
+        service.update('eq-1', 'owner-1', { status: ListingStatus.ACTIVE }),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -230,7 +230,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
       });
 
       await expect(
-        service.update('eq-1', 'owner-1', { status: 'ACTIVE' as any }),
+        service.update('eq-1', 'owner-1', { status: ListingStatus.ACTIVE }),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -241,7 +241,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
       });
 
       await expect(
-        service.update('eq-1', 'owner-1', { status: 'SOLD' as any }),
+        service.update('eq-1', 'owner-1', { status: ListingStatus.SOLD }),
       ).rejects.toThrow(BadRequestException);
     });
   });
@@ -255,7 +255,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
       });
 
       await expect(
-        service.update('eq-1', 'owner-1', { status: 'SOLD' as any }),
+        service.update('eq-1', 'owner-1', { status: ListingStatus.SOLD }),
       ).rejects.toThrow('INVALID_STATUS_TRANSITION: SOLD is only allowed for EQUIPMENT_SALE');
     });
 
@@ -267,7 +267,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
       });
 
       await expect(
-        service.update('eq-1', 'owner-1', { status: 'RENTED' as any }),
+        service.update('eq-1', 'owner-1', { status: ListingStatus.RENTED }),
       ).rejects.toThrow('INVALID_STATUS_TRANSITION: RENTED is only allowed for EQUIPMENT_RENT');
     });
 
@@ -279,7 +279,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
       });
 
       await expect(
-        service.update('eq-1', 'owner-1', { status: 'SOLD' as any }),
+        service.update('eq-1', 'owner-1', { status: ListingStatus.SOLD }),
       ).rejects.toThrow('EQUIPMENT_WANTED listings may only transition between ACTIVE and ARCHIVED');
     });
 
@@ -291,7 +291,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
       });
 
       await expect(
-        service.update('eq-1', 'owner-1', { status: 'RENTED' as any }),
+        service.update('eq-1', 'owner-1', { status: ListingStatus.RENTED }),
       ).rejects.toThrow('EQUIPMENT_WANTED listings may only transition between ACTIVE and ARCHIVED');
     });
   });
@@ -308,7 +308,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
         version: 2,
       });
 
-      await service.update('eq-1', 'owner-1', { status: 'ACTIVE' as any });
+      await service.update('eq-1', 'owner-1', { status: ListingStatus.ACTIVE });
 
       expect(sellerContactGateMock.assertCanPublish).toHaveBeenCalledWith('owner-1');
     });
@@ -324,7 +324,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
         version: 2,
       });
 
-      await service.update('eq-1', 'owner-1', { status: 'ACTIVE' as any });
+      await service.update('eq-1', 'owner-1', { status: ListingStatus.ACTIVE });
 
       expect(activeListingsLimitServiceMock.assertWithinLimit).toHaveBeenCalledWith(
         'owner-1',
@@ -343,7 +343,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
       );
 
       await expect(
-        service.update('eq-1', 'owner-1', { status: 'ACTIVE' as any }),
+        service.update('eq-1', 'owner-1', { status: ListingStatus.ACTIVE }),
       ).rejects.toThrow(ForbiddenException);
 
       expect(prismaMock.equipmentListing.update).not.toHaveBeenCalled();
@@ -359,7 +359,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
       );
 
       await expect(
-        service.update('eq-1', 'owner-1', { status: 'ACTIVE' as any }),
+        service.update('eq-1', 'owner-1', { status: ListingStatus.ACTIVE }),
       ).rejects.toThrow(ForbiddenException);
     });
   });
@@ -376,7 +376,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
         version: 2,
       });
 
-      await service.update('eq-1', 'owner-1', { status: 'ARCHIVED' as any });
+      await service.update('eq-1', 'owner-1', { status: ListingStatus.ARCHIVED });
 
       expect(prismaMock.equipmentListingStatusLog.create).toHaveBeenCalledTimes(1);
       expect(prismaMock.equipmentListingStatusLog.create).toHaveBeenCalledWith({
@@ -400,7 +400,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
         version: 2,
       });
 
-      await service.update('eq-1', 'owner-1', { title: 'New title', status: 'ACTIVE' as any });
+      await service.update('eq-1', 'owner-1', { title: 'New title', status: ListingStatus.ACTIVE });
 
       expect(prismaMock.equipmentListingStatusLog.create).not.toHaveBeenCalled();
     });
@@ -416,7 +416,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
         version: 2,
       });
 
-      await service.update('eq-1', 'owner-1', { title: 'New title', status: 'ACTIVE' as any });
+      await service.update('eq-1', 'owner-1', { title: 'New title', status: ListingStatus.ACTIVE });
 
       expect(activeListingsLimitServiceMock.assertWithinLimit).not.toHaveBeenCalled();
     });
