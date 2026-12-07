@@ -5,6 +5,7 @@ import {
   HttpStatus,
   Post,
   Req,
+  UseGuards,
 } from '@nestjs/common';
 import { Request } from 'express';
 import { Throttle } from '@nestjs/throttler';
@@ -12,7 +13,9 @@ import { PhoneAuthService } from './phone-auth.service';
 import { RequestOtpDto } from './dto/request-otp.dto';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
 import { ExposePhone } from '../common/decorators/expose-phone.decorator';
+import { PhoneLoginAvailableGuard } from './phone-login-available.guard';
 
+@UseGuards(PhoneLoginAvailableGuard)
 @Controller('auth/otp')
 export class PhoneAuthController {
   constructor(private readonly phoneAuthService: PhoneAuthService) {}
