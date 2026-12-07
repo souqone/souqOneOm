@@ -954,8 +954,9 @@ describe('D-441: EN legal sync, shared date/operator source, terms gaps', () => 
         expect(t.listingRules.content).toContain('block any other user');
         expect(t.acceptance.content).toContain('Apple Standard EULA');
       }
-      const all = JSON.stringify(t);
-      expect(all).not.toMatch(/24 hours|24 ساعة/);
+      expect(t.listingRules.content).toMatch(
+        locale === 'ar' ? /24 ساعة/ : /24 hours/,
+      );
     });
   });
 
@@ -977,6 +978,21 @@ describe('D-441: EN legal sync, shared date/operator source, terms gaps', () => 
       expect(lp.privacy.sections.operator.content).toContain('34/2024');
       expect(lp.privacy.sections.cookies.content).toContain('SecureStore');
       expect(lp.privacy.sections.cookies.content).toContain('AsyncStorage');
+    });
+
+    it(`(6) D-490 lawyer-confirmed edits in ${locale}: 72h breach, DPO, cross-border, automated objection, 45d rights, 24h reports & block`, () => {
+      const lp = msgs[locale].legalPages;
+      expect(lp.privacy.sections.security.content).toContain('72');
+      expect(lp.privacy.sections.contact.content).toContain(
+        locale === 'ar' ? 'مسؤول حماية البيانات الشخصية' : 'Data Protection Officer',
+      );
+      expect(lp.privacy.sections.thirdPartyServices.content).toContain('Railway');
+      expect(lp.privacy.sections.userRights.content).toContain('45');
+      expect(lp.privacy.sections.userRights.content).toContain('support@souqoneom.com');
+      expect(lp.privacy.sections.dataRetention.content).toContain('90');
+      expect(lp.terms.sections.listingRules.content).toContain(
+        locale === 'ar' ? 'خلال 24 ساعة' : 'within 24 hours',
+      );
     });
   });
 });
