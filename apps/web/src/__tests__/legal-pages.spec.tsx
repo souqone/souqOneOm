@@ -319,7 +319,7 @@ describe('Legal Pages Content & Structural Audit', () => {
 
   describe('D-435: owner-provided operator wording (Apple 5.6.2)', () => {
     const OPERATOR_SENTENCE =
-      '«سوق ون» هو الاسم التجاري للمنصة، يملكها ويشغّلها حميد ناصر حميد الحوسني (تاجر فرد)، تحت الاسم التجاري «هامة المجد الوطنية للتجارة»، والمسجل لدى وزارة التجارة والصناعة وترويج الاستثمار في سلطنة عُمان، بموجب السجل التجاري رقم 1373251، ومقره ولاية الخابورة، محافظة شمال الباطنة، سلطنة عُمان.';
+      '«سوق ون» هو الاسم التجاري للمنصة، يملكها ويشغّلها حميد بن ناصر بن حميد الحوسني (تاجر فرد)، تحت الاسم التجاري «هامة المجد الوطنية للتجارة»، والمسجل لدى وزارة التجارة والصناعة وترويج الاستثمار في سلطنة عُمان، بموجب السجل التجاري رقم 1373251، ومقره ولاية الخابورة، محافظة شمال الباطنة، سلطنة عُمان.';
     const CONTROLLER_SENTENCE = 'وهو المسؤول عن معالجة بياناتك الشخصية وفق هذه السياسة.';
     const arLegal = ar.legalPages as any;
 
@@ -922,8 +922,8 @@ describe('D-441: EN legal sync, shared date/operator source, terms gaps', () => 
     );
 
   it('(1) last-updated comes from LEGAL_CONFIG for both locales (ديسمبر 2026 / December 2026)', () => {
-    expect(LEGAL_CONFIG.lastUpdated.ar).toBe('ديسمبر 2026');
-    expect(LEGAL_CONFIG.lastUpdated.en).toBe('December 2026');
+    expect(LEGAL_CONFIG.lastUpdated.ar).toBe('7 ديسمبر 2026');
+    expect(LEGAL_CONFIG.lastUpdated.en).toBe('7 December 2026');
     for (const file of ['LegalPageShell.tsx', 'LegalSheet.tsx']) {
       const src = fs.readFileSync(path.join(__dirname, '../components/legal', file), 'utf8');
       expect(src).toContain('LEGAL_CONFIG.lastUpdated[locale]');
@@ -933,7 +933,7 @@ describe('D-441: EN legal sync, shared date/operator source, terms gaps', () => 
   locales.forEach((locale) => {
     it(`(2) operator notice in ${locale} has the owner full name and CR 1373251, and both pages carry the same notice`, () => {
       const notice = LEGAL_CONFIG.operatorNotice[locale];
-      expect(notice).toContain(locale === 'ar' ? 'حميد ناصر حميد الحوسني' : 'Humaid Nasser Humaid Al Hosni');
+      expect(notice).toContain(locale === 'ar' ? 'حميد بن ناصر بن حميد الحوسني' : 'Humaid Nasser Humaid Al Hosni');
       expect(notice).toContain('1373251');
       const lp = (msgs[locale] as any).legalPages;
       expect(lp.common.operatorNotice).toBe(notice);
@@ -965,5 +965,18 @@ describe('D-441: EN legal sync, shared date/operator source, terms gaps', () => 
     expect(enStr).not.toContain('October 2026');
     expect(enStr).not.toContain('individual firm');
     expect(enStr).not.toContain('will be terminated upon notification');
+  });
+
+  locales.forEach((locale) => {
+    it(`(5) D-485 verified edits in ${locale}: Omani PDPL, mobile storage, and operator notice in privacy Sec 12 & terms Sec 13`, () => {
+      const lp = (msgs[locale] as any).legalPages;
+      const notice = LEGAL_CONFIG.operatorNotice[locale];
+      expect(lp.privacy.sections.contact.content).toContain(notice);
+      expect(lp.terms.sections.contact.content).toContain(notice);
+      expect(lp.privacy.sections.operator.content).toContain('6/2022');
+      expect(lp.privacy.sections.operator.content).toContain('34/2024');
+      expect(lp.privacy.sections.cookies.content).toContain('SecureStore');
+      expect(lp.privacy.sections.cookies.content).toContain('AsyncStorage');
+    });
   });
 });

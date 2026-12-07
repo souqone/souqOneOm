@@ -4139,7 +4139,7 @@
       "sections": {
         "operator": {
           "title": "1. Platform Operator",
-          "content": "The Souqone platform (referred to as \"the Platform\", \"we\", or \"us\") is a digital classifieds platform specialized in vehicles, equipment, parts, and related services in the Sultanate of Oman. Souqone is the trade name of the platform, owned and operated by Humaid Nasser Humaid Al Hosni (sole trader), trading as \"Hama Al Majd National Trading\" (Arabic: «هامة المجد الوطنية للتجارة»), registered with the Ministry of Commerce, Industry and Investment Promotion of the Sultanate of Oman under Commercial Registration No. 1373251, and based in Khabura, North Al Batinah Governorate, Sultanate of Oman. He is responsible for processing your personal data in accordance with this policy. You can contact our support team at any time via email: support@souqoneom.com."
+          "content": "The Souqone platform (referred to as \"the Platform\", \"we\", or \"us\") is a digital classifieds platform specialized in vehicles, equipment, parts, and related services in the Sultanate of Oman. Souqone is the trade name of the platform, owned and operated by Humaid Nasser Humaid Al Hosni (sole trader), trading as \"Hama Al Majd National Trading\" (Arabic: «هامة المجد الوطنية للتجارة»), registered with the Ministry of Commerce, Industry and Investment Promotion of the Sultanate of Oman under Commercial Registration No. 1373251, and based in Khabura, North Al Batinah Governorate, Sultanate of Oman. He is responsible for processing your personal data in accordance with this policy.\nThe Platform processes personal data in accordance with the Personal Data Protection Law issued by Royal Decree 6/2022 and its Executive Regulations issued by Ministerial Decision 34/2024. The competent regulator is the Ministry of Transport, Communications and Information Technology, and the user has the right to file a complaint with the Ministry.\nYou can contact our support team at any time via email: support@souqoneom.com."
         },
         "dataCollected": {
           "title": "2. Information We Collect",
@@ -4175,7 +4175,7 @@
         },
         "cookies": {
           "title": "10. Cookies and Local Storage",
-          "content": "Our website uses essential client-side storage technologies to provide core functionality:\n- Language Cookie (NEXT_LOCALE): Preserves your selected language preference (Arabic or English).\n- LocalStorage: Stores your secure authentication token, recent local search history to expedite navigation, and dark/light theme preference.\n- Performance Analytics (Vercel Speed Insights): Collects anonymous technical performance metrics regarding page loading times, free of advertising tracking or data selling."
+          "content": "Our website uses essential client-side storage technologies to provide core functionality:\n- Language Cookie (NEXT_LOCALE): Preserves your selected language preference (Arabic or English).\n- LocalStorage: Stores your secure authentication token, recent local search history to expedite navigation, and dark/light theme preference.\n- Performance Analytics (Vercel Speed Insights): Collects anonymous technical performance metrics regarding page loading times, free of advertising tracking or data selling.\n- Mobile Application: The mobile app keeps the sign-in token in the device secure storage (SecureStore), and keeps listing drafts and chat cache in local app storage (AsyncStorage), which are cleared upon sign-out or account switch."
         },
         "policyChanges": {
           "title": "11. Changes to This Policy",
@@ -4183,7 +4183,7 @@
         },
         "contact": {
           "title": "12. Contact Us",
-          "content": "If you have questions, feedback, or wish to exercise your data rights, please reach out to our support team at: support@souqoneom.com."
+          "content": "If you have questions, feedback, or wish to exercise your data rights, please reach out to our support team at: support@souqoneom.com.\nSouqone is the trade name of the platform, owned and operated by Humaid Nasser Humaid Al Hosni (sole trader), trading as \"Hama Al Majd National Trading\" (Arabic: «هامة المجد الوطنية للتجارة»), registered with the Ministry of Commerce, Industry and Investment Promotion of the Sultanate of Oman under Commercial Registration No. 1373251, and based in Khabura, North Al Batinah Governorate, Sultanate of Oman."
         }
       }
     },
@@ -4243,7 +4243,7 @@
         },
         "contact": {
           "title": "13. Contact Us",
-          "content": "For inquiries regarding these Terms and Conditions or to report a violation, please contact us at: support@souqoneom.com."
+          "content": "For inquiries regarding these Terms and Conditions or to report a violation, please contact us at: support@souqoneom.com.\nSouqone is the trade name of the platform, owned and operated by Humaid Nasser Humaid Al Hosni (sole trader), trading as \"Hama Al Majd National Trading\" (Arabic: «هامة المجد الوطنية للتجارة»), registered with the Ministry of Commerce, Industry and Investment Promotion of the Sultanate of Oman under Commercial Registration No. 1373251, and based in Khabura, North Al Batinah Governorate, Sultanate of Oman."
         }
       }
     },

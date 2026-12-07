@@ -130,7 +130,7 @@ describe('renderLegalContent pure function unit tests', () => {
     ] as const;
 
     translations.forEach(({ lang, messages }) => {
-      it(`verifies privacy in ${lang} renders exactly 35 <li> elements and no raw "- " marks`, () => {
+      it(`verifies privacy in ${lang} renders exactly 36 <li> elements and no raw "- " marks`, () => {
         let totalLi = 0;
         const sections = messages.legalPages.privacy.sections as Record<string, { content: string }>;
 
@@ -146,7 +146,7 @@ describe('renderLegalContent pure function unit tests', () => {
           });
         }
 
-        expect(totalLi).toBe(35);
+        expect(totalLi).toBe(36);
       });
 
       it(`verifies terms in ${lang} renders exactly 7 <li> elements and no raw "- " marks`, () => {
