@@ -4287,5 +4287,44 @@
         }
       }
     }
+  },
+  "supportPage": {
+    "title": "Support & Help — Souqone",
+    "subtitle": "Official help and contact center for Souqone. We are glad to assist with your questions and feedback.",
+    "intro": "If you encounter any issue with your account or listings, or have questions about using Souqone, please reach out via our official support email and our team will respond in a reasonable time.",
+    "emailCardTitle": "Contact via Email",
+    "emailCardDescription": "Send us an email and our support team will reply within a reasonable time.",
+    "emailCta": "Email Support",
+    "deleteCardTitle": "Account & Data Deletion",
+    "deleteCardDescription": "Review the account deletion steps or submit a deletion request on our dedicated page.",
+    "deleteCta": "Go to Account Deletion Page",
+    "faqTitle": "Frequently Asked Questions",
+    "faqItems": [
+      {
+        "id": "delete-account",
+        "question": "How do I delete my account?",
+        "answer": "In the app, go to Profile then Settings and choose Delete Account, or follow the instructions on the Account Deletion page linked above."
+      },
+      {
+        "id": "report-ad-or-user",
+        "question": "How do I report a listing or user?",
+        "answer": "Open the listing or chat thread, tap Report, and select a reason so our moderation team can review it."
+      },
+      {
+        "id": "edit-or-delete-ad",
+        "question": "How do I edit or delete my listing?",
+        "answer": "Open My Listings from your account and select the listing to edit, update its status, or delete it."
+      },
+      {
+        "id": "forgot-password",
+        "question": "I forgot my password. What should I do?",
+        "answer": "On the sign-in screen, tap \"Forgot Password?\" and enter your email address to receive a reset code."
+      },
+      {
+        "id": "contact-support",
+        "question": "How do I contact support?",
+        "answer": "You can email us directly at support@souqoneom.com with details of your request."
+      }
+    ]
   }
 }
