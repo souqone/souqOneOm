@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import * as path from 'path';
 import {
+  CHAT_MEDIA_ERROR_CODES,
   CHAT_MEDIA_RULES,
   type ChatMediaKind,
   type ChatMediaRule,
@@ -171,33 +172,49 @@ export function validateChatMediaFile(file: Express.Multer.File): {
   safeExtension: string;
 } {
   if (!file) {
-    throw new BadRequestException('لم يتم تحميل أي ملف');
+    throw new BadRequestException({
+      message: 'لم يتم تحميل أي ملف',
+      code: CHAT_MEDIA_ERROR_CODES.MISSING_OR_EMPTY,
+    });
   }
 
   const rule = resolveChatMediaRule(file.mimetype);
   if (!rule) {
-    throw new BadRequestException(
-      'نوع الملف غير مدعوم. يُسمح بالصور وملفات PDF والملفات الصوتية فقط',
-    );
+    throw new BadRequestException({
+      message: 'نوع الملف غير مدعوم. يُسمح بالصور وملفات PDF والملفات الصوتية فقط',
+      code: CHAT_MEDIA_ERROR_CODES.UNSUPPORTED_TYPE,
+    });
   }
 
   const byteSize = typeof file.size === 'number' ? file.size : file.buffer?.length ?? 0;
   if (byteSize <= 0 || !Buffer.isBuffer(file.buffer) || file.buffer.length === 0) {
-    throw new BadRequestException('الملف المرفق فارغ أو غير صالح');
+    throw new BadRequestException({
+      message: 'الملف المرفق فارغ أو غير صالح',
+      code: CHAT_MEDIA_ERROR_CODES.MISSING_OR_EMPTY,
+    });
   }
 
   if (byteSize > rule.maxBytes || file.buffer.length > rule.maxBytes) {
     const limitMb = Math.round(rule.maxBytes / (1024 * 1024));
-    throw new BadRequestException(`حجم الملف يتجاوز الحد الأقصى (${limitMb}MB)`);
+    throw new BadRequestException({
+      message: `حجم الملف يتجاوز الحد الأقصى (${limitMb}MB)`,
+      code: CHAT_MEDIA_ERROR_CODES.TOO_LARGE,
+    });
   }
 
   const rawExt = file.originalname ? path.extname(file.originalname).toLowerCase() : '';
   if (rawExt && !rule.extensions.includes(rawExt)) {
-    throw new BadRequestException('امتداد الملف لا يطابق نوع الملف المسموح');
+    throw new BadRequestException({
+      message: 'امتداد الملف لا يطابق نوع الملف المسموح',
+      code: CHAT_MEDIA_ERROR_CODES.EXTENSION_MISMATCH,
+    });
   }
 
   if (!hasMatchingMagicBytes(rule.kind, file.buffer)) {
-    throw new BadRequestException('محتوى الملف لا يطابق نوعه المصرّح به');
+    throw new BadRequestException({
+      message: 'محتوى الملف لا يطابق نوعه المصرّح به',
+      code: CHAT_MEDIA_ERROR_CODES.SIGNATURE_MISMATCH,
+    });
   }
 
   const safeExtension = rawExt && rule.extensions.includes(rawExt) ? rawExt : rule.defaultExtension;

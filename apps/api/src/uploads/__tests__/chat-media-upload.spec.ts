@@ -21,6 +21,7 @@ import { UploadsController } from '../uploads.controller';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../../redis/redis.service';
 import {
+  CHAT_MEDIA_ERROR_CODES,
   CHAT_MEDIA_RULES,
   CHAT_UPLOAD_FOLDER,
   CHAT_UPLOAD_MAX_BODY_BYTES,
@@ -427,6 +428,86 @@ describe('D-B22 Chat Media Upload, Validation & Cloudinary Resource Types', () =
         ),
       ).toBeNull();
       expect(extractOwnedChatMediaKey('/uploads/chat/../../etc/passwd', 'my-cloud')).toBeNull();
+    });
+  });
+
+  describe('D-486 Allowlist Contract & Stable Error Codes', () => {
+    it('matches the exact image/pdf/audio MIME allowlist and rejects non-allowlisted types with stable error codes', () => {
+      const expectedImageMimes = [
+        'image/jpeg',
+        'image/jpg',
+        'image/png',
+        'image/webp',
+        'image/avif',
+        'image/heic',
+        'image/heif',
+      ];
+      const expectedPdfMimes = ['application/pdf'];
+      const expectedAudioMimes = [
+        'audio/m4a',
+        'audio/x-m4a',
+        'audio/mp4',
+        'video/mp4',
+        'audio/aac',
+        'audio/mpeg',
+        'audio/mp3',
+        'audio/ogg',
+        'audio/webm',
+        'audio/wav',
+        'audio/x-wav',
+      ];
+      expect(CHAT_MEDIA_RULES.IMAGE.mimes).toEqual(expectedImageMimes);
+      expect(CHAT_MEDIA_RULES.PDF.mimes).toEqual(expectedPdfMimes);
+      expect(CHAT_MEDIA_RULES.AUDIO.mimes).toEqual(expectedAudioMimes);
+
+      const cases: Array<[Express.Multer.File, string]> = [
+        [
+          makeFile({
+            mimetype: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            originalname: 'doc.docx',
+            buffer: Buffer.from('PK\x03\x04'),
+          }),
+          CHAT_MEDIA_ERROR_CODES.UNSUPPORTED_TYPE,
+        ],
+        [
+          makeFile({
+            mimetype: 'application/pdf',
+            originalname: 'fake.pdf',
+            buffer: EXE_BUF,
+          }),
+          CHAT_MEDIA_ERROR_CODES.SIGNATURE_MISMATCH,
+        ],
+        [
+          makeFile({
+            mimetype: 'image/jpeg',
+            originalname: 'photo.exe',
+            buffer: JPEG_BUF,
+          }),
+          CHAT_MEDIA_ERROR_CODES.EXTENSION_MISMATCH,
+        ],
+        [
+          makeFile({
+            mimetype: 'application/pdf',
+            originalname: 'huge.pdf',
+            buffer: PDF_BUF,
+            size: 10 * 1024 * 1024 + 1,
+          }),
+          CHAT_MEDIA_ERROR_CODES.TOO_LARGE,
+        ],
+      ];
+
+      for (const [file, expectedCode] of cases) {
+        let caught: unknown;
+        try {
+          validateChatMediaFile(file);
+        } catch (err) {
+          caught = err;
+        }
+        expect(caught).toBeInstanceOf(BadRequestException);
+        const body = (caught as BadRequestException).getResponse() as { code?: string; message?: string };
+        expect(body.code).toBe(expectedCode);
+        expect(typeof body.message).toBe('string');
+      }
     });
   });
 });
