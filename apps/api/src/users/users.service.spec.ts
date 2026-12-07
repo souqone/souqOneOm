@@ -15,6 +15,7 @@ import { AppleTokenVerifierService } from '../auth/apple-token-verifier.service'
 import { AppleRevocationService } from '../auth/apple-revocation.service';
 import { USER_SELECT_PROFILE_PRIVATE } from '../common/constants/user-select.constant';
 import * as bcrypt from 'bcryptjs';
+import { invalidInput } from '../../test/helpers/invalid-input';
 
 describe('UsersService — Profile Update (PATCH /users/me)', () => {
   let service: UsersService;
@@ -172,7 +173,7 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
   describe('2. Phone Clearing Prevention, Step-Up Auth & Verification Reset', () => {
     it('should throw BadRequestException (400) when phone is null', async () => {
       await expect(
-        service.updateProfile('user-uuid-1', { phone: null as any }),
+        service.updateProfile('user-uuid-1', { phone: invalidInput<string>(null, 'explicit null phone') }),
       ).rejects.toThrow(new BadRequestException('رقم الهاتف مطلوب ولا يمكن حذفه'));
 
       expect(mockPrisma.user.update).not.toHaveBeenCalled();
@@ -398,19 +399,19 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
   describe('3. Location & DisplayName Null Checks', () => {
     it('should throw BadRequestException when governorateId is null', async () => {
       await expect(
-        service.updateProfile('user-uuid-1', { governorateId: null as any }),
+        service.updateProfile('user-uuid-1', { governorateId: invalidInput<number>(null, 'explicit null governorateId') }),
       ).rejects.toThrow(new BadRequestException('المحافظة والولاية لا يمكن حذفهما'));
     });
 
     it('should throw BadRequestException when wilayaId is null', async () => {
       await expect(
-        service.updateProfile('user-uuid-1', { wilayaId: null as any }),
+        service.updateProfile('user-uuid-1', { wilayaId: invalidInput<number>(null, 'explicit null wilayaId') }),
       ).rejects.toThrow(new BadRequestException('المحافظة والولاية لا يمكن حذفهما'));
     });
 
     it('should throw BadRequestException when displayName is null', async () => {
       await expect(
-        service.updateProfile('user-uuid-1', { displayName: null as any }),
+        service.updateProfile('user-uuid-1', { displayName: invalidInput<string>(null, 'explicit null displayName') }),
       ).rejects.toThrow(new BadRequestException('الاسم المعروض مطلوب ولا يمكن حذفه'));
     });
 
@@ -568,7 +569,7 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
     });
 
     it('should reject string latitude that cannot be a number', async () => {
-      const dto = plainToInstance(UpdateProfileDto, { latitude: 'not-a-number' as any });
+      const dto = plainToInstance(UpdateProfileDto, { latitude: invalidInput<number>('not-a-number', 'non-numeric latitude string') });
       const errors = await validate(dto);
       expect(errors.length).toBeGreaterThan(0);
       expect(errors[0].property).toBe('latitude');
@@ -590,7 +591,7 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
     });
 
     it('should reject null phone in DTO validation', async () => {
-      const dto = plainToInstance(UpdateProfileDto, { phone: null as any });
+      const dto = plainToInstance(UpdateProfileDto, { phone: invalidInput<string>(null, 'explicit null phone') });
       const errors = await validate(dto);
       expect(errors.length).toBeGreaterThan(0);
       expect(errors[0].property).toBe('phone');
@@ -606,21 +607,21 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
     });
 
     it('should reject null governorateId in DTO validation', async () => {
-      const dto = plainToInstance(UpdateProfileDto, { governorateId: null as any });
+      const dto = plainToInstance(UpdateProfileDto, { governorateId: invalidInput<number>(null, 'explicit null governorateId') });
       const errors = await validate(dto);
       expect(errors.length).toBeGreaterThan(0);
       expect(errors[0].property).toBe('governorateId');
     });
 
     it('should reject null wilayaId in DTO validation', async () => {
-      const dto = plainToInstance(UpdateProfileDto, { wilayaId: null as any });
+      const dto = plainToInstance(UpdateProfileDto, { wilayaId: invalidInput<number>(null, 'explicit null wilayaId') });
       const errors = await validate(dto);
       expect(errors.length).toBeGreaterThan(0);
       expect(errors[0].property).toBe('wilayaId');
     });
 
     it('should reject null displayName in DTO validation', async () => {
-      const dto = plainToInstance(UpdateProfileDto, { displayName: null as any });
+      const dto = plainToInstance(UpdateProfileDto, { displayName: invalidInput<string>(null, 'explicit null displayName') });
       const errors = await validate(dto);
       expect(errors.length).toBeGreaterThan(0);
       expect(errors[0].property).toBe('displayName');
@@ -667,7 +668,7 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
           select: expect.not.objectContaining({ role: true }),
         }),
       );
-      expect((profile as any).role).toBeUndefined();
+      expect((profile as Record<string, unknown>).role).toBeUndefined();
       expect('role' in profile).toBe(false);
     });
 
@@ -694,7 +695,7 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
           select: expect.objectContaining({ role: true }),
         }),
       );
-      expect((profile as any).role).toBe('USER');
+      expect((profile as Record<string, unknown>).role).toBe('USER');
     });
   });
 
@@ -761,7 +762,7 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
       });
 
       await expect(
-        service.updateProfile('user-phone-only', { phone: null as any }),
+        service.updateProfile('user-phone-only', { phone: invalidInput<string>(null, 'explicit null phone') }),
       ).rejects.toThrow('رقم الهاتف مطلوب ولا يمكن حذفه');
     });
 
@@ -1021,7 +1022,7 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
 
       const profile = await service.getPublicProfile('user-uuid-1');
 
-      expect((profile as any).phone).toBe('+96891234567');
+      expect((profile as Record<string, unknown>).phone).toBe('+96891234567');
       expect('whatsapp' in profile).toBe(false);
       expect('email' in profile).toBe(false);
       expect('phoneE164' in profile).toBe(false);
@@ -1037,7 +1038,7 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
       const profile = await service.getPublicProfile('user-uuid-1');
 
       expect('phone' in profile).toBe(false);
-      expect((profile as any).whatsapp).toBe('+96891234567');
+      expect((profile as Record<string, unknown>).whatsapp).toBe('+96891234567');
       expect('email' in profile).toBe(false);
       expect('phoneE164' in profile).toBe(false);
     });
@@ -1053,8 +1054,8 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
 
       const profile = await service.getPublicProfile('user-uuid-1');
 
-      expect((profile as any).phone).toBe('+96899887766');
-      expect((profile as any).whatsapp).toBe('+96899887766');
+      expect((profile as Record<string, unknown>).phone).toBe('+96899887766');
+      expect((profile as Record<string, unknown>).whatsapp).toBe('+96899887766');
       expect('email' in profile).toBe(false);
     });
 
@@ -1095,8 +1096,8 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
           }),
         }),
       );
-      expect((res as any).showPhoneOnProfile).toBe(true);
-      expect((res as any).showWhatsappOnProfile).toBe(true);
+      expect((res as Record<string, unknown>).showPhoneOnProfile).toBe(true);
+      expect((res as Record<string, unknown>).showWhatsappOnProfile).toBe(true);
     });
 
     it('updateProfile rejects enabling showPhoneOnProfile or showWhatsappOnProfile when user has no phone (400 PROFILE_PHONE_REQUIRED)', async () => {

@@ -5,6 +5,11 @@ import {
   computeBanBlacklistHash,
 } from './ban-blacklist.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { createTypedMock } from '../../test/helpers/mock-factory';
+import { invalidInput } from '../../test/helpers/invalid-input';
+
+type TxClient = Parameters<BanBlacklistService['addForUser']>[0];
+type BanUserInput = Parameters<BanBlacklistService['addForUser']>[1];
 
 describe('BanBlacklistService', () => {
   let service: BanBlacklistService;
@@ -77,22 +82,22 @@ describe('BanBlacklistService', () => {
 
   describe('addForUser', () => {
     it('throws an error if user.id is missing or empty', async () => {
-      const mockTx = {} as any;
-      await expect(service.addForUser(mockTx, null as any, 'reason')).rejects.toThrow(
+      const mockTx = createTypedMock<TxClient>({});
+      await expect(service.addForUser(mockTx, invalidInput<BanUserInput>(null, 'null user'), 'reason')).rejects.toThrow(
         'user.id is required for addForUser',
       );
-      await expect(service.addForUser(mockTx, {} as any, 'reason')).rejects.toThrow(
+      await expect(service.addForUser(mockTx, invalidInput<BanUserInput>({}, 'empty user'), 'reason')).rejects.toThrow(
         'user.id is required for addForUser',
       );
-      await expect(service.addForUser(mockTx, { id: '   ' } as any, 'reason')).rejects.toThrow(
+      await expect(service.addForUser(mockTx, { id: '   ' }, 'reason')).rejects.toThrow(
         'user.id is required for addForUser',
       );
     });
 
     it('creates blacklist entries for both phone and google identities idempotently', async () => {
-      const mockTx = {
+      const mockTx = createTypedMock<TxClient>({
         authIdentity: {
-          findMany: jest.fn().mockImplementation(({ where }: any) => {
+          findMany: jest.fn().mockImplementation(({ where }: { where?: { provider?: AuthProvider } }) => {
             if (where?.provider === AuthProvider.GOOGLE) {
               return Promise.resolve([
                 {
@@ -106,7 +111,7 @@ describe('BanBlacklistService', () => {
         banBlacklistEntry: {
           createMany: jest.fn().mockResolvedValue({ count: 2 }),
         },
-      } as any;
+      });
 
       const user = {
         id: 'u-123',
@@ -142,9 +147,9 @@ describe('BanBlacklistService', () => {
       const rawGoogleId = 'google-sub-primary-111';
       const secondaryGoogleSub = 'google-sub-linked-secondary-222';
 
-      const mockTx = {
+      const mockTx = createTypedMock<TxClient>({
         authIdentity: {
-          findMany: jest.fn().mockImplementation(({ where }: any) => {
+          findMany: jest.fn().mockImplementation(({ where }: { where?: { provider?: AuthProvider } }) => {
             if (where?.provider === AuthProvider.GOOGLE) {
               return Promise.resolve([{ providerUserId: secondaryGoogleSub }]);
             }
@@ -154,7 +159,7 @@ describe('BanBlacklistService', () => {
         banBlacklistEntry: {
           createMany: jest.fn().mockResolvedValue({ count: 2 }),
         },
-      } as any;
+      });
 
       const user = {
         id: 'u-multi-google',
@@ -197,9 +202,9 @@ describe('BanBlacklistService', () => {
       const rawAppleSub = 'apple-sub-primary-001';
       const secondaryAppleSub = 'apple-sub-linked-secondary-002';
 
-      const mockTx = {
+      const mockTx = createTypedMock<TxClient>({
         authIdentity: {
-          findMany: jest.fn().mockImplementation(({ where }: any) => {
+          findMany: jest.fn().mockImplementation(({ where }: { where: { provider: AuthProvider } }) => {
             if (where.provider === AuthProvider.APPLE) {
               return Promise.resolve([{ providerUserId: secondaryAppleSub }]);
             }
@@ -209,7 +214,7 @@ describe('BanBlacklistService', () => {
         banBlacklistEntry: {
           createMany: jest.fn().mockResolvedValue({ count: 2 }),
         },
-      } as any;
+      });
 
       const user = {
         id: 'u-apple-ban',
@@ -247,14 +252,14 @@ describe('BanBlacklistService', () => {
     });
 
     it('returns 0 when user has neither phoneE164 nor googleId nor appleSub nor auth identities', async () => {
-      const mockTx = {
+      const mockTx = createTypedMock<TxClient>({
         authIdentity: {
           findMany: jest.fn().mockResolvedValue([]),
         },
         banBlacklistEntry: {
           createMany: jest.fn(),
         },
-      } as any;
+      });
 
       const user = {
         id: 'u-empty',
@@ -272,24 +277,24 @@ describe('BanBlacklistService', () => {
 
   describe('removeForUser', () => {
     it('throws an error if user.id is missing or empty to prevent unconstrained deletion', async () => {
-      const mockTx = {} as any;
-      await expect(service.removeForUser(mockTx, null as any)).rejects.toThrow(
+      const mockTx = createTypedMock<TxClient>({});
+      await expect(service.removeForUser(mockTx, invalidInput<BanUserInput>(null, 'null user'))).rejects.toThrow(
         'user.id is required for removeForUser',
       );
-      await expect(service.removeForUser(mockTx, {} as any)).rejects.toThrow(
+      await expect(service.removeForUser(mockTx, invalidInput<BanUserInput>({}, 'empty user'))).rejects.toThrow(
         'user.id is required for removeForUser',
       );
-      await expect(service.removeForUser(mockTx, { id: '' } as any)).rejects.toThrow(
+      await expect(service.removeForUser(mockTx, { id: '' })).rejects.toThrow(
         'user.id is required for removeForUser',
       );
     });
 
     it('removes entries where userId matches, and leaves userId: null intact', async () => {
-      const mockTx = {
+      const mockTx = createTypedMock<TxClient>({
         banBlacklistEntry: {
           deleteMany: jest.fn().mockResolvedValue({ count: 2 }),
         },
-      } as any;
+      });
 
       const user = {
         id: 'u-unban',

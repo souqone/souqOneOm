@@ -292,14 +292,17 @@ describe('JWT Hardening & Rotation Suite (Task 017 / B1b Phase 2)', () => {
       };
 
       const token = await authTokenService.signAccessToken(mockUser);
-      const decoded = jwt.decode(token, { complete: true }) as any;
+      const decoded = jwt.decode(token, { complete: true }) as {
+        header: { alg: string };
+        payload: { sub: string; exp: number; iat: number };
+      } | null;
 
       expect(decoded).toBeDefined();
       expect(decoded?.header.alg).toBe('HS256');
       expect(decoded?.payload.sub).toBe('usr-123');
 
       // Verify expiresIn follows JWT_EXPIRATION (1h = 3600 seconds)
-      const lifetimeSeconds = decoded.payload.exp - decoded.payload.iat;
+      const lifetimeSeconds = decoded!.payload.exp - decoded!.payload.iat;
       expect(lifetimeSeconds).toBe(3600);
     });
 
@@ -323,10 +326,13 @@ describe('JWT Hardening & Rotation Suite (Task 017 / B1b Phase 2)', () => {
       };
 
       const token = await authTokenService.signAccessToken(mockUser);
-      const decoded = jwt.decode(token, { complete: true }) as any;
+      const decoded = jwt.decode(token, { complete: true }) as {
+        header: { alg: string };
+        payload: { exp: number; iat: number };
+      } | null;
 
       expect(decoded?.header.alg).toBe('HS256');
-      const lifetimeSeconds = decoded.payload.exp - decoded.payload.iat;
+      const lifetimeSeconds = decoded!.payload.exp - decoded!.payload.iat;
       expect(lifetimeSeconds).toBe(900); // 15m = 900s
     });
   });

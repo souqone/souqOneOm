@@ -5,6 +5,8 @@ import { BanBlacklistService } from '../../ban-blacklist/ban-blacklist.service';
 import { AccountStatusService } from '../account-status.service';
 import { PhoneAuthService } from '../phone-auth.service';
 import { PhoneOtpService } from '../../whatsapp/phone-otp.service';
+import { PrismaService } from '../../prisma/prisma.service';
+import { createTypedMock } from '../../../test/helpers/mock-factory';
 
 function getLocalDbUrls(): { testDbName: string; baseUrl: string; testDbUrl: string } | null {
   const rawUrl = process.env.DATABASE_URL;
@@ -89,35 +91,36 @@ describeOrSkip('Phone Login & Signup v2 Real PostgreSQL Integration & Concurrenc
     await prisma.$connect();
 
     // 4. Instantiate real services
-    banBlacklistService = new BanBlacklistService(prisma as any);
-    accountStatusService = new AccountStatusService(prisma as any, { invalidate: jest.fn().mockResolvedValue(undefined) } as any);
+    const typedPrisma = createTypedMock<PrismaService>(prisma);
+    banBlacklistService = new BanBlacklistService(typedPrisma);
+    accountStatusService = new AccountStatusService(typedPrisma, createTypedMock<ConstructorParameters<typeof AccountStatusService>[1]>({ invalidate: jest.fn().mockResolvedValue(undefined) }));
 
     // Mock PhoneOtpService to simulate valid OTP verification
-    phoneOtpService = {
+    phoneOtpService = createTypedMock<PhoneOtpService>({
       request: jest.fn().mockResolvedValue({ providerMessageId: 'msg-real-db' }),
-      verify: jest.fn().mockImplementation(async ({ code }) => {
+      verify: jest.fn().mockImplementation(async ({ code }: { code: string }) => {
         if (code === '000000') {
           throw new Error('INVALID_OTP');
         }
         return { verified: true };
       }),
-    } as any;
+    });
 
-    const mockTokens = {
+    const mockTokens = createTypedMock<ConstructorParameters<typeof PhoneAuthService>[2]>({
       signAccessToken: jest.fn().mockResolvedValue('jwt-access-token-real'),
       generateRefreshToken: jest.fn().mockResolvedValue('refresh-token-real'),
-      sanitizeUser: jest.fn((u) => {
-        const { passwordHash, ...rest } = u;
-        return rest;
+      sanitizeUser: jest.fn((u: Record<string, unknown>) => {
+        const { passwordHash: _pw, ...rest } = u;
+        return rest as ReturnType<ConstructorParameters<typeof PhoneAuthService>[2]['sanitizeUser']>;
       }),
-    } as any;
+    });
 
-    const mockAudit = {
+    const mockAudit = createTypedMock<ConstructorParameters<typeof PhoneAuthService>[3]>({
       logAudit: jest.fn().mockResolvedValue(undefined),
-    } as any;
+    });
 
     phoneAuthService = new PhoneAuthService(
-      prisma as any,
+      typedPrisma,
       phoneOtpService,
       mockTokens,
       mockAudit,

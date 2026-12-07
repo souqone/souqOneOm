@@ -5,6 +5,7 @@ import {
   AppleTokenVerifierService,
   AppleJwkKey,
 } from '../apple-token-verifier.service';
+import { invalidInput } from '../../../test/helpers/invalid-input';
 
 describe('AppleTokenVerifierService (Unit Tests)', () => {
   let keyPair1: { publicKey: crypto.KeyObject; privateKey: crypto.KeyObject };
@@ -77,7 +78,7 @@ describe('AppleTokenVerifierService (Unit Tests)', () => {
 
     const finalPayload = { ...defaultPayload, ...payloadOverrides };
 
-    return jwt.sign(finalPayload, signingKey as any, {
+    return jwt.sign(finalPayload, signingKey as jwt.Secret, {
       algorithm: 'RS256',
       keyid: headerOverrides.kid ?? 'test-key-1',
       header: {
@@ -145,7 +146,7 @@ describe('AppleTokenVerifierService (Unit Tests)', () => {
           nonce: DEFAULT_HASHED_NONCE,
         },
         'secret',
-        { algorithm: 'HS256', header: { alg: 'HS256', kid: 'test-key-1' } as any },
+        { algorithm: 'HS256', header: { alg: 'HS256', kid: 'test-key-1' } as jwt.JwtHeader },
       );
 
       await expect(service.verifyIdToken(forgedToken, DEFAULT_RAW_NONCE)).rejects.toThrow(
@@ -497,11 +498,14 @@ describe('AppleTokenVerifierService (Unit Tests)', () => {
       expect(networkCalls).toBe(1);
 
       // Trigger failure and backoff on unknown kid
-      await (service as any).resolvePublicKeyForKid('nonexistent-kid-1');
+      const resolver = service as unknown as {
+        resolvePublicKeyForKid: (kid: string) => Promise<crypto.KeyObject | undefined>;
+      };
+      await resolver.resolvePublicKeyForKid('nonexistent-kid-1');
       expect(networkCalls).toBe(2);
 
       // Second unknown kid during active backoff does not trigger network
-      const key = await (service as any).resolvePublicKeyForKid('nonexistent-kid-2');
+      const key = await resolver.resolvePublicKeyForKid('nonexistent-kid-2');
       expect(key).toBeUndefined();
       expect(networkCalls).toBe(2);
     });
@@ -566,7 +570,7 @@ describe('AppleTokenVerifierService (Unit Tests)', () => {
       await expect(service.verifyIdToken('', DEFAULT_RAW_NONCE)).rejects.toThrow(
         new UnauthorizedException('رمز Apple غير صالح'),
       );
-      await expect(service.verifyIdToken(null as any, DEFAULT_RAW_NONCE)).rejects.toThrow(
+      await expect(service.verifyIdToken(invalidInput<string>(null, 'null idToken'), DEFAULT_RAW_NONCE)).rejects.toThrow(
         new UnauthorizedException('رمز Apple غير صالح'),
       );
     });

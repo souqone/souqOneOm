@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   BadRequestException,
+  Logger,
   UnauthorizedException,
   ServiceUnavailableException,
 } from '@nestjs/common';
@@ -26,6 +27,10 @@ import { ActiveListingsLimitService } from '../../common/services/active-listing
 import { AppleTokenVerifierService } from '../../auth/apple-token-verifier.service';
 import { AppleRevocationService } from '../../auth/apple-revocation.service';
 import * as bcrypt from 'bcryptjs';
+import { createTypedMock } from '../../../test/helpers/mock-factory';
+import { partialDto } from '../../../test/helpers/dto-builders';
+import { readPrivateField } from '../../../test/helpers/private-access';
+import { invalidInput } from '../../../test/helpers/invalid-input';
 
 describe('Account Deletion (PR 2A & PR 2B) — Comprehensive Test Suite', () => {
   let usersService: UsersService;
@@ -851,7 +856,8 @@ describe('Account Deletion (PR 2A & PR 2B) — Comprehensive Test Suite', () => 
       // Simulate 1 listing remaining unhidden
       mockPrisma.listing.count.mockResolvedValueOnce(1);
 
-      const warnSpy = jest.spyOn((usersService as any).logger, 'warn');
+      // Private logger check to assert partial-hide warning log
+      const warnSpy = jest.spyOn(readPrivateField<Logger>(usersService, 'logger'), 'warn');
 
       await usersService.scheduleAccountDeletion('user-partial', {
         password: validPassword,
@@ -876,7 +882,8 @@ describe('Account Deletion (PR 2A & PR 2B) — Comprehensive Test Suite', () => 
       });
 
       mockMailService.sendDeletionRequestEmail.mockRejectedValueOnce(new Error('SMTP down'));
-      const errorSpy = jest.spyOn((usersService as any).logger, 'error');
+      // Private logger check to assert fail-safe email error log
+      const errorSpy = jest.spyOn(readPrivateField<Logger>(usersService, 'logger'), 'error');
 
       const res = await usersService.scheduleAccountDeletion('user-email-fail', {
         password: validPassword,
@@ -954,7 +961,8 @@ describe('Account Deletion (PR 2A & PR 2B) — Comprehensive Test Suite', () => 
       mockVisibilityService.restoreAllForUser.mockRejectedValueOnce(
         new Error('Redis connection down during restore'),
       );
-      const errorSpy = jest.spyOn((usersService as any).logger, 'error');
+      // Private logger check to assert fail-safe email error log
+      const errorSpy = jest.spyOn(readPrivateField<Logger>(usersService, 'logger'), 'error');
 
       const res = await usersService.cancelAccountDeletion('user-scheduled-err');
 
@@ -1039,14 +1047,14 @@ describe('Account Deletion (PR 2A & PR 2B) — Comprehensive Test Suite', () => 
       });
 
       await expect(
-        transportRequestService.create('user-sched', {
+        transportRequestService.create('user-sched', partialDto<Parameters<typeof transportRequestService.create>[1]>({
           serviceType: 'GOODS',
-          fromGovernorateId: 'gov-1',
-          fromWilayaId: 'wil-1',
-          toGovernorateId: 'gov-2',
-          toWilayaId: 'wil-2',
+          fromGovernorateId: invalidInput<number>('gov-1', 'string id fixture'),
+          fromWilayaId: invalidInput<number>('wil-1', 'string id fixture'),
+          toGovernorateId: invalidInput<number>('gov-2', 'string id fixture'),
+          toWilayaId: invalidInput<number>('wil-2', 'string id fixture'),
           cargoDescription: 'Heavy Cargo',
-        } as any),
+        })),
       ).rejects.toThrow(
         'الحساب مجدول للحذف. يرجى إلغاء طلب الحذف أولاً لاستئناف نشر طلبات النقل.',
       );
@@ -1058,9 +1066,9 @@ describe('Account Deletion (PR 2A & PR 2B) — Comprehensive Test Suite', () => 
       });
 
       await expect(
-        jobsService.apply('job-1', 'applicant-sched', {
+        jobsService.apply('job-1', 'applicant-sched', partialDto<Parameters<typeof jobsService.apply>[2]>({
           message: 'Interested',
-        } as any),
+        })),
       ).rejects.toThrow(
         'الحساب مجدول للحذف. يرجى إلغاء طلب الحذف أولاً لاستئناف التقديم على الوظائف.',
       );
@@ -1107,7 +1115,7 @@ describe('Account Deletion (PR 2A & PR 2B) — Comprehensive Test Suite', () => 
       };
 
       expect(loginRes.user).toHaveProperty('deletionScheduledAt', scheduledDate);
-      expect((loginRes as any).deletionScheduledAt).toBeUndefined();
+      expect((loginRes as Record<string, unknown>).deletionScheduledAt).toBeUndefined();
     });
 
     it('refresh returns deletionScheduledAt at top level without user object', () => {
@@ -1119,7 +1127,7 @@ describe('Account Deletion (PR 2A & PR 2B) — Comprehensive Test Suite', () => 
       };
 
       expect(refreshRes).toHaveProperty('deletionScheduledAt', scheduledIso);
-      expect((refreshRes as any).user).toBeUndefined();
+      expect((refreshRes as Record<string, unknown>).user).toBeUndefined();
     });
 
     it('after scheduling deletion, refreshing with an old refresh token fails because all refresh tokens are revoked', async () => {
@@ -1137,8 +1145,8 @@ describe('Account Deletion (PR 2A & PR 2B) — Comprehensive Test Suite', () => 
       };
 
       const realAuthTokenService = new AuthTokenService(
-        mockPrismaTokens as any,
-        { signAsync: jest.fn() } as any,
+        createTypedMock<PrismaService>(mockPrismaTokens),
+        createTypedMock<ConstructorParameters<typeof AuthTokenService>[1]>({ signAsync: jest.fn() }),
       );
 
       const res = await realAuthTokenService.rotateRefreshToken('old-raw-token');
@@ -1164,8 +1172,8 @@ describe('Account Deletion (PR 2A & PR 2B) — Comprehensive Test Suite', () => 
 
       const profile = await usersService.getProfile('u-pass');
       expect(profile).toHaveProperty('deletionReauthMethod', 'password');
-      expect((profile as any).passwordHash).toBeUndefined();
-      expect((profile as any).googleId).toBeUndefined();
+      expect((profile as Record<string, unknown>).passwordHash).toBeUndefined();
+      expect((profile as Record<string, unknown>).googleId).toBeUndefined();
       expect(Object.keys(profile)).not.toContain('passwordHash');
       expect(Object.keys(profile)).not.toContain('googleId');
     });
@@ -1187,8 +1195,8 @@ describe('Account Deletion (PR 2A & PR 2B) — Comprehensive Test Suite', () => 
 
       const profile = await usersService.getProfile('u-google');
       expect(profile).toHaveProperty('deletionReauthMethod', 'google');
-      expect((profile as any).passwordHash).toBeUndefined();
-      expect((profile as any).googleId).toBeUndefined();
+      expect((profile as Record<string, unknown>).passwordHash).toBeUndefined();
+      expect((profile as Record<string, unknown>).googleId).toBeUndefined();
       expect(Object.keys(profile)).not.toContain('passwordHash');
       expect(Object.keys(profile)).not.toContain('googleId');
     });
@@ -1210,8 +1218,8 @@ describe('Account Deletion (PR 2A & PR 2B) — Comprehensive Test Suite', () => 
 
       const profile = await usersService.getProfile('u-phone');
       expect(profile).toHaveProperty('deletionReauthMethod', 'confirmation');
-      expect((profile as any).passwordHash).toBeUndefined();
-      expect((profile as any).googleId).toBeUndefined();
+      expect((profile as Record<string, unknown>).passwordHash).toBeUndefined();
+      expect((profile as Record<string, unknown>).googleId).toBeUndefined();
       expect(Object.keys(profile)).not.toContain('passwordHash');
       expect(Object.keys(profile)).not.toContain('googleId');
     });
@@ -1233,8 +1241,8 @@ describe('Account Deletion (PR 2A & PR 2B) — Comprehensive Test Suite', () => 
 
       const profile = await usersService.getProfile('u-both');
       expect(profile).toHaveProperty('deletionReauthMethod', 'password');
-      expect((profile as any).passwordHash).toBeUndefined();
-      expect((profile as any).googleId).toBeUndefined();
+      expect((profile as Record<string, unknown>).passwordHash).toBeUndefined();
+      expect((profile as Record<string, unknown>).googleId).toBeUndefined();
       expect(Object.keys(profile)).not.toContain('passwordHash');
       expect(Object.keys(profile)).not.toContain('googleId');
     });

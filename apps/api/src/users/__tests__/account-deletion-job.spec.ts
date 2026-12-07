@@ -559,7 +559,7 @@ describe('AccountDeletionJob (PR 2B Unit Tests)', () => {
 
       for (const config of OWNER_VISIBILITY_REGISTRY) {
         const delegate = txMock[config.prismaDelegate];
-        const expectedPayload = (ENTITY_ANONYMIZATION_PAYLOADS as any)[config.prismaDelegate];
+        const expectedPayload = (ENTITY_ANONYMIZATION_PAYLOADS as Record<string, unknown>)[config.prismaDelegate];
 
         expect(expectedPayload).toBeDefined();
         expect(delegate.updateMany).toHaveBeenCalledWith({

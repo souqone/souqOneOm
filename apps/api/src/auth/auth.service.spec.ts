@@ -169,8 +169,8 @@ describe('AuthService', () => {
       expect(result.verificationToken).toBe('mock-access-token');
       expect(result.emailSent).toBe(true);
       expect(result.user).toEqual({ email: 'test@example.com' });
-      expect((result as any).accessToken).toBeUndefined();
-      expect((result as any).refreshToken).toBeUndefined();
+      expect((result as Record<string, unknown>).accessToken).toBeUndefined();
+      expect((result as Record<string, unknown>).refreshToken).toBeUndefined();
       expect(mockPrisma.refreshToken.create).not.toHaveBeenCalled();
       expect(mockMail.sendVerificationEmail).toHaveBeenCalledWith(
         'test@example.com',
@@ -476,8 +476,8 @@ describe('AuthService', () => {
         message: 'البريد موثق بالفعل. يرجى تسجيل الدخول.',
         alreadyVerified: true,
       });
-      expect((result as any).accessToken).toBeUndefined();
-      expect((result as any).refreshToken).toBeUndefined();
+      expect((result as Record<string, unknown>).accessToken).toBeUndefined();
+      expect((result as Record<string, unknown>).refreshToken).toBeUndefined();
       expect(mockPrisma.refreshToken.create).not.toHaveBeenCalled();
     });
 
@@ -1026,7 +1026,7 @@ describe('AuthService', () => {
     describe('googleAuth status enforcement', () => {
       it('rejects BANNED user on googleAuth before issuing tokens', async () => {
         // Mock googleClient verifyIdToken
-        (service as any).googleClient = {
+        (service as unknown as { googleClient: { verifyIdToken: jest.Mock } }).googleClient = {
           verifyIdToken: jest.fn().mockResolvedValue({
             getPayload: () => ({
               email: 'banned@gmail.com',
@@ -1102,7 +1102,7 @@ describe('AuthService', () => {
         email_verified: true,
         name: 'Valid User',
       };
-      (service as any).googleClient = {
+      (service as unknown as { googleClient: { verifyIdToken: jest.Mock } }).googleClient = {
         verifyIdToken: jest.fn().mockResolvedValue({
           getPayload: () => mockPayload,
         }),
@@ -1110,7 +1110,7 @@ describe('AuthService', () => {
 
       const result = await service.verifyGoogleIdToken('valid-id-token');
       expect(result).toEqual(mockPayload);
-      expect((service as any).googleClient.verifyIdToken).toHaveBeenCalledWith({
+      expect((service as unknown as { googleClient: { verifyIdToken: jest.Mock } }).googleClient.verifyIdToken).toHaveBeenCalledWith({
         idToken: 'valid-id-token',
         audience: expect.anything(),
       });
@@ -1123,7 +1123,7 @@ describe('AuthService', () => {
         email_verified: true,
         nonce: 'correct-nonce-123',
       };
-      (service as any).googleClient = {
+      (service as unknown as { googleClient: { verifyIdToken: jest.Mock } }).googleClient = {
         verifyIdToken: jest.fn().mockResolvedValue({
           getPayload: () => mockPayload,
         }),
@@ -1140,7 +1140,7 @@ describe('AuthService', () => {
     });
 
     it('rejects when Google verifyIdToken throws', async () => {
-      (service as any).googleClient = {
+      (service as unknown as { googleClient: { verifyIdToken: jest.Mock } }).googleClient = {
         verifyIdToken: jest.fn().mockRejectedValue(new Error('Invalid signature')),
       };
 
@@ -1150,7 +1150,7 @@ describe('AuthService', () => {
     });
 
     it('rejects when email is missing or not verified', async () => {
-      (service as any).googleClient = {
+      (service as unknown as { googleClient: { verifyIdToken: jest.Mock } }).googleClient = {
         verifyIdToken: jest.fn().mockResolvedValue({
           getPayload: () => ({ sub: 's1', email: 'u@s.om', email_verified: false }),
         }),
@@ -1160,7 +1160,7 @@ describe('AuthService', () => {
         'البريد الإلكتروني لحساب Google غير موثق',
       );
 
-      (service as any).googleClient = {
+      (service as unknown as { googleClient: { verifyIdToken: jest.Mock } }).googleClient = {
         verifyIdToken: jest.fn().mockResolvedValue({
           getPayload: () => ({ sub: 's1', email: null, email_verified: true }),
         }),

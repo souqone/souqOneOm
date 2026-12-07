@@ -151,9 +151,15 @@ describeOrSkip('Publish Rate Limit Real PostgreSQL Concurrency (D-223)', () => {
 
     // Remaining 5 must fail with 429 TooManyRequests
     expect(rejected).toHaveLength(5);
+    type RateLimitRejection = {
+      getResponse?: () => { statusCode?: number; code?: string; limit?: number; window?: string; vertical?: string };
+      getStatus?: () => number;
+      response?: { statusCode?: number; code?: string; limit?: number; window?: string; vertical?: string };
+    };
     for (const rej of rejected) {
-      const resp = (rej.reason as any)?.getResponse?.() || (rej.reason as any)?.response;
-      expect((rej.reason as any)?.getStatus?.() || resp?.statusCode).toBe(429);
+      const reason = rej.reason as RateLimitRejection;
+      const resp = reason?.getResponse?.() || reason?.response;
+      expect(reason?.getStatus?.() || resp?.statusCode).toBe(429);
       expect(resp?.code).toBe('PUBLISH_RATE_LIMIT_DAILY_REACHED');
       expect(resp?.limit).toBe(5);
       expect(resp?.window).toBe('DAILY');

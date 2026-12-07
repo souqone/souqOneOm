@@ -631,8 +631,12 @@ describe('P1 Specification E2E Test Suite', () => {
 
       // Trigger the outbox relay (simulating the cron job)
       const outboxRelay = getApp().get(require('../src/search/outbox-relay.service').OutboxRelayService);
-      (outboxRelay as any).searchSyncQueue = { addBulk: jest.fn().mockResolvedValue(true) };
-      (outboxRelay as any).isProcessing = false; // Bypass background cron job state
+      const relayInternal = outboxRelay as unknown as {
+        searchSyncQueue: { addBulk: jest.Mock };
+        isProcessing: boolean;
+      };
+      relayInternal.searchSyncQueue = { addBulk: jest.fn().mockResolvedValue(true) };
+      relayInternal.isProcessing = false; // Bypass background cron job state
       
       await outboxRelay.processOutboxEvents();
 

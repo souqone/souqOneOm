@@ -7,6 +7,8 @@ import { UpdateProfileDto } from '../../users/dto/update-profile.dto';
 import { AuthTokenService } from '../auth-token.service';
 import { AuthService } from '../auth.service';
 import { normalizeDigits } from '../auth.validators';
+import { createTypedMock } from '../../../test/helpers/mock-factory';
+import { invalidInput } from '../../../test/helpers/invalid-input';
 
 describe('Auth & Input Validation Suite', () => {
   let pipe: ValidationPipe;
@@ -18,7 +20,10 @@ describe('Auth & Input Validation Suite', () => {
       transform: true,
       forbidNonWhitelisted: true,
     });
-    tokenService = new AuthTokenService({} as any, {} as any);
+    tokenService = new AuthTokenService(
+      createTypedMock<ConstructorParameters<typeof AuthTokenService>[0]>({}),
+      createTypedMock<ConstructorParameters<typeof AuthTokenService>[1]>({}),
+    );
   });
 
   describe('1. normalizeDigits utility', () => {
@@ -28,7 +33,7 @@ describe('Auth & Input Validation Suite', () => {
       expect(normalizeDigits('  ١٢٣\u200F٤٥٦  ')).toBe('123456');
       expect(normalizeDigits(null)).toBe('');
       expect(normalizeDigits(undefined)).toBe('');
-      expect(normalizeDigits(123456 as any)).toBe('');
+      expect(normalizeDigits(invalidInput<string>(123456, 'numeric input'))).toBe('');
     });
   });
 
@@ -109,9 +114,9 @@ describe('Auth & Input Validation Suite', () => {
     });
 
     it('returns false safely without throwing for non-string inputs', () => {
-      expect(tokenService.safeCompare(null as any, '123456')).toBe(false);
-      expect(tokenService.safeCompare('123456', undefined as any)).toBe(false);
-      expect(tokenService.safeCompare(123456 as any, 123456 as any)).toBe(false);
+      expect(tokenService.safeCompare(invalidInput<string>(null, 'null lhs'), '123456')).toBe(false);
+      expect(tokenService.safeCompare('123456', invalidInput<string>(undefined, 'undefined rhs'))).toBe(false);
+      expect(tokenService.safeCompare(invalidInput<string>(123456, 'numeric lhs'), invalidInput<string>(123456, 'numeric rhs'))).toBe(false);
     });
   });
 
@@ -186,10 +191,10 @@ describe('Auth & Input Validation Suite', () => {
         mockMailService,
         mockTokens,
         mockAuditService,
-        mockOtp as any,
-        mockAccessTokenGate as any,
-        mockAccountStatusService as any,
-        mockBanBlacklistService as any,
+        createTypedMock<ConstructorParameters<typeof AuthService>[4]>(mockOtp),
+        createTypedMock<ConstructorParameters<typeof AuthService>[5]>(mockAccessTokenGate),
+        createTypedMock<ConstructorParameters<typeof AuthService>[6]>(mockAccountStatusService),
+        createTypedMock<ConstructorParameters<typeof AuthService>[7]>(mockBanBlacklistService),
       );
     });
 
@@ -347,9 +352,9 @@ describe('Auth & Input Validation Suite', () => {
         generateVerificationCode: jest.fn().mockReturnValue('123456'),
         signAccessToken: jest.fn().mockResolvedValue('acc'),
         generateRefreshToken: jest.fn().mockResolvedValue('ref'),
-        sanitizeUser: (u: any) => u,
+        sanitizeUser: (u: Record<string, unknown>) =>
+          u as ReturnType<ConstructorParameters<typeof AuthService>[2]['sanitizeUser']>,
       };
-      const mockAudit = { recordLoginSuccess: jest.fn() };
       const mockOtp = {
         issue: jest.fn().mockResolvedValue('123456'),
         verify: jest.fn().mockResolvedValue('OK'),
@@ -374,13 +379,13 @@ describe('Auth & Input Validation Suite', () => {
 
       authService = new AuthService(
         mockPrisma,
-        mockMail as any,
-        mockTokens as any,
-        mockAudit as any,
-        mockOtp as any,
-        mockAccessTokenGate as any,
-        mockAccountStatusService as any,
-        mockBanBlacklistService as any,
+        createTypedMock<ConstructorParameters<typeof AuthService>[1]>(mockMail),
+        createTypedMock<ConstructorParameters<typeof AuthService>[2]>(mockTokens),
+        createTypedMock<ConstructorParameters<typeof AuthService>[3]>({}),
+        createTypedMock<ConstructorParameters<typeof AuthService>[4]>(mockOtp),
+        createTypedMock<ConstructorParameters<typeof AuthService>[5]>(mockAccessTokenGate),
+        createTypedMock<ConstructorParameters<typeof AuthService>[6]>(mockAccountStatusService),
+        createTypedMock<ConstructorParameters<typeof AuthService>[7]>(mockBanBlacklistService),
       );
     });
 

@@ -19,6 +19,7 @@ import { AccessTokenGate } from '../access-token-gate.service';
 import { AccountStatusService } from '../account-status.service';
 import { BanBlacklistService } from '../../ban-blacklist/ban-blacklist.service';
 import { OtpPurpose } from '@prisma/client';
+import { createTypedMock } from '../../../test/helpers/mock-factory';
 
 describe('Rate Limit Fix Part 1: AuthAuditService & AuthService', () => {
   let moduleRef: TestingModule;
@@ -497,16 +498,16 @@ describe('Rate Limit Fix Part 1: AuthAuditService & AuthService', () => {
       disconnectedRedisService = new RedisService();
       expect(disconnectedRedisService.isReady()).toBe(false);
 
-      disconnectedAuditService = new AuthAuditService(mockPrisma as any, disconnectedRedisService);
+      disconnectedAuditService = new AuthAuditService(createTypedMock<PrismaService>(mockPrisma), disconnectedRedisService);
       disconnectedAuthService = new AuthService(
-        mockPrisma as any,
-        mockMail as any,
-        mockTokens as any,
+        createTypedMock<PrismaService>(mockPrisma),
+        createTypedMock<MailService>(mockMail),
+        createTypedMock<AuthTokenService>(mockTokens),
         disconnectedAuditService,
-        mockOtp as any,
-        { validate: jest.fn() } as any,
-        { assertCanAuthenticate: jest.fn() } as any,
-        { isPhoneBannedOrBlacklisted: jest.fn() } as any,
+        createTypedMock<OtpService>(mockOtp),
+        createTypedMock<AccessTokenGate>({ validate: jest.fn() }),
+        createTypedMock<AccountStatusService>({ assertCanAuthenticate: jest.fn() }),
+        createTypedMock<BanBlacklistService>({ isPhoneBlocked: jest.fn() }),
       );
     });
 

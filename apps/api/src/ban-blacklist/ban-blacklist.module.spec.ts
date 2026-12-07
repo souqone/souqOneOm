@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { BanBlacklistModule } from './ban-blacklist.module';
 import { BanBlacklistService } from './ban-blacklist.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { readPrivateField } from '../../test/helpers/private-access';
 
 describe('BanBlacklistModule (DI Proof)', () => {
   let moduleRef: TestingModule;
@@ -73,6 +74,7 @@ describe('BanBlacklistModule (DI Proof)', () => {
     expect(authService).toBeDefined();
     expect(blacklistService).toBeDefined();
     expect(blacklistService).toBeInstanceOf(BanBlacklistService);
-    expect((authService as any).banBlacklistService).toBe(blacklistService);
+    // Private DI field check to prove BanBlacklistModule injected the real singleton
+    expect(readPrivateField<BanBlacklistService>(authService, 'banBlacklistService')).toBe(blacklistService);
   });
 });
