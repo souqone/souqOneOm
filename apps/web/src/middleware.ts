@@ -36,7 +36,8 @@ export const config = {
     // - /_next (Next.js internals)
     // - /_vercel (Vercel internals)
     // - /monitoring (Sentry)
+    // - /.well-known (AASA & domain verification)
     // - Common static file extensions
-    '/((?!api|_next|_vercel|monitoring|.*\\..*).*)',
+    '/((?!api|_next|_vercel|monitoring|\\.well-known|.*\\..*).*)',
   ],
 };

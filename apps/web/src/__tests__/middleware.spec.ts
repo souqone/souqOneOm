@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { NextRequest } from 'next/server';
-import middleware from '../middleware';
+import middleware, { config } from '../middleware';
 import { routing } from '../i18n/routing';
 
 describe('Middleware Locale & Legal Routes Protection', () => {
@@ -73,5 +73,13 @@ describe('Middleware Locale & Legal Routes Protection', () => {
     const res = middleware(req);
     expect(res.status).not.toBe(308);
     expect(res.headers.get('location')).toBeNull();
+  });
+
+  it('excludes .well-known explicitly in middleware matcher and redirects /s/car/test-123 to /ar/s/car/test-123', () => {
+    expect(config.matcher[0]).toContain('\\.well-known');
+
+    const req = new NextRequest('https://souqoneom.com/s/car/test-123');
+    const res = middleware(req);
+    expect(res.headers.get('location')).toMatch(/\/ar\/s\/car\/test-123$/);
   });
 });
