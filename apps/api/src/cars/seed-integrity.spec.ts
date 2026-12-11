@@ -169,6 +169,33 @@ describe('car catalog seed integrity', () => {
     expect(ofModel.some((r) => r.trim === null)).toBe(false);
   });
 
+  // Toyota keeps Gulf (GCC) trims only; trims of other markets and non-trims are gone.
+  const toyota = (model: string) =>
+    rows.filter((r) => r.make_en === 'Toyota' && r.model_en === model).map((r) => r.trim);
+  it.each([
+    ['Corolla', 'XSE'],
+    ['Tacoma', 'TRD Pro'],
+    ['Innova', 'ZX'],
+    ['Alphard', '2.5L'],
+    ['Corolla', 'Fielder'],
+    ['Hilux', 'Adenture'],
+  ])('drops Toyota %s %s', (model, trim) => {
+    expect(toyota(model)).not.toContain(trim);
+  });
+
+  it.each([
+    ['Hilux', 'Adventure'],
+    ['Sequoia', 'SR5'],
+    ['Sequoia', 'Capstone'],
+    ['Vellfire', 'Executive'],
+    ['Prado', 'TXR'],
+    ['Hilux', 'GLX-S'],
+    ['Hiace', 'DX'],
+    ['GR', 'GR Supra'],
+  ])('keeps or adds Toyota %s %s', (model, trim) => {
+    expect(toyota(model)).toContain(trim);
+  });
+
   it('keeps the repo-root copy identical to the seed file', () => {
     if (!fs.existsSync(rootCopyPath)) return;
     expect(fs.readFileSync(rootCopyPath, 'utf8')).toBe(fs.readFileSync(seedPath, 'utf8'));
