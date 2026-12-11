@@ -1,0 +1,128 @@
+import * as fs from 'fs';
+import * as path from 'path';
+
+/**
+ * Guards the car catalog seed (prisma/seeds/cars_final_v2.json):
+ * every model sits under its own brand and every trim under its own model.
+ */
+interface SeedRow {
+  make_en: string;
+  make_ar: string;
+  origin_country: string;
+  model_en: string;
+  model_ar: string;
+  trim: string | null;
+}
+
+const seedPath = path.join(__dirname, '..', '..', 'prisma', 'seeds', 'cars_final_v2.json');
+const rootCopyPath = path.join(__dirname, '..', '..', '..', '..', 'cars_final_v2.json');
+const rows: SeedRow[] = JSON.parse(fs.readFileSync(seedPath, 'utf8'));
+const norm = (s: string) => s.trim().toLowerCase();
+
+// Real trim names that are also the name of another model of the same brand
+// (e.g. Mustang GT, Land Cruiser GR, Levante GranSport).
+const SHARED_TRIM_NAMES = new Set(['gt', 'gr', 'gransport', 'vantage', 'renegade', 'sls']);
+
+describe('car catalog seed integrity', () => {
+  it('has no empty brand or model names', () => {
+    for (const r of rows) {
+      expect(r.make_en?.trim()).toBeTruthy();
+      expect(r.model_en?.trim()).toBeTruthy();
+    }
+  });
+
+  it('has no duplicate (brand, model, trim) rows', () => {
+    const seen = new Set<string>();
+    const dups: string[] = [];
+    for (const r of rows) {
+      const key = [norm(r.make_en), norm(r.model_en), norm(r.trim ?? '')].join('|');
+      if (seen.has(key)) dups.push(key);
+      seen.add(key);
+    }
+    expect(dups).toEqual([]);
+  });
+
+  it('uses one Arabic name and one origin per brand', () => {
+    const info = new Map<string, Set<string>>();
+    for (const r of rows) {
+      const k = r.make_en;
+      if (!info.has(k)) info.set(k, new Set());
+      info.get(k)!.add(`${r.make_ar}|${r.origin_country}`);
+    }
+    const bad = [...info].filter(([, v]) => v.size > 1).map(([k]) => k);
+    expect(bad).toEqual([]);
+  });
+
+  it('never lists another model of the same brand, or the model itself, as a trim', () => {
+    const modelsByBrand = new Map<string, Set<string>>();
+    for (const r of rows) {
+      if (!modelsByBrand.has(r.make_en)) modelsByBrand.set(r.make_en, new Set());
+      modelsByBrand.get(r.make_en)!.add(norm(r.model_en));
+    }
+    const bad = rows
+      .filter(
+        (r) =>
+          r.trim &&
+          modelsByBrand.get(r.make_en)!.has(norm(r.trim)) &&
+          (norm(r.trim) === norm(r.model_en) || !SHARED_TRIM_NAMES.has(norm(r.trim))),
+      )
+      .map((r) => `${r.make_en} / ${r.model_en} / ${r.trim}`);
+    expect(bad).toEqual([]);
+  });
+
+  // Same slug rule as prisma/seeds/import-cars.ts (Brand.slug is unique).
+  const makeSlug = (text: string) =>
+    text
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9\s-]/g, '')
+      .replace(/[\s]+/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^-|-$/g, '');
+
+  it('gives every brand a unique, non-empty slug and every model a non-empty slug', () => {
+    const brandBySlug = new Map<string, Set<string>>();
+    for (const r of rows) {
+      const slug = makeSlug(r.make_en);
+      if (!brandBySlug.has(slug)) brandBySlug.set(slug, new Set());
+      brandBySlug.get(slug)!.add(r.make_en);
+    }
+    expect(brandBySlug.has('')).toBe(false);
+    expect([...brandBySlug.values()].filter((v) => v.size > 1).map((v) => [...v])).toEqual([]);
+    expect(
+      rows.filter((r) => !makeSlug(r.model_en)).map((r) => `${r.make_en} / ${r.model_en}`),
+    ).toEqual([]);
+  });
+
+  it('has no brand names that differ only by case or spacing', () => {
+    const byKey = new Map<string, Set<string>>();
+    for (const r of rows) {
+      const k = norm(r.make_en).replace(/[\s-]/g, '');
+      if (!byKey.has(k)) byKey.set(k, new Set());
+      byKey.get(k)!.add(r.make_en);
+    }
+    expect([...byKey.values()].filter((v) => v.size > 1).map((v) => [...v])).toEqual([]);
+  });
+
+  it.each([
+    ['SWM', 'Swift'],
+    ['SWM', 'Vitara'],
+    ['Chevrolet', 'Explorer'],
+    ['Volvo', 'Marcopolo'],
+    ['SAIPA', 'Cerato'],
+    ['SAIPA', 'Qashqai'],
+    ['Mitsubishi', 'Canter'],
+    ['Daihatsu', 'Perodua Viva'],
+    ['JAC', 'Aion'],
+    ['Geely', 'Maple Leaf 60s'],
+    ['Dongfeng', 'Honda M-NV'],
+    ['Hummer', 'EV PICKUP'],
+  ])('does not list %s %s (model belongs to another brand)', (make, model) => {
+    expect(rows.some((r) => r.make_en === make && r.model_en === model)).toBe(false);
+  });
+
+  it('keeps the repo-root copy identical to the seed file', () => {
+    if (!fs.existsSync(rootCopyPath)) return;
+    expect(fs.readFileSync(rootCopyPath, 'utf8')).toBe(fs.readFileSync(seedPath, 'utf8'));
+  });
+});
