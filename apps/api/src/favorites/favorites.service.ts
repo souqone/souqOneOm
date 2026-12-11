@@ -155,7 +155,7 @@ export class FavoritesService {
           return null;
         }
 
-        const entity = await this.resolveEntity(fav.entityType, fav.entityId);
+        const entity = this.toEntitySummary(fav.entityType, fullEntity);
 
         return {
           ...base,
@@ -315,63 +315,28 @@ export class FavoritesService {
     }
   }
 
-  private async resolveEntity(
+  /**
+   * The small `entity` summary ({ id, title, image }) of a favorite, built from the full
+   * record resolveFullEntity already loaded (same row, images ordered by `order`), so each
+   * favorite needs one query instead of two.
+   */
+  private toEntitySummary(
     entityType: string,
-    entityId: string,
-  ): Promise<{ id: string; title: string; image: string | null } | null> {
-    try {
-      switch (entityType) {
-        case 'JOB': {
-          const r = await this.prisma.driverJob.findUnique({ where: { id: entityId }, select: { id: true, title: true } });
-          return r ? { id: r.id, title: r.title, image: null } : null;
-        }
-        case 'SPARE_PART': {
-          const r = await this.prisma.sparePart.findFirst({
-            where: { id: entityId, deletedAt: null },
-            select: { id: true, title: true, images: { take: 1, orderBy: { order: 'asc' } } },
-          });
-          return r ? { id: r.id, title: r.title, image: (r.images as any)?.[0]?.url || null } : null;
-        }
-        case 'CAR_SERVICE': {
-          const r = await this.prisma.carService.findFirst({
-            where: { id: entityId, deletedAt: null },
-            select: { id: true, title: true, images: { take: 1, orderBy: { order: 'asc' } } },
-          });
-          return r ? { id: r.id, title: r.title, image: (r.images as any)?.[0]?.url || null } : null;
-        }
-        case 'BUS_LISTING': {
-          const r = await this.prisma.busListing.findFirst({
-            where: { id: entityId, deletedAt: null },
-            select: { id: true, title: true, images: { take: 1, orderBy: { order: 'asc' } } },
-          });
-          return r ? { id: r.id, title: r.title, image: (r.images as any)?.[0]?.url || null } : null;
-        }
-        case 'EQUIPMENT_LISTING': {
-          const r = await this.prisma.equipmentListing.findFirst({
-            where: { id: entityId, deletedAt: null },
-            select: { id: true, title: true, images: { take: 1, orderBy: { order: 'asc' } } },
-          });
-          return r ? { id: r.id, title: r.title, image: (r.images as any)?.[0]?.url || null } : null;
-        }
-        case 'OPERATOR_LISTING': {
-          const r = await this.prisma.operatorListing.findUnique({
-            where: { id: entityId },
-            select: { id: true, title: true },
-          });
-          return r ? { id: r.id, title: r.title, image: null } : null;
-        }
-        case 'TRANSPORT_REQUEST': {
-          const r = await this.prisma.transportRequest.findUnique({
-            where: { id: entityId },
-            select: { id: true, cargoDescription: true },
-          });
-          return r ? { id: r.id, title: r.cargoDescription, image: null } : null;
-        }
-        default:
-          return null;
-      }
-    } catch {
-      return null;
+    full: Record<string, any>,
+  ): { id: string; title: string; image: string | null } | null {
+    switch (entityType) {
+      case 'JOB':
+      case 'OPERATOR_LISTING':
+        return { id: full.id, title: full.title, image: null };
+      case 'SPARE_PART':
+      case 'CAR_SERVICE':
+      case 'BUS_LISTING':
+      case 'EQUIPMENT_LISTING':
+        return { id: full.id, title: full.title, image: full.images?.[0]?.url || null };
+      case 'TRANSPORT_REQUEST':
+        return { id: full.id, title: full.cargoDescription, image: null };
+      default:
+        return null;
     }
   }
 
