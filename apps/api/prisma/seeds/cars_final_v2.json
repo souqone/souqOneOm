@@ -4716,7 +4716,7 @@
     "make_ar": "شيري",
     "origin_country": "China",
     "model_en": "Tiggo",
-    "model_ar": "Tiggo",
+    "model_ar": "تيجو",
     "trim": null
   },
   {
@@ -5534,6 +5534,22 @@
     "model_en": "Cruze",
     "model_ar": "كروز",
     "trim": "Standard"
+  },
+  {
+    "make_en": "Chevrolet",
+    "make_ar": "شيفروليه",
+    "origin_country": "USA",
+    "model_en": "CSV CR8",
+    "model_ar": "CSV CR8",
+    "trim": "LS2"
+  },
+  {
+    "make_en": "Chevrolet",
+    "make_ar": "شيفروليه",
+    "origin_country": "USA",
+    "model_en": "CSV CR8",
+    "model_ar": "CSV CR8",
+    "trim": "LS3"
   },
   {
     "make_en": "Chevrolet",
@@ -8248,6 +8264,54 @@
     "trim": null
   },
   {
+    "make_en": "DFSK",
+    "make_ar": "دي اف اس كي",
+    "origin_country": "China",
+    "model_en": "Fengon 500",
+    "model_ar": "Fengon 500",
+    "trim": null
+  },
+  {
+    "make_en": "DFSK",
+    "make_ar": "دي اف اس كي",
+    "origin_country": "China",
+    "model_en": "Fengon 580",
+    "model_ar": "Fengon 580",
+    "trim": null
+  },
+  {
+    "make_en": "DFSK",
+    "make_ar": "دي اف اس كي",
+    "origin_country": "China",
+    "model_en": "Fengon 600",
+    "model_ar": "Fengon 600",
+    "trim": null
+  },
+  {
+    "make_en": "DFSK",
+    "make_ar": "دي اف اس كي",
+    "origin_country": "China",
+    "model_en": "Fengon E5",
+    "model_ar": "Fengon E5",
+    "trim": null
+  },
+  {
+    "make_en": "DFSK",
+    "make_ar": "دي اف اس كي",
+    "origin_country": "China",
+    "model_en": "Fengon iX5",
+    "model_ar": "Fengon iX5",
+    "trim": null
+  },
+  {
+    "make_en": "DFSK",
+    "make_ar": "دي اف اس كي",
+    "origin_country": "China",
+    "model_en": "Fengon iX7",
+    "model_ar": "Fengon iX7",
+    "trim": null
+  },
+  {
     "make_en": "Dongfeng",
     "make_ar": "دونج فينج",
     "origin_country": "China",
@@ -8397,6 +8461,22 @@
     "origin_country": "China",
     "model_en": "Sky EV01",
     "model_ar": "Sky EV01",
+    "trim": null
+  },
+  {
+    "make_en": "Venucia",
+    "make_ar": "فينوسيا",
+    "origin_country": "China",
+    "model_en": "Star",
+    "model_ar": "Star",
+    "trim": null
+  },
+  {
+    "make_en": "Venucia",
+    "make_ar": "فينوسيا",
+    "origin_country": "China",
+    "model_en": "VX6",
+    "model_ar": "VX6",
     "trim": null
   },
   {
@@ -9542,6 +9622,62 @@
     "model_en": "Carrier",
     "model_ar": "Carrier",
     "trim": null
+  },
+  {
+    "make_en": "FAW",
+    "make_ar": "فاو",
+    "origin_country": "China",
+    "model_en": "J5K 165",
+    "model_ar": "J5K 165",
+    "trim": null
+  },
+  {
+    "make_en": "FAW",
+    "make_ar": "فاو",
+    "origin_country": "China",
+    "model_en": "J5M",
+    "model_ar": "J5M",
+    "trim": "J5M 220"
+  },
+  {
+    "make_en": "FAW",
+    "make_ar": "فاو",
+    "origin_country": "China",
+    "model_en": "J5M",
+    "model_ar": "J5M",
+    "trim": "J5M 280"
+  },
+  {
+    "make_en": "FAW",
+    "make_ar": "فاو",
+    "origin_country": "China",
+    "model_en": "J5M",
+    "model_ar": "J5M",
+    "trim": "Standard"
+  },
+  {
+    "make_en": "FAW",
+    "make_ar": "فاو",
+    "origin_country": "China",
+    "model_en": "J5P",
+    "model_ar": "J5P",
+    "trim": "J5P 330"
+  },
+  {
+    "make_en": "FAW",
+    "make_ar": "فاو",
+    "origin_country": "China",
+    "model_en": "J5P",
+    "model_ar": "J5P",
+    "trim": "J5P 420"
+  },
+  {
+    "make_en": "FAW",
+    "make_ar": "فاو",
+    "origin_country": "China",
+    "model_en": "J5P",
+    "model_ar": "J5P",
+    "trim": "Standard"
   },
   {
     "make_en": "FAW",
@@ -20747,6 +20883,30 @@
     "make_en": "Lamborghini",
     "make_ar": "لامبورغيني",
     "origin_country": "Italy",
+    "model_en": "Countach LPI 800-4",
+    "model_ar": "Countach LPI 800-4",
+    "trim": null
+  },
+  {
+    "make_en": "Lamborghini",
+    "make_ar": "لامبورغيني",
+    "origin_country": "Italy",
+    "model_en": "Sian",
+    "model_ar": "Sian",
+    "trim": "FKP 37"
+  },
+  {
+    "make_en": "Lamborghini",
+    "make_ar": "لامبورغيني",
+    "origin_country": "Italy",
+    "model_en": "Sian",
+    "model_ar": "Sian",
+    "trim": "Roadster"
+  },
+  {
+    "make_en": "Lamborghini",
+    "make_ar": "لامبورغيني",
+    "origin_country": "Italy",
     "model_en": "Murcielago",
     "model_ar": "Murcielago",
     "trim": "LP 640"
@@ -24867,8 +25027,216 @@
     "make_en": "McLaren",
     "make_ar": "مكلارين",
     "origin_country": "United Kingdom",
+    "model_en": "12C",
+    "model_ar": "12C",
+    "trim": null
+  },
+  {
+    "make_en": "McLaren",
+    "make_ar": "مكلارين",
+    "origin_country": "United Kingdom",
+    "model_en": "12C Spider",
+    "model_ar": "12C Spider",
+    "trim": null
+  },
+  {
+    "make_en": "McLaren",
+    "make_ar": "مكلارين",
+    "origin_country": "United Kingdom",
+    "model_en": "540C",
+    "model_ar": "540C",
+    "trim": null
+  },
+  {
+    "make_en": "McLaren",
+    "make_ar": "مكلارين",
+    "origin_country": "United Kingdom",
+    "model_en": "570GT",
+    "model_ar": "570GT",
+    "trim": null
+  },
+  {
+    "make_en": "McLaren",
+    "make_ar": "مكلارين",
+    "origin_country": "United Kingdom",
+    "model_en": "570S",
+    "model_ar": "570S",
+    "trim": null
+  },
+  {
+    "make_en": "McLaren",
+    "make_ar": "مكلارين",
+    "origin_country": "United Kingdom",
+    "model_en": "570S Spider",
+    "model_ar": "570S Spider",
+    "trim": null
+  },
+  {
+    "make_en": "McLaren",
+    "make_ar": "مكلارين",
+    "origin_country": "United Kingdom",
+    "model_en": "600LT",
+    "model_ar": "600LT",
+    "trim": null
+  },
+  {
+    "make_en": "McLaren",
+    "make_ar": "مكلارين",
+    "origin_country": "United Kingdom",
+    "model_en": "600LT Spider",
+    "model_ar": "600LT Spider",
+    "trim": null
+  },
+  {
+    "make_en": "McLaren",
+    "make_ar": "مكلارين",
+    "origin_country": "United Kingdom",
+    "model_en": "620R",
+    "model_ar": "620R",
+    "trim": null
+  },
+  {
+    "make_en": "McLaren",
+    "make_ar": "مكلارين",
+    "origin_country": "United Kingdom",
+    "model_en": "650S",
+    "model_ar": "650S",
+    "trim": null
+  },
+  {
+    "make_en": "McLaren",
+    "make_ar": "مكلارين",
+    "origin_country": "United Kingdom",
+    "model_en": "650S Can-Am Spider",
+    "model_ar": "650S Can-Am Spider",
+    "trim": null
+  },
+  {
+    "make_en": "McLaren",
+    "make_ar": "مكلارين",
+    "origin_country": "United Kingdom",
+    "model_en": "650S Spider",
+    "model_ar": "650S Spider",
+    "trim": null
+  },
+  {
+    "make_en": "McLaren",
+    "make_ar": "مكلارين",
+    "origin_country": "United Kingdom",
+    "model_en": "675LT",
+    "model_ar": "675LT",
+    "trim": null
+  },
+  {
+    "make_en": "McLaren",
+    "make_ar": "مكلارين",
+    "origin_country": "United Kingdom",
+    "model_en": "675LT Spider",
+    "model_ar": "675LT Spider",
+    "trim": null
+  },
+  {
+    "make_en": "McLaren",
+    "make_ar": "مكلارين",
+    "origin_country": "United Kingdom",
+    "model_en": "720S",
+    "model_ar": "720S",
+    "trim": null
+  },
+  {
+    "make_en": "McLaren",
+    "make_ar": "مكلارين",
+    "origin_country": "United Kingdom",
+    "model_en": "720S Spider",
+    "model_ar": "720S Spider",
+    "trim": null
+  },
+  {
+    "make_en": "McLaren",
+    "make_ar": "مكلارين",
+    "origin_country": "United Kingdom",
+    "model_en": "765LT",
+    "model_ar": "765LT",
+    "trim": null
+  },
+  {
+    "make_en": "McLaren",
+    "make_ar": "مكلارين",
+    "origin_country": "United Kingdom",
+    "model_en": "765LT Spider",
+    "model_ar": "765LT Spider",
+    "trim": null
+  },
+  {
+    "make_en": "McLaren",
+    "make_ar": "مكلارين",
+    "origin_country": "United Kingdom",
+    "model_en": "GT",
+    "model_ar": "GT",
+    "trim": null
+  },
+  {
+    "make_en": "McLaren",
+    "make_ar": "مكلارين",
+    "origin_country": "United Kingdom",
+    "model_en": "F1",
+    "model_ar": "F1",
+    "trim": null
+  },
+  {
+    "make_en": "McLaren",
+    "make_ar": "مكلارين",
+    "origin_country": "United Kingdom",
+    "model_en": "P1",
+    "model_ar": "P1",
+    "trim": null
+  },
+  {
+    "make_en": "McLaren",
+    "make_ar": "مكلارين",
+    "origin_country": "United Kingdom",
+    "model_en": "P1 GTR",
+    "model_ar": "P1 GTR",
+    "trim": null
+  },
+  {
+    "make_en": "McLaren",
+    "make_ar": "مكلارين",
+    "origin_country": "United Kingdom",
     "model_en": "Solus GT",
     "model_ar": "Solus GT",
+    "trim": null
+  },
+  {
+    "make_en": "McLaren",
+    "make_ar": "مكلارين",
+    "origin_country": "United Kingdom",
+    "model_en": "Elva",
+    "model_ar": "Elva",
+    "trim": null
+  },
+  {
+    "make_en": "McLaren",
+    "make_ar": "مكلارين",
+    "origin_country": "United Kingdom",
+    "model_en": "Senna",
+    "model_ar": "Senna",
+    "trim": null
+  },
+  {
+    "make_en": "McLaren",
+    "make_ar": "مكلارين",
+    "origin_country": "United Kingdom",
+    "model_en": "Senna GTR",
+    "model_ar": "Senna GTR",
+    "trim": null
+  },
+  {
+    "make_en": "McLaren",
+    "make_ar": "مكلارين",
+    "origin_country": "United Kingdom",
+    "model_en": "Speedtail",
+    "model_ar": "Speedtail",
     "trim": null
   },
   {
@@ -26790,6 +27158,78 @@
     "model_en": "S-Class",
     "model_ar": "الفئة S",
     "trim": "Standard"
+  },
+  {
+    "make_en": "Mercedes-Benz",
+    "make_ar": "مرسيدس بنز",
+    "origin_country": "Germany",
+    "model_en": "S-Class",
+    "model_ar": "الفئة S",
+    "trim": "SE 280"
+  },
+  {
+    "make_en": "Mercedes-Benz",
+    "make_ar": "مرسيدس بنز",
+    "origin_country": "Germany",
+    "model_en": "S-Class",
+    "model_ar": "الفئة S",
+    "trim": "SE 300"
+  },
+  {
+    "make_en": "Mercedes-Benz",
+    "make_ar": "مرسيدس بنز",
+    "origin_country": "Germany",
+    "model_en": "S-Class",
+    "model_ar": "الفئة S",
+    "trim": "SE 500"
+  },
+  {
+    "make_en": "Mercedes-Benz",
+    "make_ar": "مرسيدس بنز",
+    "origin_country": "Germany",
+    "model_en": "S-Class",
+    "model_ar": "الفئة S",
+    "trim": "SE 560"
+  },
+  {
+    "make_en": "Mercedes-Benz",
+    "make_ar": "مرسيدس بنز",
+    "origin_country": "Germany",
+    "model_en": "S-Class",
+    "model_ar": "الفئة S",
+    "trim": "SEC 500"
+  },
+  {
+    "make_en": "Mercedes-Benz",
+    "make_ar": "مرسيدس بنز",
+    "origin_country": "Germany",
+    "model_en": "S-Class",
+    "model_ar": "الفئة S",
+    "trim": "SEC 560"
+  },
+  {
+    "make_en": "Mercedes-Benz",
+    "make_ar": "مرسيدس بنز",
+    "origin_country": "Germany",
+    "model_en": "S-Class",
+    "model_ar": "الفئة S",
+    "trim": "SEL 300"
+  },
+  {
+    "make_en": "Mercedes-Benz",
+    "make_ar": "مرسيدس بنز",
+    "origin_country": "Germany",
+    "model_en": "S-Class",
+    "model_ar": "الفئة S",
+    "trim": "SEL 500"
+  },
+  {
+    "make_en": "Mercedes-Benz",
+    "make_ar": "مرسيدس بنز",
+    "origin_country": "Germany",
+    "model_en": "S-Class",
+    "model_ar": "الفئة S",
+    "trim": "SEL 560"
   },
   {
     "make_en": "Mercedes-Benz",
@@ -34368,6 +34808,22 @@
     "trim": null
   },
   {
+    "make_en": "Volvo",
+    "make_ar": "فولفو",
+    "origin_country": "Sweden",
+    "model_en": "FH",
+    "model_ar": "FH",
+    "trim": null
+  },
+  {
+    "make_en": "Volvo",
+    "make_ar": "فولفو",
+    "origin_country": "Sweden",
+    "model_en": "FM",
+    "model_ar": "FM",
+    "trim": null
+  },
+  {
     "make_en": "Brilliance",
     "make_ar": "بريليانس",
     "origin_country": "China",
@@ -34493,6 +34949,14 @@
     "origin_country": "Iran",
     "model_en": "Shooka",
     "model_ar": "Shooka",
+    "trim": null
+  },
+  {
+    "make_en": "Iveco",
+    "make_ar": "إيفيكو",
+    "origin_country": "Italy",
+    "model_en": "Stralis",
+    "model_ar": "Stralis",
     "trim": null
   },
   {
@@ -35645,6 +36109,22 @@
     "origin_country": "China",
     "model_en": "ET7",
     "model_ar": "ET7",
+    "trim": null
+  },
+  {
+    "make_en": "Skywell",
+    "make_ar": "سكاي ويل",
+    "origin_country": "China",
+    "model_en": "EV6",
+    "model_ar": "EV6",
+    "trim": null
+  },
+  {
+    "make_en": "Skywell",
+    "make_ar": "سكاي ويل",
+    "origin_country": "China",
+    "model_en": "HT-i",
+    "model_ar": "HT-i",
     "trim": null
   },
   {

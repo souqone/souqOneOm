@@ -130,6 +130,30 @@ describe('car catalog seed integrity', () => {
     ).toBe(true);
   });
 
+  // Real cars that used to sit as trims under rows that are not models
+  // (McLaren "Legacy"/"Ultimate", Mercedes "SE-Class", DFSK "Fengon", ...).
+  it.each([
+    ['McLaren', '570S', null],
+    ['McLaren', '12C', null],
+    ['McLaren', 'Senna', null],
+    ['McLaren', 'F1', null],
+    ['Lamborghini', 'Countach LPI 800-4', null],
+    ['Lamborghini', 'Sian', 'FKP 37'],
+    ['Mercedes-Benz', 'S-Class', 'SE 500'],
+    ['DFSK', 'Fengon 580', null],
+    ['Venucia', 'VX6', null],
+    ['Skywell', 'HT-i', null],
+    ['Chevrolet', 'CSV CR8', 'LS3'],
+    ['FAW', 'J5P', 'J5P 420'],
+    ['Volvo', 'FH', null],
+  ])('keeps the real car %s %s %s', (make, model, trim) => {
+    expect(
+      rows.some(
+        (r) => r.make_en === make && r.model_en === model && (trim === null || r.trim === trim),
+      ),
+    ).toBe(true);
+  });
+
   it('keeps the repo-root copy identical to the seed file', () => {
     if (!fs.existsSync(rootCopyPath)) return;
     expect(fs.readFileSync(rootCopyPath, 'utf8')).toBe(fs.readFileSync(seedPath, 'utf8'));
