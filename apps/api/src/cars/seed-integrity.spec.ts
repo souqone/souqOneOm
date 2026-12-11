@@ -155,6 +155,20 @@ describe('car catalog seed integrity', () => {
     ).toBe(true);
   });
 
+  // Models that used to be trims (e.g. Chery Tiggo -> Tiggo 7 Pro) got their real trims from sources.
+  it.each([
+    ['Chery', 'Tiggo 7 Pro', 'Flagship'],
+    ['Chery', 'Arrizo 6', 'Comfort'],
+    ['McLaren', '720S', 'Performance'],
+    ['McLaren', 'GT', 'Pioneer'],
+    ['DFSK', 'Fengon 580', 'Intelligent'],
+    ['Citroen', 'C-Elysee', 'Exclusive'],
+  ])('gives %s %s its real trim %s', (make, model, trim) => {
+    const ofModel = rows.filter((r) => r.make_en === make && r.model_en === model);
+    expect(ofModel.some((r) => r.trim === trim)).toBe(true);
+    expect(ofModel.some((r) => r.trim === null)).toBe(false);
+  });
+
   it('keeps the repo-root copy identical to the seed file', () => {
     if (!fs.existsSync(rootCopyPath)) return;
     expect(fs.readFileSync(rootCopyPath, 'utf8')).toBe(fs.readFileSync(seedPath, 'utf8'));

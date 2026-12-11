@@ -4637,7 +4637,23 @@
     "origin_country": "China",
     "model_en": "Arrizo 3",
     "model_ar": "Arrizo 3",
-    "trim": null
+    "trim": "Basic"
+  },
+  {
+    "make_en": "Chery",
+    "make_ar": "شيري",
+    "origin_country": "China",
+    "model_en": "Arrizo 3",
+    "model_ar": "Arrizo 3",
+    "trim": "Comfort"
+  },
+  {
+    "make_en": "Chery",
+    "make_ar": "شيري",
+    "origin_country": "China",
+    "model_en": "Arrizo 3",
+    "model_ar": "Arrizo 3",
+    "trim": "Luxury"
   },
   {
     "make_en": "Chery",
@@ -4645,7 +4661,23 @@
     "origin_country": "China",
     "model_en": "Arrizo 5",
     "model_ar": "Arrizo 5",
-    "trim": null
+    "trim": "Basic"
+  },
+  {
+    "make_en": "Chery",
+    "make_ar": "شيري",
+    "origin_country": "China",
+    "model_en": "Arrizo 5",
+    "model_ar": "Arrizo 5",
+    "trim": "Comfort"
+  },
+  {
+    "make_en": "Chery",
+    "make_ar": "شيري",
+    "origin_country": "China",
+    "model_en": "Arrizo 5",
+    "model_ar": "Arrizo 5",
+    "trim": "Luxury"
   },
   {
     "make_en": "Chery",
@@ -4653,7 +4685,15 @@
     "origin_country": "China",
     "model_en": "Arrizo 6",
     "model_ar": "Arrizo 6",
-    "trim": null
+    "trim": "Comfort"
+  },
+  {
+    "make_en": "Chery",
+    "make_ar": "شيري",
+    "origin_country": "China",
+    "model_en": "Arrizo 6",
+    "model_ar": "Arrizo 6",
+    "trim": "Flagship"
   },
   {
     "make_en": "Chery",
@@ -4661,7 +4701,15 @@
     "origin_country": "China",
     "model_en": "Arrizo 8",
     "model_ar": "Arrizo 8",
-    "trim": null
+    "trim": "Comfort"
+  },
+  {
+    "make_en": "Chery",
+    "make_ar": "شيري",
+    "origin_country": "China",
+    "model_en": "Arrizo 8",
+    "model_ar": "Arrizo 8",
+    "trim": "Luxury"
   },
   {
     "make_en": "Chery",
@@ -4693,7 +4741,23 @@
     "origin_country": "China",
     "model_en": "Tiggo 9",
     "model_ar": "Tiggo 9",
-    "trim": null
+    "trim": "Comfort"
+  },
+  {
+    "make_en": "Chery",
+    "make_ar": "شيري",
+    "origin_country": "China",
+    "model_en": "Tiggo 9",
+    "model_ar": "Tiggo 9",
+    "trim": "Luxury"
+  },
+  {
+    "make_en": "Chery",
+    "make_ar": "شيري",
+    "origin_country": "China",
+    "model_en": "Tiggo 9",
+    "model_ar": "Tiggo 9",
+    "trim": "Premium"
   },
   {
     "make_en": "Chery",
@@ -4725,7 +4789,15 @@
     "origin_country": "China",
     "model_en": "Tiggo 2",
     "model_ar": "Tiggo 2",
-    "trim": null
+    "trim": "Basic"
+  },
+  {
+    "make_en": "Chery",
+    "make_ar": "شيري",
+    "origin_country": "China",
+    "model_en": "Tiggo 2",
+    "model_ar": "Tiggo 2",
+    "trim": "Comfort"
   },
   {
     "make_en": "Chery",
@@ -4733,7 +4805,15 @@
     "origin_country": "China",
     "model_en": "Tiggo 2 Pro",
     "model_ar": "Tiggo 2 Pro",
-    "trim": null
+    "trim": "Comfort"
+  },
+  {
+    "make_en": "Chery",
+    "make_ar": "شيري",
+    "origin_country": "China",
+    "model_en": "Tiggo 2 Pro",
+    "model_ar": "Tiggo 2 Pro",
+    "trim": "Luxury"
   },
   {
     "make_en": "Chery",
@@ -4741,7 +4821,15 @@
     "origin_country": "China",
     "model_en": "Tiggo 3",
     "model_ar": "Tiggo 3",
-    "trim": null
+    "trim": "Comfort"
+  },
+  {
+    "make_en": "Chery",
+    "make_ar": "شيري",
+    "origin_country": "China",
+    "model_en": "Tiggo 3",
+    "model_ar": "Tiggo 3",
+    "trim": "Luxury"
   },
   {
     "make_en": "Chery",
@@ -4749,7 +4837,7 @@
     "origin_country": "China",
     "model_en": "Tiggo 4",
     "model_ar": "Tiggo 4",
-    "trim": null
+    "trim": "Comfort"
   },
   {
     "make_en": "Chery",
@@ -4757,7 +4845,23 @@
     "origin_country": "China",
     "model_en": "Tiggo 4 Pro",
     "model_ar": "Tiggo 4 Pro",
-    "trim": null
+    "trim": "Comfort"
+  },
+  {
+    "make_en": "Chery",
+    "make_ar": "شيري",
+    "origin_country": "China",
+    "model_en": "Tiggo 4 Pro",
+    "model_ar": "Tiggo 4 Pro",
+    "trim": "Luxury"
+  },
+  {
+    "make_en": "Chery",
+    "make_ar": "شيري",
+    "origin_country": "China",
+    "model_en": "Tiggo 4 Pro",
+    "model_ar": "Tiggo 4 Pro",
+    "trim": "Flagship"
   },
   {
     "make_en": "Chery",
@@ -4765,7 +4869,15 @@
     "origin_country": "China",
     "model_en": "Tiggo 5",
     "model_ar": "Tiggo 5",
-    "trim": null
+    "trim": "Comfort"
+  },
+  {
+    "make_en": "Chery",
+    "make_ar": "شيري",
+    "origin_country": "China",
+    "model_en": "Tiggo 5",
+    "model_ar": "Tiggo 5",
+    "trim": "Luxury"
   },
   {
     "make_en": "Chery",
@@ -4773,7 +4885,7 @@
     "origin_country": "China",
     "model_en": "Tiggo 7",
     "model_ar": "Tiggo 7",
-    "trim": null
+    "trim": "Luxury"
   },
   {
     "make_en": "Chery",
@@ -4781,7 +4893,23 @@
     "origin_country": "China",
     "model_en": "Tiggo 7 Pro",
     "model_ar": "Tiggo 7 Pro",
-    "trim": null
+    "trim": "Comfort"
+  },
+  {
+    "make_en": "Chery",
+    "make_ar": "شيري",
+    "origin_country": "China",
+    "model_en": "Tiggo 7 Pro",
+    "model_ar": "Tiggo 7 Pro",
+    "trim": "Luxury"
+  },
+  {
+    "make_en": "Chery",
+    "make_ar": "شيري",
+    "origin_country": "China",
+    "model_en": "Tiggo 7 Pro",
+    "model_ar": "Tiggo 7 Pro",
+    "trim": "Flagship"
   },
   {
     "make_en": "Chery",
@@ -4789,7 +4917,23 @@
     "origin_country": "China",
     "model_en": "Tiggo 7 Pro Max",
     "model_ar": "Tiggo 7 Pro Max",
-    "trim": null
+    "trim": "Comfort"
+  },
+  {
+    "make_en": "Chery",
+    "make_ar": "شيري",
+    "origin_country": "China",
+    "model_en": "Tiggo 7 Pro Max",
+    "model_ar": "Tiggo 7 Pro Max",
+    "trim": "Luxury"
+  },
+  {
+    "make_en": "Chery",
+    "make_ar": "شيري",
+    "origin_country": "China",
+    "model_en": "Tiggo 7 Pro Max",
+    "model_ar": "Tiggo 7 Pro Max",
+    "trim": "Flagship"
   },
   {
     "make_en": "Chery",
@@ -4805,7 +4949,31 @@
     "origin_country": "China",
     "model_en": "Tiggo 8 Pro",
     "model_ar": "Tiggo 8 Pro",
-    "trim": null
+    "trim": "Comfort"
+  },
+  {
+    "make_en": "Chery",
+    "make_ar": "شيري",
+    "origin_country": "China",
+    "model_en": "Tiggo 8 Pro",
+    "model_ar": "Tiggo 8 Pro",
+    "trim": "Luxury"
+  },
+  {
+    "make_en": "Chery",
+    "make_ar": "شيري",
+    "origin_country": "China",
+    "model_en": "Tiggo 8 Pro",
+    "model_ar": "Tiggo 8 Pro",
+    "trim": "Flagship"
+  },
+  {
+    "make_en": "Chery",
+    "make_ar": "شيري",
+    "origin_country": "China",
+    "model_en": "Tiggo 8 Pro",
+    "model_ar": "Tiggo 8 Pro",
+    "trim": "Intelligent"
   },
   {
     "make_en": "Chery",
@@ -4813,7 +4981,23 @@
     "origin_country": "China",
     "model_en": "Tiggo 8 Pro Max",
     "model_ar": "Tiggo 8 Pro Max",
-    "trim": null
+    "trim": "Luxury"
+  },
+  {
+    "make_en": "Chery",
+    "make_ar": "شيري",
+    "origin_country": "China",
+    "model_en": "Tiggo 8 Pro Max",
+    "model_ar": "Tiggo 8 Pro Max",
+    "trim": "Premium"
+  },
+  {
+    "make_en": "Chery",
+    "make_ar": "شيري",
+    "origin_country": "China",
+    "model_en": "Tiggo 8 Pro Max",
+    "model_ar": "Tiggo 8 Pro Max",
+    "trim": "Flagship"
   },
   {
     "make_en": "Chevrolet",
@@ -7045,7 +7229,15 @@
     "origin_country": "France",
     "model_en": "C-Crosser",
     "model_ar": "C-Crosser",
-    "trim": null
+    "trim": "VTR+"
+  },
+  {
+    "make_en": "Citroen",
+    "make_ar": "ستيروين",
+    "origin_country": "France",
+    "model_en": "C-Crosser",
+    "model_ar": "C-Crosser",
+    "trim": "Exclusive"
   },
   {
     "make_en": "Citroen",
@@ -7053,7 +7245,23 @@
     "origin_country": "France",
     "model_en": "C-Elysee",
     "model_ar": "C-Elysee",
-    "trim": null
+    "trim": "Attraction"
+  },
+  {
+    "make_en": "Citroen",
+    "make_ar": "ستيروين",
+    "origin_country": "France",
+    "model_en": "C-Elysee",
+    "model_ar": "C-Elysee",
+    "trim": "Comfort"
+  },
+  {
+    "make_en": "Citroen",
+    "make_ar": "ستيروين",
+    "origin_country": "France",
+    "model_en": "C-Elysee",
+    "model_ar": "C-Elysee",
+    "trim": "Exclusive"
   },
   {
     "make_en": "Citroen",
@@ -7061,7 +7269,23 @@
     "origin_country": "France",
     "model_en": "C-Zero",
     "model_ar": "C-Zero",
-    "trim": null
+    "trim": "Attraction"
+  },
+  {
+    "make_en": "Citroen",
+    "make_ar": "ستيروين",
+    "origin_country": "France",
+    "model_en": "C-Zero",
+    "model_ar": "C-Zero",
+    "trim": "Seduction"
+  },
+  {
+    "make_en": "Citroen",
+    "make_ar": "ستيروين",
+    "origin_country": "France",
+    "model_en": "C-Zero",
+    "model_ar": "C-Zero",
+    "trim": "Seduction Plus"
   },
   {
     "make_en": "Citroen",
@@ -8277,7 +8501,23 @@
     "origin_country": "China",
     "model_en": "Fengon 580",
     "model_ar": "Fengon 580",
-    "trim": null
+    "trim": "Intelligent"
+  },
+  {
+    "make_en": "DFSK",
+    "make_ar": "دي اف اس كي",
+    "origin_country": "China",
+    "model_en": "Fengon 580",
+    "model_ar": "Fengon 580",
+    "trim": "Luxury 1"
+  },
+  {
+    "make_en": "DFSK",
+    "make_ar": "دي اف اس كي",
+    "origin_country": "China",
+    "model_en": "Fengon 580",
+    "model_ar": "Fengon 580",
+    "trim": "Luxury 2"
   },
   {
     "make_en": "DFSK",
@@ -8301,7 +8541,15 @@
     "origin_country": "China",
     "model_en": "Fengon iX5",
     "model_ar": "Fengon iX5",
-    "trim": null
+    "trim": "Comfortline"
+  },
+  {
+    "make_en": "DFSK",
+    "make_ar": "دي اف اس كي",
+    "origin_country": "China",
+    "model_en": "Fengon iX5",
+    "model_ar": "Fengon iX5",
+    "trim": "Highline"
   },
   {
     "make_en": "DFSK",
@@ -25141,7 +25389,15 @@
     "origin_country": "United Kingdom",
     "model_en": "720S",
     "model_ar": "720S",
-    "trim": null
+    "trim": "Performance"
+  },
+  {
+    "make_en": "McLaren",
+    "make_ar": "مكلارين",
+    "origin_country": "United Kingdom",
+    "model_en": "720S",
+    "model_ar": "720S",
+    "trim": "Luxury"
   },
   {
     "make_en": "McLaren",
@@ -25149,7 +25405,15 @@
     "origin_country": "United Kingdom",
     "model_en": "720S Spider",
     "model_ar": "720S Spider",
-    "trim": null
+    "trim": "Performance"
+  },
+  {
+    "make_en": "McLaren",
+    "make_ar": "مكلارين",
+    "origin_country": "United Kingdom",
+    "model_en": "720S Spider",
+    "model_ar": "720S Spider",
+    "trim": "Luxury"
   },
   {
     "make_en": "McLaren",
@@ -25173,7 +25437,15 @@
     "origin_country": "United Kingdom",
     "model_en": "GT",
     "model_ar": "GT",
-    "trim": null
+    "trim": "Pioneer"
+  },
+  {
+    "make_en": "McLaren",
+    "make_ar": "مكلارين",
+    "origin_country": "United Kingdom",
+    "model_en": "GT",
+    "model_ar": "GT",
+    "trim": "Luxe"
   },
   {
     "make_en": "McLaren",
@@ -36117,7 +36389,7 @@
     "origin_country": "China",
     "model_en": "EV6",
     "model_ar": "EV6",
-    "trim": null
+    "trim": "Luxury"
   },
   {
     "make_en": "Skywell",
