@@ -9,6 +9,8 @@ import { VisibilityPrismaDelegateName } from '../common/constants/owner-visibili
 const IMAGES_INCLUDE = { images: { orderBy: { order: 'asc' as const }, take: 5 } } as const;
 const USER_INCLUDE = { user: { select: USER_SELECT } } as const;
 const SELLER_INCLUDE = { seller: { select: USER_SELECT } } as const;
+/** Same location refs the browse endpoints send, so favorites cards can show the location. */
+const LOCATION_INCLUDE = { governorateRef: true, wilayaRef: true } as const;
 
 const ENTITY_TYPE_TO_MODEL: Record<string, VisibilityPrismaDelegateName> = {
   [ENTITY_TYPES.LISTING]: 'listing',
@@ -108,6 +110,7 @@ export class FavoritesService {
             include: {
               images: { orderBy: { order: 'asc' }, take: 5 },
               seller: { select: USER_SELECT },
+              ...LOCATION_INCLUDE,
             },
           },
         },
@@ -385,37 +388,37 @@ export class FavoritesService {
         case 'BUS_LISTING': {
           return this.prisma.busListing.findFirst({
             where: { id: entityId, deletedAt: null },
-            include: { ...IMAGES_INCLUDE, ...USER_INCLUDE },
+            include: { ...IMAGES_INCLUDE, ...USER_INCLUDE, ...LOCATION_INCLUDE },
           });
         }
         case 'EQUIPMENT_LISTING': {
           return this.prisma.equipmentListing.findFirst({
             where: { id: entityId, deletedAt: null },
-            include: { ...IMAGES_INCLUDE, ...USER_INCLUDE },
+            include: { ...IMAGES_INCLUDE, ...USER_INCLUDE, ...LOCATION_INCLUDE },
           });
         }
         case 'OPERATOR_LISTING': {
           return this.prisma.operatorListing.findUnique({
             where: { id: entityId },
-            include: USER_INCLUDE,
+            include: { ...USER_INCLUDE, ...LOCATION_INCLUDE },
           });
         }
         case 'SPARE_PART': {
           return this.prisma.sparePart.findFirst({
             where: { id: entityId, deletedAt: null },
-            include: { ...IMAGES_INCLUDE, ...SELLER_INCLUDE },
+            include: { ...IMAGES_INCLUDE, ...SELLER_INCLUDE, ...LOCATION_INCLUDE },
           });
         }
         case 'CAR_SERVICE': {
           return this.prisma.carService.findFirst({
             where: { id: entityId, deletedAt: null },
-            include: { ...IMAGES_INCLUDE, ...USER_INCLUDE },
+            include: { ...IMAGES_INCLUDE, ...USER_INCLUDE, ...LOCATION_INCLUDE },
           });
         }
         case 'JOB': {
           return this.prisma.driverJob.findUnique({
             where: { id: entityId },
-            include: USER_INCLUDE,
+            include: { ...USER_INCLUDE, ...LOCATION_INCLUDE },
           });
         }
         case 'TRANSPORT_REQUEST': {
