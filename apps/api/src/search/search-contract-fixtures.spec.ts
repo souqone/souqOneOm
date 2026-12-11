@@ -75,7 +75,8 @@ const ROWS: Record<SearchableIndex, Record<string, unknown>> = {
     ...BASE, ...LOCATION, ...MEDIA, id: 'equipment-1', title: 'شيول كاتربيلر 950', userId: OWNER_ID,
     user: { isVerified: true }, equipmentType: 'LOADER', listingType: 'EQUIPMENT_SALE', make: 'CAT',
     model: '950', year: 2012, condition: 'USED', hoursUsed: 8000, price: dec('25000'), dailyPrice: null,
-    monthlyPrice: null, budgetMin: null, budgetMax: null, isPriceNegotiable: true, isPremium: false,
+    monthlyPrice: null, budgetMin: null, budgetMax: null, isPriceNegotiable: true, withOperator: false,
+    isPremium: false,
   },
   operators: {
     ...BASE, ...LOCATION, id: 'operator-1', title: 'سائق معدات ثقيلة', userId: OWNER_ID,
