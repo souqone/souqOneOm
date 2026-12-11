@@ -2474,10 +2474,137 @@ export const CATALOG_FIX_OPS: CatalogFixOps = {
       nameAr: 'π3',
     },
   ],
+  trimAdds: [
+    {
+      brand: 'Chery',
+      model: 'Arrizo 3',
+      trims: ['Basic', 'Comfort', 'Luxury'],
+    },
+    {
+      brand: 'Chery',
+      model: 'Arrizo 5',
+      trims: ['Basic', 'Comfort', 'Luxury'],
+    },
+    {
+      brand: 'Chery',
+      model: 'Arrizo 6',
+      trims: ['Comfort', 'Flagship'],
+    },
+    {
+      brand: 'Chery',
+      model: 'Arrizo 8',
+      trims: ['Comfort', 'Luxury'],
+    },
+    {
+      brand: 'Chery',
+      model: 'Tiggo 2',
+      trims: ['Basic', 'Comfort'],
+    },
+    {
+      brand: 'Chery',
+      model: 'Tiggo 2 Pro',
+      trims: ['Comfort', 'Luxury'],
+    },
+    {
+      brand: 'Chery',
+      model: 'Tiggo 3',
+      trims: ['Comfort', 'Luxury'],
+    },
+    {
+      brand: 'Chery',
+      model: 'Tiggo 4',
+      trims: ['Comfort'],
+    },
+    {
+      brand: 'Chery',
+      model: 'Tiggo 4 Pro',
+      trims: ['Comfort', 'Luxury', 'Flagship'],
+    },
+    {
+      brand: 'Chery',
+      model: 'Tiggo 5',
+      trims: ['Comfort', 'Luxury'],
+    },
+    {
+      brand: 'Chery',
+      model: 'Tiggo 7',
+      trims: ['Luxury'],
+    },
+    {
+      brand: 'Chery',
+      model: 'Tiggo 7 Pro',
+      trims: ['Comfort', 'Luxury', 'Flagship'],
+    },
+    {
+      brand: 'Chery',
+      model: 'Tiggo 7 Pro Max',
+      trims: ['Comfort', 'Luxury', 'Flagship'],
+    },
+    {
+      brand: 'Chery',
+      model: 'Tiggo 8 Pro',
+      trims: ['Comfort', 'Luxury', 'Flagship', 'Intelligent'],
+    },
+    {
+      brand: 'Chery',
+      model: 'Tiggo 8 Pro Max',
+      trims: ['Luxury', 'Premium', 'Flagship'],
+    },
+    {
+      brand: 'Chery',
+      model: 'Tiggo 9',
+      trims: ['Comfort', 'Luxury', 'Premium'],
+    },
+    {
+      brand: 'McLaren',
+      model: '720S',
+      trims: ['Performance', 'Luxury'],
+    },
+    {
+      brand: 'McLaren',
+      model: '720S Spider',
+      trims: ['Performance', 'Luxury'],
+    },
+    {
+      brand: 'McLaren',
+      model: 'GT',
+      trims: ['Pioneer', 'Luxe'],
+    },
+    {
+      brand: 'DFSK',
+      model: 'Fengon 580',
+      trims: ['Intelligent', 'Luxury 1', 'Luxury 2'],
+    },
+    {
+      brand: 'DFSK',
+      model: 'Fengon iX5',
+      trims: ['Comfortline', 'Highline'],
+    },
+    {
+      brand: 'Skywell',
+      model: 'EV6',
+      trims: ['Luxury'],
+    },
+    {
+      brand: 'Citroen',
+      model: 'C-Crosser',
+      trims: ['VTR+', 'Exclusive'],
+    },
+    {
+      brand: 'Citroen',
+      model: 'C-Elysee',
+      trims: ['Attraction', 'Comfort', 'Exclusive'],
+    },
+    {
+      brand: 'Citroen',
+      model: 'C-Zero',
+      trims: ['Attraction', 'Seduction', 'Seduction Plus'],
+    },
+  ],
   brandDeletesIfEmpty: ['DFM'],
   expected: {
     brands: 146,
     models: 1801,
-    trims: 3753,
+    trims: 3812,
   },
 };

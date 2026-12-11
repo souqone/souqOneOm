@@ -53,6 +53,17 @@ describe('catalog fix steps match the corrected seed', () => {
     expect(ops.modelAdds.filter((a) => !has(a.brand, a.model))).toEqual([]);
   });
 
+  it('adds only trims that the seed has on that model', () => {
+    const missing = ops.trimAdds.flatMap((a) =>
+      a.trims
+        .filter(
+          (t) => !rows.some((r) => r.make_en === a.brand && r.model_en === a.model && r.trim === t),
+        )
+        .map((t) => `${a.brand} / ${a.model} / ${t}`),
+    );
+    expect(missing).toEqual([]);
+  });
+
   it('deletes no model that is still in the seed', () => {
     expect(ops.modelDeletes.filter((d) => has(d.brand, d.model))).toEqual([]);
   });

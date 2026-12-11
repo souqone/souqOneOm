@@ -34,6 +34,8 @@ export interface CatalogFixOps {
     toModelAr: string;
   }[];
   modelAdds: { brand: string; model: string; nameAr: string }[];
+  /** Real trims, from sources, for models that came from old trims and had none. */
+  trimAdds: { brand: string; model: string; trims: string[] }[];
   brandDeletesIfEmpty: string[];
   expected: { brands: number; models: number; trims: number };
 }
@@ -258,7 +260,12 @@ export async function runCatalogFix(
           } else {
             await tx.carTrim.update({
               where: { id: trim.id },
-              data: { modelId: target.model.id, name: dest.trim, slug: makeSlug(dest.trim) },
+              data: {
+                modelId: target.model.id,
+                name: dest.trim,
+                slug: makeSlug(dest.trim),
+                trimCode: dest.trim.toLowerCase().replace(/\s+/g, '_'),
+              },
             });
             await repointListings({ carTrimId: trim.id }, target.brand, target.model, {
               id: trim.id,
@@ -391,7 +398,35 @@ export async function runCatalogFix(
     // 8) Missing models (sourced)
     for (const a of ops.modelAdds) await ensureModel(a.brand, a.model, a.nameAr);
 
-    // 9) Brands left empty (DFM)
+    // 9) Sourced trims for models that had none
+    for (const a of ops.trimAdds) {
+      const found = await modelOf(a.brand, a.model);
+      if (!found) {
+        report.notFound.push(`model ${a.brand} / ${a.model} (for trims)`);
+        continue;
+      }
+      for (const name of a.trims) {
+        const exists = await tx.carTrim.findUnique({
+          where: { name_modelId: { name, modelId: found.model.id } },
+        });
+        if (exists) continue;
+        // Same defaults as prisma/seeds/import-cars.ts
+        await tx.carTrim.create({
+          data: {
+            name,
+            slug: makeSlug(name),
+            trimCode: name.toLowerCase().replace(/\s+/g, '_'),
+            yearFrom: 2000,
+            yearTo: 2030,
+            modelId: found.model.id,
+          },
+        });
+        report.lines.push(`+ trim ${found.brand.name} / ${a.model} / ${name}`);
+        count('trims_created');
+      }
+    }
+
+    // 10) Brands left empty (DFM)
     for (const name of ops.brandDeletesIfEmpty) {
       const brand = await tx.brand.findUnique({ where: { name } });
       if (!brand) continue;
