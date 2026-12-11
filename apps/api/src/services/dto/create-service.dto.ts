@@ -51,6 +51,10 @@ export function IsGreaterThanOrEqualTo(property: string, validationOptions?: Val
   };
 }
 
+/** Shown when a service's top price would be below its lowest price (DTO check and partial edits). */
+export const SERVICE_PRICE_RANGE_MESSAGE =
+  'السعر الأعلى يجب أن يكون أكبر من أو يساوي السعر الأدنى (priceTo must be >= priceFrom)';
+
 export class CreateServiceDto {
   @IsString()
   @MaxLength(200)
@@ -83,9 +87,7 @@ export class CreateServiceDto {
   @IsNumber({}, { message: 'السعر الأعلى يجب أن يكون رقمًا' })
   @Type(() => Number)
   @Min(0, { message: 'السعر الأعلى يجب أن يكون 0 أو أكثر' })
-  @IsGreaterThanOrEqualTo('priceFrom', {
-    message: 'السعر الأعلى يجب أن يكون أكبر من أو يساوي السعر الأدنى (priceTo must be >= priceFrom)',
-  })
+  @IsGreaterThanOrEqualTo('priceFrom', { message: SERVICE_PRICE_RANGE_MESSAGE })
   priceTo?: number;
 
   @IsOptional()
