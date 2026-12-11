@@ -154,6 +154,7 @@ function buildEquipment(e: EquipmentRow): SearchDocument {
     condition: e.condition, hoursUsed: e.hoursUsed,
     price: e.price, dailyPrice: e.dailyPrice, monthlyPrice: e.monthlyPrice,
     budgetMin: e.budgetMin, budgetMax: e.budgetMax, currency: e.currency, isPriceNegotiable: e.isPriceNegotiable,
+    withOperator: e.withOperator,
     isPremium: e.isPremium, status: e.status, viewCount: e.viewCount, createdAt: e.createdAt,
     ...location(e), ...media(e),
     user: { isVerified: e.user?.isVerified ?? false },
