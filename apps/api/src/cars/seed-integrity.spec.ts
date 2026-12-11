@@ -121,6 +121,15 @@ describe('car catalog seed integrity', () => {
     expect(rows.some((r) => r.make_en === make && r.model_en === model)).toBe(false);
   });
 
+  it('puts the RS Q3 trim under Audi Q3, not A3', () => {
+    expect(
+      rows.some((r) => r.make_en === 'Audi' && r.model_en === 'A3' && r.trim === 'RS Q3'),
+    ).toBe(false);
+    expect(
+      rows.some((r) => r.make_en === 'Audi' && r.model_en === 'Q3' && r.trim === 'RS Q3'),
+    ).toBe(true);
+  });
+
   it('keeps the repo-root copy identical to the seed file', () => {
     if (!fs.existsSync(rootCopyPath)) return;
     expect(fs.readFileSync(rootCopyPath, 'utf8')).toBe(fs.readFileSync(seedPath, 'utf8'));
