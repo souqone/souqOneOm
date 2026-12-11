@@ -17,6 +17,8 @@ export interface CatalogFixOps {
   newBrands: { name: string; nameAr: string; originCountry: string }[];
   brandRenames: { from: string; to: string; nameAr: string; originCountry: string }[];
   trimDeletes: { brand: string; model: string; trim: string }[];
+  /** Spelling fixes in trim names (listings follow the trim). */
+  trimRenames: { brand: string; model: string; from: string; to: string }[];
   trimMoves: { brand: string; model: string; trim: string; toModel: string }[];
   modelSplits: {
     brand: string;
@@ -214,6 +216,46 @@ export async function runCatalogFix(
       await tx.carTrim.delete({ where: { id: trim.id } });
       report.lines.push(`- trim ${t.brand} / ${t.model} / ${t.trim}`);
       count('trims_deleted');
+    }
+
+    // 2b) Spelling fixes in trim names
+    for (const r of ops.trimRenames) {
+      const found = await modelOf(r.brand, r.model);
+      const trim = found
+        ? await tx.carTrim.findUnique({
+            where: { name_modelId: { name: r.from, modelId: found.model.id } },
+          })
+        : null;
+      if (!found || !trim) {
+        report.notFound.push(`trim ${r.brand} / ${r.model} / ${r.from}`);
+        continue;
+      }
+      const same = await tx.carTrim.findUnique({
+        where: { name_modelId: { name: r.to, modelId: found.model.id } },
+      });
+      if (same) {
+        await repointListings({ carTrimId: trim.id }, found.brand, found.model, {
+          id: same.id,
+          name: same.name,
+        });
+        await tx.carTrim.delete({ where: { id: trim.id } });
+        count('trims_merged');
+      } else {
+        await tx.carTrim.update({
+          where: { id: trim.id },
+          data: {
+            name: r.to,
+            slug: makeSlug(r.to),
+            trimCode: r.to.toLowerCase().replace(/\s+/g, '_'),
+          },
+        });
+        await repointListings({ carTrimId: trim.id }, found.brand, found.model, {
+          id: trim.id,
+          name: r.to,
+        });
+        count('trims_renamed');
+      }
+      report.lines.push(`~ trim ${r.brand} / ${r.model} / ${r.from} -> ${r.to}`);
     }
 
     // 3) Trims that belong to another model of the same brand

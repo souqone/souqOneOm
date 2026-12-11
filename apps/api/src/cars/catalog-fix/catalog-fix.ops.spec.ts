@@ -64,6 +64,17 @@ describe('catalog fix steps match the corrected seed', () => {
     expect(missing).toEqual([]);
   });
 
+  it('renames trims only to names that the seed has, and away from names it dropped', () => {
+    expect(ops.trimRenames.filter((r) => !has(r.brand, r.model, r.to))).toEqual([]);
+    expect(ops.trimRenames.filter((r) => has(r.brand, r.model, r.from))).toEqual([]);
+  });
+
+  it('deletes each trim once, and none that the seed still has', () => {
+    const keys = ops.trimDeletes.map((t) => `${t.brand}|${t.model}|${t.trim}`);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(ops.trimDeletes.filter((t) => has(t.brand, t.model, t.trim))).toEqual([]);
+  });
+
   it('deletes no model that is still in the seed', () => {
     expect(ops.modelDeletes.filter((d) => has(d.brand, d.model))).toEqual([]);
   });
