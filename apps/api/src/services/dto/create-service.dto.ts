@@ -88,7 +88,8 @@ export class CreateServiceDto {
   @Type(() => Number)
   @Min(0, { message: 'السعر الأعلى يجب أن يكون 0 أو أكثر' })
   @IsGreaterThanOrEqualTo('priceFrom', { message: SERVICE_PRICE_RANGE_MESSAGE })
-  priceTo?: number;
+  /** null on an edit clears the top price. */
+  priceTo?: number | null;
 
   @IsOptional()
   @IsString()
