@@ -1,0 +1,78 @@
+{
+  "guest": {
+    "id": "service-1",
+    "title": "غسيل سيارات متنقل",
+    "slug": "slug",
+    "description": "وصف الإعلان",
+    "serviceType": "WASH",
+    "providerName": "مغسلة النور",
+    "providerType": "COMPANY",
+    "priceFrom": 5,
+    "currency": "OMR",
+    "isHomeService": true,
+    "status": "ACTIVE",
+    "createdAt": 1796119200000,
+    "governorateId": 3,
+    "wilayaId": 31,
+    "governorateRef": {
+      "id": 3,
+      "nameAr": "مسقط"
+    },
+    "wilayaRef": {
+      "id": 31,
+      "nameAr": "بوشر"
+    },
+    "images": [
+      {
+        "url": "https://img.example/first.jpg"
+      }
+    ],
+    "imageUrl": "https://img.example/first.jpg",
+    "_count": {
+      "images": 4
+    },
+    "user": {
+      "isVerified": true
+    },
+    "isOwn": false,
+    "_entityType": "services"
+  },
+  "owner": {
+    "id": "service-1",
+    "title": "غسيل سيارات متنقل",
+    "slug": "slug",
+    "description": "وصف الإعلان",
+    "serviceType": "WASH",
+    "providerName": "مغسلة النور",
+    "providerType": "COMPANY",
+    "priceFrom": 5,
+    "currency": "OMR",
+    "isHomeService": true,
+    "status": "ACTIVE",
+    "createdAt": 1796119200000,
+    "governorateId": 3,
+    "wilayaId": 31,
+    "governorateRef": {
+      "id": 3,
+      "nameAr": "مسقط"
+    },
+    "wilayaRef": {
+      "id": 31,
+      "nameAr": "بوشر"
+    },
+    "images": [
+      {
+        "url": "https://img.example/first.jpg"
+      }
+    ],
+    "imageUrl": "https://img.example/first.jpg",
+    "_count": {
+      "images": 4
+    },
+    "user": {
+      "isVerified": true
+    },
+    "isOwn": true,
+    "_entityType": "services"
+  }
+}

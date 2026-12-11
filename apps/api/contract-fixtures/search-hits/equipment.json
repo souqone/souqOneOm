@@ -1,0 +1,98 @@
+{
+  "guest": {
+    "id": "equipment-1",
+    "title": "شيول كاتربيلر 950",
+    "slug": "slug",
+    "description": "وصف الإعلان",
+    "equipmentType": "LOADER",
+    "listingType": "EQUIPMENT_SALE",
+    "make": "CAT",
+    "model": "950",
+    "year": 2012,
+    "condition": "USED",
+    "hoursUsed": 8000,
+    "price": 25000,
+    "dailyPrice": null,
+    "monthlyPrice": null,
+    "budgetMin": null,
+    "budgetMax": null,
+    "currency": "OMR",
+    "isPriceNegotiable": true,
+    "isPremium": false,
+    "status": "ACTIVE",
+    "viewCount": 12,
+    "createdAt": 1796119200000,
+    "governorateId": 3,
+    "wilayaId": 31,
+    "governorateRef": {
+      "id": 3,
+      "nameAr": "مسقط"
+    },
+    "wilayaRef": {
+      "id": 31,
+      "nameAr": "بوشر"
+    },
+    "images": [
+      {
+        "url": "https://img.example/first.jpg"
+      }
+    ],
+    "imageUrl": "https://img.example/first.jpg",
+    "_count": {
+      "images": 4
+    },
+    "user": {
+      "isVerified": true
+    },
+    "isOwn": false,
+    "_entityType": "equipment"
+  },
+  "owner": {
+    "id": "equipment-1",
+    "title": "شيول كاتربيلر 950",
+    "slug": "slug",
+    "description": "وصف الإعلان",
+    "equipmentType": "LOADER",
+    "listingType": "EQUIPMENT_SALE",
+    "make": "CAT",
+    "model": "950",
+    "year": 2012,
+    "condition": "USED",
+    "hoursUsed": 8000,
+    "price": 25000,
+    "dailyPrice": null,
+    "monthlyPrice": null,
+    "budgetMin": null,
+    "budgetMax": null,
+    "currency": "OMR",
+    "isPriceNegotiable": true,
+    "isPremium": false,
+    "status": "ACTIVE",
+    "viewCount": 12,
+    "createdAt": 1796119200000,
+    "governorateId": 3,
+    "wilayaId": 31,
+    "governorateRef": {
+      "id": 3,
+      "nameAr": "مسقط"
+    },
+    "wilayaRef": {
+      "id": 31,
+      "nameAr": "بوشر"
+    },
+    "images": [
+      {
+        "url": "https://img.example/first.jpg"
+      }
+    ],
+    "imageUrl": "https://img.example/first.jpg",
+    "_count": {
+      "images": 4
+    },
+    "user": {
+      "isVerified": true
+    },
+    "isOwn": true,
+    "_entityType": "equipment"
+  }
+}

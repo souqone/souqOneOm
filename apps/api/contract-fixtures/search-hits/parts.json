@@ -1,0 +1,108 @@
+{
+  "guest": {
+    "id": "part-1",
+    "title": "مضخة ماء كامري",
+    "slug": "slug",
+    "description": "وصف الإعلان",
+    "partCategory": "ENGINE",
+    "condition": "NEW",
+    "partNumber": "PN-16100",
+    "compatibleMakes": [
+      "Toyota"
+    ],
+    "compatibleModels": [
+      "Camry"
+    ],
+    "yearFrom": 2015,
+    "yearTo": 2020,
+    "price": 40,
+    "currency": "OMR",
+    "isPriceNegotiable": false,
+    "isOriginal": true,
+    "hasWarranty": true,
+    "warrantyDuration": "6 أشهر",
+    "quantity": 2,
+    "compatibleVehicleTypes": [
+      "CAR"
+    ],
+    "status": "ACTIVE",
+    "createdAt": 1796119200000,
+    "governorateId": 3,
+    "wilayaId": 31,
+    "governorateRef": {
+      "id": 3,
+      "nameAr": "مسقط"
+    },
+    "wilayaRef": {
+      "id": 31,
+      "nameAr": "بوشر"
+    },
+    "images": [
+      {
+        "url": "https://img.example/first.jpg"
+      }
+    ],
+    "imageUrl": "https://img.example/first.jpg",
+    "_count": {
+      "images": 4
+    },
+    "seller": {
+      "isVerified": false
+    },
+    "isOwn": false,
+    "_entityType": "parts"
+  },
+  "owner": {
+    "id": "part-1",
+    "title": "مضخة ماء كامري",
+    "slug": "slug",
+    "description": "وصف الإعلان",
+    "partCategory": "ENGINE",
+    "condition": "NEW",
+    "partNumber": "PN-16100",
+    "compatibleMakes": [
+      "Toyota"
+    ],
+    "compatibleModels": [
+      "Camry"
+    ],
+    "yearFrom": 2015,
+    "yearTo": 2020,
+    "price": 40,
+    "currency": "OMR",
+    "isPriceNegotiable": false,
+    "isOriginal": true,
+    "hasWarranty": true,
+    "warrantyDuration": "6 أشهر",
+    "quantity": 2,
+    "compatibleVehicleTypes": [
+      "CAR"
+    ],
+    "status": "ACTIVE",
+    "createdAt": 1796119200000,
+    "governorateId": 3,
+    "wilayaId": 31,
+    "governorateRef": {
+      "id": 3,
+      "nameAr": "مسقط"
+    },
+    "wilayaRef": {
+      "id": 31,
+      "nameAr": "بوشر"
+    },
+    "images": [
+      {
+        "url": "https://img.example/first.jpg"
+      }
+    ],
+    "imageUrl": "https://img.example/first.jpg",
+    "_count": {
+      "images": 4
+    },
+    "seller": {
+      "isVerified": false
+    },
+    "isOwn": true,
+    "_entityType": "parts"
+  }
+}
