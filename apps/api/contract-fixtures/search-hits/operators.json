@@ -1,0 +1,68 @@
+{
+  "guest": {
+    "id": "operator-1",
+    "title": "سائق معدات ثقيلة",
+    "slug": "slug",
+    "description": "وصف الإعلان",
+    "operatorType": "DRIVER",
+    "experienceYears": 7,
+    "dailyRate": 25,
+    "hourlyRate": null,
+    "currency": "OMR",
+    "isPriceNegotiable": false,
+    "profileImageUrl": "https://img.example/profile.jpg",
+    "status": "ACTIVE",
+    "viewCount": 12,
+    "createdAt": 1796119200000,
+    "governorateId": 3,
+    "wilayaId": 31,
+    "governorateRef": {
+      "id": 3,
+      "nameAr": "مسقط"
+    },
+    "wilayaRef": {
+      "id": 31,
+      "nameAr": "بوشر"
+    },
+    "user": {
+      "displayName": "علي",
+      "avatarUrl": "https://img.example/avatar.jpg",
+      "isVerified": true
+    },
+    "isOwn": false,
+    "_entityType": "operators"
+  },
+  "owner": {
+    "id": "operator-1",
+    "title": "سائق معدات ثقيلة",
+    "slug": "slug",
+    "description": "وصف الإعلان",
+    "operatorType": "DRIVER",
+    "experienceYears": 7,
+    "dailyRate": 25,
+    "hourlyRate": null,
+    "currency": "OMR",
+    "isPriceNegotiable": false,
+    "profileImageUrl": "https://img.example/profile.jpg",
+    "status": "ACTIVE",
+    "viewCount": 12,
+    "createdAt": 1796119200000,
+    "governorateId": 3,
+    "wilayaId": 31,
+    "governorateRef": {
+      "id": 3,
+      "nameAr": "مسقط"
+    },
+    "wilayaRef": {
+      "id": 31,
+      "nameAr": "بوشر"
+    },
+    "user": {
+      "displayName": "علي",
+      "avatarUrl": "https://img.example/avatar.jpg",
+      "isVerified": true
+    },
+    "isOwn": true,
+    "_entityType": "operators"
+  }
+}

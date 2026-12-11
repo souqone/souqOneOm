@@ -1,0 +1,98 @@
+{
+  "guest": {
+    "id": "car-1",
+    "title": "تويوتا كامري 2020",
+    "slug": "slug",
+    "description": "وصف الإعلان",
+    "make": "Toyota",
+    "model": "Camry",
+    "year": 2020,
+    "mileage": 85000,
+    "fuelType": "PETROL",
+    "transmission": "AUTOMATIC",
+    "condition": "USED",
+    "listingType": "SALE",
+    "price": 4500,
+    "dailyPrice": null,
+    "monthlyPrice": null,
+    "currency": "OMR",
+    "isPriceNegotiable": true,
+    "withDriver": false,
+    "isPremium": false,
+    "status": "ACTIVE",
+    "viewCount": 12,
+    "createdAt": 1796119200000,
+    "governorateId": 3,
+    "wilayaId": 31,
+    "governorateRef": {
+      "id": 3,
+      "nameAr": "مسقط"
+    },
+    "wilayaRef": {
+      "id": 31,
+      "nameAr": "بوشر"
+    },
+    "images": [
+      {
+        "url": "https://img.example/first.jpg"
+      }
+    ],
+    "imageUrl": "https://img.example/first.jpg",
+    "_count": {
+      "images": 4
+    },
+    "seller": {
+      "isVerified": true
+    },
+    "isOwn": false,
+    "_entityType": "listings"
+  },
+  "owner": {
+    "id": "car-1",
+    "title": "تويوتا كامري 2020",
+    "slug": "slug",
+    "description": "وصف الإعلان",
+    "make": "Toyota",
+    "model": "Camry",
+    "year": 2020,
+    "mileage": 85000,
+    "fuelType": "PETROL",
+    "transmission": "AUTOMATIC",
+    "condition": "USED",
+    "listingType": "SALE",
+    "price": 4500,
+    "dailyPrice": null,
+    "monthlyPrice": null,
+    "currency": "OMR",
+    "isPriceNegotiable": true,
+    "withDriver": false,
+    "isPremium": false,
+    "status": "ACTIVE",
+    "viewCount": 12,
+    "createdAt": 1796119200000,
+    "governorateId": 3,
+    "wilayaId": 31,
+    "governorateRef": {
+      "id": 3,
+      "nameAr": "مسقط"
+    },
+    "wilayaRef": {
+      "id": 31,
+      "nameAr": "بوشر"
+    },
+    "images": [
+      {
+        "url": "https://img.example/first.jpg"
+      }
+    ],
+    "imageUrl": "https://img.example/first.jpg",
+    "_count": {
+      "images": 4
+    },
+    "seller": {
+      "isVerified": true
+    },
+    "isOwn": true,
+    "_entityType": "listings"
+  }
+}

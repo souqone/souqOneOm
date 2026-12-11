@@ -1,0 +1,100 @@
+{
+  "guest": {
+    "id": "bus-1",
+    "title": "تويوتا كوستر 30 راكب",
+    "slug": "slug",
+    "description": "وصف الإعلان",
+    "busListingType": "BUS_RENT",
+    "busType": "COASTER",
+    "make": "Toyota",
+    "model": "Coaster",
+    "year": 2018,
+    "condition": "USED",
+    "mileage": 120000,
+    "transmission": "MANUAL",
+    "capacity": 30,
+    "price": null,
+    "dailyPrice": 60,
+    "monthlyPrice": 1200,
+    "currency": "OMR",
+    "isPriceNegotiable": false,
+    "withDriver": true,
+    "isPremium": true,
+    "status": "ACTIVE",
+    "viewCount": 12,
+    "createdAt": 1796119200000,
+    "governorateId": 3,
+    "wilayaId": 31,
+    "governorateRef": {
+      "id": 3,
+      "nameAr": "مسقط"
+    },
+    "wilayaRef": {
+      "id": 31,
+      "nameAr": "بوشر"
+    },
+    "images": [
+      {
+        "url": "https://img.example/first.jpg"
+      }
+    ],
+    "imageUrl": "https://img.example/first.jpg",
+    "_count": {
+      "images": 4
+    },
+    "user": {
+      "isVerified": false
+    },
+    "isOwn": false,
+    "_entityType": "buses"
+  },
+  "owner": {
+    "id": "bus-1",
+    "title": "تويوتا كوستر 30 راكب",
+    "slug": "slug",
+    "description": "وصف الإعلان",
+    "busListingType": "BUS_RENT",
+    "busType": "COASTER",
+    "make": "Toyota",
+    "model": "Coaster",
+    "year": 2018,
+    "condition": "USED",
+    "mileage": 120000,
+    "transmission": "MANUAL",
+    "capacity": 30,
+    "price": null,
+    "dailyPrice": 60,
+    "monthlyPrice": 1200,
+    "currency": "OMR",
+    "isPriceNegotiable": false,
+    "withDriver": true,
+    "isPremium": true,
+    "status": "ACTIVE",
+    "viewCount": 12,
+    "createdAt": 1796119200000,
+    "governorateId": 3,
+    "wilayaId": 31,
+    "governorateRef": {
+      "id": 3,
+      "nameAr": "مسقط"
+    },
+    "wilayaRef": {
+      "id": 31,
+      "nameAr": "بوشر"
+    },
+    "images": [
+      {
+        "url": "https://img.example/first.jpg"
+      }
+    ],
+    "imageUrl": "https://img.example/first.jpg",
+    "_count": {
+      "images": 4
+    },
+    "user": {
+      "isVerified": false
+    },
+    "isOwn": true,
+    "_entityType": "buses"
+  }
+}
