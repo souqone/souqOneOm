@@ -1,12 +1,12 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
-import { USER_SELECT } from '../common/utils/entity.utils';
+import { IMAGE_COUNT_INCLUDE, USER_SELECT } from '../common/utils/entity.utils';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
 import { isEntityPubliclyVisible } from '../common/public-visibility';
 import { VisibilityPrismaDelegateName } from '../common/constants/owner-visibility.registry';
 
-const IMAGES_INCLUDE = { images: { orderBy: { order: 'asc' as const }, take: 5 } } as const;
+const IMAGES_INCLUDE = { images: { orderBy: { order: 'asc' as const }, take: 5 }, ...IMAGE_COUNT_INCLUDE } as const;
 const USER_INCLUDE = { user: { select: USER_SELECT } } as const;
 const SELLER_INCLUDE = { seller: { select: USER_SELECT } } as const;
 /** Same location refs the browse endpoints send, so favorites cards can show the location. */
@@ -109,6 +109,7 @@ export class FavoritesService {
           listing: {
             include: {
               images: { orderBy: { order: 'asc' }, take: 5 },
+              ...IMAGE_COUNT_INCLUDE,
               seller: { select: USER_SELECT },
               ...LOCATION_INCLUDE,
             },
