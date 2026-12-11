@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, Optional } from '@nestjs/common';
+import { BadRequestException, ConflictException, HttpStatus, Injectable, Optional } from '@nestjs/common';
 import { Prisma, ReportTargetType } from '@prisma/client';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../prisma/prisma.service';
@@ -6,7 +6,7 @@ import { RedisService } from '../redis/redis.service';
 import { INDEXES } from '../search/search.service';
 import { searchSyncOutboxData } from '../search/search-documents';
 import { BaseListingService, ListingConfig } from '../common/services/base-listing.service';
-import { CreateServiceDto } from './dto/create-service.dto';
+import { CreateServiceDto, SERVICE_PRICE_RANGE_MESSAGE } from './dto/create-service.dto';
 import { UpdateServiceDto } from './dto/update-service.dto';
 import { QueryServicesDto } from './dto/query-services.dto';
 
@@ -24,6 +24,28 @@ import {
   buildSimilarPriceWindow,
   executeSimilarListingsQuery,
 } from '../common/utils/similar-listings.util';
+
+function priceNumber(value: Prisma.Decimal | number | null | undefined): number | null {
+  if (value === null || value === undefined) return null;
+  const n = typeof value === 'number' ? value : value.toNumber();
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Throws the same 400 the DTO gives when the top price ends up below the lowest price. */
+function assertServicePriceRange(
+  priceFrom: Prisma.Decimal | number | null | undefined,
+  priceTo: Prisma.Decimal | number | null | undefined,
+): void {
+  const from = priceNumber(priceFrom);
+  const to = priceNumber(priceTo);
+  if (from === null || to === null || to >= from) return;
+  throw new BadRequestException({
+    statusCode: HttpStatus.BAD_REQUEST,
+    message: SERVICE_PRICE_RANGE_MESSAGE,
+    error: 'Bad Request',
+    fieldErrors: [{ field: 'priceTo', code: 'OUT_OF_RANGE' }],
+  });
+}
 
 @Injectable()
 export class ServicesService extends BaseListingService {
@@ -153,6 +175,14 @@ export class ServicesService extends BaseListingService {
     }
 
     const existing = await this.prisma.carService.findUnique({ where: { id } });
+    if (existing && existing.userId === userId) {
+      // The DTO compares the two prices only when both are sent; an edit that sends one is
+      // checked against the stored other one. A stranger gets the 403 from super.update instead.
+      assertServicePriceRange(
+        dto.priceFrom !== undefined ? dto.priceFrom : existing.priceFrom,
+        dto.priceTo !== undefined ? dto.priceTo : existing.priceTo,
+      );
+    }
     if (existing) {
       const nextGovId = dto.governorateId !== undefined ? dto.governorateId : existing.governorateId;
       const nextWilayaId = dto.wilayaId !== undefined ? dto.wilayaId : existing.wilayaId;

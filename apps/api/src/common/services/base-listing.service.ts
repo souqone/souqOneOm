@@ -325,7 +325,8 @@ export abstract class BaseListingService {
     for (const [key, val] of Object.entries(cleanDto)) {
       if (val === undefined || key === 'version') continue;
       if (decimals.has(key)) {
-        data[key] = new Prisma.Decimal(val as number);
+        // null clears an optional price; new Prisma.Decimal(null) would throw.
+        data[key] = val === null ? null : new Prisma.Decimal(val as number);
       } else if (dates.has(key)) {
         data[key] = new Date(val as string);
       } else {

@@ -3,6 +3,7 @@ import { NotFoundException, ForbiddenException, BadRequestException, ConflictExc
 import { Prisma } from '@prisma/client';
 import { ServicesService } from './services.service';
 import { UpdateServiceDto } from './dto/update-service.dto';
+import { SERVICE_PRICE_RANGE_MESSAGE } from './dto/create-service.dto';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../prisma/prisma.service';
 import { GeoService } from '../locations/geo.service';
@@ -301,6 +302,53 @@ describe('ServicesService', () => {
   // ══════════════════════════════════════
   // REMOVE
   // ══════════════════════════════════════
+  describe('update keeps the top price at or above the lowest price', () => {
+    const { Decimal } = require('@prisma/client/runtime/library');
+    const stored = (priceFrom: number | null, priceTo: number | null) => ({
+      ...mockItem,
+      priceFrom: priceFrom == null ? null : new Decimal(priceFrom),
+      priceTo: priceTo == null ? null : new Decimal(priceTo),
+    });
+
+    it('rejects a top price below the stored lowest price when only priceTo is sent', async () => {
+      mockPrisma.carService.findUnique.mockResolvedValue(stored(20, null));
+      const error = await service.update('svc-1', 'user-1', { priceTo: 10 }).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(BadRequestException);
+      expect((error as BadRequestException).getResponse()).toMatchObject({
+        message: SERVICE_PRICE_RANGE_MESSAGE,
+        fieldErrors: [{ field: 'priceTo', code: 'OUT_OF_RANGE' }],
+      });
+      expect(mockPrisma.carService.update).not.toHaveBeenCalled();
+    });
+
+    it('rejects a lowest price above the stored top price when only priceFrom is sent', async () => {
+      mockPrisma.carService.findUnique.mockResolvedValue(stored(5, 30));
+      await expect(service.update('svc-1', 'user-1', { priceFrom: 40 })).rejects.toThrow(BadRequestException);
+      expect(mockPrisma.carService.update).not.toHaveBeenCalled();
+    });
+
+    it('accepts an equal top price and a top price above the stored lowest price', async () => {
+      mockPrisma.carService.findUnique.mockResolvedValue(stored(20, null));
+      mockPrisma.carService.update.mockResolvedValue(mockItem);
+      await expect(service.update('svc-1', 'user-1', { priceTo: 20 })).resolves.toBeDefined();
+      await expect(service.update('svc-1', 'user-1', { priceTo: 25 })).resolves.toBeDefined();
+    });
+
+    it('clearing the top price with null saves it as empty, so a higher lowest price is accepted', async () => {
+      mockPrisma.carService.findUnique.mockResolvedValue(stored(5, 30));
+      mockPrisma.carService.update.mockResolvedValue(mockItem);
+      await service.update('svc-1', 'user-1', partialDto<UpdateServiceDto>({ priceFrom: 40, priceTo: null }));
+      const data = mockPrisma.carService.update.mock.calls[0][0].data;
+      expect(data.priceTo).toBeNull();
+      expect(data.priceFrom).toBeInstanceOf(Decimal);
+    });
+
+    it('a stranger still gets 403, not the price error', async () => {
+      mockPrisma.carService.findUnique.mockResolvedValue(stored(20, null));
+      await expect(service.update('svc-1', 'other-user', { priceTo: 10 })).rejects.toThrow(ForbiddenException);
+    });
+  });
+
   describe('remove', () => {
     it('should delete and cleanup orphans + Meilisearch', async () => {
       mockPrisma.carService.findUnique.mockResolvedValue(mockItem);
