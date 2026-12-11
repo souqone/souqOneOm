@@ -62,7 +62,7 @@ const ROWS: Record<SearchableIndex, Record<string, unknown>> = {
   services: {
     ...BASE, ...LOCATION, ...MEDIA, id: 'service-1', title: 'غسيل سيارات متنقل', userId: OWNER_ID,
     user: { isVerified: true }, serviceType: 'WASH', providerName: 'مغسلة النور', providerType: 'COMPANY',
-    priceFrom: dec('5'), isHomeService: true,
+    priceFrom: dec('5'), priceTo: dec('15'), isHomeService: true,
   },
   buses: {
     ...BASE, ...LOCATION, ...MEDIA, id: 'bus-1', title: 'تويوتا كوستر 30 راكب', userId: OWNER_ID,

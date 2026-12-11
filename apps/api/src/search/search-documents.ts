@@ -125,7 +125,7 @@ function buildService(s: ServiceRow): SearchDocument {
   return {
     id: s.id, title: s.title, slug: s.slug, description: s.description,
     serviceType: s.serviceType, providerName: s.providerName, providerType: s.providerType,
-    priceFrom: s.priceFrom, currency: s.currency, isHomeService: s.isHomeService,
+    priceFrom: s.priceFrom, priceTo: s.priceTo, currency: s.currency, isHomeService: s.isHomeService,
     status: s.status, createdAt: s.createdAt,
     ...location(s), ...media(s),
     user: { isVerified: s.user?.isVerified ?? false },
