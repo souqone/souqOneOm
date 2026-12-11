@@ -146,6 +146,7 @@ describe('car catalog seed integrity', () => {
     ['Chevrolet', 'CSV CR8', 'LS3'],
     ['FAW', 'J5P', 'J5P 420'],
     ['Volvo', 'FH', null],
+    ['Koenigsegg', 'Gemera', null],
   ])('keeps the real car %s %s %s', (make, model, trim) => {
     expect(
       rows.some(
