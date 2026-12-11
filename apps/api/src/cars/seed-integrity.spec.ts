@@ -169,31 +169,81 @@ describe('car catalog seed integrity', () => {
     expect(ofModel.some((r) => r.trim === null)).toBe(false);
   });
 
-  // Toyota keeps Gulf (GCC) trims only; trims of other markets and non-trims are gone.
+  // Toyota: every market's real trims, official spellings, no non-trims (full review, Dec 11).
   const toyota = (model: string) =>
     rows.filter((r) => r.make_en === 'Toyota' && r.model_en === model).map((r) => r.trim);
+  const toyotaModels = () =>
+    new Set(rows.filter((r) => r.make_en === 'Toyota').map((r) => r.model_en));
+
   it.each([
-    ['Corolla', 'XSE'],
-    ['Tacoma', 'TRD Pro'],
-    ['Innova', 'ZX'],
-    ['Alphard', '2.5L'],
     ['Corolla', 'Fielder'],
+    ['Corolla', 'AE86'],
+    ['Alphard', '2.5L'],
     ['Hilux', 'Adenture'],
+    ['Camry', 'E HEV'],
+    ['Land Cruiser', 'J70'],
+    ['Land Cruiser', 'GR'],
+    ['Yaris', 'GR'],
+    ['Innova', '2.0G AT'],
+    ['LiteAce', 'AT'],
+    ['Vellfire', 'Executive'],
   ])('drops Toyota %s %s', (model, trim) => {
     expect(toyota(model)).not.toContain(trim);
   });
 
   it.each([
+    ['Corolla', 'XSE'],
+    ['Tacoma', 'TRD Pro'],
+    ['Innova', 'ZX'],
     ['Hilux', 'Adventure'],
     ['Sequoia', 'SR5'],
-    ['Sequoia', 'Capstone'],
-    ['Vellfire', 'Executive'],
+    ['Sequoia', '1794 Edition'],
+    ['Vellfire', 'Executive Lounge'],
     ['Prado', 'TXR'],
     ['Hilux', 'GLX-S'],
-    ['Hiace', 'DX'],
-    ['GR', 'GR Supra'],
+    ['Aygo X', 'Edge'],
+    ['Noah', 'S-Z'],
+    ['Land Cruiser 70', 'VXR'],
+    ['Land Cruiser', 'GR Sport'],
   ])('keeps or adds Toyota %s %s', (model, trim) => {
     expect(toyota(model)).toContain(trim);
+  });
+
+  it('uses Toyota official model names', () => {
+    const models = toyotaModels();
+    for (const m of [
+      '4Runner',
+      'RAV4',
+      'FJ Cruiser',
+      '86',
+      'Supra',
+      'GR86',
+      'GR Yaris',
+      'bZ4X',
+      'Corolla Fielder',
+      'Land Cruiser FJ',
+      'Coaster',
+    ]) {
+      expect(models).toContain(m);
+    }
+    for (const m of ['4 Runner', 'RAV 4', 'FJ', 'GT86', 'GR', 'bZ'])
+      expect(models).not.toContain(m);
+  });
+
+  it('has no Toyota trim written two ways in one model', () => {
+    const norm = (t: string) =>
+      t
+        .toLowerCase()
+        .replace(/\+/g, 'plus')
+        .replace(/[\s\-/.]/g, '');
+    const seen = new Map<string, string>();
+    for (const r of rows) {
+      if (r.make_en !== 'Toyota' || !r.trim) continue;
+      const k = `${r.model_en}|${norm(r.trim)}`;
+      const prev = seen.get(k);
+      if (prev !== undefined) expect(prev).toBe(r.trim);
+      seen.set(k, r.trim);
+    }
   });
 
   it('keeps the repo-root copy identical to the seed file', () => {

@@ -38091,25 +38091,65 @@
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "4 Runner",
-    "model_ar": "4 Runner",
+    "model_en": "4Runner",
+    "model_ar": "4Runner",
+    "trim": "Limited"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "4Runner",
+    "model_ar": "4Runner",
     "trim": "Nightshade"
   },
   {
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "4 Runner",
-    "model_ar": "4 Runner",
+    "model_en": "4Runner",
+    "model_ar": "4Runner",
+    "trim": "SR5"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "4Runner",
+    "model_ar": "4Runner",
+    "trim": "SR5 Premium"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "4Runner",
+    "model_ar": "4Runner",
     "trim": "Standard"
   },
   {
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "4 Runner",
-    "model_ar": "4 Runner",
+    "model_en": "4Runner",
+    "model_ar": "4Runner",
     "trim": "TRD Off-Road"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "4Runner",
+    "model_ar": "4Runner",
+    "trim": "TRD Pro"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "4Runner",
+    "model_ar": "4Runner",
+    "trim": "TRD Sport"
   },
   {
     "make_en": "Toyota",
@@ -38118,6 +38158,14 @@
     "model_en": "Allion",
     "model_ar": "Allion",
     "trim": "Standard"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Premio",
+    "model_ar": "بريميو",
+    "trim": null
   },
   {
     "make_en": "Toyota",
@@ -38315,6 +38363,38 @@
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
+    "model_en": "Aygo X",
+    "model_ar": "ايغو X",
+    "trim": "Edge"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Aygo X",
+    "model_ar": "ايغو X",
+    "trim": "Exclusive"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Aygo X",
+    "model_ar": "ايغو X",
+    "trim": "Pure"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Aygo X",
+    "model_ar": "ايغو X",
+    "trim": "Undercover"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
     "model_en": "Aygo",
     "model_ar": "ايغو",
     "trim": "Standard"
@@ -38355,33 +38435,17 @@
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "bZ",
-    "model_ar": "bZ",
-    "trim": "bZ3X"
+    "model_en": "bZ3X",
+    "model_ar": "bZ3X",
+    "trim": null
   },
   {
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "bZ",
-    "model_ar": "bZ",
-    "trim": "bZ4X"
-  },
-  {
-    "make_en": "Toyota",
-    "make_ar": "تويوتا",
-    "origin_country": "Japan",
-    "model_en": "bZ",
-    "model_ar": "bZ",
-    "trim": "bZ5X"
-  },
-  {
-    "make_en": "Toyota",
-    "make_ar": "تويوتا",
-    "origin_country": "Japan",
-    "model_en": "bZ",
-    "model_ar": "bZ",
-    "trim": "Standard"
+    "model_en": "bZ4X",
+    "model_ar": "bZ4X",
+    "trim": null
   },
   {
     "make_en": "Toyota",
@@ -38414,6 +38478,14 @@
     "model_en": "C-HR",
     "model_ar": "سي اتش ار",
     "trim": "GX"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "C-HR",
+    "model_ar": "سي اتش ار",
+    "trim": "LE"
   },
   {
     "make_en": "Toyota",
@@ -38485,15 +38557,7 @@
     "origin_country": "Japan",
     "model_en": "Camry",
     "model_ar": "كامري",
-    "trim": "E HEV"
-  },
-  {
-    "make_en": "Toyota",
-    "make_ar": "تويوتا",
-    "origin_country": "Japan",
-    "model_en": "Camry",
-    "model_ar": "كامري",
-    "trim": "E Plus HEV"
+    "trim": "E Plus"
   },
   {
     "make_en": "Toyota",
@@ -38557,15 +38621,7 @@
     "origin_country": "Japan",
     "model_en": "Camry",
     "model_ar": "كامري",
-    "trim": "LE HEV"
-  },
-  {
-    "make_en": "Toyota",
-    "make_ar": "تويوتا",
-    "origin_country": "Japan",
-    "model_en": "Camry",
-    "model_ar": "كامري",
-    "trim": "Lumiere HEV"
+    "trim": "Lumiere"
   },
   {
     "make_en": "Toyota",
@@ -38598,6 +38654,14 @@
     "model_en": "Camry",
     "model_ar": "كامري",
     "trim": "Standard"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Camry",
+    "model_ar": "كامري",
+    "trim": "TRD"
   },
   {
     "make_en": "Toyota",
@@ -38669,7 +38733,7 @@
     "origin_country": "Japan",
     "model_en": "Celica",
     "model_ar": "Celica",
-    "trim": "GTS"
+    "trim": "GT-S"
   },
   {
     "make_en": "Toyota",
@@ -38691,9 +38755,41 @@
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
+    "model_en": "Allex",
+    "model_ar": "أليكس",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Corolla Axio",
+    "model_ar": "كورولا أكسيو",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Corolla Cross",
+    "model_ar": "كورولا كروس",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
     "model_en": "Corolla",
     "model_ar": "كورولا",
     "trim": "Exclusive"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Corolla Fielder",
+    "model_ar": "كورولا فيلدر",
+    "trim": null
   },
   {
     "make_en": "Toyota",
@@ -38717,7 +38813,23 @@
     "origin_country": "Japan",
     "model_en": "Corolla",
     "model_ar": "كورولا",
+    "trim": "LE"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Corolla",
+    "model_ar": "كورولا",
     "trim": "Limited"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Corolla",
+    "model_ar": "كورولا",
+    "trim": "Nightshade"
   },
   {
     "make_en": "Toyota",
@@ -38749,7 +38861,23 @@
     "origin_country": "Japan",
     "model_en": "Corolla",
     "model_ar": "كورولا",
+    "trim": "XLE"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Corolla",
+    "model_ar": "كورولا",
     "trim": "XLI"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Corolla",
+    "model_ar": "كورولا",
+    "trim": "XSE"
   },
   {
     "make_en": "Toyota",
@@ -38758,6 +38886,14 @@
     "model_en": "Corolla Cross",
     "model_ar": "كورولا كروس",
     "trim": "GLI"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Corolla Cross",
+    "model_ar": "كورولا كروس",
+    "trim": "L"
   },
   {
     "make_en": "Toyota",
@@ -38813,6 +38949,14 @@
     "origin_country": "Japan",
     "model_en": "Crown",
     "model_ar": "كراون",
+    "trim": "Limited"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Crown",
+    "model_ar": "كراون",
     "trim": "Platinum"
   },
   {
@@ -38859,41 +39003,41 @@
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "FJ",
-    "model_ar": "FJ",
+    "model_en": "FJ Cruiser",
+    "model_ar": "FJ Cruiser",
     "trim": "GXR"
   },
   {
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "FJ",
-    "model_ar": "FJ",
+    "model_en": "FJ Cruiser",
+    "model_ar": "FJ Cruiser",
     "trim": "Standard"
   },
   {
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "FJ",
-    "model_ar": "FJ",
+    "model_en": "FJ Cruiser",
+    "model_ar": "FJ Cruiser",
     "trim": "Stealth"
   },
   {
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "FJ",
-    "model_ar": "FJ",
+    "model_en": "FJ Cruiser",
+    "model_ar": "FJ Cruiser",
     "trim": "Top"
   },
   {
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "FJ",
-    "model_ar": "FJ",
-    "trim": "XTREME"
+    "model_en": "FJ Cruiser",
+    "model_ar": "FJ Cruiser",
+    "trim": "Xtreme"
   },
   {
     "make_en": "Toyota",
@@ -38949,6 +39093,14 @@
     "origin_country": "Japan",
     "model_en": "Fortuner",
     "model_ar": "فورتشنر",
+    "trim": "TRD Sportivo"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Fortuner",
+    "model_ar": "فورتشنر",
     "trim": "Ultra"
   },
   {
@@ -38971,57 +39123,25 @@
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "GR",
-    "model_ar": "GR",
-    "trim": "GR 86"
+    "model_en": "GR86",
+    "model_ar": "GR86",
+    "trim": null
   },
   {
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "GR",
-    "model_ar": "GR",
-    "trim": "GR Supra"
+    "model_en": "Supra",
+    "model_ar": "سوبرا",
+    "trim": null
   },
   {
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "GR",
-    "model_ar": "GR",
-    "trim": "GR Supra M/T"
-  },
-  {
-    "make_en": "Toyota",
-    "make_ar": "تويوتا",
-    "origin_country": "Japan",
-    "model_en": "GR",
-    "model_ar": "GR",
-    "trim": "GR Supra M/T RB"
-  },
-  {
-    "make_en": "Toyota",
-    "make_ar": "تويوتا",
-    "origin_country": "Japan",
-    "model_en": "GR",
-    "model_ar": "GR",
-    "trim": "GR Supra RB"
-  },
-  {
-    "make_en": "Toyota",
-    "make_ar": "تويوتا",
-    "origin_country": "Japan",
-    "model_en": "GR",
-    "model_ar": "GR",
-    "trim": "Standard"
-  },
-  {
-    "make_en": "Toyota",
-    "make_ar": "تويوتا",
-    "origin_country": "Japan",
-    "model_en": "GR",
-    "model_ar": "GR",
-    "trim": "Yaris GR"
+    "model_en": "GR Yaris",
+    "model_ar": "GR Yaris",
+    "trim": null
   },
   {
     "make_en": "Toyota",
@@ -39035,33 +39155,49 @@
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "GT86",
-    "model_ar": "GT86",
+    "model_en": "86",
+    "model_ar": "86",
     "trim": "GS"
   },
   {
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "GT86",
-    "model_ar": "GT86",
+    "model_en": "86",
+    "model_ar": "86",
     "trim": "Natl"
   },
   {
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "GT86",
-    "model_ar": "GT86",
+    "model_en": "86",
+    "model_ar": "86",
     "trim": "SE"
   },
   {
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "GT86",
-    "model_ar": "GT86",
+    "model_en": "86",
+    "model_ar": "86",
     "trim": "Standard"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Harrier",
+    "model_ar": "هاريير",
+    "trim": "Luxury"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Harrier",
+    "model_ar": "هاريير",
+    "trim": "Luxury SE"
   },
   {
     "make_en": "Toyota",
@@ -39173,6 +39309,14 @@
     "origin_country": "Japan",
     "model_en": "Highlander",
     "model_ar": "هايلاندر",
+    "trim": "Platinum"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Highlander",
+    "model_ar": "هايلاندر",
     "trim": "SE"
   },
   {
@@ -39198,6 +39342,22 @@
     "model_en": "Highlander",
     "model_ar": "هايلاندر",
     "trim": "VXR"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Highlander",
+    "model_ar": "هايلاندر",
+    "trim": "XLE"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Highlander",
+    "model_ar": "هايلاندر",
+    "trim": "XSE"
   },
   {
     "make_en": "Toyota",
@@ -39277,7 +39437,15 @@
     "origin_country": "Japan",
     "model_en": "Innova",
     "model_ar": "اينوفا",
-    "trim": "2.0X AT"
+    "trim": "G"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Innova",
+    "model_ar": "اينوفا",
+    "trim": "X"
   },
   {
     "make_en": "Toyota",
@@ -39294,6 +39462,14 @@
     "model_en": "Innova",
     "model_ar": "اينوفا",
     "trim": "GL"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Innova",
+    "model_ar": "اينوفا",
+    "trim": "GX"
   },
   {
     "make_en": "Toyota",
@@ -39331,9 +39507,49 @@
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "IQ",
-    "model_ar": "IQ",
+    "model_en": "Innova",
+    "model_ar": "اينوفا",
+    "trim": "VX"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Innova",
+    "model_ar": "اينوفا",
+    "trim": "ZX"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "iQ",
+    "model_ar": "iQ",
     "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Kluger",
+    "model_ar": "Kluger",
+    "trim": "Grande"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Kluger",
+    "model_ar": "Kluger",
+    "trim": "GX"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Kluger",
+    "model_ar": "Kluger",
+    "trim": "GXL"
   },
   {
     "make_en": "Toyota",
@@ -39381,14 +39597,6 @@
     "origin_country": "Japan",
     "model_en": "Land Cruiser",
     "model_ar": "لاند كروزر",
-    "trim": "GR"
-  },
-  {
-    "make_en": "Toyota",
-    "make_ar": "تويوتا",
-    "origin_country": "Japan",
-    "model_en": "Land Cruiser",
-    "model_ar": "لاند كروزر",
     "trim": "GR Sport"
   },
   {
@@ -39419,25 +39627,9 @@
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "Land Cruiser",
-    "model_ar": "لاند كروزر",
-    "trim": "J70"
-  },
-  {
-    "make_en": "Toyota",
-    "make_ar": "تويوتا",
-    "origin_country": "Japan",
-    "model_en": "Land Cruiser",
-    "model_ar": "لاند كروزر",
-    "trim": "Land Cruiser 70"
-  },
-  {
-    "make_en": "Toyota",
-    "make_ar": "تويوتا",
-    "origin_country": "Japan",
-    "model_en": "Land Cruiser",
-    "model_ar": "لاند كروزر",
-    "trim": "Land Cruiser 76 series"
+    "model_en": "Land Cruiser 70",
+    "model_ar": "لاند كروزر 70",
+    "trim": null
   },
   {
     "make_en": "Toyota",
@@ -39446,6 +39638,14 @@
     "model_en": "Land Cruiser",
     "model_ar": "لاند كروزر",
     "trim": "LUX"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Land Cruiser Pickup",
+    "model_ar": "لاند كروزر بيك آب",
+    "trim": null
   },
   {
     "make_en": "Toyota",
@@ -39485,22 +39685,6 @@
     "origin_country": "Japan",
     "model_en": "LiteAce",
     "model_ar": "LiteAce",
-    "trim": "AT"
-  },
-  {
-    "make_en": "Toyota",
-    "make_ar": "تويوتا",
-    "origin_country": "Japan",
-    "model_en": "LiteAce",
-    "model_ar": "LiteAce",
-    "trim": "MT"
-  },
-  {
-    "make_en": "Toyota",
-    "make_ar": "تويوتا",
-    "origin_country": "Japan",
-    "model_en": "LiteAce",
-    "model_ar": "LiteAce",
     "trim": "Standard"
   },
   {
@@ -39510,6 +39694,14 @@
     "model_en": "Mark II",
     "model_ar": "Mark II",
     "trim": "Grande"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Mark X",
+    "model_ar": "مارك X",
+    "trim": null
   },
   {
     "make_en": "Toyota",
@@ -39565,6 +39757,14 @@
     "origin_country": "Japan",
     "model_en": "Passo",
     "model_ar": "باسو",
+    "trim": "Moda"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Passo",
+    "model_ar": "باسو",
     "trim": "Moda Charm Limited"
   },
   {
@@ -39573,7 +39773,23 @@
     "origin_country": "Japan",
     "model_en": "Passo",
     "model_ar": "باسو",
+    "trim": "Moda G Package"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Passo",
+    "model_ar": "باسو",
     "trim": "Standard"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Passo",
+    "model_ar": "باسو",
+    "trim": "X L Package"
   },
   {
     "make_en": "Toyota",
@@ -39701,23 +39917,7 @@
     "origin_country": "Japan",
     "model_en": "Previa",
     "model_ar": "بريفيا",
-    "trim": "DX Super Charged"
-  },
-  {
-    "make_en": "Toyota",
-    "make_ar": "تويوتا",
-    "origin_country": "Japan",
-    "model_en": "Previa",
-    "model_ar": "بريفيا",
     "trim": "LE"
-  },
-  {
-    "make_en": "Toyota",
-    "make_ar": "تويوتا",
-    "origin_country": "Japan",
-    "model_en": "Previa",
-    "model_ar": "بريفيا",
-    "trim": "LE Super Charged"
   },
   {
     "make_en": "Toyota",
@@ -39771,6 +39971,14 @@
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
+    "model_en": "Prius Prime",
+    "model_ar": "Prius Prime",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
     "model_en": "Prius",
     "model_ar": "بريوس",
     "trim": "Standard"
@@ -39779,9 +39987,49 @@
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
+    "model_en": "Prius c",
+    "model_ar": "Prius c",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Prius v",
+    "model_ar": "Prius v",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
     "model_en": "Prius",
     "model_ar": "بريوس",
     "trim": "XLE"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Probox",
+    "model_ar": "Probox",
+    "trim": "DX"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Probox",
+    "model_ar": "Probox",
+    "trim": "DX-J"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Probox",
+    "model_ar": "Probox",
+    "trim": "GL"
   },
   {
     "make_en": "Toyota",
@@ -39811,137 +40059,153 @@
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "RAV 4",
-    "model_ar": "RAV 4",
+    "model_en": "RAV4",
+    "model_ar": "RAV4",
     "trim": "Adventure"
   },
   {
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "RAV 4",
-    "model_ar": "RAV 4",
+    "model_en": "RAV4",
+    "model_ar": "RAV4",
     "trim": "Basic"
   },
   {
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "RAV 4",
-    "model_ar": "RAV 4",
+    "model_en": "RAV4",
+    "model_ar": "RAV4",
     "trim": "EX"
   },
   {
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "RAV 4",
-    "model_ar": "RAV 4",
+    "model_en": "RAV4",
+    "model_ar": "RAV4",
     "trim": "Exclusive"
   },
   {
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "RAV 4",
-    "model_ar": "RAV 4",
+    "model_en": "RAV4",
+    "model_ar": "RAV4",
     "trim": "EXR"
   },
   {
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "RAV 4",
-    "model_ar": "RAV 4",
+    "model_en": "RAV4",
+    "model_ar": "RAV4",
     "trim": "GX"
   },
   {
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "RAV 4",
-    "model_ar": "RAV 4",
+    "model_en": "RAV4",
+    "model_ar": "RAV4",
     "trim": "GXR"
   },
   {
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "RAV 4",
-    "model_ar": "RAV 4",
+    "model_en": "RAV4",
+    "model_ar": "RAV4",
     "trim": "LE"
   },
   {
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "RAV 4",
-    "model_ar": "RAV 4",
+    "model_en": "RAV4",
+    "model_ar": "RAV4",
     "trim": "Limited"
   },
   {
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "RAV 4",
-    "model_ar": "RAV 4",
+    "model_en": "RAV4",
+    "model_ar": "RAV4",
     "trim": "LUX"
   },
   {
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "RAV 4",
-    "model_ar": "RAV 4",
+    "model_en": "RAV4",
+    "model_ar": "RAV4",
     "trim": "Platinum"
   },
   {
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "RAV 4",
-    "model_ar": "RAV 4",
+    "model_en": "RAV4",
+    "model_ar": "RAV4",
+    "trim": "SE"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "RAV4",
+    "model_ar": "RAV4",
     "trim": "Sport"
   },
   {
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "RAV 4",
-    "model_ar": "RAV 4",
+    "model_en": "RAV4",
+    "model_ar": "RAV4",
     "trim": "Standard"
   },
   {
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "RAV 4",
-    "model_ar": "RAV 4",
+    "model_en": "RAV4",
+    "model_ar": "RAV4",
     "trim": "Ultra"
   },
   {
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "RAV 4",
-    "model_ar": "RAV 4",
+    "model_en": "RAV4",
+    "model_ar": "RAV4",
     "trim": "VX"
   },
   {
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "RAV 4",
-    "model_ar": "RAV 4",
+    "model_en": "RAV4",
+    "model_ar": "RAV4",
     "trim": "VXR"
   },
   {
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "RAV 4",
-    "model_ar": "RAV 4",
+    "model_en": "RAV4",
+    "model_ar": "RAV4",
     "trim": "XLE"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "RAV4",
+    "model_ar": "RAV4",
+    "trim": "XSE"
   },
   {
     "make_en": "Toyota",
@@ -39981,7 +40245,31 @@
     "origin_country": "Japan",
     "model_en": "Rumion",
     "model_ar": "Rumion",
+    "trim": "G"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Rumion",
+    "model_ar": "Rumion",
+    "trim": "S"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Rumion",
+    "model_ar": "Rumion",
     "trim": "Standard"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Rumion",
+    "model_ar": "Rumion",
+    "trim": "V"
   },
   {
     "make_en": "Toyota",
@@ -40149,6 +40437,14 @@
     "origin_country": "Japan",
     "model_en": "Sienta",
     "model_ar": "Sienta",
+    "trim": "Hybrid"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Sienta",
+    "model_ar": "Sienta",
     "trim": "Luxury"
   },
   {
@@ -40173,6 +40469,30 @@
     "origin_country": "Japan",
     "model_en": "Soarer",
     "model_ar": "Soarer",
+    "trim": "GT"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Soarer",
+    "model_ar": "Soarer",
+    "trim": "GT Limited"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Soarer",
+    "model_ar": "Soarer",
+    "trim": "GT Twin Turbo"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Soarer",
+    "model_ar": "Soarer",
     "trim": "Standard"
   },
   {
@@ -40181,7 +40501,47 @@
     "origin_country": "Japan",
     "model_en": "Solara",
     "model_ar": "سولارا",
+    "trim": "SE"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Solara",
+    "model_ar": "سولارا",
+    "trim": "SE Sport"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Solara",
+    "model_ar": "سولارا",
+    "trim": "SLE"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Solara",
+    "model_ar": "سولارا",
     "trim": "Standard"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Sprinter",
+    "model_ar": "سبرينتر",
+    "trim": "DX"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Sprinter",
+    "model_ar": "سبرينتر",
+    "trim": "GT"
   },
   {
     "make_en": "Toyota",
@@ -40203,6 +40563,30 @@
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
+    "model_en": "Starlet",
+    "model_ar": "ستارليت",
+    "trim": "Xi"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Starlet",
+    "model_ar": "ستارليت",
+    "trim": "XR"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Starlet",
+    "model_ar": "ستارليت",
+    "trim": "XS"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
     "model_en": "Tacoma",
     "model_ar": "تاكوما",
     "trim": "Limited"
@@ -40213,7 +40597,47 @@
     "origin_country": "Japan",
     "model_en": "Tacoma",
     "model_ar": "تاكوما",
+    "trim": "SR"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Tacoma",
+    "model_ar": "تاكوما",
+    "trim": "SR5"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Tacoma",
+    "model_ar": "تاكوما",
     "trim": "Standard"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Tacoma",
+    "model_ar": "تاكوما",
+    "trim": "TRD Off-Road"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Tacoma",
+    "model_ar": "تاكوما",
+    "trim": "TRD Pro"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Tacoma",
+    "model_ar": "تاكوما",
+    "trim": "TRD Sport"
   },
   {
     "make_en": "Toyota",
@@ -40333,7 +40757,7 @@
     "origin_country": "Japan",
     "model_en": "Vellfire",
     "model_ar": "Vellfire",
-    "trim": "Executive"
+    "trim": "Executive Lounge"
   },
   {
     "make_en": "Toyota",
@@ -40357,7 +40781,7 @@
     "origin_country": "Japan",
     "model_en": "Vellfire",
     "model_ar": "Vellfire",
-    "trim": "ZG"
+    "trim": "Z G Edition"
   },
   {
     "make_en": "Toyota",
@@ -40389,7 +40813,55 @@
     "origin_country": "Japan",
     "model_en": "Venza",
     "model_ar": "فينزا",
+    "trim": "LE"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Venza",
+    "model_ar": "فينزا",
+    "trim": "Limited"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Venza",
+    "model_ar": "فينزا",
+    "trim": "Nightshade"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Venza",
+    "model_ar": "فينزا",
     "trim": "Standard"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Venza",
+    "model_ar": "فينزا",
+    "trim": "XLE"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Vios",
+    "model_ar": "Vios",
+    "trim": "E"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Vios",
+    "model_ar": "Vios",
+    "trim": "G"
   },
   {
     "make_en": "Toyota",
@@ -40411,9 +40883,41 @@
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
+    "model_en": "Vitz",
+    "model_ar": "Vitz",
+    "trim": "XR"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Noah",
+    "model_ar": "نواه",
+    "trim": "S-Z"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Noah",
+    "model_ar": "نواه",
+    "trim": "Z"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
     "model_en": "Voxy",
     "model_ar": "Voxy",
     "trim": "Standard"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Voxy",
+    "model_ar": "Voxy",
+    "trim": "S-Z"
   },
   {
     "make_en": "Toyota",
@@ -40443,9 +40947,9 @@
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
-    "model_en": "Yaris",
-    "model_ar": "ياريس",
-    "trim": "GR"
+    "model_en": "Yaris iA",
+    "model_ar": "Yaris iA",
+    "trim": null
   },
   {
     "make_en": "Toyota",
@@ -43939,6 +44443,294 @@
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
+    "model_en": "Land Cruiser FJ",
+    "model_ar": "لاند كروزر FJ",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Coaster",
+    "model_ar": "كوستر",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "GR Corolla",
+    "model_ar": "GR Corolla",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "xA",
+    "model_ar": "XA",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Grand Highlander",
+    "model_ar": "جراند هايلاندر",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Crown Signia",
+    "model_ar": "Crown Signia",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Mirai",
+    "model_ar": "ميراي",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Matrix",
+    "model_ar": "كورولا ماتريكس",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Corolla iM",
+    "model_ar": "Corolla iM",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Estima",
+    "model_ar": "إيستيما",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Wish",
+    "model_ar": "ويش",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Ist",
+    "model_ar": "IST",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Century",
+    "model_ar": "سنشري",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Century SUV",
+    "model_ar": "سنشري SUV",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Ractis",
+    "model_ar": "راكتيس",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Spade",
+    "model_ar": "سبايد",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Raum",
+    "model_ar": "راوم",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Ipsum",
+    "model_ar": "إبسام",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "bB",
+    "model_ar": "bB",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Blade",
+    "model_ar": "بلايد",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Succeed",
+    "model_ar": "ساكسيد",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Caldina",
+    "model_ar": "كالدينا",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Chaser",
+    "model_ar": "تشايسر",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Cresta",
+    "model_ar": "كريستا",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Verossa",
+    "model_ar": "فيروسا",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Windom",
+    "model_ar": "ويندوم",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Brevis",
+    "model_ar": "بريفس",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Cami",
+    "model_ar": "كامي",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Duet",
+    "model_ar": "دويت",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Nadia",
+    "model_ar": "ناديا",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Platz",
+    "model_ar": "بلاتز",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "TownAce",
+    "model_ar": "تاوناس",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Mega Cruiser",
+    "model_ar": "ميجا كروزر",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Esquire",
+    "model_ar": "Esquire",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Aqua",
+    "model_ar": "Aqua",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Prius α",
+    "model_ar": "Prius α",
+    "trim": null
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
     "model_en": "Prado",
     "model_ar": "Prado",
     "trim": "TXR"
@@ -43950,6 +44742,30 @@
     "model_en": "Prado",
     "model_ar": "Prado",
     "trim": "GXL"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Prado",
+    "model_ar": "Prado",
+    "trim": "TXL2"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Prado",
+    "model_ar": "Prado",
+    "trim": "BX"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Prado",
+    "model_ar": "Prado",
+    "trim": "WX"
   },
   {
     "make_en": "Toyota",
@@ -43974,5 +44790,1261 @@
     "model_en": "Hiace",
     "model_ar": "هايس",
     "trim": "DX"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "4Runner",
+    "model_ar": "4Runner",
+    "trim": "Trail"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "4Runner",
+    "model_ar": "4Runner",
+    "trim": "TRD Off-Road Premium"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "4Runner",
+    "model_ar": "4Runner",
+    "trim": "TRD Sport Premium"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "4Runner",
+    "model_ar": "4Runner",
+    "trim": "Platinum"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "4Runner",
+    "model_ar": "4Runner",
+    "trim": "Trailhunter"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Allion",
+    "model_ar": "Allion",
+    "trim": "A15"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Allion",
+    "model_ar": "Allion",
+    "trim": "A18"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Allion",
+    "model_ar": "Allion",
+    "trim": "A20"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Alphard",
+    "model_ar": "الفارد",
+    "trim": "Executive Lounge"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Alphard",
+    "model_ar": "الفارد",
+    "trim": "X"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Alphard",
+    "model_ar": "الفارد",
+    "trim": "S"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Alphard",
+    "model_ar": "الفارد",
+    "trim": "G"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Aurion",
+    "model_ar": "اوريون",
+    "trim": "Sport"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Avalon",
+    "model_ar": "افالون",
+    "trim": "Grande"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Avalon",
+    "model_ar": "افالون",
+    "trim": "Touring"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Avalon",
+    "model_ar": "افالون",
+    "trim": "TRD"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Avalon",
+    "model_ar": "افالون",
+    "trim": "XLE Premium"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Avalon",
+    "model_ar": "افالون",
+    "trim": "XLE Touring"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Avanza",
+    "model_ar": "افانزا",
+    "trim": "XL"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Avanza",
+    "model_ar": "افانزا",
+    "trim": "GLX"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "bZ4X",
+    "model_ar": "bZ4X",
+    "trim": "Touring"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "bZ4X",
+    "model_ar": "bZ4X",
+    "trim": "XLE"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "bZ4X",
+    "model_ar": "bZ4X",
+    "trim": "Limited"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "C-HR",
+    "model_ar": "سي اتش ار",
+    "trim": "Dynamic"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "C-HR",
+    "model_ar": "سي اتش ار",
+    "trim": "XLE"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "C-HR",
+    "model_ar": "سي اتش ار",
+    "trim": "XLE Premium"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "C-HR",
+    "model_ar": "سي اتش ار",
+    "trim": "Limited"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Camry",
+    "model_ar": "كامري",
+    "trim": "S"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Camry",
+    "model_ar": "كامري",
+    "trim": "SE+"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Camry",
+    "model_ar": "كامري",
+    "trim": "Limited"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Camry",
+    "model_ar": "كامري",
+    "trim": "RZ"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Camry",
+    "model_ar": "كامري",
+    "trim": "Touring"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Camry",
+    "model_ar": "كامري",
+    "trim": "L"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Corolla",
+    "model_ar": "كورولا",
+    "trim": "S"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Corolla",
+    "model_ar": "كورولا",
+    "trim": "SE+"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Corolla",
+    "model_ar": "كورولا",
+    "trim": "XLI Executive"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Corolla",
+    "model_ar": "كورولا",
+    "trim": "L"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Corolla",
+    "model_ar": "كورولا",
+    "trim": "XRS"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Corolla",
+    "model_ar": "كورولا",
+    "trim": "LE Eco"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Corolla",
+    "model_ar": "كورولا",
+    "trim": "LE Plus"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Corolla",
+    "model_ar": "كورولا",
+    "trim": "LE Premium"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Corolla",
+    "model_ar": "كورولا",
+    "trim": "S Plus"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Corolla",
+    "model_ar": "كورولا",
+    "trim": "S Premium"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Corolla Cross",
+    "model_ar": "كورولا كروس",
+    "trim": "Limited"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Corolla Cross",
+    "model_ar": "كورولا كروس",
+    "trim": "XL"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Corolla Cross",
+    "model_ar": "كورولا كروس",
+    "trim": "GL"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Corolla Cross",
+    "model_ar": "كورولا كروس",
+    "trim": "S"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Corolla Cross",
+    "model_ar": "كورولا كروس",
+    "trim": "SE"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Corolla Cross",
+    "model_ar": "كورولا كروس",
+    "trim": "XSE"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Crown",
+    "model_ar": "كراون",
+    "trim": "Nightshade"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Crown",
+    "model_ar": "كراون",
+    "trim": "Premium"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "FJ Cruiser",
+    "model_ar": "FJ Cruiser",
+    "trim": "VXR"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "FJ Cruiser",
+    "model_ar": "FJ Cruiser",
+    "trim": "EXR"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "FJ Cruiser",
+    "model_ar": "FJ Cruiser",
+    "trim": "TRD"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "FJ Cruiser",
+    "model_ar": "FJ Cruiser",
+    "trim": "Adventure X"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "FJ Cruiser",
+    "model_ar": "FJ Cruiser",
+    "trim": "Final Edition"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Fortuner",
+    "model_ar": "فورتشنر",
+    "trim": "GX"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Fortuner",
+    "model_ar": "فورتشنر",
+    "trim": "VX"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Fortuner",
+    "model_ar": "فورتشنر",
+    "trim": "TRD"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Granvia",
+    "model_ar": "جرانفيا",
+    "trim": "Premium"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Granvia",
+    "model_ar": "جرانفيا",
+    "trim": "SE"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Granvia",
+    "model_ar": "جرانفيا",
+    "trim": "LS"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "86",
+    "model_ar": "86",
+    "trim": "GT"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "86",
+    "model_ar": "86",
+    "trim": "GTX"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "86",
+    "model_ar": "86",
+    "trim": "VT"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "86",
+    "model_ar": "86",
+    "trim": "VTX"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "86",
+    "model_ar": "86",
+    "trim": "S"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "86",
+    "model_ar": "86",
+    "trim": "TRD"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Harrier",
+    "model_ar": "هاريير",
+    "trim": "S"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Harrier",
+    "model_ar": "هاريير",
+    "trim": "G"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Harrier",
+    "model_ar": "هاريير",
+    "trim": "Z"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Harrier",
+    "model_ar": "هاريير",
+    "trim": "Grand"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Harrier",
+    "model_ar": "هاريير",
+    "trim": "Elegance"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Harrier",
+    "model_ar": "هاريير",
+    "trim": "Premium"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Highlander",
+    "model_ar": "هايلاندر",
+    "trim": "L"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Highlander",
+    "model_ar": "هايلاندر",
+    "trim": "LE Plus"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Highlander",
+    "model_ar": "هايلاندر",
+    "trim": "Limited Platinum"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Innova",
+    "model_ar": "اينوفا",
+    "trim": "GLX"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Innova",
+    "model_ar": "اينوفا",
+    "trim": "VIP"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Land Cruiser",
+    "model_ar": "لاند كروزر",
+    "trim": "Xtreme"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Land Cruiser",
+    "model_ar": "لاند كروزر",
+    "trim": "GXR GT"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Land Cruiser 70",
+    "model_ar": "لاند كروزر 70",
+    "trim": "DX"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Land Cruiser 70",
+    "model_ar": "لاند كروزر 70",
+    "trim": "SDLX"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Land Cruiser 70",
+    "model_ar": "لاند كروزر 70",
+    "trim": "LX"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Land Cruiser 70",
+    "model_ar": "لاند كروزر 70",
+    "trim": "DLX"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Land Cruiser 70",
+    "model_ar": "لاند كروزر 70",
+    "trim": "LX-E"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Land Cruiser 70",
+    "model_ar": "لاند كروزر 70",
+    "trim": "VXR"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Land Cruiser 70",
+    "model_ar": "لاند كروزر 70",
+    "trim": "Limited"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Land Cruiser Pickup",
+    "model_ar": "لاند كروزر بيك آب",
+    "trim": "LX"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Land Cruiser Pickup",
+    "model_ar": "لاند كروزر بيك آب",
+    "trim": "LX Limited"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Land Cruiser FJ",
+    "model_ar": "لاند كروزر FJ",
+    "trim": "EXR"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Land Cruiser FJ",
+    "model_ar": "لاند كروزر FJ",
+    "trim": "GXR"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "LiteAce",
+    "model_ar": "LiteAce",
+    "trim": "GL"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Passo",
+    "model_ar": "باسو",
+    "trim": "X"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Porte",
+    "model_ar": "بورتيه",
+    "trim": "V"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Porte",
+    "model_ar": "بورتيه",
+    "trim": "X"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Porte",
+    "model_ar": "بورتيه",
+    "trim": "Y"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Porte",
+    "model_ar": "بورتيه",
+    "trim": "F"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Porte",
+    "model_ar": "بورتيه",
+    "trim": "G"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Prius",
+    "model_ar": "بريوس",
+    "trim": "Iconic"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Prius",
+    "model_ar": "بريوس",
+    "trim": "Dynamic"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Prius",
+    "model_ar": "بريوس",
+    "trim": "Two"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Prius",
+    "model_ar": "بريوس",
+    "trim": "Three"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Prius",
+    "model_ar": "بريوس",
+    "trim": "Four"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Prius",
+    "model_ar": "بريوس",
+    "trim": "Five"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Prius",
+    "model_ar": "بريوس",
+    "trim": "Two Eco"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Prius",
+    "model_ar": "بريوس",
+    "trim": "Three Touring"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Prius",
+    "model_ar": "بريوس",
+    "trim": "Four Touring"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Prius",
+    "model_ar": "بريوس",
+    "trim": "L Eco"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Prius",
+    "model_ar": "بريوس",
+    "trim": "LE"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Probox",
+    "model_ar": "Probox",
+    "trim": "F"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Raize",
+    "model_ar": "رايز",
+    "trim": "XLE"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Raize",
+    "model_ar": "رايز",
+    "trim": "Limited"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Raize",
+    "model_ar": "رايز",
+    "trim": "E"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Raize",
+    "model_ar": "رايز",
+    "trim": "G"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "RAV4",
+    "model_ar": "RAV4",
+    "trim": "GL"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "RAV4",
+    "model_ar": "RAV4",
+    "trim": "GLE"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "RAV4",
+    "model_ar": "RAV4",
+    "trim": "XLE Premium"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "RAV4",
+    "model_ar": "RAV4",
+    "trim": "TRD Off-Road"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "RAV4",
+    "model_ar": "RAV4",
+    "trim": "Woodland"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "RAV4",
+    "model_ar": "RAV4",
+    "trim": "GR Sport"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Sequoia",
+    "model_ar": "سيكويا",
+    "trim": "1794 Edition"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Sequoia",
+    "model_ar": "سيكويا",
+    "trim": "TRD Sport"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Sienna",
+    "model_ar": "سيينا",
+    "trim": "SE"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Sienna",
+    "model_ar": "سيينا",
+    "trim": "L"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Sienna",
+    "model_ar": "سيينا",
+    "trim": "CE"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Sienta",
+    "model_ar": "Sienta",
+    "trim": "X"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Sienta",
+    "model_ar": "Sienta",
+    "trim": "G"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Sienta",
+    "model_ar": "Sienta",
+    "trim": "Z"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Tacoma",
+    "model_ar": "تاكوما",
+    "trim": "TRD PreRunner"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Tacoma",
+    "model_ar": "تاكوما",
+    "trim": "Trailhunter"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Tacoma",
+    "model_ar": "تاكوما",
+    "trim": "PreRunner"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Tacoma",
+    "model_ar": "تاكوما",
+    "trim": "X-Runner"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Tundra",
+    "model_ar": "تندرا",
+    "trim": "1794 Edition"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Vanguard",
+    "model_ar": "Vanguard",
+    "trim": "240S"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Vanguard",
+    "model_ar": "Vanguard",
+    "trim": "350S"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Vellfire",
+    "model_ar": "Vellfire",
+    "trim": "Z Premier"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Vellfire",
+    "model_ar": "Vellfire",
+    "trim": "X"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Vellfire",
+    "model_ar": "Vellfire",
+    "trim": "V"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Vellfire",
+    "model_ar": "Vellfire",
+    "trim": "ZA"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Vellfire",
+    "model_ar": "Vellfire",
+    "trim": "ZR"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Veloz",
+    "model_ar": "فيلوز",
+    "trim": "GX"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Vitz",
+    "model_ar": "Vitz",
+    "trim": "F"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Vitz",
+    "model_ar": "Vitz",
+    "trim": "U"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Vitz",
+    "model_ar": "Vitz",
+    "trim": "RS"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Vitz",
+    "model_ar": "Vitz",
+    "trim": "Jewela"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Voxy",
+    "model_ar": "Voxy",
+    "trim": "S-G"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Voxy",
+    "model_ar": "Voxy",
+    "trim": "X"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Voxy",
+    "model_ar": "Voxy",
+    "trim": "V"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Voxy",
+    "model_ar": "Voxy",
+    "trim": "Z"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Voxy",
+    "model_ar": "Voxy",
+    "trim": "ZS"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Yaris",
+    "model_ar": "ياريس",
+    "trim": "YX"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Yaris",
+    "model_ar": "ياريس",
+    "trim": "L"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Yaris",
+    "model_ar": "ياريس",
+    "trim": "LE"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Yaris",
+    "model_ar": "ياريس",
+    "trim": "XLE"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Yaris",
+    "model_ar": "ياريس",
+    "trim": "Sport S"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Aygo X",
+    "model_ar": "ايغو X",
+    "trim": "Air Edition"
   }
 ]
