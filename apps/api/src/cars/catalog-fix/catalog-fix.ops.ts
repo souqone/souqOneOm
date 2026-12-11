@@ -922,48 +922,13 @@ export const CATALOG_FIX_OPS: CatalogFixOps = {
     },
     {
       brand: 'Toyota',
-      model: 'Camry',
-      trim: 'TRD',
-    },
-    {
-      brand: 'Toyota',
       model: 'Corolla',
       trim: 'AE86',
     },
     {
       brand: 'Toyota',
       model: 'Corolla',
-      trim: 'Allex',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Corolla',
-      trim: 'Axio',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Corolla',
-      trim: 'Cross',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Corolla',
-      trim: 'Fielder',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Corolla',
       trim: 'Hatchback',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Corolla',
-      trim: 'LE',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Corolla',
-      trim: 'Nightshade',
     },
     {
       brand: 'Toyota',
@@ -977,238 +942,13 @@ export const CATALOG_FIX_OPS: CatalogFixOps = {
     },
     {
       brand: 'Toyota',
-      model: 'Corolla',
-      trim: 'XLE',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Corolla',
-      trim: 'XSE',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Corolla Cross',
-      trim: 'L',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Yaris',
-      trim: 'IA',
-    },
-    {
-      brand: 'Toyota',
       model: 'Crown',
       trim: 'Klugger',
     },
     {
       brand: 'Toyota',
-      model: 'Crown',
-      trim: 'Limited',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Prius',
-      trim: 'Prime',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Prius',
-      trim: 'Prius C',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Prius',
-      trim: 'Prius+',
-    },
-    {
-      brand: 'Toyota',
-      model: 'C-HR',
-      trim: 'LE',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Vios',
-      trim: 'E AT',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Vios',
-      trim: 'G AT',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Rumion',
-      trim: 'G',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Rumion',
-      trim: 'S',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Rumion',
-      trim: 'V',
-    },
-    {
-      brand: 'Toyota',
       model: 'Veloz',
       trim: 'AT',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Land Cruiser',
-      trim: 'Pickup - Shas',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Fortuner',
-      trim: 'TRD Sportivo',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Highlander',
-      trim: 'Platinum',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Highlander',
-      trim: 'XLE',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Highlander',
-      trim: 'XSE',
-    },
-    {
-      brand: 'Toyota',
-      model: 'RAV 4',
-      trim: 'SE',
-    },
-    {
-      brand: 'Toyota',
-      model: 'RAV 4',
-      trim: 'XSE',
-    },
-    {
-      brand: 'Toyota',
-      model: '4 Runner',
-      trim: 'Limited',
-    },
-    {
-      brand: 'Toyota',
-      model: '4 Runner',
-      trim: 'SR5',
-    },
-    {
-      brand: 'Toyota',
-      model: '4 Runner',
-      trim: 'SR5 Premium',
-    },
-    {
-      brand: 'Toyota',
-      model: '4 Runner',
-      trim: 'TRD Pro',
-    },
-    {
-      brand: 'Toyota',
-      model: '4 Runner',
-      trim: 'TRD Sport',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Tacoma',
-      trim: 'SR',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Tacoma',
-      trim: 'SR5',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Tacoma',
-      trim: 'TRD Off-Road',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Tacoma',
-      trim: 'TRD Pro',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Tacoma',
-      trim: 'TRD Sport',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Venza',
-      trim: 'LE',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Venza',
-      trim: 'Limited',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Venza',
-      trim: 'Nightshade',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Venza',
-      trim: 'XLE',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Kluger',
-      trim: 'Grande',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Kluger',
-      trim: 'GX',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Kluger',
-      trim: 'GXL',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Harrier',
-      trim: 'Luxury',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Harrier',
-      trim: 'Luxury SE',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Innova',
-      trim: '2.0G AT',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Innova',
-      trim: 'G',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Innova',
-      trim: 'GX',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Innova',
-      trim: 'VX',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Innova',
-      trim: 'ZX',
     },
     {
       brand: 'Toyota',
@@ -1237,143 +977,18 @@ export const CATALOG_FIX_OPS: CatalogFixOps = {
     },
     {
       brand: 'Toyota',
-      model: 'Allion',
-      trim: 'Premio',
+      model: 'LiteAce',
+      trim: 'AT',
     },
     {
       brand: 'Toyota',
-      model: 'Aygo',
-      trim: 'Aygo X Edge',
+      model: 'LiteAce',
+      trim: 'MT',
     },
     {
       brand: 'Toyota',
-      model: 'Aygo',
-      trim: 'Aygo X Exclusive',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Aygo',
-      trim: 'Aygo X Pure',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Aygo',
-      trim: 'Aygo X Undercover',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Mark II',
-      trim: 'Mark X',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Passo',
-      trim: 'Moda',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Passo',
-      trim: 'Moda G Package',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Passo',
-      trim: 'X L Package',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Probox',
-      trim: 'DX',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Probox',
-      trim: 'DX-J',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Probox',
-      trim: 'GL',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Sienta',
-      trim: 'Hybrid',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Soarer',
-      trim: 'GT',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Soarer',
-      trim: 'GT Limited',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Soarer',
-      trim: 'GT Twin Turbo',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Solara',
-      trim: 'SE',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Solara',
-      trim: 'SE Sport',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Solara',
-      trim: 'SLE',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Sprinter',
-      trim: 'DX',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Sprinter',
-      trim: 'GT',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Starlet',
-      trim: 'XI',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Starlet',
-      trim: 'XR',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Starlet',
-      trim: 'XS',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Vitz',
-      trim: 'XR',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Voxy',
-      trim: 'Noah S-Z',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Voxy',
-      trim: 'Noah Z',
-    },
-    {
-      brand: 'Toyota',
-      model: 'Voxy',
-      trim: 'Voxy S-Z',
+      model: 'bZ',
+      trim: 'bZ5X',
     },
   ],
   trimMoves: [
@@ -1925,6 +1540,227 @@ export const CATALOG_FIX_OPS: CatalogFixOps = {
         },
       },
       keepModel: false,
+    },
+    {
+      brand: 'Toyota',
+      model: 'GR',
+      trimToModel: {
+        'GR 86': {
+          brand: 'Toyota',
+          model: 'GR86',
+          nameAr: 'GR86',
+        },
+        'GR Supra': {
+          brand: 'Toyota',
+          model: 'Supra',
+          nameAr: 'سوبرا',
+        },
+        'GR Supra M/T': {
+          brand: 'Toyota',
+          model: 'Supra',
+          nameAr: 'سوبرا',
+        },
+        'GR Supra RB': {
+          brand: 'Toyota',
+          model: 'Supra',
+          nameAr: 'سوبرا',
+        },
+        'GR Supra M/T RB': {
+          brand: 'Toyota',
+          model: 'Supra',
+          nameAr: 'سوبرا',
+        },
+        'Yaris GR': {
+          brand: 'Toyota',
+          model: 'GR Yaris',
+          nameAr: 'GR Yaris',
+        },
+      },
+      keepModel: false,
+    },
+    {
+      brand: 'Toyota',
+      model: 'Yaris',
+      trimToModel: {
+        GR: {
+          brand: 'Toyota',
+          model: 'GR Yaris',
+          nameAr: 'GR Yaris',
+        },
+        IA: {
+          brand: 'Toyota',
+          model: 'Yaris iA',
+          nameAr: 'Yaris iA',
+        },
+      },
+      keepModel: true,
+    },
+    {
+      brand: 'Toyota',
+      model: 'bZ',
+      trimToModel: {
+        bZ4X: {
+          brand: 'Toyota',
+          model: 'bZ4X',
+          nameAr: 'bZ4X',
+        },
+        bZ3X: {
+          brand: 'Toyota',
+          model: 'bZ3X',
+          nameAr: 'bZ3X',
+        },
+      },
+      keepModel: false,
+    },
+    {
+      brand: 'Toyota',
+      model: 'Aygo',
+      trimToModel: {
+        'Aygo X Edge': {
+          brand: 'Toyota',
+          model: 'Aygo X',
+          nameAr: 'ايغو X',
+          trim: 'Edge',
+        },
+        'Aygo X Exclusive': {
+          brand: 'Toyota',
+          model: 'Aygo X',
+          nameAr: 'ايغو X',
+          trim: 'Exclusive',
+        },
+        'Aygo X Pure': {
+          brand: 'Toyota',
+          model: 'Aygo X',
+          nameAr: 'ايغو X',
+          trim: 'Pure',
+        },
+        'Aygo X Undercover': {
+          brand: 'Toyota',
+          model: 'Aygo X',
+          nameAr: 'ايغو X',
+          trim: 'Undercover',
+        },
+      },
+      keepModel: true,
+    },
+    {
+      brand: 'Toyota',
+      model: 'Land Cruiser',
+      trimToModel: {
+        J70: {
+          brand: 'Toyota',
+          model: 'Land Cruiser 70',
+          nameAr: 'لاند كروزر 70',
+        },
+        'Land Cruiser 70': {
+          brand: 'Toyota',
+          model: 'Land Cruiser 70',
+          nameAr: 'لاند كروزر 70',
+        },
+        'Land Cruiser 76 series': {
+          brand: 'Toyota',
+          model: 'Land Cruiser 70',
+          nameAr: 'لاند كروزر 70',
+        },
+        'Pickup - Shas': {
+          brand: 'Toyota',
+          model: 'Land Cruiser Pickup',
+          nameAr: 'لاند كروزر بيك آب',
+        },
+      },
+      keepModel: true,
+    },
+    {
+      brand: 'Toyota',
+      model: 'Corolla',
+      trimToModel: {
+        Axio: {
+          brand: 'Toyota',
+          model: 'Corolla Axio',
+          nameAr: 'كورولا أكسيو',
+        },
+        Fielder: {
+          brand: 'Toyota',
+          model: 'Corolla Fielder',
+          nameAr: 'كورولا فيلدر',
+        },
+        Allex: {
+          brand: 'Toyota',
+          model: 'Allex',
+          nameAr: 'أليكس',
+        },
+        Cross: {
+          brand: 'Toyota',
+          model: 'Corolla Cross',
+          nameAr: 'كورولا كروس',
+        },
+      },
+      keepModel: true,
+    },
+    {
+      brand: 'Toyota',
+      model: 'Allion',
+      trimToModel: {
+        Premio: {
+          brand: 'Toyota',
+          model: 'Premio',
+          nameAr: 'بريميو',
+        },
+      },
+      keepModel: true,
+    },
+    {
+      brand: 'Toyota',
+      model: 'Mark II',
+      trimToModel: {
+        'Mark X': {
+          brand: 'Toyota',
+          model: 'Mark X',
+          nameAr: 'مارك X',
+        },
+      },
+      keepModel: true,
+    },
+    {
+      brand: 'Toyota',
+      model: 'Prius',
+      trimToModel: {
+        'Prius C': {
+          brand: 'Toyota',
+          model: 'Prius c',
+          nameAr: 'Prius c',
+        },
+        'Prius+': {
+          brand: 'Toyota',
+          model: 'Prius v',
+          nameAr: 'Prius v',
+        },
+        Prime: {
+          brand: 'Toyota',
+          model: 'Prius Prime',
+          nameAr: 'Prius Prime',
+        },
+      },
+      keepModel: true,
+    },
+    {
+      brand: 'Toyota',
+      model: 'Voxy',
+      trimToModel: {
+        'Noah S-Z': {
+          brand: 'Toyota',
+          model: 'Noah',
+          nameAr: 'نواه',
+          trim: 'S-Z',
+        },
+        'Noah Z': {
+          brand: 'Toyota',
+          model: 'Noah',
+          nameAr: 'نواه',
+          trim: 'Z',
+        },
+      },
+      keepModel: true,
     },
   ],
   modelDeletes: [
@@ -2801,6 +2637,41 @@ export const CATALOG_FIX_OPS: CatalogFixOps = {
       toModel: 'VX7',
       toModelAr: 'VX7',
     },
+    {
+      fromBrand: 'Toyota',
+      fromModel: '4 Runner',
+      toBrand: 'Toyota',
+      toModel: '4Runner',
+      toModelAr: '4Runner',
+    },
+    {
+      fromBrand: 'Toyota',
+      fromModel: 'RAV 4',
+      toBrand: 'Toyota',
+      toModel: 'RAV4',
+      toModelAr: 'RAV4',
+    },
+    {
+      fromBrand: 'Toyota',
+      fromModel: 'IQ',
+      toBrand: 'Toyota',
+      toModel: 'iQ',
+      toModelAr: 'iQ',
+    },
+    {
+      fromBrand: 'Toyota',
+      fromModel: 'FJ',
+      toBrand: 'Toyota',
+      toModel: 'FJ Cruiser',
+      toModelAr: 'FJ Cruiser',
+    },
+    {
+      fromBrand: 'Toyota',
+      fromModel: 'GT86',
+      toBrand: 'Toyota',
+      toModel: '86',
+      toModelAr: '86',
+    },
   ],
   modelAdds: [
     {
@@ -2927,6 +2798,186 @@ export const CATALOG_FIX_OPS: CatalogFixOps = {
       brand: 'Yudo',
       model: 'π3',
       nameAr: 'π3',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Land Cruiser FJ',
+      nameAr: 'لاند كروزر FJ',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Coaster',
+      nameAr: 'كوستر',
+    },
+    {
+      brand: 'Toyota',
+      model: 'GR Corolla',
+      nameAr: 'GR Corolla',
+    },
+    {
+      brand: 'Toyota',
+      model: 'xA',
+      nameAr: 'XA',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Grand Highlander',
+      nameAr: 'جراند هايلاندر',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Crown Signia',
+      nameAr: 'Crown Signia',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Mirai',
+      nameAr: 'ميراي',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Matrix',
+      nameAr: 'كورولا ماتريكس',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Corolla iM',
+      nameAr: 'Corolla iM',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Estima',
+      nameAr: 'إيستيما',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Wish',
+      nameAr: 'ويش',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Ist',
+      nameAr: 'IST',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Century',
+      nameAr: 'سنشري',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Century SUV',
+      nameAr: 'سنشري SUV',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Ractis',
+      nameAr: 'راكتيس',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Spade',
+      nameAr: 'سبايد',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Raum',
+      nameAr: 'راوم',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Ipsum',
+      nameAr: 'إبسام',
+    },
+    {
+      brand: 'Toyota',
+      model: 'bB',
+      nameAr: 'bB',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Blade',
+      nameAr: 'بلايد',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Succeed',
+      nameAr: 'ساكسيد',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Caldina',
+      nameAr: 'كالدينا',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Chaser',
+      nameAr: 'تشايسر',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Cresta',
+      nameAr: 'كريستا',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Verossa',
+      nameAr: 'فيروسا',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Windom',
+      nameAr: 'ويندوم',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Brevis',
+      nameAr: 'بريفس',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Cami',
+      nameAr: 'كامي',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Duet',
+      nameAr: 'دويت',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Nadia',
+      nameAr: 'ناديا',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Platz',
+      nameAr: 'بلاتز',
+    },
+    {
+      brand: 'Toyota',
+      model: 'TownAce',
+      nameAr: 'تاوناس',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Mega Cruiser',
+      nameAr: 'ميجا كروزر',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Esquire',
+      nameAr: 'Esquire',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Aqua',
+      nameAr: 'Aqua',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Prius α',
+      nameAr: 'Prius α',
     },
   ],
   trimAdds: [
@@ -3058,7 +3109,7 @@ export const CATALOG_FIX_OPS: CatalogFixOps = {
     {
       brand: 'Toyota',
       model: 'Prado',
-      trims: ['TXR', 'GXL'],
+      trims: ['TXR', 'GXL', 'TXL2', 'BX', 'WX'],
     },
     {
       brand: 'Toyota',
@@ -3069,6 +3120,239 @@ export const CATALOG_FIX_OPS: CatalogFixOps = {
       brand: 'Toyota',
       model: 'Hiace',
       trims: ['DX'],
+    },
+    {
+      brand: 'Toyota',
+      model: '4Runner',
+      trims: ['Trail', 'TRD Off-Road Premium', 'TRD Sport Premium', 'Platinum', 'Trailhunter'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'Allion',
+      trims: ['A15', 'A18', 'A20'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'Alphard',
+      trims: ['Executive Lounge', 'X', 'S', 'G'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'Aurion',
+      trims: ['Sport'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'Avalon',
+      trims: ['Grande', 'Touring', 'TRD', 'XLE Premium', 'XLE Touring'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'Avanza',
+      trims: ['XL', 'GLX'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'bZ4X',
+      trims: ['Touring', 'XLE', 'Limited'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'C-HR',
+      trims: ['Dynamic', 'XLE', 'XLE Premium', 'Limited'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'Camry',
+      trims: ['S', 'SE+', 'Limited', 'RZ', 'Touring', 'L'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'Corolla',
+      trims: [
+        'S',
+        'SE+',
+        'XLI Executive',
+        'L',
+        'XRS',
+        'LE Eco',
+        'LE Plus',
+        'LE Premium',
+        'S Plus',
+        'S Premium',
+      ],
+    },
+    {
+      brand: 'Toyota',
+      model: 'Corolla Cross',
+      trims: ['Limited', 'XL', 'GL', 'S', 'SE', 'XSE'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'Crown',
+      trims: ['Nightshade', 'Premium'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'FJ Cruiser',
+      trims: ['VXR', 'EXR', 'TRD', 'Adventure X', 'Final Edition'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'Fortuner',
+      trims: ['GX', 'VX', 'TRD'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'Granvia',
+      trims: ['Premium', 'SE', 'LS'],
+    },
+    {
+      brand: 'Toyota',
+      model: '86',
+      trims: ['GT', 'GTX', 'VT', 'VTX', 'S', 'TRD'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'Harrier',
+      trims: ['S', 'G', 'Z', 'Grand', 'Elegance', 'Premium'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'Highlander',
+      trims: ['L', 'LE Plus', 'Limited Platinum'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'Innova',
+      trims: ['GLX', 'VIP'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'Land Cruiser',
+      trims: ['Xtreme', 'GXR GT'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'Land Cruiser 70',
+      trims: ['DX', 'SDLX', 'LX', 'DLX', 'LX-E', 'VXR', 'Limited'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'Land Cruiser Pickup',
+      trims: ['LX', 'LX Limited'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'Land Cruiser FJ',
+      trims: ['EXR', 'GXR'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'LiteAce',
+      trims: ['GL'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'Passo',
+      trims: ['X'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'Porte',
+      trims: ['V', 'X', 'Y', 'F', 'G'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'Prius',
+      trims: [
+        'Iconic',
+        'Dynamic',
+        'Two',
+        'Three',
+        'Four',
+        'Five',
+        'Two Eco',
+        'Three Touring',
+        'Four Touring',
+        'L Eco',
+        'LE',
+      ],
+    },
+    {
+      brand: 'Toyota',
+      model: 'Probox',
+      trims: ['F'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'Raize',
+      trims: ['XLE', 'Limited', 'E', 'G'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'RAV4',
+      trims: ['GL', 'GLE', 'XLE Premium', 'TRD Off-Road', 'Woodland', 'GR Sport'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'Sequoia',
+      trims: ['1794 Edition', 'TRD Sport'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'Sienna',
+      trims: ['SE', 'L', 'CE'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'Sienta',
+      trims: ['X', 'G', 'Z'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'Tacoma',
+      trims: ['TRD PreRunner', 'Trailhunter', 'PreRunner', 'X-Runner'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'Tundra',
+      trims: ['1794 Edition'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'Vanguard',
+      trims: ['240S', '350S'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'Vellfire',
+      trims: ['Z Premier', 'X', 'V', 'ZA', 'ZR'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'Veloz',
+      trims: ['GX'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'Vitz',
+      trims: ['F', 'U', 'RS', 'Jewela'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'Voxy',
+      trims: ['S-G', 'X', 'V', 'Z', 'ZS'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'Yaris',
+      trims: ['YX', 'L', 'LE', 'XLE', 'Sport S'],
+    },
+    {
+      brand: 'Toyota',
+      model: 'Aygo X',
+      trims: ['Air Edition'],
     },
   ],
   trimRenames: [
@@ -3090,11 +3374,113 @@ export const CATALOG_FIX_OPS: CatalogFixOps = {
       from: 'limited',
       to: 'Limited',
     },
+    {
+      brand: 'Toyota',
+      model: 'Camry',
+      from: 'E HEV',
+      to: 'E',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Camry',
+      from: 'LE HEV',
+      to: 'LE',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Camry',
+      from: 'E Plus HEV',
+      to: 'E Plus',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Camry',
+      from: 'Lumiere HEV',
+      to: 'Lumiere',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Celica',
+      from: 'GTS',
+      to: 'GT-S',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Starlet',
+      from: 'XI',
+      to: 'Xi',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Vellfire',
+      from: 'Executive',
+      to: 'Executive Lounge',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Vellfire',
+      from: 'ZG',
+      to: 'Z G Edition',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Vios',
+      from: 'E AT',
+      to: 'E',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Vios',
+      from: 'G AT',
+      to: 'G',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Voxy',
+      from: 'Voxy S-Z',
+      to: 'S-Z',
+    },
+    {
+      brand: 'Toyota',
+      model: 'FJ',
+      from: 'XTREME',
+      to: 'Xtreme',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Land Cruiser',
+      from: 'GR',
+      to: 'GR Sport',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Innova',
+      from: '2.0G AT',
+      to: 'G',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Innova',
+      from: '2.0X AT',
+      to: 'X',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Previa',
+      from: 'DX Super Charged',
+      to: 'DX',
+    },
+    {
+      brand: 'Toyota',
+      model: 'Previa',
+      from: 'LE Super Charged',
+      to: 'LE',
+    },
   ],
   brandDeletesIfEmpty: ['DFM'],
   expected: {
     brands: 146,
-    models: 1801,
-    trims: 3726,
+    models: 1853,
+    trims: 3934,
   },
 };
