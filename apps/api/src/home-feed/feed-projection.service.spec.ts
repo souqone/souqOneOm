@@ -9,6 +9,8 @@ import { FeedProjectionWorker } from './feed-projection.worker';
 import { HomeFeedModule } from './home-feed.module';
 import { FeedScoreService } from './feed-score.service';
 import { FeedSellerStatsService } from './feed-seller-stats.service';
+import { FeedDriftCheckService } from './feed-drift-check.service';
+import { FeedRetentionService } from './feed-retention.service';
 import { FEED_ENTITY_CONFIG, FEED_PROJECTION_QUEUE } from './home-feed.constants';
 
 const CREATED = new Date('2026-12-12T00:00:00Z');
@@ -211,6 +213,8 @@ describe('HomeFeedModule (DI proof)', () => {
     expect(moduleRef.get(FeedProjectionWorker)).toBeInstanceOf(FeedProjectionWorker);
     expect(moduleRef.get(FeedScoreService)).toBeInstanceOf(FeedScoreService);
     expect(moduleRef.get(FeedSellerStatsService)).toBeInstanceOf(FeedSellerStatsService);
+    expect(moduleRef.get(FeedDriftCheckService)).toBeInstanceOf(FeedDriftCheckService);
+    expect(moduleRef.get(FeedRetentionService)).toBeInstanceOf(FeedRetentionService);
     expect(moduleRef.get(getQueueToken(FEED_PROJECTION_QUEUE))).toBe(queue);
     await moduleRef.close();
   });
