@@ -3,9 +3,12 @@ import { Test } from '@nestjs/testing';
 import { getQueueToken } from '@nestjs/bull';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { RedisService } from '../redis/redis.service';
 import { FeedProjectionService } from './feed-projection.service';
 import { FeedProjectionWorker } from './feed-projection.worker';
 import { HomeFeedModule } from './home-feed.module';
+import { FeedScoreService } from './feed-score.service';
+import { FeedSellerStatsService } from './feed-seller-stats.service';
 import { FEED_ENTITY_CONFIG, FEED_PROJECTION_QUEUE } from './home-feed.constants';
 
 const CREATED = new Date('2026-12-12T00:00:00Z');
@@ -185,9 +188,15 @@ describe('FeedProjectionWorker', () => {
 });
 
 describe('HomeFeedModule (DI proof)', () => {
-  it('boots with the projection service, worker and an exported queue', async () => {
+  it('boots with the projection service, worker, score jobs and an exported queue', async () => {
     @Global()
-    @Module({ providers: [{ provide: PrismaService, useValue: {} }], exports: [PrismaService] })
+    @Module({
+      providers: [
+        { provide: PrismaService, useValue: {} },
+        { provide: RedisService, useValue: {} },
+      ],
+      exports: [PrismaService, RedisService],
+    })
     class FakePrismaModule {}
 
     const queue = { addBulk: jest.fn() };
@@ -200,6 +209,8 @@ describe('HomeFeedModule (DI proof)', () => {
 
     expect(moduleRef.get(FeedProjectionService)).toBeInstanceOf(FeedProjectionService);
     expect(moduleRef.get(FeedProjectionWorker)).toBeInstanceOf(FeedProjectionWorker);
+    expect(moduleRef.get(FeedScoreService)).toBeInstanceOf(FeedScoreService);
+    expect(moduleRef.get(FeedSellerStatsService)).toBeInstanceOf(FeedSellerStatsService);
     expect(moduleRef.get(getQueueToken(FEED_PROJECTION_QUEUE))).toBe(queue);
     await moduleRef.close();
   });
