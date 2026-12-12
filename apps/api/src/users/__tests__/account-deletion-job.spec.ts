@@ -76,6 +76,15 @@ describe('AccountDeletionJob (PR 2B Unit Tests)', () => {
       message: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       transportQuote: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       subscription: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      feedDeviceLink: {
+        findMany: jest.fn().mockResolvedValue([{ deviceId: 'device-1' }]),
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      userInterest: { deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      userSearchEvent: { deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      feedPersonalizationSetting: { deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      feedSellerStat: { deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      feedItem: { deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
     };
 
     mockPrisma = {
@@ -457,6 +466,27 @@ describe('AccountDeletionJob (PR 2B Unit Tests)', () => {
       expect(txMock.pushSubscription.deleteMany).toHaveBeenCalledWith({ where: { userId: candidate.id } });
       expect(txMock.favorite.deleteMany).toHaveBeenCalledWith({ where: { userId: candidate.id } });
       expect(txMock.notification.deleteMany).toHaveBeenCalledWith({ where: { userId: candidate.id } });
+    });
+
+    it('deletes the home feed data of the account and its linked devices in the same transaction (G10)', async () => {
+      await job.runAccountDeletion();
+
+      const subjects = {
+        OR: [
+          { subjectType: 'USER', subjectId: candidate.id },
+          { subjectType: 'DEVICE', subjectId: { in: ['device-1'] } },
+        ],
+      };
+      expect(txMock.feedDeviceLink.findMany).toHaveBeenCalledWith({
+        where: { userId: candidate.id },
+        select: { deviceId: true },
+      });
+      expect(txMock.userInterest.deleteMany).toHaveBeenCalledWith({ where: subjects });
+      expect(txMock.userSearchEvent.deleteMany).toHaveBeenCalledWith({ where: subjects });
+      expect(txMock.feedPersonalizationSetting.deleteMany).toHaveBeenCalledWith({ where: subjects });
+      expect(txMock.feedDeviceLink.deleteMany).toHaveBeenCalledWith({ where: { userId: candidate.id } });
+      expect(txMock.feedSellerStat.deleteMany).toHaveBeenCalledWith({ where: { userId: candidate.id } });
+      expect(txMock.feedItem.deleteMany).toHaveBeenCalledWith({ where: { sellerId: candidate.id } });
     });
 
     it('wipes listing image table rows without deleting parent listings', async () => {
