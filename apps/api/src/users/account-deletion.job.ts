@@ -17,6 +17,7 @@ import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { MailService } from '../mail/mail.service';
 import { AccessTokenGate } from '../auth/access-token-gate.service';
 import { extractCloudinaryPublicId } from '../common/utils/cloudinary-url.util';
+import { deleteFeedPersonalData } from '../home-feed/feed-personal-data';
 
 export const ACCOUNT_DELETION_LOCK_KEY = 'lock:account-deletion';
 export const ACCOUNT_DELETION_LOCK_TTL = 600; // 10 minutes in seconds
@@ -437,6 +438,10 @@ export class AccountDeletionJob {
                     },
                   });
                 }
+
+                // Home feed (G10): interests, searches, device links, setting, reply stats
+                // and the card snapshots of their listings, in this same transaction.
+                await deleteFeedPersonalData(tx, candidate.id, { wholeAccount: true });
 
                 // 4(c) Anonymization matrix across the 11 entities in OWNER_VISIBILITY_REGISTRY
                 for (const config of OWNER_VISIBILITY_REGISTRY) {
