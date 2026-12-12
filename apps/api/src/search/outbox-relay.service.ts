@@ -3,6 +3,14 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
 import { Queue } from 'bull';
 import { InjectQueue } from '@nestjs/bull';
+import {
+  FEED_PROJECTION_BACKOFF_DELAY_MS,
+  FEED_PROJECTION_JOB,
+  FEED_PROJECTION_JOB_ATTEMPTS,
+  FEED_PROJECTION_QUEUE,
+  isFeedEntityType,
+  isFeedProjectionEnabled,
+} from '../home-feed/home-feed.constants';
 
 interface LockedOutboxEvent {
   id: string;
@@ -30,6 +38,7 @@ export class OutboxRelayService {
   constructor(
     private readonly prisma: PrismaService,
     @InjectQueue('search-sync') private readonly searchSyncQueue: Queue,
+    @InjectQueue(FEED_PROJECTION_QUEUE) private readonly feedProjectionQueue: Queue,
   ) {}
 
   @Cron(CronExpression.EVERY_SECOND)
@@ -90,6 +99,25 @@ export class OutboxRelayService {
           }));
 
           await this.searchSyncQueue.addBulk(jobs);
+
+          // Home feed: the same events keep feed_items in step (one job per
+          // listing event; the worker reads the row from the database).
+          if (isFeedProjectionEnabled()) {
+            const feedJobs = lockedEvents
+              .filter((e) => isFeedEntityType(e.entityType))
+              .map((e) => ({
+                name: FEED_PROJECTION_JOB,
+                data: { entityId: e.entityId, entityType: e.entityType, action: e.action, eventId: e.id },
+                opts: {
+                  attempts: FEED_PROJECTION_JOB_ATTEMPTS,
+                  backoff: { type: 'exponential', delay: FEED_PROJECTION_BACKOFF_DELAY_MS },
+                  removeOnComplete: true,
+                },
+              }));
+            if (feedJobs.length > 0) {
+              await this.feedProjectionQueue.addBulk(feedJobs);
+            }
+          }
 
           // Mark as completed
           await tx.outboxEvent.updateMany({
