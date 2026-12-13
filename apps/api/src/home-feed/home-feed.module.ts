@@ -17,6 +17,9 @@ import { HomeFeedService } from './api/home-feed.service';
 import { FeedEngagementListener } from './events/feed-engagement.listener';
 import { FeedEventsController } from './events/feed-events.controller';
 import { FeedInterestsWriter } from './events/feed-interests.writer';
+import { FeedDeviceMergeService } from './personalization/feed-device-merge.service';
+import { FeedPersonalizationController } from './personalization/feed-personalization.controller';
+import { FeedPersonalizationService } from './personalization/feed-personalization.service';
 import { FeedEventsService } from './events/feed-events.service';
 import { FeedStatsBuffer } from './events/feed-stats.buffer';
 
@@ -32,7 +35,7 @@ import { FeedStatsBuffer } from './events/feed-stats.buffer';
  */
 @Module({
   imports: [BullModule.registerQueue({ name: FEED_PROJECTION_QUEUE })],
-  controllers: [HomeFeedController, FeedEventsController],
+  controllers: [HomeFeedController, FeedEventsController, FeedPersonalizationController],
   providers: [
     FeedProjectionService,
     FeedProjectionWorker,
@@ -49,6 +52,8 @@ import { FeedStatsBuffer } from './events/feed-stats.buffer';
     FeedStatsBuffer,
     FeedEventsService,
     FeedInterestsWriter,
+    FeedDeviceMergeService,
+    FeedPersonalizationService,
     FeedEngagementListener,
   ],
   exports: [BullModule, FeedProjectionService],

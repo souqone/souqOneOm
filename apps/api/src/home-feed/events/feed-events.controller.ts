@@ -7,6 +7,7 @@ import { ThrottleGuestsByDevice } from '../../common/decorators/throttle-guests-
 import { readDeviceIdHeader } from '../../common/utils/device-id';
 import { EVENT_BATCHES_PER_MINUTE } from './feed-events.constants';
 import { FeedEventsBatchDto, FeedEventsResponse } from './feed-events.dto';
+import { FeedDeviceMergeService } from '../personalization/feed-device-merge.service';
 import { FeedEventsService } from './feed-events.service';
 
 /**
@@ -17,7 +18,10 @@ import { FeedEventsService } from './feed-events.service';
 @Controller('events')
 @ThrottleGuestsByDevice()
 export class FeedEventsController {
-  constructor(private readonly events: FeedEventsService) {}
+  constructor(
+    private readonly events: FeedEventsService,
+    private readonly merge: FeedDeviceMergeService,
+  ) {}
 
   @Post()
   @HttpCode(202)
@@ -31,6 +35,8 @@ export class FeedEventsController {
   ): Promise<FeedEventsResponse> {
     const userId = viewer?.sub ?? null;
     const deviceId = readDeviceIdHeader(deviceHeader);
+    // Contract section 3: a token and a device id together merge the device once.
+    void this.merge.mergeIfNeeded(userId, deviceId);
     return this.events.ingest({ userId, deviceId, events: body.events, now: new Date() });
   }
 }
