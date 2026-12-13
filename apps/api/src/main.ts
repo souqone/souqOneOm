@@ -15,6 +15,7 @@ import { NormalizeImagesInterceptor } from './common/interceptors/normalize-imag
 import { RedisIoAdapter } from './common/adapters/redis-io.adapter';
 import { validateProductionEnv } from './config/env.validator';
 import { createCorsOptions } from './config/cors.config';
+import { homeCompression } from './common/http/home-compression';
 import { setupSwagger } from './config/swagger.config';
 import * as path from 'path';
 
@@ -30,6 +31,9 @@ async function bootstrap() {
 
   // M-8: trust the first proxy hop so req.ip / X-Forwarded-For reflects the real client IP
   app.set('trust proxy', 1);
+
+  // gzip for the home feed routes only (see home-compression.ts)
+  app.use(homeCompression());
 
   // Set JSON & URL-encoded payload limits (2MB) while preserving rawBody for Webhooks
   applyBodyParsers(app);
