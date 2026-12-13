@@ -1,6 +1,11 @@
-import { ThrottlerGuard } from '@nestjs/throttler';
+import { ThrottlerGuard, ThrottlerRequest } from '@nestjs/throttler';
 import { Injectable, ExecutionContext, HttpException, HttpStatus } from '@nestjs/common';
 import { verifyAccessToken } from '../../config/jwt.config';
+import { THROTTLE_GUESTS_BY_DEVICE } from '../decorators/throttle-guests-by-device.decorator';
+import { readDeviceIdHeader } from '../utils/device-id';
+
+/** On @ThrottleGuestsByDevice routes, one IP may carry this many times a device's limit. */
+export const GUEST_IP_LIMIT_FACTOR = 10;
 
 /**
  * Resolves the throttler identity for a request:
@@ -63,6 +68,40 @@ export function resolveThrottleIdentity(req: Record<string, any>): string {
 export class CustomThrottlerGuard extends ThrottlerGuard {
   protected async getTracker(req: Record<string, any>): Promise<string> {
     return resolveThrottleIdentity(req);
+  }
+
+  /**
+   * Home plan G9. On @ThrottleGuestsByDevice routes a guest with a valid
+   * X-Device-Id is counted by device, and the IP is counted too against a
+   * limit GUEST_IP_LIMIT_FACTOR times wider, so rotating device ids from one
+   * IP is still bounded. Everything else is unchanged.
+   */
+  protected async handleRequest(props: ThrottlerRequest): Promise<boolean> {
+    const { context } = props;
+    const byDevice = this.reflector.getAllAndOverride<boolean>(THROTTLE_GUESTS_BY_DEVICE, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (!byDevice) return super.handleRequest(props);
+
+    const { req } = this.getRequestResponse(context);
+    const identity = resolveThrottleIdentity(req);
+    if (identity.startsWith('user-')) return super.handleRequest(props);
+
+    const deviceId = readDeviceIdHeader(req.headers?.['x-device-id']);
+    if (!deviceId) return super.handleRequest(props);
+
+    const ipName = `${props.throttler.name ?? 'default'}-guest-ip`;
+    const ipRecord = await this.storageService.increment(
+      this.generateKey(context, identity, ipName),
+      props.ttl,
+      props.limit * GUEST_IP_LIMIT_FACTOR,
+      props.blockDuration,
+      ipName,
+    );
+    if (ipRecord.isBlocked) await this.throwThrottlingException();
+
+    return super.handleRequest({ ...props, getTracker: async () => `device-${deviceId}` });
   }
 
   protected generateKey(context: ExecutionContext, suffix: string, name: string): string {

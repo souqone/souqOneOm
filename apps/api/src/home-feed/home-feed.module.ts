@@ -11,6 +11,7 @@ import { FeedSessionStore } from './session/feed-session.store';
 import { FeedCandidatesRepository } from './api/feed-candidates.repository';
 import { FeedInterestsService } from './api/feed-interests.service';
 import { FeedLocationService } from './api/feed-location.service';
+import { FeedNewCountService } from './api/feed-new-count.service';
 import { HomeFeedController } from './api/home-feed.controller';
 import { HomeFeedService } from './api/home-feed.service';
 
@@ -37,6 +38,7 @@ import { HomeFeedService } from './api/home-feed.service';
     FeedLocationService,
     FeedInterestsService,
     HomeFeedService,
+    FeedNewCountService,
   ],
   exports: [BullModule, FeedProjectionService],
 })

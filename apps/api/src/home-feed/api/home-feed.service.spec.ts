@@ -19,7 +19,7 @@ import { EntityRef, FeedCandidatesRepository, refKey } from './feed-candidates.r
 import { FeedInterestsService } from './feed-interests.service';
 import { FeedLocationService } from './feed-location.service';
 import { FeedCardItem, FeedStripItem, HomeFeedResponse } from './home-feed.contract';
-import { readDeviceId } from './home-feed.controller';
+import { readDeviceIdHeader as readDeviceId } from '../../common/utils/device-id';
 import { HomeFeedService, indexAfterRows } from './home-feed.service';
 
 const NOW = new Date('2026-12-13T12:00:00Z');
@@ -376,7 +376,7 @@ describe('indexAfterRows', () => {
   });
 });
 
-describe('readDeviceId (G9)', () => {
+describe('readDeviceIdHeader (G9)', () => {
   it('accepts a UUID v4, ignores a missing header and rejects anything else', () => {
     expect(readDeviceId(undefined)).toBeNull();
     expect(readDeviceId('0F8FAD5B-D9CB-469F-A165-70867728950E')).toBe('0f8fad5b-d9cb-469f-a165-70867728950e');

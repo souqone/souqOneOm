@@ -1,34 +1,23 @@
-import { BadRequestException, Controller, Get, Headers, Header, Query, UseGuards } from '@nestjs/common';
-import { isUUID } from 'class-validator';
+import { Controller, Get, Headers, Header, NotFoundException, Query, UseGuards } from '@nestjs/common';
 import { OptionalJwtAuthGuard } from '../../auth/optional-jwt-auth.guard';
 import type { JwtPayload } from '../../auth/auth.types';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { ThrottleGuestsByDevice } from '../../common/decorators/throttle-guests-by-device.decorator';
+import { readDeviceIdHeader } from '../../common/utils/device-id';
+import { FeedNewCountService, NewCountResponse } from './feed-new-count.service';
+import { HomeFeedNewCountQueryDto } from './home-feed-new-count.dto';
 import { HomeFeedQueryDto } from './home-feed-query.dto';
 import { HomeFeedResponse } from './home-feed.contract';
 import { HomeFeedService } from './home-feed.service';
 
-/**
- * Reads X-Device-Id for a guest (G9). Missing is fine; present but not a
- * UUID v4 is a 400, so a bad header never becomes a shared interest key.
- */
-export function readDeviceId(raw: string | string[] | undefined): string | null {
-  if (raw === undefined) return null;
-  const value = Array.isArray(raw) ? raw[0] : raw;
-  if (value === undefined || value === '') return null;
-  if (!isUUID(value, 4)) {
-    throw new BadRequestException({
-      statusCode: 400,
-      code: 'VALIDATION_FAILED',
-      message: 'X-Device-Id غير صالح',
-    });
-  }
-  return value.toLowerCase();
-}
-
 /** Smart home feed (contract section 4). Off unless HOME_FEED_V2_ENABLED or the allowlist says so. */
 @Controller('home/feed')
+@ThrottleGuestsByDevice()
 export class HomeFeedController {
-  constructor(private readonly feed: HomeFeedService) {}
+  constructor(
+    private readonly feed: HomeFeedService,
+    private readonly newCount: FeedNewCountService,
+  ) {}
 
   /** The app asks this before it shows the new home (G15). */
   @Get('config')
@@ -47,7 +36,24 @@ export class HomeFeedController {
     @CurrentUser() viewer?: JwtPayload,
   ): Promise<HomeFeedResponse> {
     const userId = viewer?.sub ?? null;
-    const deviceId = readDeviceId(deviceHeader);
+    const deviceId = readDeviceIdHeader(deviceHeader);
     return this.feed.getFeed({ userId, deviceId: userId ? null : deviceId, query });
+  }
+
+  /** New listings since the first page (contract section 6). The app asks every minute while the home is open. */
+  @Get('new-count')
+  @UseGuards(OptionalJwtAuthGuard)
+  @Header('Cache-Control', 'private, no-store')
+  getNewCount(
+    @Query() query: HomeFeedNewCountQueryDto,
+    @Headers('x-device-id') deviceHeader: string | undefined,
+    @CurrentUser() viewer?: JwtPayload,
+  ): Promise<NewCountResponse> {
+    const userId = viewer?.sub ?? null;
+    readDeviceIdHeader(deviceHeader);
+    if (!this.feed.isEnabledFor(userId)) {
+      throw new NotFoundException({ statusCode: 404, code: 'HOME_FEED_DISABLED', message: 'الصفحة غير متاحة' });
+    }
+    return this.newCount.count({ section: query.section ?? 'all', since: query.since, userId });
   }
 }
