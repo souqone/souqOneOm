@@ -53,6 +53,7 @@ export const PUBLIC_ROUTES_ALLOWLIST = [
   'GET /listings/search/suggestions',
   'GET /locations/governorates',
   'GET /locations/wilayas',
+  'GET /locations/nearest-wilaya',
   'GET /notifications/push/vapid-key',
   'GET /operators',
   'GET /operators/:id',

@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { WILAYA_CENTROIDS } from '../src/locations/wilaya-centroids';
 
 const prisma = new PrismaClient({
   datasources: {
@@ -157,6 +158,22 @@ async function main() {
     });
     console.log(`Upserted Governorate: ${gov.nameEn} with ${wilayas.length} wilayas`);
   }
+  // Wilaya centre points, the same rows as the fill_wilaya_centroids migration.
+  // A point that is already set is left as it is.
+  let filled = 0;
+  for (const c of WILAYA_CENTROIDS) {
+    const res = await prisma.wilaya.updateMany({
+      where: {
+        nameEn: c.wilayaNameEn,
+        governorate: { nameEn: c.governorateNameEn },
+        latitude: null,
+        longitude: null,
+      },
+      data: { latitude: c.latitude, longitude: c.longitude },
+    });
+    filled += res.count;
+  }
+  console.log(`Filled ${filled} wilaya centre points`);
   console.log('Seeding finished.');
 }
 
