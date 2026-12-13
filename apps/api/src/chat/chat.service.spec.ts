@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { MessageType } from '@prisma/client';
+import { ListingStatus, MessageType } from '@prisma/client';
 import { ChatService } from './chat.service';
 import { SendMessageDto } from './dto/send-message.dto';
 import { partialDto } from '../../test/helpers/dto-builders';
@@ -502,6 +502,109 @@ describe('ChatService', () => {
       const res = await service.deleteMessage('msg-err-1', 'buyer-1');
       expect(res).toEqual({ messageId: 'msg-err-1', conversationId: 'conv-1' });
       expect(mockUploads.deleteFile).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('D-519 conversation listing.status', () => {
+    function projectListingBySelect(
+      raw: Record<string, unknown>,
+      select?: Record<string, unknown>,
+    ): Record<string, unknown> {
+      if (!select) return raw;
+      const projected: Record<string, unknown> = {};
+      for (const key of Object.keys(select)) {
+        if (select[key]) {
+          projected[key] = raw[key];
+        }
+      }
+      return projected;
+    }
+
+    const fullListingRow = {
+      id: 'listing-sold-1',
+      title: 'تويوتا لاندكروزر 2023',
+      slug: 'toyota-land-cruiser-2023',
+      sellerId: 'seller-1',
+      status: ListingStatus.SOLD,
+      images: [{ url: 'https://cdn.example.com/car.jpg' }],
+    };
+
+    it('includes listing.status in getConversations when Prisma projects by select', async () => {
+      mockPrisma.conversation.findMany.mockImplementation(async (args?: { include?: { listing?: { select?: Record<string, unknown> } } }) => [
+        {
+          id: 'conv-list-1',
+          entityType: 'LISTING',
+          entityId: fullListingRow.id,
+          listingId: fullListingRow.id,
+          listing: projectListingBySelect(fullListingRow, args?.include?.listing?.select),
+          participants: [
+            { userId: 'buyer-1', user: { id: 'buyer-1', username: 'buyer', displayName: 'Buyer', avatarUrl: null } },
+            { userId: 'seller-1', user: { id: 'seller-1', username: 'seller', displayName: 'Seller', avatarUrl: null } },
+          ],
+          messages: [],
+        },
+      ]);
+
+      const rooms = await service.getConversations('buyer-1');
+
+      expect(rooms).toHaveLength(1);
+      expect(rooms[0].listing?.status).toBe(ListingStatus.SOLD);
+    });
+
+    it('includes listing.status in createOrGetConversation (existing and new) when Prisma projects by select', async () => {
+      mockPrisma.listing.findUnique.mockResolvedValue({
+        id: fullListingRow.id,
+        sellerId: fullListingRow.sellerId,
+        title: fullListingRow.title,
+        status: ListingStatus.ACTIVE,
+        hiddenByOwnerStatus: false,
+        images: fullListingRow.images,
+      });
+      mockPrisma.user.findUnique.mockResolvedValue({ id: 'seller-1', status: 'ACTIVE' });
+
+      // Existing conversation path
+      mockPrisma.conversation.findFirst.mockImplementationOnce(
+        async (args?: { include?: { listing?: { select?: Record<string, unknown> } } }) => ({
+          id: 'conv-existing-1',
+          entityType: 'LISTING',
+          entityId: fullListingRow.id,
+          listingId: fullListingRow.id,
+          listing: projectListingBySelect(fullListingRow, args?.include?.listing?.select),
+          participants: [
+            { userId: 'buyer-1', isArchived: false, user: { id: 'buyer-1', username: 'buyer', displayName: 'Buyer', avatarUrl: null } },
+            { userId: 'seller-1', isArchived: false, user: { id: 'seller-1', username: 'seller', displayName: 'Seller', avatarUrl: null } },
+          ],
+          messages: [],
+        }),
+      );
+
+      const existingRoom = await service.createOrGetConversation(
+        { entityType: 'LISTING', entityId: fullListingRow.id },
+        'buyer-1',
+      );
+      expect(existingRoom.listing?.status).toBe(ListingStatus.SOLD);
+
+      // New conversation path
+      mockPrisma.conversation.findFirst.mockResolvedValueOnce(null);
+      mockPrisma.conversation.create.mockImplementationOnce(
+        async (args?: { include?: { listing?: { select?: Record<string, unknown> } } }) => ({
+          id: 'conv-created-1',
+          entityType: 'LISTING',
+          entityId: fullListingRow.id,
+          listingId: fullListingRow.id,
+          listing: projectListingBySelect(fullListingRow, args?.include?.listing?.select),
+          participants: [
+            { userId: 'buyer-1', user: { id: 'buyer-1', username: 'buyer', displayName: 'Buyer', avatarUrl: null } },
+            { userId: 'seller-1', user: { id: 'seller-1', username: 'seller', displayName: 'Seller', avatarUrl: null } },
+          ],
+        }),
+      );
+
+      const createdRoom = await service.createOrGetConversation(
+        { entityType: 'LISTING', entityId: fullListingRow.id },
+        'buyer-1',
+      );
+      expect(createdRoom.listing?.status).toBe(ListingStatus.SOLD);
     });
   });
 });
