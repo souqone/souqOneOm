@@ -13,6 +13,10 @@ import { CreateConversationDto } from './dto/create-conversation.dto';
 import { SendMessageDto } from './dto/send-message.dto';
 import { GetMessagesDto } from './dto/get-messages.dto';
 import { CHAT_EVENTS } from './chat.events';
+import {
+  HOME_FEED_ENGAGEMENT_EVENT,
+  HomeFeedEngagementPayload,
+} from '../common/events/home-feed-engagement.event';
 import { NotificationsService } from '../notifications/notifications.service';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
 import {
@@ -274,6 +278,15 @@ export class ChatService {
       conversationId: created.id,
       participantUserIds: created.participants.map((p) => p.userId),
     });
+    // Home plan R4: the home feed counts a new chat where it happens.
+    const engagement: HomeFeedEngagementPayload = {
+      kind: 'chat',
+      entityType,
+      entityId,
+      actorUserId: userId,
+      at: new Date(),
+    };
+    this.events.emit(HOME_FEED_ENGAGEMENT_EVENT, engagement);
 
     return buildEnrichedConversationResponse(created, userId, {
       entityType,

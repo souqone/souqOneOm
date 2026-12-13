@@ -14,6 +14,10 @@ import { FeedLocationService } from './api/feed-location.service';
 import { FeedNewCountService } from './api/feed-new-count.service';
 import { HomeFeedController } from './api/home-feed.controller';
 import { HomeFeedService } from './api/home-feed.service';
+import { FeedEngagementListener } from './events/feed-engagement.listener';
+import { FeedEventsController } from './events/feed-events.controller';
+import { FeedEventsService } from './events/feed-events.service';
+import { FeedStatsBuffer } from './events/feed-stats.buffer';
 
 /**
  * Smart home feed, server data (phase 1): keeps feed_items in step with the
@@ -22,10 +26,12 @@ import { HomeFeedService } from './api/home-feed.service';
  * stats and searches. Exports the queue so the outbox relay can enqueue to it.
  * Phase 2 adds GET /home/feed and its Redis page sessions, off behind
  * HOME_FEED_V2_ENABLED and HOME_FEED_V2_ALLOWLIST.
+ * Phase 3 adds POST /events and the daily stats it and the favourite and
+ * chat services feed (HOME_FEED_EVENTS_DISABLED turns recording off).
  */
 @Module({
   imports: [BullModule.registerQueue({ name: FEED_PROJECTION_QUEUE })],
-  controllers: [HomeFeedController],
+  controllers: [HomeFeedController, FeedEventsController],
   providers: [
     FeedProjectionService,
     FeedProjectionWorker,
@@ -39,6 +45,9 @@ import { HomeFeedService } from './api/home-feed.service';
     FeedInterestsService,
     HomeFeedService,
     FeedNewCountService,
+    FeedStatsBuffer,
+    FeedEventsService,
+    FeedEngagementListener,
   ],
   exports: [BullModule, FeedProjectionService],
 })
