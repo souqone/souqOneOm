@@ -4,6 +4,7 @@ import type { JwtPayload } from '../../auth/auth.types';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { ThrottleGuestsByDevice } from '../../common/decorators/throttle-guests-by-device.decorator';
 import { readDeviceIdHeader } from '../../common/utils/device-id';
+import { FeedDeviceMergeService } from '../personalization/feed-device-merge.service';
 import { FeedNewCountService, NewCountResponse } from './feed-new-count.service';
 import { HomeFeedNewCountQueryDto } from './home-feed-new-count.dto';
 import { HomeFeedQueryDto } from './home-feed-query.dto';
@@ -17,6 +18,7 @@ export class HomeFeedController {
   constructor(
     private readonly feed: HomeFeedService,
     private readonly newCount: FeedNewCountService,
+    private readonly merge: FeedDeviceMergeService,
   ) {}
 
   /** The app asks this before it shows the new home (G15). */
@@ -37,6 +39,8 @@ export class HomeFeedController {
   ): Promise<HomeFeedResponse> {
     const userId = viewer?.sub ?? null;
     const deviceId = readDeviceIdHeader(deviceHeader);
+    // Contract section 3: a token and a device id together merge the device once.
+    void this.merge.mergeIfNeeded(userId, deviceId);
     return this.feed.getFeed({ userId, deviceId: userId ? null : deviceId, query });
   }
 
