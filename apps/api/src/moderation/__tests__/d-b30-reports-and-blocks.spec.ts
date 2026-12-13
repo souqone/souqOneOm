@@ -443,6 +443,12 @@ describe('D-B30 — Reports, User Blocks & Enforcement', () => {
         payment: { updateMany: jest.fn().mockResolvedValue({}) },
         driverVerification: { deleteMany: jest.fn().mockResolvedValue({}) },
         adminAuditLog: { create: jest.fn().mockResolvedValue({}) },
+        feedDeviceLink: { findMany: jest.fn().mockResolvedValue([]), deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
+        userInterest: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
+        userSearchEvent: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
+        feedPersonalizationSetting: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
+        feedSellerStat: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
+        feedItem: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
       };
       const prisma: any = {
         user: {
