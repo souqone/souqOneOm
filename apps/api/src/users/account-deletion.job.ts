@@ -17,7 +17,7 @@ import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { MailService } from '../mail/mail.service';
 import { AccessTokenGate } from '../auth/access-token-gate.service';
 import { extractCloudinaryPublicId } from '../common/utils/cloudinary-url.util';
-import { deleteFeedPersonalData } from '../home-feed/feed-personal-data';
+import { deleteFeedPersonalData, deleteFeedRedisKeys } from '../home-feed/feed-personal-data';
 
 export const ACCOUNT_DELETION_LOCK_KEY = 'lock:account-deletion';
 export const ACCOUNT_DELETION_LOCK_TTL = 600; // 10 minutes in seconds
@@ -563,6 +563,15 @@ export class AccountDeletionJob {
             } catch (err: any) {
               this.logger.warn(
                 `Failed to invalidate access token gate for user ${candidate.id}: ${err.message}`,
+              );
+            }
+
+            // Home feed Redis keys that hold the account id (once marks, merge marks, caches).
+            try {
+              await deleteFeedRedisKeys(this.redisService, candidate.id);
+            } catch (err: any) {
+              this.logger.warn(
+                `Failed to clear home feed Redis keys for user ${candidate.id}: ${err.message}`,
               );
             }
 

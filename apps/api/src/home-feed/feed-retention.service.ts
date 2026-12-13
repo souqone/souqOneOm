@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { FeedSubjectType } from '@prisma/client';
 import { Cron } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
@@ -9,10 +10,18 @@ export const FEED_RETENTION_LOCK_TTL_SECONDS = 30 * 60;
 export const DAILY_STATS_RETENTION_DAYS = 180;
 /** Plan 3.4: user_search_events rows are kept 90 days. */
 export const SEARCH_EVENTS_RETENTION_DAYS = 90;
+/**
+ * Privacy policy: an interest profile that hasn't been updated for 180 days is
+ * deleted, and so is a device's personalisation setting that only holds the
+ * default (enabled). A device's "off" choice is kept so it stays honoured.
+ */
+export const INTERESTS_RETENTION_DAYS = 180;
 
 export interface FeedRetentionResult {
   dailyStatsDeleted: number;
   searchEventsDeleted: number;
+  interestsDeleted: number;
+  deviceSettingsDeleted: number;
   skippedDueToLock?: boolean;
 }
 
@@ -40,7 +49,13 @@ export class FeedRetentionService {
       );
       if (!lockAcquired) {
         this.logger.debug('Home feed retention: another replica holds the lock, skipping');
-        return { dailyStatsDeleted: 0, searchEventsDeleted: 0, skippedDueToLock: true };
+        return {
+          dailyStatsDeleted: 0,
+          searchEventsDeleted: 0,
+          interestsDeleted: 0,
+          deviceSettingsDeleted: 0,
+          skippedDueToLock: true,
+        };
       }
     } else {
       this.logger.warn('Home feed retention: Redis not ready, running without lock');
@@ -49,7 +64,7 @@ export class FeedRetentionService {
     try {
       const result = await this.purge();
       this.logger.log(
-        `FEED_RETENTION_DONE dailyStats=${result.dailyStatsDeleted} searchEvents=${result.searchEventsDeleted}`,
+        `FEED_RETENTION_DONE dailyStats=${result.dailyStatsDeleted} searchEvents=${result.searchEventsDeleted} interests=${result.interestsDeleted} deviceSettings=${result.deviceSettingsDeleted}`,
       );
       return result;
     } catch (err) {
@@ -65,11 +80,25 @@ export class FeedRetentionService {
       new Date(now.getTime() - DAILY_STATS_RETENTION_DAYS * 86_400_000),
     );
     const searchesBefore = new Date(now.getTime() - SEARCH_EVENTS_RETENTION_DAYS * 86_400_000);
-    const [stats, searches] = await Promise.all([
+    const interestsBefore = new Date(now.getTime() - INTERESTS_RETENTION_DAYS * 86_400_000);
+    const [stats, searches, interests, deviceSettings] = await Promise.all([
       this.prisma.listingDailyStat.deleteMany({ where: { day: { lt: statsBefore } } }),
       this.prisma.userSearchEvent.deleteMany({ where: { createdAt: { lt: searchesBefore } } }),
+      this.prisma.userInterest.deleteMany({ where: { updatedAt: { lt: interestsBefore } } }),
+      this.prisma.feedPersonalizationSetting.deleteMany({
+        where: {
+          subjectType: FeedSubjectType.DEVICE,
+          enabled: true,
+          updatedAt: { lt: interestsBefore },
+        },
+      }),
     ]);
-    return { dailyStatsDeleted: stats.count, searchEventsDeleted: searches.count };
+    return {
+      dailyStatsDeleted: stats.count,
+      searchEventsDeleted: searches.count,
+      interestsDeleted: interests.count,
+      deviceSettingsDeleted: deviceSettings.count,
+    };
   }
 }
 

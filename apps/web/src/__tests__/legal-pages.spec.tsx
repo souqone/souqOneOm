@@ -178,18 +178,18 @@ describe('Legal Pages Content & Structural Audit', () => {
       }
     });
 
-    it('enforces store-aligned paidServices (not available in current version, no Thawani) with 13 Terms sections in ar and en', () => {
+    it('enforces store-aligned paidServices (not available in current version, no Thawani) with 14 Terms sections in ar and en', () => {
       const arTerms = (ar.legalPages as any).terms.sections;
       const enTerms = (en.legalPages as any).terms.sections;
 
-      expect(Object.keys(arTerms)).toHaveLength(13);
-      expect(Object.keys(enTerms)).toHaveLength(13);
+      expect(Object.keys(arTerms)).toHaveLength(14);
+      expect(Object.keys(enTerms)).toHaveLength(14);
 
       expect(arTerms).toHaveProperty('paidServices');
       expect(enTerms).toHaveProperty('paidServices');
 
-      expect(arTerms.paidServices.title).toBe('6. الخدمات المدفوعة');
-      expect(enTerms.paidServices.title).toBe('6. Paid Services');
+      expect(arTerms.paidServices.title).toBe('7. الخدمات المدفوعة');
+      expect(enTerms.paidServices.title).toBe('7. Paid Services');
 
       // Store version has payments OFF: must state unavailable and NOT mention Thawani or refund terms
       expect(arTerms.paidServices.content).toContain('غير متاحة في الإصدار الحالي');
@@ -487,7 +487,7 @@ describe('Legal Pages Content & Structural Audit', () => {
   });
 
   describe('LegalSheet & Mobile Footer Integration', () => {
-    it('renders LegalSheet for terms with 13 sections, renderLegalContent, and localized link', () => {
+    it('renders LegalSheet for terms with 14 sections, renderLegalContent, and localized link', () => {
       const { container, unmount } = render(
         <LegalSheet type="terms" open={true} onClose={() => {}} />,
       );
@@ -496,10 +496,10 @@ describe('Legal Pages Content & Structural Audit', () => {
       expect(link).toBeInTheDocument();
 
       const sections = container.querySelectorAll('section');
-      expect(sections.length).toBe(13);
+      expect(sections.length).toBe(14);
 
       const contentWrappers = container.querySelectorAll('section > div.max-w-prose');
-      expect(contentWrappers.length).toBe(13);
+      expect(contentWrappers.length).toBe(14);
 
       unmount();
     });
@@ -922,8 +922,8 @@ describe('D-441: EN legal sync, shared date/operator source, terms gaps', () => 
     );
 
   it('(1) last-updated comes from LEGAL_CONFIG for both locales (ديسمبر 2026 / December 2026)', () => {
-    expect(LEGAL_CONFIG.lastUpdated.ar).toBe('7 ديسمبر 2026');
-    expect(LEGAL_CONFIG.lastUpdated.en).toBe('7 December 2026');
+    expect(LEGAL_CONFIG.lastUpdated.ar).toBe('13 ديسمبر 2026');
+    expect(LEGAL_CONFIG.lastUpdated.en).toBe('13 December 2026');
     for (const file of ['LegalPageShell.tsx', 'LegalSheet.tsx']) {
       const src = fs.readFileSync(path.join(__dirname, '../components/legal', file), 'utf8');
       expect(src).toContain('LEGAL_CONFIG.lastUpdated[locale]');
