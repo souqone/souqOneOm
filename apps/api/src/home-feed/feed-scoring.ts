@@ -151,6 +151,110 @@ export function dedupeKey(sellerId: string, title: unknown, price: number | null
     .digest('hex');
 }
 
+/** Trust parts (sum = 1), plan section 4.1. */
+export const TRUST_WEIGHTS = {
+  verified: 0.4,
+  phone: 0.2,
+  rating: 0.2,
+  reply: 0.2,
+} as const;
+/** Bayesian rating: a seller's average is pulled toward this prior until they have reviews. */
+export const RATING_PRIOR_MEAN = 3.5;
+export const RATING_PRIOR_WEIGHT = 5;
+/** Below this many conversations the reply part is neutral (0.5). */
+export const REPLY_MIN_CONVERSATIONS = 3;
+/** First reply in this many minutes counts as half speed. */
+export const REPLY_HALF_SPEED_MINUTES = 120;
+
+export interface SellerTrustInput {
+  isVerified: boolean;
+  phoneVerified: boolean;
+  averageRating: number | null;
+  reviewCount: number;
+  conversationsCount: number;
+  replyRate: number | null;
+  medianReplyMinutes: number | null;
+}
+
+/** 0..1, neutral 0.5 when the seller has too few conversations. */
+export function replyScore(
+  input: Pick<SellerTrustInput, 'conversationsCount' | 'replyRate' | 'medianReplyMinutes'>,
+): number {
+  if (input.conversationsCount < REPLY_MIN_CONVERSATIONS || input.replyRate === null) return 0.5;
+  const rate = clamp01(input.replyRate);
+  const speed =
+    input.medianReplyMinutes === null
+      ? 0
+      : REPLY_HALF_SPEED_MINUTES /
+        (REPLY_HALF_SPEED_MINUTES + Math.max(0, input.medianReplyMinutes));
+  return round4(0.5 * rate + 0.5 * speed);
+}
+
+/** Rating mapped from 1..5 to 0..1 after the Bayesian pull, so one 5-star review can't jump to the top. */
+export function ratingScore(averageRating: number | null, reviewCount: number): number {
+  const n = Math.max(0, reviewCount);
+  const avg = n > 0 && averageRating !== null ? averageRating : RATING_PRIOR_MEAN;
+  const bayes = (RATING_PRIOR_WEIGHT * RATING_PRIOR_MEAN + avg * n) / (RATING_PRIOR_WEIGHT + n);
+  return round4(clamp01((bayes - 1) / 4));
+}
+
+/**
+ * Seller trust (G23: recomputed by the score job, since reviews and
+ * verification send no event). A seller with no reviews and fewer than
+ * REPLY_MIN_CONVERSATIONS conversations is new and never starts below DEFAULT_TRUST.
+ */
+export function sellerTrustScore(input: SellerTrustInput): number {
+  const score =
+    TRUST_WEIGHTS.verified * (input.isVerified ? 1 : 0) +
+    TRUST_WEIGHTS.phone * (input.phoneVerified ? 1 : 0) +
+    TRUST_WEIGHTS.rating * ratingScore(input.averageRating, input.reviewCount) +
+    TRUST_WEIGHTS.reply * replyScore(input);
+  const isNew = input.reviewCount === 0 && input.conversationsCount < REPLY_MIN_CONVERSATIONS;
+  return round4(isNew ? Math.max(score, DEFAULT_TRUST) : score);
+}
+
+/** Smoothing so a new listing isn't judged on its first few views. */
+export const POPULARITY_PRIOR_ACTIONS = 1;
+export const POPULARITY_PRIOR_EXPOSURE = 20;
+/** Engagement rate that maps to popularity 0.5. */
+export const POPULARITY_HALF_RATE = 0.1;
+
+export interface PopularityInput {
+  favorites: number;
+  chats: number;
+  /** Detail opens from daily stats; 0 while the app sends no events. */
+  detailOpens: number;
+  /** Home impressions from daily stats; when 0, views stand in for exposure. */
+  impressions: number;
+  /** All-time view counter on the listing row. */
+  viewCount: number;
+}
+
+/**
+ * (favorites + 3 chats + 0.1 opens) / exposure, smoothed by a prior and
+ * mapped to 0..1. Until home impressions are recorded, the listing's view
+ * count is the exposure and opens are left out (a view is an open).
+ */
+export function popularityScore(input: PopularityInput): number {
+  const useImpressions = input.impressions > 0;
+  const actions =
+    Math.max(0, input.favorites) +
+    3 * Math.max(0, input.chats) +
+    (useImpressions ? 0.1 * Math.max(0, input.detailOpens) : 0);
+  const exposure = useImpressions ? input.impressions : Math.max(0, input.viewCount);
+  const rate = (actions + POPULARITY_PRIOR_ACTIONS) / (exposure + POPULARITY_PRIOR_EXPOSURE);
+  return round4(rate / (rate + POPULARITY_HALF_RATE));
+}
+
+/** Listing older than this with no favorite or chat in the window gets STALE. */
+export const STALE_AFTER_DAYS = 60;
+/** Seller with a buyer message left unanswered this long gets NO_REPLY. */
+export const NO_REPLY_AFTER_HOURS = 72;
+
+function clamp01(n: number): number {
+  return Math.min(1, Math.max(0, Number.isFinite(n) ? n : 0));
+}
+
 function round4(n: number): number {
   return Math.round(n * 10_000) / 10_000;
 }

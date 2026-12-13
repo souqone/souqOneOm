@@ -9,6 +9,11 @@ import {
   qualityScore,
   SCORE_WEIGHTS,
   QUALITY_WEIGHTS,
+  DEFAULT_TRUST,
+  popularityScore,
+  ratingScore,
+  replyScore,
+  sellerTrustScore,
 } from './feed-scoring';
 
 const dec = (v: string) => new Prisma.Decimal(v);
@@ -157,5 +162,88 @@ describe('feed scoring', () => {
       expect(dedupeKey('u1', 'Camry', 5000)).not.toBe(dedupeKey('u2', 'Camry', 5000));
       expect(dedupeKey('u1', 'Camry', 5000)).not.toBe(dedupeKey('u1', 'Camry', null));
     });
+  });
+});
+
+describe('seller trust (G23)', () => {
+  const base = {
+    isVerified: false,
+    phoneVerified: false,
+    averageRating: null,
+    reviewCount: 0,
+    conversationsCount: 0,
+    replyRate: null,
+    medianReplyMinutes: null,
+  };
+
+  it('gives a brand-new seller the fair start of 0.5', () => {
+    expect(sellerTrustScore(base)).toBe(DEFAULT_TRUST);
+  });
+
+  it('lets a new verified seller with a verified phone start higher', () => {
+    // 0.4 + 0.2 + rating prior (0.625 * 0.2) + neutral reply (0.5 * 0.2)
+    expect(sellerTrustScore({ ...base, isVerified: true, phoneVerified: true })).toBe(0.825);
+  });
+
+  it('stops protecting a seller once they have reviews', () => {
+    const t = sellerTrustScore({ ...base, averageRating: 1, reviewCount: 20 });
+    expect(t).toBeLessThan(DEFAULT_TRUST);
+  });
+
+  it('pulls a single 5-star review toward the prior', () => {
+    expect(ratingScore(5, 1)).toBeLessThan(ratingScore(4.8, 40));
+    expect(ratingScore(null, 0)).toBe(0.625);
+    expect(ratingScore(5, 10_000)).toBeCloseTo(1, 2);
+  });
+
+  it('keeps the reply part neutral below 3 chats and rewards fast, steady replies', () => {
+    expect(replyScore({ conversationsCount: 2, replyRate: 0, medianReplyMinutes: null })).toBe(0.5);
+    expect(replyScore({ conversationsCount: 10, replyRate: 1, medianReplyMinutes: 0 })).toBe(1);
+    expect(replyScore({ conversationsCount: 10, replyRate: 1, medianReplyMinutes: 120 })).toBe(
+      0.75,
+    );
+    expect(replyScore({ conversationsCount: 10, replyRate: 0, medianReplyMinutes: null })).toBe(0);
+  });
+});
+
+describe('popularity', () => {
+  const none = { favorites: 0, chats: 0, detailOpens: 0, impressions: 0, viewCount: 0 };
+
+  it('gives a new listing a small, non-zero start', () => {
+    expect(popularityScore(none)).toBeCloseTo(0.3333, 3);
+  });
+
+  it('weighs a chat as three favorites', () => {
+    expect(popularityScore({ ...none, chats: 1, viewCount: 40 })).toBe(
+      popularityScore({ ...none, favorites: 3, viewCount: 40 }),
+    );
+  });
+
+  it('falls as views grow without any action', () => {
+    expect(popularityScore({ ...none, viewCount: 500 })).toBeLessThan(
+      popularityScore({ ...none, viewCount: 10 }),
+    );
+  });
+
+  it('uses impressions and opens once the app records them', () => {
+    const withImpressions = popularityScore({
+      ...none,
+      impressions: 100,
+      detailOpens: 50,
+      viewCount: 1,
+    });
+    const opensIgnored = popularityScore({
+      ...none,
+      impressions: 0,
+      detailOpens: 50,
+      viewCount: 100,
+    });
+    expect(withImpressions).toBeGreaterThan(opensIgnored);
+  });
+
+  it('stays between 0 and 1', () => {
+    const p = popularityScore({ ...none, favorites: 1e6, chats: 1e6, viewCount: 1 });
+    expect(p).toBeLessThanOrEqual(1);
+    expect(p).toBeGreaterThan(0.99);
   });
 });
