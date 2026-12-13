@@ -40,6 +40,8 @@ export const PUBLIC_ROUTES_ALLOWLIST = [
   'GET /equipment/slug/:slug',
   'GET /equipment/:id/similar',
   'GET /equipment/:id',
+  'GET /home/feed',
+  'GET /home/feed/config',
   'GET /jobs',
   'GET /jobs/drivers',
   'GET /jobs/drivers/:id/reviews',
