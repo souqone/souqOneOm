@@ -1,10 +1,15 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { IMAGE_COUNT_INCLUDE, USER_SELECT } from '../common/utils/entity.utils';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
 import { isEntityPubliclyVisible } from '../common/public-visibility';
 import { VisibilityPrismaDelegateName } from '../common/constants/owner-visibility.registry';
+import {
+  HOME_FEED_ENGAGEMENT_EVENT,
+  HomeFeedEngagementPayload,
+} from '../common/events/home-feed-engagement.event';
 
 const IMAGES_INCLUDE = { images: { orderBy: { order: 'asc' as const }, take: 5 }, ...IMAGE_COUNT_INCLUDE } as const;
 const USER_INCLUDE = { user: { select: USER_SELECT } } as const;
@@ -34,6 +39,7 @@ export class FavoritesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
+    @Optional() private readonly events?: EventEmitter2,
   ) {}
 
   async toggle(
@@ -67,6 +73,16 @@ export class FavoritesService {
         ...(entityType === ENTITY_TYPES.LISTING ? { listingId: entityId } : {}),
       },
     });
+
+    // Home plan R4: the home feed counts the favourite where it happens.
+    const engagement: HomeFeedEngagementPayload = {
+      kind: 'favorite',
+      entityType,
+      entityId,
+      actorUserId: userId,
+      at: new Date(),
+    };
+    this.events?.emit(HOME_FEED_ENGAGEMENT_EVENT, engagement);
 
     // Notify owner — goes through full pipeline: WebSocket + Push
     try {

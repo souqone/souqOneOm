@@ -43,6 +43,7 @@ export const PUBLIC_ROUTES_ALLOWLIST = [
   'GET /home/feed',
   'GET /home/feed/config',
   'GET /home/feed/new-count',
+  'POST /events',
   'GET /jobs',
   'GET /jobs/drivers',
   'GET /jobs/drivers/:id/reviews',
