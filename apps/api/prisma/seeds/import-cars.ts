@@ -61,8 +61,10 @@ async function run(testMakeOnly?: string) {
   for (const [make_en, makeData] of makes) {
     const brandSlug = makeSlug(make_en);
 
+    // Match on slug so a corrected spelling (e.g. "Mercedes Benz" -> "Mercedes-Benz")
+    // renames the existing brand instead of colliding on the unique slug.
     const brand = await prisma.brand.upsert({
-      where: { name: make_en },
+      where: { slug: brandSlug },
       create: {
         name: make_en,
         nameAr: makeData.make_ar || null,
@@ -70,6 +72,7 @@ async function run(testMakeOnly?: string) {
         originCountry: makeData.origin_country || null,
       },
       update: {
+        name: make_en,
         nameAr: makeData.make_ar || null,
         originCountry: makeData.origin_country || null,
       },
