@@ -1,5 +1,6 @@
-import { Controller, Get, Query, ParseIntPipe } from '@nestjs/common';
+import { Controller, Get, Header, Query, ParseIntPipe } from '@nestjs/common';
 import { LocationsService } from './locations.service';
+import { NearestWilayaQueryDto } from './dto/nearest-wilaya-query.dto';
 
 @Controller('locations')
 export class LocationsController {
@@ -13,5 +14,12 @@ export class LocationsController {
   @Get('wilayas')
   async getWilayas(@Query('governorateId', ParseIntPipe) governorateId: number) {
     return this.locationsService.getWilayas(governorateId);
+  }
+
+  /** Home feed contract section 9 (D15): GPS point to the nearest wilaya. */
+  @Get('nearest-wilaya')
+  @Header('Cache-Control', 'private, no-store')
+  async getNearestWilaya(@Query() query: NearestWilayaQueryDto) {
+    return this.locationsService.nearestWilaya(query.lat, query.lng);
   }
 }
