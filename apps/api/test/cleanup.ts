@@ -39,6 +39,15 @@ const TABLES_TO_TRUNCATE = [
   'otp_challenges',
   'whatsapp_message_logs',
 
+  // Home feed (projection, stats and personalization)
+  'feed_items',
+  'listing_daily_stats',
+  'user_interests',
+  'user_search_events',
+  'feed_device_links',
+  'feed_personalization_settings',
+  'feed_seller_stats',
+
   // Profile tables
   'driver_profiles',
   'employer_profiles',
