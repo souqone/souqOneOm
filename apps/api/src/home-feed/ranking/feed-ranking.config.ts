@@ -62,7 +62,8 @@ export const STRIP_RULES = {
   /** "Quick picks" goes after this many rows. */
   quickPicksAfterRow: 5,
   nearYouSize: 10,
-  nearYouRadiusKm: 40,
+  // Contract section 12: 25 km to start, to be tuned from real numbers.
+  nearYouRadiusKm: 25,
   quickPicksSize: 10,
   quickPicksMaxPerSeller: 2,
   quickPicksWindowDays: 7,
