@@ -8,6 +8,7 @@ import * as path from 'path';
 import { PrismaClient } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../../redis/redis.service';
+import { FeedInterestsWriter } from './feed-interests.writer';
 import { FeedStatsBuffer } from './feed-stats.buffer';
 import { fakeRedisService } from './__tests__/fake-redis';
 
@@ -39,6 +40,7 @@ const describeOrSkip = shouldRun ? describe : describe.skip;
 describeOrSkip('Home stats flush on real PostgreSQL', () => {
   let prisma: PrismaClient;
   let buffer: FeedStatsBuffer;
+  let writer: FeedInterestsWriter;
 
   beforeAll(async () => {
     const bootstrap = new PrismaClient({ datasources: { db: { url: dbConfig!.baseUrl } } });
@@ -52,6 +54,10 @@ describeOrSkip('Home stats flush on real PostgreSQL', () => {
     });
     prisma = new PrismaClient({ datasources: { db: { url: dbConfig!.testDbUrl } } });
     await prisma.$connect();
+    writer = new FeedInterestsWriter(
+      prisma as unknown as PrismaService,
+      fakeRedisService() as unknown as RedisService,
+    );
     buffer = new FeedStatsBuffer(
       prisma as unknown as PrismaService,
       fakeRedisService() as unknown as RedisService,
@@ -94,5 +100,47 @@ describeOrSkip('Home stats flush on real PostgreSQL', () => {
       ['LISTING', 'l1', day, 3, 1, 1, 0],
       ['CAR_SERVICE', 's1', day, 0, 0, 0, 1],
     ]);
+  });
+
+  it('adds interests on top of the decayed old weight, caps them, and stores clean searches', async () => {
+    const subject = { type: 'DEVICE' as const, id: 'dev-1' };
+    const t0 = new Date('2026-12-01T00:00:00.000Z');
+    await writer.apply(
+      subject,
+      [
+        { dimension: 'section', key: 'cars', weight: 4 },
+        { dimension: 'section', key: 'cars', weight: 4 },
+        { dimension: 'brand', key: 'Toyota', weight: 500 },
+      ],
+      [{ section: 'cars', query: 'camry', filters: { make: 'Toyota' }, at: t0 }],
+      t0,
+    );
+    // 14 days later: 8 halves to 4, then 3 is added.
+    const t1 = new Date(t0.getTime() + 14 * 86_400_000);
+    await writer.apply(subject, [{ dimension: 'section', key: 'cars', weight: 3 }], [], t1);
+
+    const rows = await prisma.userInterest.findMany({
+      where: { subjectId: 'dev-1' },
+      orderBy: { dimension: 'asc' },
+    });
+    expect(rows.map((r) => [r.dimension, r.key, Math.round(r.weight * 1000) / 1000])).toEqual([
+      ['brand', 'Toyota', 200],
+      ['section', 'cars', 7],
+    ]);
+    expect(rows.find((r) => r.dimension === 'section')!.updatedAt.toISOString()).toBe(
+      t1.toISOString(),
+    );
+    const searches = await prisma.userSearchEvent.findMany({ where: { subjectId: 'dev-1' } });
+    expect(searches.map((s) => [s.section, s.query, s.filters])).toEqual([
+      ['cars', 'camry', { make: 'Toyota' }],
+    ]);
+
+    await prisma.feedPersonalizationSetting.create({
+      data: { subjectType: 'DEVICE', subjectId: 'dev-1', enabled: false },
+    });
+    expect(
+      await writer.apply(subject, [{ dimension: 'section', key: 'buses', weight: 1 }], [], t1),
+    ).toBe(0);
+    expect(await prisma.userInterest.count({ where: { subjectId: 'dev-1' } })).toBe(2);
   });
 });

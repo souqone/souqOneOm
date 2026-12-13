@@ -17,17 +17,31 @@ import {
   OPEN_DETAIL_COOLDOWN_SECONDS,
 } from './feed-events.constants';
 import { omanStatDay } from './feed-stat-day';
+import {
+  cleanFilters,
+  cleanSearchQuery,
+  FeedInterestsWriter,
+  filterInterests,
+  INTEREST_WEIGHTS,
+  InterestDelta,
+  listingInterests,
+  ListingFacts,
+  SearchRecord,
+} from './feed-interests.writer';
 import { FeedStatsBuffer, FULL_UNITS, HALF_UNITS, StatIncrement } from './feed-stats.buffer';
 
 const DEDUPE_PREFIX = 'home:ev:id';
 const IMPRESSION_PREFIX = 'home:ev:imp';
 const OPEN_PREFIX = 'home:ev:open';
+const DWELL_PREFIX = 'home:ev:dwell';
 
 /** An event that passed the checks, with its listing resolved to the outbox name. */
 export interface AcceptedFeedEvent {
   event: FeedEventDto;
   at: Date;
   entityType: FeedEntityType | null;
+  /** The listing as the home has it, for events on a listing. */
+  item: ListingFacts | null;
 }
 
 export interface IngestInput {
@@ -99,6 +113,7 @@ export class FeedEventsService {
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
     private readonly stats: FeedStatsBuffer,
+    private readonly interests: FeedInterestsWriter,
   ) {}
 
   async ingest(input: IngestInput): Promise<FeedEventsResponse> {
@@ -108,7 +123,11 @@ export class FeedEventsService {
 
     try {
       const accepted = await this.filter(subject, input);
-      await this.record(subject, input, accepted);
+      if (accepted.length > 0) {
+        const units = await this.subjectUnits(subject, input.now);
+        const firsts = await this.record(subject, accepted, units);
+        await this.learn(subject, input.now, accepted, firsts, units);
+      }
       return { accepted: accepted.length, dropped: total - accepted.length };
     } catch (err) {
       // The app drops a batch on 202, so a server fault here must not turn into
@@ -131,7 +150,7 @@ export class FeedEventsService {
       const entityType = event.entityType
         ? (ENTITY_TYPE_FROM_CONTRACT[event.entityType] ?? null)
         : null;
-      events.push({ event, at, entityType });
+      events.push({ event, at, entityType, item: null });
     }
     if (events.length === 0) return [];
 
@@ -158,33 +177,74 @@ export class FeedEventsService {
             entityId: e.event.entityId as string,
           })),
         },
-        select: { entityType: true, entityId: true, sellerId: true, isVisible: true },
+        select: {
+          entityType: true,
+          entityId: true,
+          sellerId: true,
+          isVisible: true,
+          section: true,
+          subKey: true,
+          modelKey: true,
+          price: true,
+          governorateId: true,
+        },
       });
       const known = new Map(items.map((i) => [`${i.entityType}:${i.entityId}`, i]));
-      events = events.filter((e) => {
-        if (!e.entityType) return true;
+      const kept: AcceptedFeedEvent[] = [];
+      for (const e of events) {
+        if (!e.entityType) {
+          kept.push(e);
+          continue;
+        }
         const item = known.get(`${e.entityType}:${e.event.entityId}`);
-        if (!item || !item.isVisible) return false;
-        return !(subject.type === FeedSubjectType.USER && item.sellerId === subject.id);
-      });
+        if (!item || !item.isVisible) continue;
+        if (subject.type === FeedSubjectType.USER && item.sellerId === subject.id) continue;
+        kept.push({
+          ...e,
+          item: {
+            section: item.section,
+            subKey: item.subKey,
+            modelKey: item.modelKey,
+            price: item.price === null ? null : Number(item.price),
+            governorateId: item.governorateId,
+          },
+        });
+      }
+      events = kept;
     }
     return events;
   }
 
+  /** G2: a new or unconfirmed account counts half; a guest device counts full. */
+  private async subjectUnits(subject: FeedSubject, now: Date): Promise<number> {
+    if (subject.type !== FeedSubjectType.USER) return FULL_UNITS;
+    const user = await this.prisma.user.findUnique({
+      where: { id: subject.id },
+      select: { createdAt: true, phoneVerifiedAt: true },
+    });
+    return actorUnits(user, now);
+  }
+
+  /**
+   * Counts impressions and opens into the daily stats. Returns the opens and
+   * dwells that are the first on their listing this hour, which are the ones
+   * that also feed interests.
+   */
   private async record(
     subject: FeedSubject,
-    input: IngestInput,
     events: readonly AcceptedFeedEvent[],
-  ): Promise<void> {
+    units: number,
+  ): Promise<Set<AcceptedFeedEvent>> {
     const impressions = events.filter((e) => e.event.type === 'impression');
     const opens = events.filter((e) => e.event.type === 'open_detail');
-    if (impressions.length === 0 && opens.length === 0) return;
+    const dwells = events.filter((e) => e.event.type === 'dwell');
+    const firsts = new Set<AcceptedFeedEvent>();
+    if (impressions.length === 0 && opens.length === 0 && dwells.length === 0) return firsts;
 
     const client = this.redis.getClient();
     const prefix = `${subject.type}:${subject.id}`;
-    // Contract section 7: one impression per listing in a page session.
-    // Opening the same listing again within the hour counts once, like listing views.
     const once = client.pipeline();
+    // Contract section 7: one impression per listing in a page session.
     for (const e of impressions) {
       once.set(
         `${IMPRESSION_PREFIX}:${prefix}:${e.event.sessionId}:${e.entityType}:${e.event.entityId}`,
@@ -194,6 +254,7 @@ export class FeedEventsService {
         'NX',
       );
     }
+    // Opening or staying on the same listing again within the hour counts once, like listing views.
     for (const e of opens) {
       once.set(
         `${OPEN_PREFIX}:${prefix}:${e.entityType}:${e.event.entityId}`,
@@ -203,29 +264,79 @@ export class FeedEventsService {
         'NX',
       );
     }
-    const firsts = (await once.exec()) ?? [];
-
-    let openUnits = FULL_UNITS;
-    if (opens.length > 0 && subject.type === FeedSubjectType.USER) {
-      const user = await this.prisma.user.findUnique({
-        where: { id: subject.id },
-        select: { createdAt: true, phoneVerifiedAt: true },
-      });
-      openUnits = actorUnits(user, input.now);
+    for (const e of dwells) {
+      once.set(
+        `${DWELL_PREFIX}:${prefix}:${e.entityType}:${e.event.entityId}`,
+        '1',
+        'EX',
+        OPEN_DETAIL_COOLDOWN_SECONDS,
+        'NX',
+      );
     }
+    const results = (await once.exec()) ?? [];
 
     const increments: StatIncrement[] = [];
-    [...impressions, ...opens].forEach((e, i) => {
-      if (firsts[i]?.[1] !== 'OK') return;
+    [...impressions, ...opens, ...dwells].forEach((e, i) => {
+      if (results[i]?.[1] !== 'OK') return;
+      if (e.event.type === 'dwell') {
+        firsts.add(e);
+        return;
+      }
       const isImpression = e.event.type === 'impression';
+      if (!isImpression) firsts.add(e);
       increments.push({
         entityType: e.entityType as FeedEntityType,
         entityId: e.event.entityId as string,
         day: omanStatDay(e.at),
         metric: isImpression ? 'impressions' : 'detailOpens',
-        units: isImpression ? FULL_UNITS : openUnits,
+        units: isImpression ? FULL_UNITS : units,
       });
     });
     await this.stats.add(increments);
+    return firsts;
+  }
+
+  /**
+   * Plan 4.3: opens, dwells over 10 seconds, searches and filters build the
+   * viewer's interests; searches and filters also go to the search history
+   * with phones and emails taken out (G24). Impressions don't. The writer
+   * skips a viewer with personalization off.
+   */
+  private async learn(
+    subject: FeedSubject,
+    now: Date,
+    events: readonly AcceptedFeedEvent[],
+    firsts: ReadonlySet<AcceptedFeedEvent>,
+    units: number,
+  ): Promise<void> {
+    const factor = units / FULL_UNITS;
+    const deltas: InterestDelta[] = [];
+    const searches: SearchRecord[] = [];
+    for (const e of events) {
+      const { event } = e;
+      switch (event.type) {
+        case 'open_detail':
+        case 'dwell':
+          if (e.item && firsts.has(e))
+            deltas.push(...listingInterests(e.item, INTEREST_WEIGHTS[event.type] * factor));
+          break;
+        case 'search': {
+          const section = event.section as string;
+          deltas.push(...filterInterests(section, null, INTEREST_WEIGHTS.search * factor));
+          searches.push({ section, query: cleanSearchQuery(event.query), filters: null, at: e.at });
+          break;
+        }
+        case 'filter_apply': {
+          const section = event.section as string;
+          const filters = cleanFilters(event.filters);
+          deltas.push(...filterInterests(section, filters, INTEREST_WEIGHTS.filter_apply * factor));
+          searches.push({ section, query: null, filters, at: e.at });
+          break;
+        }
+        default:
+          break;
+      }
+    }
+    await this.interests.apply(subject, deltas, searches, now);
   }
 }

@@ -8,6 +8,7 @@ import {
   FeedEventsService,
   isInTimeWindow,
 } from '../feed-events.service';
+import { FeedInterestsWriter, InterestDelta } from '../feed-interests.writer';
 import { FEED_STATS_BUFFER_KEY, FeedStatsBuffer, statField } from '../feed-stats.buffer';
 import { FakeRedisClient, fakeRedisService } from './fake-redis';
 
@@ -20,38 +21,78 @@ interface Item {
   entityId: string;
   sellerId: string;
   isVisible: boolean;
+  section?: string;
+  subKey?: string | null;
+  modelKey?: string | null;
+  price?: number | null;
+  governorateId?: number | null;
 }
 
 function setup(
-  opts: { items?: Item[]; user?: { createdAt: Date; phoneVerifiedAt: Date | null } | null } = {},
+  opts: {
+    items?: Item[];
+    user?: { createdAt: Date; phoneVerifiedAt: Date | null } | null;
+    setting?: { enabled: boolean };
+  } = {},
 ) {
   const items: Item[] = opts.items ?? [
-    { entityType: 'LISTING', entityId: 'car-1', sellerId: 'seller-1', isVisible: true },
-    { entityType: 'CAR_SERVICE', entityId: 'svc-1', sellerId: 'seller-2', isVisible: true },
+    {
+      entityType: 'LISTING',
+      entityId: 'car-1',
+      sellerId: 'seller-1',
+      isVisible: true,
+      section: 'cars',
+      subKey: 'Toyota',
+      modelKey: 'Camry',
+      price: 5500,
+      governorateId: 1,
+    },
+    {
+      entityType: 'CAR_SERVICE',
+      entityId: 'svc-1',
+      sellerId: 'seller-2',
+      isVisible: true,
+      section: 'services',
+    },
     { entityType: 'LISTING', entityId: 'car-hidden', sellerId: 'seller-1', isVisible: false },
   ];
   const findMany = jest.fn(
     async (args: { where: { OR: Array<{ entityType: string; entityId: string }> } }) =>
-      items.filter((i) =>
-        args.where.OR.some((o) => o.entityType === i.entityType && o.entityId === i.entityId),
-      ),
+      items
+        .filter((i) =>
+          args.where.OR.some((o) => o.entityType === i.entityType && o.entityId === i.entityId),
+        )
+        .map((i) => ({
+          section: 'cars',
+          subKey: null,
+          modelKey: null,
+          price: null,
+          governorateId: null,
+          ...i,
+        })),
   );
   const findUnique = jest.fn(async () =>
     opts.user === undefined
       ? { createdAt: new Date('2025-01-01'), phoneVerifiedAt: new Date('2025-01-02') }
       : opts.user,
   );
+  const executeRaw = jest.fn();
+  const createSearches = jest.fn();
   const prisma = {
     feedItem: { findMany },
     user: { findUnique },
-    $executeRaw: jest.fn(),
+    feedPersonalizationSetting: { findUnique: jest.fn(async () => opts.setting ?? null) },
+    userSearchEvent: { createMany: createSearches },
+    $executeRaw: executeRaw,
   } as unknown as PrismaService;
   const client = new FakeRedisClient();
   const redis = fakeRedisService(client) as unknown as RedisService;
   const stats = new FeedStatsBuffer(prisma, redis);
-  const service = new FeedEventsService(prisma, redis, stats);
+  const writer = new FeedInterestsWriter(prisma, redis);
+  const apply = jest.spyOn(writer, 'apply');
+  const service = new FeedEventsService(prisma, redis, stats, writer);
   const counts = () => client.hgetall(FEED_STATS_BUFFER_KEY);
-  return { service, client, counts, findMany, findUnique };
+  return { service, client, counts, findMany, findUnique, apply, executeRaw, createSearches };
 }
 
 function ev(partial: Partial<FeedEventDto>): FeedEventDto {
@@ -230,5 +271,117 @@ describe('FeedEventsService.ingest', () => {
     await expect(
       service.ingest({ userId: null, deviceId: DEVICE, now: NOW, events: [imp('evt_00000001')] }),
     ).resolves.toEqual({ accepted: 0, dropped: 1 });
+  });
+
+  describe('interests (plan 4.3)', () => {
+    const sum = (deltas: readonly InterestDelta[]) => {
+      const out: Record<string, number> = {};
+      for (const d of deltas)
+        out[`${d.dimension}=${d.key}`] = (out[`${d.dimension}=${d.key}`] ?? 0) + d.weight;
+      return out;
+    };
+
+    it('learns from an open, a long stay, a search and a filter, but not from impressions', async () => {
+      const { service, apply } = setup();
+      await service.ingest({
+        userId: null,
+        deviceId: DEVICE,
+        now: NOW,
+        events: [
+          imp('evt_00000001'),
+          open('evt_00000002'),
+          ev({
+            id: 'evt_00000003',
+            type: 'dwell',
+            entityType: 'CAR',
+            entityId: 'car-1',
+            dwellMs: 31_000,
+          }),
+          ev({
+            id: 'evt_00000004',
+            type: 'search',
+            section: 'cars',
+            query: 'كامري 0501234567 a@b.com',
+          }),
+          ev({
+            id: 'evt_00000005',
+            type: 'filter_apply',
+            section: 'cars',
+            filters: { make: 'Nissan', color: 'red' },
+          }),
+        ],
+      });
+      expect(apply).toHaveBeenCalledTimes(1);
+      const [subject, deltas, searches] = apply.mock.calls[0];
+      expect(subject).toEqual({ type: 'DEVICE', id: DEVICE });
+      // open 1 + dwell 2 on the car; search 3 + filter 2 on the section.
+      expect(sum(deltas)).toEqual({
+        'section=cars': 8,
+        'brand=Toyota': 3,
+        'model=cars:Camry': 3,
+        'price_band=cars:3000': 3,
+        'governorate=1': 3,
+        'brand=Nissan': 2,
+      });
+      const at = new Date('2026-12-13T07:59:00.000Z');
+      expect(searches).toEqual([
+        { section: 'cars', query: 'كامري', filters: null, at },
+        { section: 'cars', query: null, filters: { make: 'Nissan' }, at },
+      ]);
+    });
+
+    it('learns from the same listing once an hour and counts a new account half', async () => {
+      const { service, apply } = setup({
+        user: { createdAt: new Date('2026-12-13T07:00:00.000Z'), phoneVerifiedAt: NOW },
+      });
+      await service.ingest({
+        userId: 'buyer-1',
+        deviceId: null,
+        now: NOW,
+        events: [open('evt_00000001')],
+      });
+      await service.ingest({
+        userId: 'buyer-1',
+        deviceId: null,
+        now: NOW,
+        events: [open('evt_00000002')],
+      });
+      expect(apply.mock.calls[0][1].length).toBeGreaterThan(0);
+      expect(apply.mock.calls[0][1].every((d) => d.weight === 0.5)).toBe(true);
+      expect(apply.mock.calls[1][1]).toEqual([]);
+    });
+
+    it('writes nothing for a viewer with personalization off, but still counts the stats', async () => {
+      const { service, counts, executeRaw, createSearches } = setup({
+        setting: { enabled: false },
+      });
+      await service.ingest({
+        userId: null,
+        deviceId: DEVICE,
+        now: NOW,
+        events: [
+          open('evt_00000001'),
+          ev({ id: 'evt_00000002', type: 'search', section: 'cars', query: 'x' }),
+        ],
+      });
+      expect(executeRaw).not.toHaveBeenCalled();
+      expect(createSearches).not.toHaveBeenCalled();
+      expect(counts()).toEqual({ [field('LISTING', 'car-1', 'detailOpens')]: '2' });
+    });
+
+    it('writes the interests and the searches for a viewer with personalization on', async () => {
+      const { service, executeRaw, createSearches } = setup();
+      await service.ingest({
+        userId: null,
+        deviceId: DEVICE,
+        now: NOW,
+        events: [
+          open('evt_00000001'),
+          ev({ id: 'evt_00000002', type: 'search', section: 'cars', query: 'x' }),
+        ],
+      });
+      expect(executeRaw).toHaveBeenCalledTimes(1);
+      expect(createSearches).toHaveBeenCalledTimes(1);
+    });
   });
 });

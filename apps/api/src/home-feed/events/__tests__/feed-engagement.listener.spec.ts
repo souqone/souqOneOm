@@ -1,6 +1,7 @@
 import { PrismaService } from '../../../prisma/prisma.service';
 import { RedisService } from '../../../redis/redis.service';
 import { FeedEngagementListener } from '../feed-engagement.listener';
+import { FeedInterestsWriter } from '../feed-interests.writer';
 import { FEED_STATS_BUFFER_KEY, FeedStatsBuffer, statField } from '../feed-stats.buffer';
 import { FakeRedisClient, fakeRedisService } from './fake-redis';
 
@@ -23,7 +24,13 @@ function setup(
   } as unknown as PrismaService;
   const client = new FakeRedisClient();
   const redis = fakeRedisService(client, ready) as unknown as RedisService;
-  const listener = new FeedEngagementListener(prisma, redis, new FeedStatsBuffer(prisma, redis));
+  const writer = new FeedInterestsWriter(prisma, redis);
+  const listener = new FeedEngagementListener(
+    prisma,
+    redis,
+    new FeedStatsBuffer(prisma, redis),
+    writer,
+  );
   const counts = () => client.hgetall(FEED_STATS_BUFFER_KEY);
   return { listener, counts };
 }

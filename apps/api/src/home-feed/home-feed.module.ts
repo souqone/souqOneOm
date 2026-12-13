@@ -16,6 +16,7 @@ import { HomeFeedController } from './api/home-feed.controller';
 import { HomeFeedService } from './api/home-feed.service';
 import { FeedEngagementListener } from './events/feed-engagement.listener';
 import { FeedEventsController } from './events/feed-events.controller';
+import { FeedInterestsWriter } from './events/feed-interests.writer';
 import { FeedEventsService } from './events/feed-events.service';
 import { FeedStatsBuffer } from './events/feed-stats.buffer';
 
@@ -47,6 +48,7 @@ import { FeedStatsBuffer } from './events/feed-stats.buffer';
     FeedNewCountService,
     FeedStatsBuffer,
     FeedEventsService,
+    FeedInterestsWriter,
     FeedEngagementListener,
   ],
   exports: [BullModule, FeedProjectionService],
