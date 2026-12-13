@@ -8,6 +8,7 @@ describe('OutboxRelayService', () => {
   let service: OutboxRelayService;
   let prisma: any;
   let queue: any;
+  let feedQueue: any;
 
   beforeEach(async () => {
     prisma = {
@@ -20,12 +21,16 @@ describe('OutboxRelayService', () => {
     queue = {
       addBulk: jest.fn(),
     };
+    feedQueue = {
+      addBulk: jest.fn().mockResolvedValue([]),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         OutboxRelayService,
         { provide: PrismaService, useValue: prisma },
         { provide: getQueueToken('search-sync'), useValue: queue },
+        { provide: getQueueToken('feed-projection'), useValue: feedQueue },
       ],
     }).compile();
 
@@ -108,6 +113,74 @@ describe('OutboxRelayService', () => {
     expect(tx.outboxEvent.updateMany).toHaveBeenCalledWith({
       where: { id: { in: ['1'] } },
       data: { status: 'COMPLETED', processedAt: expect.any(Date) },
+    });
+  });
+
+  describe('home feed projection jobs', () => {
+    const run = async (events: any[]) => {
+      let tx: any;
+      prisma.$transaction.mockImplementation(async (callback: any) => {
+        tx = {
+          outboxEvent: {
+            findMany: jest.fn().mockResolvedValue(events.map((e) => ({ id: e.id }))),
+            updateMany: jest.fn(),
+          },
+          $queryRaw: jest.fn().mockResolvedValue(events),
+        };
+        await callback(tx);
+      });
+      await service.processOutboxEvents();
+      return () => tx;
+    };
+
+    afterEach(() => {
+      delete process.env.HOME_FEED_PROJECTION_DISABLED;
+    });
+
+    it('enqueues one feed job per listing event of the six sections, and none for jobs', async () => {
+      const getTx = await run([
+        { id: '1', entityType: 'LISTING', entityId: 'c1', action: 'UPSERT', attempts: 0 },
+        { id: '2', entityType: 'BUS_LISTING', entityId: 'b1', action: 'DELETE', attempts: 0 },
+        { id: '3', entityType: 'EQUIPMENT_LISTING', entityId: 'e1', action: 'UPSERT', attempts: 0 },
+        { id: '4', entityType: 'OPERATOR_LISTING', entityId: 'o1', action: 'UPSERT', attempts: 0 },
+        { id: '5', entityType: 'SPARE_PART', entityId: 'p1', action: 'UPSERT', attempts: 0 },
+        { id: '6', entityType: 'CAR_SERVICE', entityId: 's1', action: 'UPSERT', attempts: 0 },
+        { id: '7', entityType: 'JOB', entityId: 'j1', action: 'UPSERT', attempts: 0 },
+      ]);
+
+      expect(queue.addBulk.mock.calls[0][0]).toHaveLength(7);
+      const feedJobs = feedQueue.addBulk.mock.calls[0][0];
+      expect(feedJobs.map((j: any) => j.data.entityId)).toEqual(['c1', 'b1', 'e1', 'o1', 'p1', 's1']);
+      expect(feedJobs[1]).toEqual({
+        name: 'project-entity',
+        data: { entityId: 'b1', entityType: 'BUS_LISTING', action: 'DELETE', eventId: '2' },
+        opts: { attempts: 8, backoff: { type: 'exponential', delay: 5000 }, removeOnComplete: true },
+      });
+      expect(getTx().outboxEvent.updateMany).toHaveBeenCalled();
+    });
+
+    it('adds no feed job when the batch has no listing event', async () => {
+      await run([{ id: '1', entityType: 'JOB', entityId: 'j1', action: 'UPSERT', attempts: 0 }]);
+      expect(queue.addBulk).toHaveBeenCalledTimes(1);
+      expect(feedQueue.addBulk).not.toHaveBeenCalled();
+    });
+
+    it('HOME_FEED_PROJECTION_DISABLED=true stops feed jobs and leaves search sync as it was', async () => {
+      process.env.HOME_FEED_PROJECTION_DISABLED = 'true';
+      const getTx = await run([{ id: '1', entityType: 'LISTING', entityId: 'c1', action: 'UPSERT', attempts: 0 }]);
+      expect(queue.addBulk).toHaveBeenCalledTimes(1);
+      expect(feedQueue.addBulk).not.toHaveBeenCalled();
+      expect(getTx().outboxEvent.updateMany).toHaveBeenCalled();
+    });
+
+    it('a feed queue failure rolls the batch back like a search queue failure (events retried)', async () => {
+      feedQueue.addBulk.mockRejectedValue(new Error('Redis connection failed'));
+      const getTx = await run([{ id: '1', entityType: 'LISTING', entityId: 'c1', action: 'UPSERT', attempts: 0 }]);
+      expect(getTx().outboxEvent.updateMany).not.toHaveBeenCalled();
+      expect(prisma.outboxEvent.update).toHaveBeenCalledWith({
+        where: { id: '1' },
+        data: { status: 'PENDING', attempts: 1, availableAt: expect.any(Date) },
+      });
     });
   });
 
