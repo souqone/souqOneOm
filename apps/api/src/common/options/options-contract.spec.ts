@@ -9,11 +9,7 @@ import {
   SERVICE_SPECIALIZATION_OTHER,
   normalizeOption,
 } from './index';
-import type * as OptionsContractModule from './options-contract';
-
-// Jest resolves `.json` before `.ts` (moduleFileExtensions: ['js', 'json', 'ts']),
-// so load the TypeScript module explicitly by extension in the spec.
-const { buildOptionsContract } = require('./options-contract.ts') as typeof OptionsContractModule;
+import { buildOptionsContract } from './options-contract.builder';
 
 describe('options-contract', () => {
   it('matches the committed options-contract.json exactly', () => {

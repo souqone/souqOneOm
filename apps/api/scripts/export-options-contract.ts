@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { buildOptionsContract } from '../src/common/options/options-contract';
+import { buildOptionsContract } from '../src/common/options/options-contract.builder';
 
 function main(): void {
   const contract = buildOptionsContract();
