@@ -4,6 +4,7 @@ import {
   NotFoundException,
   BadRequestException,
   ConflictException,
+  HttpStatus,
   Logger,
   Optional,
 } from '@nestjs/common';
@@ -25,6 +26,14 @@ import {
   VisibilityViewer,
 } from '../common/public-visibility';
 import { incrementViewCount } from '../common/utils/view-count.helper';
+import {
+  BODY_TYPES,
+  BODY_TYPE_ALIASES,
+  CANCELLATION_POLICIES,
+  CANCELLATION_POLICY_ALIASES,
+  DRIVE_TYPES,
+  normalizeOption,
+} from '../common/options';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
 import { stripDeprecatedContactFields } from '../common/utils/contact.utils';
@@ -94,6 +103,57 @@ export class ListingsService {
     }
 
     return Array.from(suggestions).slice(0, 5);
+  }
+
+  private normalizeBodyType(value?: string | null): string | null | undefined {
+    if (value === undefined) return undefined;
+    if (value === null || value.trim() === '') return null;
+    const normalized = normalizeOption(value, BODY_TYPES, BODY_TYPE_ALIASES);
+    if (!normalized) {
+      throw new BadRequestException({
+        statusCode: HttpStatus.BAD_REQUEST,
+        message: ['Invalid bodyType'],
+        error: 'Bad Request',
+        fieldErrors: [{ field: 'bodyType', code: 'INVALID_CHOICE' }],
+      });
+    }
+    return normalized;
+  }
+
+  private normalizeDriveType(value?: string | null): string | null | undefined {
+    if (value === undefined) return undefined;
+    if (value === null || value.trim() === '') return null;
+    const normalized = normalizeOption(value, DRIVE_TYPES);
+    if (!normalized) {
+      throw new BadRequestException({
+        statusCode: HttpStatus.BAD_REQUEST,
+        message: ['Invalid driveType'],
+        error: 'Bad Request',
+        fieldErrors: [{ field: 'driveType', code: 'INVALID_CHOICE' }],
+      });
+    }
+    return normalized;
+  }
+
+  private normalizeCancellationPolicy(value?: string | null): string | null | undefined {
+    if (value === undefined) return undefined;
+    if (value === null || value.trim() === '') return null;
+    // D9: legacy FREE policy is cleared to null (never aliased to FLEXIBLE, never 400 on edit)
+    if (value.trim().toUpperCase() === 'FREE') return null;
+    const normalized = normalizeOption(
+      value,
+      CANCELLATION_POLICIES,
+      CANCELLATION_POLICY_ALIASES,
+    );
+    if (!normalized) {
+      throw new BadRequestException({
+        statusCode: HttpStatus.BAD_REQUEST,
+        message: ['Invalid cancellationPolicy'],
+        error: 'Bad Request',
+        fieldErrors: [{ field: 'cancellationPolicy', code: 'INVALID_CHOICE' }],
+      });
+    }
+    return normalized;
   }
 
   async create(dto: CreateListingDto, sellerId: string) {
@@ -195,14 +255,14 @@ export class ListingsService {
           mileage: cleanDto.mileage,
           fuelType: cleanDto.fuelType,
           transmission: cleanDto.transmission,
-          bodyType: cleanDto.bodyType,
+          bodyType: this.normalizeBodyType(cleanDto.bodyType),
           exteriorColor: cleanDto.exteriorColor,
           interior: cleanDto.interior,
           engineSize: cleanDto.engineSize,
           horsepower: cleanDto.horsepower,
           doors: cleanDto.doors,
           seats: cleanDto.seats,
-          driveType: cleanDto.driveType,
+          driveType: this.normalizeDriveType(cleanDto.driveType),
           features: cleanDto.features ?? [],
           currency: cleanDto.currency ?? 'OMR',
           isPriceNegotiable: cleanDto.isPriceNegotiable ?? false,
@@ -214,7 +274,7 @@ export class ListingsService {
           depositAmount: cleanDto.depositAmount !== undefined ? new Prisma.Decimal(cleanDto.depositAmount) : undefined,
           minRentalDays: cleanDto.minRentalDays,
           kmLimitPerDay: cleanDto.kmLimitPerDay,
-          cancellationPolicy: cleanDto.cancellationPolicy,
+          cancellationPolicy: this.normalizeCancellationPolicy(cleanDto.cancellationPolicy),
           deliveryAvailable: cleanDto.deliveryAvailable ?? false,
           insuranceIncluded: cleanDto.insuranceIncluded ?? false,
           whatsappEnabled: cleanDto.whatsappEnabled ?? false,
@@ -310,8 +370,15 @@ export class ListingsService {
       }
     }
     if (query.transmission) where.transmission = query.transmission;
-    if (query.condition) where.condition = query.condition;
-    if (query.bodyType) where.bodyType = query.bodyType;
+    if (query.conditions && query.conditions.length > 0) {
+      where.condition = { in: query.conditions };
+    } else if (query.condition) {
+      where.condition = query.condition;
+    }
+    if (query.bodyType) {
+      const normalizedBody = this.normalizeBodyType(query.bodyType);
+      if (normalizedBody) where.bodyType = normalizedBody;
+    }
     if (query.governorateId) where.governorateId = query.governorateId;
     if (query.wilayaId) where.wilayaId = query.wilayaId;
     if (query.sellerId) where.sellerId = query.sellerId;
@@ -622,14 +689,14 @@ export class ListingsService {
     if (dto.mileage !== undefined) data.mileage = dto.mileage;
     if (dto.fuelType !== undefined) data.fuelType = dto.fuelType;
     if (dto.transmission !== undefined) data.transmission = dto.transmission;
-    if (dto.bodyType !== undefined) data.bodyType = dto.bodyType;
+    if (dto.bodyType !== undefined) data.bodyType = this.normalizeBodyType(dto.bodyType);
     if (dto.exteriorColor !== undefined) data.exteriorColor = dto.exteriorColor;
     if (dto.interior !== undefined) data.interior = dto.interior;
     if (dto.engineSize !== undefined) data.engineSize = dto.engineSize;
     if (dto.horsepower !== undefined) data.horsepower = dto.horsepower;
     if (dto.doors !== undefined) data.doors = dto.doors;
     if (dto.seats !== undefined) data.seats = dto.seats;
-    if (dto.driveType !== undefined) data.driveType = dto.driveType;
+    if (dto.driveType !== undefined) data.driveType = this.normalizeDriveType(dto.driveType);
     if (dto.features !== undefined) data.features = dto.features;
     if (dto.currency !== undefined) data.currency = dto.currency;
     if (dto.isPriceNegotiable !== undefined) data.isPriceNegotiable = dto.isPriceNegotiable;
@@ -651,7 +718,9 @@ export class ListingsService {
     if (dto.depositAmount !== undefined) data.depositAmount = dto.depositAmount ? new Prisma.Decimal(dto.depositAmount) : null;
     if (dto.minRentalDays !== undefined) data.minRentalDays = dto.minRentalDays;
     if (dto.kmLimitPerDay !== undefined) data.kmLimitPerDay = dto.kmLimitPerDay;
-    if (dto.cancellationPolicy !== undefined) data.cancellationPolicy = dto.cancellationPolicy;
+    if (dto.cancellationPolicy !== undefined) {
+      data.cancellationPolicy = this.normalizeCancellationPolicy(dto.cancellationPolicy);
+    }
     if (dto.deliveryAvailable !== undefined) data.deliveryAvailable = dto.deliveryAvailable;
     if (dto.insuranceIncluded !== undefined) data.insuranceIncluded = dto.insuranceIncluded;
     if (dto.whatsappEnabled !== undefined) data.whatsappEnabled = dto.whatsappEnabled;
