@@ -29,6 +29,16 @@
     "EQUIPMENT_RENT",
     "EQUIPMENT_WANTED"
   ],
+  "equipmentMake": [
+    "Caterpillar",
+    "Komatsu",
+    "JCB",
+    "Bobcat",
+    "Volvo",
+    "Hitachi",
+    "Doosan",
+    "SANY"
+  ],
   "equipmentType": [
     "EXCAVATOR",
     "CRANE",

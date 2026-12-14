@@ -1,12 +1,13 @@
-import { IsOptional, IsString, IsEnum, IsInt, IsNumber, Min, Max, IsPositive } from 'class-validator';
-import { Type } from 'class-transformer';
+import { IsOptional, IsString, IsEnum, IsInt, IsNumber, Min, Max, IsPositive, IsArray } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { EquipmentListingType, EquipmentType, ItemCondition } from '@prisma/client';
 
 export class QueryEquipmentListingsDto {
-  @IsOptional() @IsString()
-  equipmentType?: string;
+  @IsOptional() @IsEnum(EquipmentType)
+  equipmentType?: EquipmentType;
 
-  @IsOptional() @IsEnum(['EQUIPMENT_SALE', 'EQUIPMENT_RENT', 'EQUIPMENT_WANTED'])
-  listingType?: string;
+  @IsOptional() @IsEnum(EquipmentListingType)
+  listingType?: EquipmentListingType;
 
   @IsOptional() @Type(() => Number) @IsInt() @IsPositive()
   governorateId?: number;
@@ -32,8 +33,20 @@ export class QueryEquipmentListingsDto {
   // ─── Rich filters ───────────────────────────────────────────────────────────
 
   /** Filter by item condition: NEW | USED | LIKE_NEW | GOOD | FAIR | POOR */
-  @IsOptional() @IsEnum(['NEW', 'USED', 'LIKE_NEW', 'GOOD', 'FAIR', 'POOR'])
-  condition?: string;
+  @IsOptional() @IsEnum(ItemCondition)
+  condition?: ItemCondition;
+
+  /** Filter by multiple item conditions (comma-separated, e.g. USED,LIKE_NEW,GOOD,FAIR,POOR). */
+  @IsOptional()
+  @Transform(({ value }) => {
+    if (value === undefined || value === null || value === '') return undefined;
+    if (Array.isArray(value)) return value.map((v) => String(v).trim()).filter(Boolean);
+    if (typeof value === 'string') return value.split(',').map((v) => v.trim()).filter(Boolean);
+    return value;
+  })
+  @IsArray()
+  @IsEnum(ItemCondition, { each: true })
+  conditions?: ItemCondition[];
 
   /** Minimum price (inclusive). For sale listings: sale price; for rent: daily price. */
   @IsOptional() @Type(() => Number) @IsNumber()  @Min(0)
