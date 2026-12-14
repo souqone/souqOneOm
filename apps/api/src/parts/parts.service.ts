@@ -46,10 +46,10 @@ export class PartsService {
     private readonly eventEmitter: EventEmitter2,
     private readonly sellerContactGate: SellerContactGate,
     private readonly activeListingsLimitService: ActiveListingsLimitService,
+    private readonly partMakesNormalizer: PartMakesNormalizer,
     private readonly redis?: RedisService,
     @Optional() private readonly userBlocks?: UserBlocksService,
     @Optional() private readonly contentFilter?: ContentFilterService,
-    @Optional() private readonly partMakesNormalizer?: PartMakesNormalizer,
   ) {}
 
   private async invalidateCache() {
@@ -99,9 +99,7 @@ export class PartsService {
     }
 
     const slug = this.generateSlug(cleanDto.title);
-    const normalizedMakes = this.partMakesNormalizer
-      ? await this.partMakesNormalizer.normalize(dto.compatibleMakes ?? [])
-      : (dto.compatibleMakes ?? []);
+    const normalizedMakes = await this.partMakesNormalizer.normalize(dto.compatibleMakes ?? []);
 
     const part = await this.prisma.$transaction(async (tx) => {
       await this.activeListingsLimitService.assertWithinLimit(sellerId, tx, 'parts');
@@ -203,9 +201,13 @@ export class PartsService {
     if (query.partCategory) where.partCategory = query.partCategory;
     if (query.condition) where.condition = query.condition;
     if (query.make) {
-      const normalizedMake = this.partMakesNormalizer
-        ? await this.partMakesNormalizer.normalizeOne(query.make)
-        : query.make;
+      const normalizedMake = await this.partMakesNormalizer.resolveFilterMake(query.make);
+      if (normalizedMake === null) {
+        return {
+          items: [],
+          meta: { total: 0, page, limit, totalPages: 0 },
+        };
+      }
       where.compatibleMakes = {
         hasSome: normalizedMake === 'all' ? ['all'] : [normalizedMake, 'all'],
       };
@@ -375,9 +377,7 @@ export class PartsService {
     if (dto.condition !== undefined) data.condition = dto.condition;
     if (dto.partNumber !== undefined) data.partNumber = dto.partNumber;
     if (dto.compatibleMakes !== undefined) {
-      data.compatibleMakes = this.partMakesNormalizer
-        ? await this.partMakesNormalizer.normalize(dto.compatibleMakes)
-        : dto.compatibleMakes;
+      data.compatibleMakes = await this.partMakesNormalizer.normalize(dto.compatibleMakes);
     }
     if (dto.compatibleModels !== undefined) data.compatibleModels = dto.compatibleModels;
     if (dto.yearFrom !== undefined) data.yearFrom = dto.yearFrom;

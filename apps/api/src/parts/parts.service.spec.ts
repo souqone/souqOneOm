@@ -141,6 +141,39 @@ describe('PartsService', () => {
       expect('isScrap' in passedWhere).toBe(false);
     });
 
+    it('findAll returns an empty page without querying sparePart when filter make is unknown (no 400)', async () => {
+      const query = partialDto<Parameters<PartsService['findAll']>[0]>({
+        make: 'شفروليه',
+        page: '2',
+        limit: '10',
+      });
+
+      const res = await service.findAll(query);
+
+      expect(res).toEqual({
+        items: [],
+        meta: { total: 0, page: 2, limit: 10, totalPages: 0 },
+      });
+      expect(mockPrisma.sparePart.findMany).not.toHaveBeenCalled();
+      expect(mockPrisma.sparePart.count).not.toHaveBeenCalled();
+    });
+
+    it('findAll builds where.compatibleMakes = { hasSome: ["all"] } when make is "all"', async () => {
+      const query = partialDto<Parameters<PartsService['findAll']>[0]>({
+        make: 'all',
+      });
+
+      await service.findAll(query);
+
+      expect(mockPrisma.sparePart.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            compatibleMakes: { hasSome: ['all'] },
+          }),
+        }),
+      );
+    });
+
     it('create stores normalized compatibleMakes (and [] when empty)', async () => {
       const dtoWithMakes = partialDto<Parameters<PartsService['create']>[0]>({
         title: 'فحمات فرامل',

@@ -65,6 +65,7 @@ describe('M-331 FIX-1 & FIX-2: reindexAll & findSimilar hiddenByModeration enfor
       {} as never,
       {} as never,
       {} as never,
+      {} as never,
       redisMock as never,
     );
 

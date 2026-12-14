@@ -2,6 +2,7 @@ import { Test } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PartsService } from '../parts.service';
+import { PartMakesNormalizer } from '../part-makes.normalizer';
 import { ServicesService } from '../../services/services.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../../redis/redis.service';
@@ -59,6 +60,7 @@ describe('D-B17 Requirement 2: PartsService.findSimilar & ServicesService.findSi
       const mod = await Test.createTestingModule({
         providers: [
           PartsService,
+          PartMakesNormalizer,
           { provide: PrismaService, useValue: prismaMock },
           { provide: RedisService, useValue: redisMock },
           { provide: GeoService, useValue: { validateLocationPair: jest.fn(), syncLocation: jest.fn(), clearLocation: jest.fn() } },

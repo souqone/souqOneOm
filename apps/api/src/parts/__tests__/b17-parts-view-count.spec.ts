@@ -1,6 +1,7 @@
 import { Test } from '@nestjs/testing';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PartsService } from '../parts.service';
+import { PartMakesNormalizer } from '../part-makes.normalizer';
 import { PartsController } from '../parts.controller';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../../redis/redis.service';
@@ -43,6 +44,7 @@ describe('D-B17 Requirement 3: PartsService.findOne IP-rate-limited view countin
       controllers: [PartsController],
       providers: [
         PartsService,
+        PartMakesNormalizer,
         { provide: PrismaService, useValue: prismaMock },
         { provide: RedisService, useValue: redisMock },
         { provide: GeoService, useValue: {} },

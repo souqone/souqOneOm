@@ -369,7 +369,7 @@ describe('Part 6a: Contact Gate Coverage & Registry Unit Tests', () => {
 
     it('5. SparePart create throws PROFILE_PHONE_REQUIRED when profile lacks phone', async () => {
       const s = new PartsService(
-        {} as never, {} as never, {} as never, mockGateThrows, {} as never,
+        {} as never, {} as never, {} as never, mockGateThrows, {} as never, {} as never,
       );
       await expect(s.create(partialDto<Parameters<PartsService['create']>[0]>({}), 'user-1')).rejects.toMatchObject({
         response: { code: 'PROFILE_PHONE_REQUIRED' },

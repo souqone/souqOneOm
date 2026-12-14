@@ -71,10 +71,10 @@ export class PartMakesNormalizer {
     return this.inFlight;
   }
 
-  private resolveWithIndex(raw: string, index: BrandIndex): string {
+  private lookupWithIndex(raw: string, index: BrandIndex): string | null {
     const trimmed = typeof raw === 'string' ? raw.trim() : '';
     if (!trimmed) {
-      this.throwInvalidMake();
+      return null;
     }
 
     const lower = trimmed.toLowerCase();
@@ -82,16 +82,20 @@ export class PartMakesNormalizer {
       return 'all';
     }
 
-    const matched =
+    return (
       index.byId.get(trimmed) ??
       index.bySlugLower.get(lower) ??
       index.byNameLower.get(lower) ??
-      index.byNameAr.get(trimmed);
+      index.byNameAr.get(trimmed) ??
+      null
+    );
+  }
 
+  private resolveWithIndex(raw: string, index: BrandIndex): string {
+    const matched = this.lookupWithIndex(raw, index);
     if (!matched) {
       this.throwInvalidMake();
     }
-
     return matched;
   }
 
@@ -128,8 +132,12 @@ export class PartMakesNormalizer {
     return result;
   }
 
-  async normalizeOne(value: string): Promise<string> {
+  async resolveFilterMake(value: string): Promise<string | null> {
+    const trimmed = typeof value === 'string' ? value.trim() : '';
+    if (!trimmed) {
+      return null;
+    }
     const index = await this.getIndex();
-    return this.resolveWithIndex(value, index);
+    return this.lookupWithIndex(trimmed, index);
   }
 }

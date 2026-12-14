@@ -1,5 +1,6 @@
 import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PartsService } from './parts.service';
+import { PartMakesNormalizer } from './part-makes.normalizer';
 import { UploadImageManagerService } from '../uploads/upload-image-manager.service';
 import { FavoritesService } from '../favorites/favorites.service';
 import { CONTACT_REGISTRY } from '../contact/contact.registry';
@@ -109,6 +110,7 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
       createTypedMock<EventEmitter2>(eventEmitterMock),
       createTypedMock<SellerContactGate>({ assertCanPublish: jest.fn().mockResolvedValue(true) }),
       createTypedMock<ActiveListingsLimitService>({ assertWithinLimit: jest.fn().mockResolvedValue(true) }),
+      createTypedMock<PartMakesNormalizer>({ normalize: jest.fn().mockResolvedValue([]), resolveFilterMake: jest.fn().mockResolvedValue(null) }),
     );
   });
 
