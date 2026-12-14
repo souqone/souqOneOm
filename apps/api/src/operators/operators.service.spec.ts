@@ -616,6 +616,35 @@ describe('OperatorsService', () => {
         }),
       );
     });
+
+    it('should filter by equipmentType (has) and isPriceNegotiable === true', async () => {
+      prisma.operatorListing.findMany.mockResolvedValue([]);
+      prisma.operatorListing.count.mockResolvedValue(0);
+
+      await service.findAll({
+        equipmentType: 'EXCAVATOR',
+        isPriceNegotiable: true,
+      });
+
+      expect(prisma.operatorListing.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            equipmentTypes: { has: 'EXCAVATOR' },
+            isPriceNegotiable: true,
+          }),
+        }),
+      );
+    });
+
+    it('should not add isPriceNegotiable to where when false or omitted', async () => {
+      prisma.operatorListing.findMany.mockResolvedValue([]);
+      prisma.operatorListing.count.mockResolvedValue(0);
+
+      await service.findAll({ isPriceNegotiable: false });
+
+      const passedWhere = prisma.operatorListing.findMany.mock.calls[0][0].where;
+      expect('isPriceNegotiable' in passedWhere).toBe(false);
+    });
   });
 
   describe('Redis presence (isOnline)', () => {

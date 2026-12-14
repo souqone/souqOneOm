@@ -28,4 +28,24 @@ describe('QueryOperatorListingsDto validation', () => {
     const sortOrderError = errors.find((e) => e.property === 'sortOrder');
     expect(sortOrderError).toBeDefined();
   });
+
+  it('should accept valid Prisma EquipmentType and OperatorType values', async () => {
+    const dto = plainToInstance(QueryOperatorListingsDto, {
+      operatorType: 'OPERATOR',
+      equipmentType: 'EXCAVATOR',
+      isPriceNegotiable: 'true',
+    });
+    const errors = await validate(dto);
+    expect(errors.length).toBe(0);
+    expect(dto.isPriceNegotiable).toBe(true);
+  });
+
+  it('should reject an unknown equipmentType with a validation error (400)', async () => {
+    const dto = plainToInstance(QueryOperatorListingsDto, {
+      equipmentType: 'UNKNOWN_MACHINE',
+    });
+    const errors = await validate(dto);
+    expect(errors.length).toBeGreaterThan(0);
+    expect(errors.find((e) => e.property === 'equipmentType')).toBeDefined();
+  });
 });

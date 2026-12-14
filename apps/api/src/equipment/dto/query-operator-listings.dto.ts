@@ -1,9 +1,18 @@
-import { IsOptional, IsString, IsEnum, IsInt, IsNumber, Min, IsPositive, IsIn } from 'class-validator';
-import { Type } from 'class-transformer';
+import { IsOptional, IsString, IsEnum, IsInt, IsNumber, Min, IsPositive, IsIn, IsBoolean } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { EquipmentType, OperatorType } from '@prisma/client';
 
 export class QueryOperatorListingsDto {
-  @IsOptional() @IsEnum(['DRIVER', 'OPERATOR', 'TECHNICIAN', 'MAINTENANCE'])
-  operatorType?: string;
+  @IsOptional() @IsEnum(OperatorType)
+  operatorType?: OperatorType;
+
+  @IsOptional() @IsEnum(EquipmentType)
+  equipmentType?: EquipmentType;
+
+  @IsOptional()
+  @IsBoolean()
+  @Transform(({ value }) => value === 'true' || value === true)
+  isPriceNegotiable?: boolean;
 
   @IsOptional() @Type(() => Number) @IsInt() @IsPositive()
   governorateId?: number;
