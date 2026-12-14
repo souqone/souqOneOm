@@ -24,7 +24,8 @@
     "bootstrap:admin": "tsx scripts/bootstrap-admin.ts",
     "seed:review-account": "tsx scripts/seed-review-account.ts",
     "analyze:phones": "tsx scripts/analyze-phones.ts",
-    "moderation:load-terms": "tsx scripts/load-banned-terms.ts"
+    "moderation:load-terms": "tsx scripts/load-banned-terms.ts",
+    "options:export": "tsx scripts/export-options-contract.ts"
   },
   "dependencies": {
     "@carone/types": "*",
