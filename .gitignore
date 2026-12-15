@@ -72,7 +72,8 @@ PHASE*.md
 next-env.d.ts
 
 # Docs / working notes (local dev only)
-docs/
+docs/*
+!docs/filters/
 
 # Database dumps
 *.dump
