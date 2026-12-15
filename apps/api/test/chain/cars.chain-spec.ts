@@ -14,7 +14,7 @@ import {
   assertVersionGate,
   createChainUser,
   ensureLocationSeed,
-  syncRealMeiliAndWait,
+  relayOutboxAndWaitForSync,
 } from './chain-helpers';
 
 describe('Chain Test — Cars (Real Meilisearch + Contract Gate)', () => {
@@ -82,16 +82,16 @@ describe('Chain Test — Cars (Real Meilisearch + Contract Gate)', () => {
       .expect(200);
     expect(listed.body.items.some((x: { id: string }) => x.id === id)).toBe(true);
 
-    // Real Meilisearch search
-    await syncRealMeiliAndWait(app);
+    // Real outbox -> Bull -> Meilisearch + Home feed sync
+    await relayOutboxAndWaitForSync(app, prisma, ENTITY_TYPES.LISTING, id);
     const searched = await request(app.getHttpServer())
       .get(`/api/search?q=${uniqueToken}&entityType=listings`)
       .set(CONTRACT_HEADERS)
       .expect(200);
     expect(searched.body.items.some((h: { id: string }) => h.id === id)).toBe(true);
 
-    // Home feed
-    await assertInHomeFeed(app, ENTITY_TYPES.LISTING, id);
+    // Home feed (populated by real Bull feed-projection worker)
+    await assertInHomeFeed(app, id);
 
     // Detail
     const detail = await request(app.getHttpServer())
@@ -100,12 +100,23 @@ describe('Chain Test — Cars (Real Meilisearch + Contract Gate)', () => {
     expect(detail.body.bodyType).toBe('SEDAN');
 
     // Edit with new contract value
+    const editedTitle = `${uniqueToken} EditedSUV`;
     await request(app.getHttpServer())
       .patch(`/api/listings/${id}`)
       .set('Authorization', `Bearer ${seller.accessToken}`)
       .set(CONTRACT_HEADERS)
-      .send({ bodyType: 'SUV', version })
+      .send({ bodyType: 'SUV', title: editedTitle, version })
       .expect(200);
+
+    // Real outbox -> Bull -> Meilisearch sync after edit
+    await relayOutboxAndWaitForSync(app, prisma, ENTITY_TYPES.LISTING, id);
+    const searchedAfter = await request(app.getHttpServer())
+      .get(`/api/search?q=${uniqueToken}&entityType=listings`)
+      .set(CONTRACT_HEADERS)
+      .expect(200);
+    const editedHit = searchedAfter.body.items.find((h: { id: string }) => h.id === id);
+    expect(editedHit).toBeDefined();
+    expect(editedHit.title).toBe(editedTitle);
 
     // Filter again
     const listedAfter = await request(app.getHttpServer())

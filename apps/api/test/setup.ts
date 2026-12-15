@@ -11,6 +11,7 @@ import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { TerminusModule } from '@nestjs/terminus';
 import { HttpModule } from '@nestjs/axios';
 import { EventEmitterModule } from '@nestjs/event-emitter';
+import { BullModule } from '@nestjs/bull';
 import { PrismaModule } from '../src/prisma/prisma.module';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { RedisModule } from '../src/redis/redis.module';
@@ -209,8 +210,14 @@ export async function createTestApp(options?: {
     providers.push({ provide: APP_GUARD, useClass: ClientContractGuard });
   }
 
-  const builder = Test.createTestingModule({
-    imports: [
+  const imports = [
+      ...(options?.useRealMeili
+        ? [
+            BullModule.forRoot({
+              url: process.env.REDIS_URL || 'redis://localhost:6379',
+            }),
+          ]
+        : []),
       EventEmitterModule.forRoot(),
       ThrottlerModule.forRoot([{ ttl: 60000, limit: 10 }]), // Set a default low limit for tests
       PrismaModule,
@@ -244,7 +251,10 @@ export async function createTestApp(options?: {
       TerminusModule,
       HttpModule,
       WhatsappModule,
-    ],
+    ];
+
+  const builder = Test.createTestingModule({
+    imports,
     controllers: [AppController],
     providers,
   })

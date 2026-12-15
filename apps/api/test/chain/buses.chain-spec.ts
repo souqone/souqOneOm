@@ -9,7 +9,7 @@ import {
   assertVersionGate,
   createChainUser,
   ensureLocationSeed,
-  syncRealMeiliAndWait,
+  relayOutboxAndWaitForSync,
 } from './chain-helpers';
 
 describe('Chain Test — Buses (Real Meilisearch + Contract Gate)', () => {
@@ -85,16 +85,16 @@ describe('Chain Test — Buses (Real Meilisearch + Contract Gate)', () => {
       .expect(200);
     expect(listed.body.items.some((x: { id: string }) => x.id === id)).toBe(true);
 
-    // Real Meilisearch search
-    await syncRealMeiliAndWait(app);
+    // Real outbox -> Bull -> Meilisearch + Home feed sync
+    await relayOutboxAndWaitForSync(app, prisma, ENTITY_TYPES.BUS_LISTING, id);
     const searched = await request(app.getHttpServer())
       .get(`/api/search?q=${uniqueToken}&entityType=buses`)
       .set(CONTRACT_HEADERS)
       .expect(200);
     expect(searched.body.items.some((h: { id: string }) => h.id === id)).toBe(true);
 
-    // Home feed
-    await assertInHomeFeed(app, ENTITY_TYPES.BUS_LISTING, id);
+    // Home feed (populated by real Bull feed-projection worker)
+    await assertInHomeFeed(app, id);
 
     // Detail
     const detail = await request(app.getHttpServer())
@@ -109,6 +109,16 @@ describe('Chain Test — Buses (Real Meilisearch + Contract Gate)', () => {
       .set(CONTRACT_HEADERS)
       .send({ busType: 'LARGE_BUS', version })
       .expect(200);
+
+    // Real outbox -> Bull -> Meilisearch sync after edit
+    await relayOutboxAndWaitForSync(app, prisma, ENTITY_TYPES.BUS_LISTING, id);
+    const searchedAfter = await request(app.getHttpServer())
+      .get(`/api/search?q=${uniqueToken}&entityType=buses`)
+      .set(CONTRACT_HEADERS)
+      .expect(200);
+    const editedHit = searchedAfter.body.items.find((h: { id: string }) => h.id === id);
+    expect(editedHit).toBeDefined();
+    expect(editedHit.busType).toBe('LARGE_BUS');
 
     // Filter again
     const listedAfter = await request(app.getHttpServer())

@@ -1,11 +1,12 @@
 import { INestApplication } from '@nestjs/common';
+import { getQueueToken } from '@nestjs/bull';
+import type { Job, Queue } from 'bull';
 import request from 'supertest';
 import type { MeiliSearch } from 'meilisearch';
 import { PrismaService } from '../../src/prisma/prisma.service';
-import { SearchService } from '../../src/search/search.service';
 import { MEILI_CLIENT } from '../../src/search/meili.provider';
-import { FeedProjectionService } from '../../src/home-feed/feed-projection.service';
-import type { FeedEntityType } from '../../src/home-feed/home-feed.constants';
+import { OutboxRelayService } from '../../src/search/outbox-relay.service';
+import { FEED_PROJECTION_QUEUE } from '../../src/home-feed/home-feed.constants';
 import {
   CLIENT_CONTRACT_UPGRADE_MESSAGE,
   DEFAULT_MIN_CLIENT_CONTRACT,
@@ -89,15 +90,49 @@ export async function assertVersionGate(
   });
 }
 
-export async function syncRealMeiliAndWait(app: INestApplication): Promise<void> {
-  const meili = app.get<MeiliSearch | null>(MEILI_CLIENT);
-  if (!meili) {
-    throw new Error('MEILI_CLIENT is null — chain tests require a real Meilisearch service');
-  }
-  const searchService = app.get(SearchService);
-  await searchService.reindexAll();
+function waitForBullJob(
+  queue: Queue,
+  queueLabel: string,
+  entityId: string,
+  timeoutMs = 20000,
+): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      cleanup();
+      reject(new Error(`Timed out waiting for Bull "${queueLabel}" job for entity ${entityId}`));
+    }, timeoutMs);
 
-  const deadline = Date.now() + 20000;
+    const onCompleted = (job: Job<{ entityId?: string }>) => {
+      if (job?.data?.entityId === entityId) {
+        cleanup();
+        resolve();
+      }
+    };
+
+    const onFailed = (job: Job<{ entityId?: string }>, err: Error) => {
+      if (job?.data?.entityId === entityId) {
+        cleanup();
+        reject(
+          new Error(
+            `Bull "${queueLabel}" job ${job.id} failed for entity ${entityId}: ${err?.message ?? String(err)}`,
+          ),
+        );
+      }
+    };
+
+    const cleanup = () => {
+      clearTimeout(timer);
+      queue.off('completed', onCompleted);
+      queue.off('failed', onFailed);
+    };
+
+    queue.on('completed', onCompleted);
+    queue.on('failed', onFailed);
+  });
+}
+
+async function waitForMeiliTasks(meili: MeiliSearch, timeoutMs = 20000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     const tasks = await meili.tasks.getTasks({
       statuses: ['enqueued', 'processing'],
@@ -106,48 +141,91 @@ export async function syncRealMeiliAndWait(app: INestApplication): Promise<void>
     if (tasks.results.length === 0) {
       return;
     }
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    await new Promise((resolve) => setTimeout(resolve, 200));
   }
   throw new Error('Timed out waiting for Meilisearch tasks to finish');
 }
 
-export async function projectToHomeFeed(
+/**
+ * Runs the real outbox -> Bull -> worker sync path for an entity:
+ * 1. Asserts a PENDING outbox_events row exists for (entityType, entityId).
+ * 2. Calls OutboxRelayService.processOutboxEvents() (the real relay).
+ * 3. Waits for both 'search-sync' and 'feed-projection' Bull jobs to complete
+ *    (fails immediately if either job fails).
+ * 4. Waits for Meilisearch indexing tasks to drain.
+ */
+export async function relayOutboxAndWaitForSync(
   app: INestApplication,
+  prisma: PrismaService,
   entityType: EntityType,
   entityId: string,
 ): Promise<void> {
-  const projection = app.get(FeedProjectionService);
-  await projection.project(entityType as FeedEntityType, entityId);
+  const meili = app.get<MeiliSearch | null>(MEILI_CLIENT);
+  if (!meili) {
+    throw new Error('MEILI_CLIENT is null — chain tests require a real Meilisearch service');
+  }
+
+  const pendingEvent = await prisma.outboxEvent.findFirst({
+    where: { entityType, entityId, status: 'PENDING' },
+    orderBy: { createdAt: 'desc' },
+  });
+  expect(pendingEvent).not.toBeNull();
+
+  const searchSyncQueue = app.get<Queue>(getQueueToken('search-sync'));
+  const feedProjectionQueue = app.get<Queue>(getQueueToken(FEED_PROJECTION_QUEUE));
+  const outboxRelay = app.get(OutboxRelayService);
+
+  const searchJobDone = waitForBullJob(searchSyncQueue, 'search-sync', entityId);
+  const feedJobDone = waitForBullJob(feedProjectionQueue, FEED_PROJECTION_QUEUE, entityId);
+
+  await outboxRelay.processOutboxEvents();
+  await Promise.all([searchJobDone, feedJobDone]);
+
+  const relayedEvent = await prisma.outboxEvent.findUnique({
+    where: { id: pendingEvent!.id },
+  });
+  expect(relayedEvent?.status).toBe('PROCESSED');
+
+  const [failedSearchJobs, failedFeedJobs] = await Promise.all([
+    searchSyncQueue.getFailed(),
+    feedProjectionQueue.getFailed(),
+  ]);
+  const entityFailedSearch = failedSearchJobs.filter((j) => j?.data?.entityId === entityId);
+  const entityFailedFeed = failedFeedJobs.filter((j) => j?.data?.entityId === entityId);
+  expect(entityFailedSearch).toHaveLength(0);
+  expect(entityFailedFeed).toHaveLength(0);
+
+  await waitForMeiliTasks(meili);
+}
+
+interface HomeFeedRow {
+  kind: 'item' | 'strip';
+  item?: { id: string };
+  strip?: { items: Array<{ id: string }> };
 }
 
 export async function assertInHomeFeed(
   app: INestApplication,
-  entityType: EntityType,
   entityId: string,
 ): Promise<void> {
-  await projectToHomeFeed(app, entityType, entityId);
   const feed = await request(app.getHttpServer())
     .get('/api/home/feed')
     .expect(200);
-  const rows: Array<{
-    kind?: string;
-    item?: { id?: string };
-    strip?: { items?: Array<{ id?: string }> };
-    id?: string;
-    entityId?: string;
-  }> = Array.isArray(feed.body?.rows)
-    ? feed.body.rows
-    : Array.isArray(feed.body?.items)
-      ? feed.body.items
-      : [];
+
+  expect(Array.isArray(feed.body.rows)).toBe(true);
+  const rows: HomeFeedRow[] = feed.body.rows;
   const found = rows.some(
     (r) =>
-      r.id === entityId ||
-      r.entityId === entityId ||
       r.item?.id === entityId ||
-      (Array.isArray(r.strip?.items) && r.strip.items.some((i) => i.id === entityId)),
+      (r.kind === 'strip' && Array.isArray(r.strip?.items) && r.strip.items.some((i) => i.id === entityId)),
   );
   expect(found).toBe(true);
+}
+
+interface FavoriteListItem {
+  id: string;
+  entityType: string;
+  entityId: string;
 }
 
 export async function assertFavoriteCycle(
@@ -166,11 +244,7 @@ export async function assertFavoriteCycle(
     .set('Authorization', `Bearer ${accessToken}`)
     .expect(200);
 
-  const items: Array<{ id?: string; entityId?: string }> = Array.isArray(favs.body)
-    ? favs.body
-    : Array.isArray(favs.body?.items)
-      ? favs.body.items
-      : [];
-
-  expect(items.some((i) => i.id === entityId || i.entityId === entityId)).toBe(true);
+  expect(Array.isArray(favs.body.items)).toBe(true);
+  const items: FavoriteListItem[] = favs.body.items;
+  expect(items.some((i) => i.entityId === entityId && i.entityType === entityType)).toBe(true);
 }

@@ -133,18 +133,6 @@ jobs:
           --health-interval=10s
           --health-timeout=5s
           --health-retries=5
-      meilisearch:
-        image: getmeili/meilisearch:v1.12
-        env:
-          MEILI_NO_ANALYTICS: "true"
-          MEILI_MASTER_KEY: ci-meili-master-key-do-not-use-in-prod
-        ports:
-          - 7700:7700
-        options: >-
-          --health-cmd="curl -sf http://localhost:7700/health || exit 1"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=5
     steps:
       - uses: actions/checkout@v4
 
@@ -216,18 +204,6 @@ jobs:
           --health-interval=10s
           --health-timeout=5s
           --health-retries=5
-      meilisearch:
-        image: getmeili/meilisearch:v1.12
-        env:
-          MEILI_NO_ANALYTICS: "true"
-          MEILI_MASTER_KEY: ci-meili-master-key-do-not-use-in-prod
-        ports:
-          - 7700:7700
-        options: >-
-          --health-cmd="curl -sf http://localhost:7700/health || exit 1"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=5
     steps:
       - uses: actions/checkout@v4
 
@@ -265,10 +241,6 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/carone_e2e
           REDIS_URL: redis://localhost:6379
-          MEILISEARCH_URL: http://localhost:7700
-          MEILI_HOST: http://localhost:7700
-          MEILISEARCH_API_KEY: ci-meili-master-key-do-not-use-in-prod
-          MEILI_MASTER_KEY: ci-meili-master-key-do-not-use-in-prod
           JWT_SECRET: ci-jwt-secret-do-not-use-in-prod
           JWT_REFRESH_SECRET: ci-jwt-refresh-secret-do-not-use-in-prod
           NODE_ENV: test

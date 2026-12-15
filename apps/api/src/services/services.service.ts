@@ -117,7 +117,7 @@ export class ServicesService extends BaseListingService {
       if (!isValidServiceSpecialization(key, serviceType)) {
         throw new BadRequestException({
           statusCode: HttpStatus.BAD_REQUEST,
-          message: ['Invalid specializations'],
+          message: ['التخصص غير صالح'],
           error: 'Bad Request',
           fieldErrors: [{ field: 'specializations', code: 'INVALID_CHOICE' }],
         });

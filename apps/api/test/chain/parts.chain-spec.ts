@@ -14,7 +14,7 @@ import {
   assertVersionGate,
   createChainUser,
   ensureLocationSeed,
-  syncRealMeiliAndWait,
+  relayOutboxAndWaitForSync,
 } from './chain-helpers';
 
 describe('Chain Test — Parts (Real Meilisearch + Contract Gate)', () => {
@@ -84,16 +84,16 @@ describe('Chain Test — Parts (Real Meilisearch + Contract Gate)', () => {
       .expect(200);
     expect(listed.body.items.some((x: { id: string }) => x.id === id)).toBe(true);
 
-    // Real Meilisearch search
-    await syncRealMeiliAndWait(app);
+    // Real outbox -> Bull -> Meilisearch + Home feed sync
+    await relayOutboxAndWaitForSync(app, prisma, ENTITY_TYPES.SPARE_PART, id);
     const searched = await request(app.getHttpServer())
       .get(`/api/search?q=${uniqueToken}&entityType=parts&make=Toyota`)
       .set(CONTRACT_HEADERS)
       .expect(200);
     expect(searched.body.items.some((h: { id: string }) => h.id === id)).toBe(true);
 
-    // Home feed
-    await assertInHomeFeed(app, ENTITY_TYPES.SPARE_PART, id);
+    // Home feed (populated by real Bull feed-projection worker)
+    await assertInHomeFeed(app, id);
 
     // Detail
     const detail = await request(app.getHttpServer())
@@ -108,6 +108,17 @@ describe('Chain Test — Parts (Real Meilisearch + Contract Gate)', () => {
       .set(CONTRACT_HEADERS)
       .send({ partCategory: 'ENGINE', condition: 'USED' })
       .expect(200);
+
+    // Real outbox -> Bull -> Meilisearch sync after edit
+    await relayOutboxAndWaitForSync(app, prisma, ENTITY_TYPES.SPARE_PART, id);
+    const searchedAfter = await request(app.getHttpServer())
+      .get(`/api/search?q=${uniqueToken}&entityType=parts&make=Toyota`)
+      .set(CONTRACT_HEADERS)
+      .expect(200);
+    const editedHit = searchedAfter.body.items.find((h: { id: string }) => h.id === id);
+    expect(editedHit).toBeDefined();
+    expect(editedHit.partCategory).toBe('ENGINE');
+    expect(editedHit.condition).toBe('USED');
 
     // Filter again
     const listedAfter = await request(app.getHttpServer())
