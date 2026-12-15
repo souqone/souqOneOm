@@ -325,9 +325,12 @@ export class BusesService {
       if (query.yearMax) where.year.lte = parseInt(query.yearMax);
     }
 
-    let orderBy: Prisma.BusListingOrderByWithRelationInput = { createdAt: 'desc' };
+    let orderBy:
+      | Prisma.BusListingOrderByWithRelationInput
+      | Prisma.BusListingOrderByWithRelationInput[] = { createdAt: 'desc' };
     if (query.sort === 'price_asc') orderBy = { price: 'asc' };
     else if (query.sort === 'price_desc') orderBy = { price: 'desc' };
+    else if (query.sort === 'popular') orderBy = [{ viewCount: 'desc' }, { createdAt: 'desc' }];
 
     const [items, total] = await Promise.all([
       this.prisma.busListing.findMany({
