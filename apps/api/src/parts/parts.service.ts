@@ -34,6 +34,7 @@ import {
   executeSimilarListingsQuery,
 } from '../common/utils/similar-listings.util';
 import { incrementViewCount } from '../common/utils/view-count.helper';
+import { PartMakesNormalizer } from './part-makes.normalizer';
 
 @Injectable()
 export class PartsService {
@@ -45,6 +46,7 @@ export class PartsService {
     private readonly eventEmitter: EventEmitter2,
     private readonly sellerContactGate: SellerContactGate,
     private readonly activeListingsLimitService: ActiveListingsLimitService,
+    private readonly partMakesNormalizer: PartMakesNormalizer,
     private readonly redis?: RedisService,
     @Optional() private readonly userBlocks?: UserBlocksService,
     @Optional() private readonly contentFilter?: ContentFilterService,
@@ -97,6 +99,7 @@ export class PartsService {
     }
 
     const slug = this.generateSlug(cleanDto.title);
+    const normalizedMakes = await this.partMakesNormalizer.normalize(dto.compatibleMakes ?? []);
 
     const part = await this.prisma.$transaction(async (tx) => {
       await this.activeListingsLimitService.assertWithinLimit(sellerId, tx, 'parts');
@@ -108,7 +111,7 @@ export class PartsService {
           partCategory: dto.partCategory,
           condition: dto.condition ?? 'USED',
           partNumber: dto.partNumber,
-          compatibleMakes: dto.compatibleMakes ?? [],
+          compatibleMakes: normalizedMakes,
           compatibleModels: dto.compatibleModels ?? [],
           yearFrom: dto.yearFrom,
           yearTo: dto.yearTo,
@@ -197,7 +200,18 @@ export class PartsService {
     }
     if (query.partCategory) where.partCategory = query.partCategory;
     if (query.condition) where.condition = query.condition;
-    if (query.make) where.compatibleMakes = { has: query.make };
+    if (query.make) {
+      const normalizedMake = await this.partMakesNormalizer.resolveFilterMake(query.make);
+      if (normalizedMake === null) {
+        return {
+          items: [],
+          meta: { total: 0, page, limit, totalPages: 0 },
+        };
+      }
+      where.compatibleMakes = {
+        hasSome: normalizedMake === 'all' ? ['all'] : [normalizedMake, 'all'],
+      };
+    }
     if (query.governorateId) where.governorateId = parseInt(query.governorateId);
     if (query.wilayaId) where.wilayaId = parseInt(query.wilayaId);
     if (query.sellerId) where.sellerId = query.sellerId;
@@ -205,7 +219,7 @@ export class PartsService {
     if (query.compatibleVehicleType) where.compatibleVehicleTypes = { has: query.compatibleVehicleType };
     if (query.partNumber) where.partNumber = { contains: query.partNumber, mode: 'insensitive' };
     if (query.isOriginal !== undefined) where.isOriginal = query.isOriginal === 'true';
-    // isScrap is not a Prisma field — accepted by DTO to avoid 400, but not applied as filter
+    // Kept unapplied; isScrap in QueryPartsDto exists only so old app builds that still send it are not rejected
     if (query.minPrice || query.maxPrice) {
       where.price = {};
       if (query.minPrice) where.price.gte = new Prisma.Decimal(query.minPrice);
@@ -362,7 +376,9 @@ export class PartsService {
     if (dto.partCategory !== undefined) data.partCategory = dto.partCategory;
     if (dto.condition !== undefined) data.condition = dto.condition;
     if (dto.partNumber !== undefined) data.partNumber = dto.partNumber;
-    if (dto.compatibleMakes !== undefined) data.compatibleMakes = dto.compatibleMakes;
+    if (dto.compatibleMakes !== undefined) {
+      data.compatibleMakes = await this.partMakesNormalizer.normalize(dto.compatibleMakes);
+    }
     if (dto.compatibleModels !== undefined) data.compatibleModels = dto.compatibleModels;
     if (dto.yearFrom !== undefined) data.yearFrom = dto.yearFrom;
     if (dto.yearTo !== undefined) data.yearTo = dto.yearTo;

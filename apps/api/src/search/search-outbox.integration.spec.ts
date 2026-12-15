@@ -8,6 +8,7 @@ import { BusesService } from '../buses/buses.service';
 import { EquipmentListingsService } from '../equipment/equipment-listings.service';
 import { OperatorsService } from '../operators/operators.service';
 import { PartsService } from '../parts/parts.service';
+import { PartMakesNormalizer } from '../parts/part-makes.normalizer';
 import { ServicesService } from '../services/services.service';
 import { JobsService } from '../jobs/jobs.service';
 import { AdminJobsService } from '../jobs/admin-jobs.service';
@@ -77,6 +78,7 @@ describe('Outbox Integration', () => {
         EquipmentListingsService,
         OperatorsService,
         PartsService,
+        PartMakesNormalizer,
         ServicesService,
         JobsService,
         AdminJobsService,

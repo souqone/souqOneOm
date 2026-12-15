@@ -3,6 +3,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { LIST_FIRST_IMAGE_AND_COUNT_INCLUDE } from '../utils/entity.utils';
 import { EquipmentListingsService } from '../../equipment/equipment-listings.service';
 import { PartsService } from '../../parts/parts.service';
+import { PartMakesNormalizer } from '../../parts/part-makes.normalizer';
 import { ServicesService } from '../../services/services.service';
 import { BusesService } from '../../buses/buses.service';
 import { ListingsRepository } from '../../listings/listings.repository';
@@ -87,6 +88,7 @@ describe('D-B17 Requirement 1: Shared list image count (_count.images) contract 
     const mod = await Test.createTestingModule({
       providers: [
         PartsService,
+        PartMakesNormalizer,
         { provide: PrismaService, useValue: prismaMock },
         { provide: RedisService, useValue: { get: jest.fn(), set: jest.fn(), setNX: jest.fn(), del: jest.fn(), delPattern: jest.fn() } },
         { provide: GeoService, useValue: {} },

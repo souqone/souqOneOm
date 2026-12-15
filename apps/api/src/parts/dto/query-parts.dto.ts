@@ -35,6 +35,7 @@ export class QueryPartsDto {
   @IsBooleanString()
   isOriginal?: string;
 
+  // Kept only so old app builds that still send it are not rejected; not applied as a filter.
   @IsOptional()
   @IsBooleanString()
   isScrap?: string;

@@ -19,6 +19,7 @@ import { EquipmentViewCounterService } from '../equipment/equipment-view-counter
 import { OperatorsService } from '../operators/operators.service';
 import { OperatorViewCounterService } from '../operators/operator-view-counter.service';
 import { PartsService } from '../parts/parts.service';
+import { PartMakesNormalizer } from '../parts/part-makes.normalizer';
 import { ServicesService } from '../services/services.service';
 import { UsersService } from '../users/users.service';
 import { GeoService } from '../locations/geo.service';
@@ -53,6 +54,7 @@ describe('M-331 FIX-4, FIX-5 & NOTE-1: UserBlocksService real DI wiring, Arabic 
         EquipmentListingsService,
         OperatorsService,
         PartsService,
+        PartMakesNormalizer,
         ServicesService,
         UsersService,
         // Infrastructure stubs only (UserBlocksService itself is the REAL provider from UserBlocksModule)
