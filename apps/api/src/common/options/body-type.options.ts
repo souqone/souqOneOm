@@ -3,6 +3,7 @@ export const BODY_TYPES = [
   'SUV',
   'HATCHBACK',
   'COUPE',
+  'CONVERTIBLE',
   'TRUCK',
   'VAN',
   'WAGON',

@@ -1,5 +1,5 @@
-import { IsOptional, IsString, IsEnum, IsIn, IsInt, Min, Max, IsPositive } from 'class-validator';
-import { Type } from 'class-transformer';
+import { IsOptional, IsString, IsEnum, IsIn, IsInt, Min, Max, IsPositive, IsArray } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
 import { Transmission, ItemCondition, ListingStatus, ListingType } from '@prisma/client';
 
 export class QueryListingsDto {
@@ -73,6 +73,17 @@ export class QueryListingsDto {
   @IsOptional()
   @IsEnum(ItemCondition, { message: 'حالة السيارة غير صالحة' })
   condition?: ItemCondition;
+
+  @IsOptional()
+  @Transform(({ value }) => {
+    if (value === undefined || value === null || value === '') return undefined;
+    if (Array.isArray(value)) return value.map((v) => String(v).trim()).filter(Boolean);
+    if (typeof value === 'string') return value.split(',').map((v) => v.trim()).filter(Boolean);
+    return value;
+  })
+  @IsArray()
+  @IsEnum(ItemCondition, { each: true, message: 'حالة السيارة غير صالحة' })
+  conditions?: ItemCondition[];
 
   @IsOptional()
   @IsString({ message: 'نوع الهيكل يجب أن يكون نصاً' })

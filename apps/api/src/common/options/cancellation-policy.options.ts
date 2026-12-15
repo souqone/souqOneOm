@@ -6,6 +6,6 @@ export const CANCELLATION_POLICIES = [
 
 export type CancellationPolicy = (typeof CANCELLATION_POLICIES)[number];
 
-// Leave aliases empty for now (D9 is still open).
+// D9 is decided: legacy FREE is cleared to null in the service, so there is no FREE alias.
 export const CANCELLATION_POLICY_ALIASES: Record<string, CancellationPolicy> =
   {};

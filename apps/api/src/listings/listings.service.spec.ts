@@ -145,7 +145,7 @@ describe('ListingsService', () => {
         depositAmount: 0,
         minRentalDays: 2,
         kmLimitPerDay: 0,
-        cancellationPolicy: 'مرنة حتى 24 ساعة',
+        cancellationPolicy: 'FLEXIBLE',
         deliveryAvailable: true,
         insuranceIncluded: true,
         governorateId: 1,
@@ -159,7 +159,7 @@ describe('ListingsService', () => {
       expect(createArg.depositAmount?.toNumber()).toBe(0);
       expect(createArg.minRentalDays).toBe(2);
       expect(createArg.kmLimitPerDay).toBe(0);
-      expect(createArg.cancellationPolicy).toBe('مرنة حتى 24 ساعة');
+      expect(createArg.cancellationPolicy).toBe('FLEXIBLE');
       expect(createArg.deliveryAvailable).toBe(true);
       expect(createArg.insuranceIncluded).toBe(true);
     });
