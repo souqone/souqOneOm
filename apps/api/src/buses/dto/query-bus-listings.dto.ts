@@ -1,4 +1,4 @@
-import { IsOptional, IsString, IsEnum, IsNumberString } from 'class-validator';
+import { IsOptional, IsString, IsEnum, IsNumberString, IsIn } from 'class-validator';
 import { BusListingType, BusType, ItemCondition, Transmission } from '@prisma/client';
 
 export class QueryBusListingsDto {
@@ -59,8 +59,8 @@ export class QueryBusListingsDto {
   capacityMax?: string;
 
   @IsOptional()
-  @IsString()
-  sort?: string; // newest | price_asc | price_desc
+  @IsIn(['newest', 'price_asc', 'price_desc', 'popular'])
+  sort?: string; // newest | price_asc | price_desc | popular
 
   @IsOptional()
   @IsNumberString()

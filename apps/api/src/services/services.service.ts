@@ -395,13 +395,38 @@ export class ServicesService extends BaseListingService {
       const dayIndex = omanTime.getDay();
       const days = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
       const currentDay = days[dayIndex];
+      const previousDay = days[(dayIndex + 6) % 7];
       const currentHour = omanTime.getHours().toString().padStart(2, '0');
       const currentMinute = omanTime.getMinutes().toString().padStart(2, '0');
       const currentTime = `${currentHour}:${currentMinute}`;
+      const closeFieldRef = this.prisma.carService.fields.workingHoursClose;
 
-      where.workingDays = { has: currentDay };
-      where.workingHoursOpen = { lte: currentTime };
-      where.workingHoursClose = { gt: currentTime };
+      const openNowCondition: Prisma.CarServiceWhereInput = {
+        OR: [
+          // Same-day window (open <= t < close, which guarantees open < close)
+          {
+            workingDays: { has: currentDay },
+            workingHoursOpen: { lte: currentTime },
+            workingHoursClose: { gt: currentTime },
+          },
+          // Overnight window (open > close), after opening on currentDay: t >= open
+          {
+            workingDays: { has: currentDay },
+            workingHoursOpen: { gt: closeFieldRef, lte: currentTime },
+          },
+          // Overnight window (open > close), past midnight before closing: t < close on previous working day
+          {
+            workingDays: { has: previousDay },
+            workingHoursOpen: { gt: closeFieldRef },
+            workingHoursClose: { gt: currentTime },
+          },
+        ],
+      };
+
+      where.AND = [
+        ...(Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : []),
+        openNowCondition,
+      ];
     }
 
     return where;
