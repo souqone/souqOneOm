@@ -1,12 +1,12 @@
 import { PrismaClient } from '@prisma/client';
-import { CANCELLATION_POLICIES } from '../../src/common/options/cancellation-policy.options';
+import { CANCELLATION_POLICIES } from '../common/options/cancellation-policy.options';
 import {
-  BACKFILL_BATCH_SIZE,
+  BACKFILL_PAGE_SIZE,
   assertDatabaseUrl,
+  forEachCursorPage,
   incrementCounter,
   isApplyMode,
   printSummary,
-  runInBatches,
   toSortedRecord,
 } from './backfill.utils';
 
@@ -47,42 +47,58 @@ async function main(): Promise<void> {
   const prisma = new PrismaClient();
 
   try {
-    const rows = await prisma.listing.findMany({
-      where: { cancellationPolicy: { not: null } },
-      select: { id: true, cancellationPolicy: true },
-    });
-
-    const updates: Array<{ id: string; cancellationPolicy: null }> = [];
+    let wouldChange = 0;
+    let applied = 0;
     const unmatched = new Map<string, number>();
 
-    for (const row of rows) {
-      const res = mapCancellationPolicyForBackfill(row.cancellationPolicy);
-      if (res.unknown) {
-        incrementCounter(unmatched, res.unknown);
-      } else if (res.changed) {
-        updates.push({ id: row.id, cancellationPolicy: null });
-      }
-    }
+    const scanned = await forEachCursorPage(
+      (cursorId, take) =>
+        prisma.listing.findMany({
+          where: { cancellationPolicy: { not: null } },
+          select: { id: true, cancellationPolicy: true },
+          orderBy: { id: 'asc' },
+          take,
+          ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+        }),
+      async (page) => {
+        const grouped = new Map<string, string[]>();
 
-    let applied = 0;
-    if (apply && updates.length > 0) {
-      applied = await runInBatches(updates, BACKFILL_BATCH_SIZE, async (batch) => {
-        await prisma.$transaction(
-          batch.map((item) =>
-            prisma.listing.update({
-              where: { id: item.id },
-              data: { cancellationPolicy: item.cancellationPolicy },
+        for (const row of page) {
+          const res = mapCancellationPolicyForBackfill(row.cancellationPolicy);
+          if (res.unknown) {
+            incrementCounter(unmatched, res.unknown);
+          } else if (res.changed && row.cancellationPolicy !== null) {
+            wouldChange += 1;
+            const ids = grouped.get(row.cancellationPolicy);
+            if (ids) {
+              ids.push(row.id);
+            } else {
+              grouped.set(row.cancellationPolicy, [row.id]);
+            }
+          }
+        }
+
+        if (apply && grouped.size > 0) {
+          const ops = [...grouped.entries()].map(([oldValue, ids]) =>
+            prisma.listing.updateMany({
+              where: { id: { in: ids }, cancellationPolicy: oldValue },
+              data: { cancellationPolicy: null },
             }),
-          ),
-        );
-      });
-    }
+          );
+          const results = await prisma.$transaction(ops);
+          for (const r of results) {
+            applied += r.count;
+          }
+        }
+      },
+      BACKFILL_PAGE_SIZE,
+    );
 
     printSummary({
       script: 'cancellation-policy',
       mode: apply ? 'apply' : 'dry-run',
-      scanned: rows.length,
-      wouldChange: updates.length,
+      scanned,
+      wouldChange,
       applied,
       unmatched: toSortedRecord(unmatched),
     });

@@ -1,4 +1,4 @@
-export const BACKFILL_BATCH_SIZE = 500;
+export const BACKFILL_PAGE_SIZE = 500;
 
 export interface BackfillSummary {
   script: string;
@@ -42,16 +42,28 @@ export function normalizeArabicText(value: string): string {
     .toLowerCase();
 }
 
-export async function runInBatches<T>(
-  items: readonly T[],
-  batchSize: number,
-  runBatch: (batch: readonly T[]) => Promise<void>,
+/**
+ * Iterates through a table in keyset-paginated slices ordered by `id` asc,
+ * never holding more than one page (default 500 rows) in memory at a time.
+ */
+export async function forEachCursorPage<T extends { id: string }>(
+  fetchPage: (cursorId: string | undefined, take: number) => Promise<readonly T[]>,
+  onPage: (rows: readonly T[]) => Promise<void>,
+  pageSize: number = BACKFILL_PAGE_SIZE,
 ): Promise<number> {
-  let processed = 0;
-  for (let i = 0; i < items.length; i += batchSize) {
-    const batch = items.slice(i, i + batchSize);
-    await runBatch(batch);
-    processed += batch.length;
+  let cursorId: string | undefined;
+  let totalScanned = 0;
+
+  while (true) {
+    const page = await fetchPage(cursorId, pageSize);
+    if (page.length === 0) break;
+
+    await onPage(page);
+    totalScanned += page.length;
+    cursorId = page[page.length - 1].id;
+
+    if (page.length < pageSize) break;
   }
-  return processed;
+
+  return totalScanned;
 }

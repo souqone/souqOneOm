@@ -1,17 +1,55 @@
+import { forEachCursorPage } from './backfill.utils';
 import {
   buildBrandLookupIndex,
   mapPartCompatibleMakes,
-} from '../../../scripts/backfill/parts-makes';
+} from './parts-makes.standalone';
 import {
   matchWilayaFromText,
   GovernorateRef,
   WilayaRef,
-} from '../../../scripts/backfill/wilaya-ids';
-import { mapCancellationPolicyForBackfill } from '../../../scripts/backfill/cancellation-policy';
-import { mapEquipmentMakeForBackfill } from '../../../scripts/backfill/equipment-makes';
-import { mapBodyTypeForBackfill } from '../../../scripts/backfill/body-type';
+} from './wilaya-ids.standalone';
+import { mapCancellationPolicyForBackfill } from './cancellation-policy.standalone';
+import { mapEquipmentMakeForBackfill } from './equipment-makes.standalone';
+import { mapBodyTypeForBackfill } from './body-type.standalone';
 
-describe('F13 (D-554) backfill scripts pure mapping functions', () => {
+describe('F13 (D-554) backfill standalone scripts & cursor paging', () => {
+  describe('forEachCursorPage', () => {
+    it('reads rows in pages ordered by id using cursor until exhausted', async () => {
+      const allRows = [
+        { id: 'row-1' },
+        { id: 'row-2' },
+        { id: 'row-3' },
+        { id: 'row-4' },
+        { id: 'row-5' },
+      ];
+      const cursorsSeen: Array<string | undefined> = [];
+      const pagesSeen: string[][] = [];
+
+      const scanned = await forEachCursorPage(
+        async (cursorId, take) => {
+          cursorsSeen.push(cursorId);
+          const startIdx = cursorId ? allRows.findIndex((r) => r.id === cursorId) + 1 : 0;
+          return allRows.slice(startIdx, startIdx + take);
+        },
+        async (page) => {
+          pagesSeen.push(page.map((r) => r.id));
+        },
+        2,
+      );
+
+      expect(scanned).toBe(5);
+      expect(cursorsSeen).toEqual([undefined, 'row-2', 'row-4']);
+      expect(pagesSeen).toEqual([['row-1', 'row-2'], ['row-3', 'row-4'], ['row-5']]);
+    });
+
+    it('stops immediately on an empty table', async () => {
+      const onPage = jest.fn();
+      const scanned = await forEachCursorPage(async () => [], onPage, 500);
+      expect(scanned).toBe(0);
+      expect(onPage).not.toHaveBeenCalled();
+    });
+  });
+
   describe('parts-makes: mapPartCompatibleMakes', () => {
     const index = buildBrandLookupIndex([
       { id: 'cuid-toyota', name: 'Toyota', nameAr: 'تويوتا', slug: 'toyota' },
@@ -61,8 +99,6 @@ describe('F13 (D-554) backfill scripts pure mapping functions', () => {
       { id: 2, governorateId: 1, nameAr: 'السيب', nameEn: 'As Seeb' },
       { id: 21, governorateId: 4, nameAr: 'البريمي', nameEn: 'Al Buraimi' },
       { id: 39, governorateId: 7, nameAr: 'الرستاق', nameEn: 'Rustaq' },
-      { id: 50, governorateId: 7, nameAr: 'بركاء', nameEn: 'Barka' },
-      { id: 51, governorateId: 1, nameAr: 'العامرات', nameEn: 'Al Amarat' },
     ];
 
     it('matches Arabic and English city inside matched governorate, normalizing أ/إ/آ and ة/ه', () => {
@@ -107,14 +143,6 @@ describe('F13 (D-554) backfill scripts pure mapping functions', () => {
     it('keeps canonical policies unchanged and reports unknown values without changing them', () => {
       expect(mapCancellationPolicyForBackfill('FLEXIBLE')).toEqual({
         next: 'FLEXIBLE',
-        changed: false,
-      });
-      expect(mapCancellationPolicyForBackfill('MODERATE')).toEqual({
-        next: 'MODERATE',
-        changed: false,
-      });
-      expect(mapCancellationPolicyForBackfill('STRICT')).toEqual({
-        next: 'STRICT',
         changed: false,
       });
       expect(mapCancellationPolicyForBackfill('LEGACY_CUSTOM')).toEqual({

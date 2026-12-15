@@ -2,14 +2,14 @@ import { PrismaClient } from '@prisma/client';
 import {
   EQUIPMENT_MAKES,
   normalizeEquipmentMake,
-} from '../../src/common/options/equipment-make.options';
+} from '../common/options/equipment-make.options';
 import {
-  BACKFILL_BATCH_SIZE,
+  BACKFILL_PAGE_SIZE,
   assertDatabaseUrl,
+  forEachCursorPage,
   incrementCounter,
   isApplyMode,
   printSummary,
-  runInBatches,
   toSortedRecord,
 } from './backfill.utils';
 
@@ -52,42 +52,58 @@ async function main(): Promise<void> {
   const prisma = new PrismaClient();
 
   try {
-    const rows = await prisma.equipmentListing.findMany({
-      where: { make: { not: null } },
-      select: { id: true, make: true },
-    });
-
-    const updates: Array<{ id: string; make: string }> = [];
+    let wouldChange = 0;
+    let applied = 0;
     const unmatched = new Map<string, number>();
 
-    for (const row of rows) {
-      const res = mapEquipmentMakeForBackfill(row.make);
-      if (res.unknown) {
-        incrementCounter(unmatched, res.unknown);
-      } else if (res.changed && res.next !== null) {
-        updates.push({ id: row.id, make: res.next });
-      }
-    }
+    const scanned = await forEachCursorPage(
+      (cursorId, take) =>
+        prisma.equipmentListing.findMany({
+          where: { make: { not: null } },
+          select: { id: true, make: true },
+          orderBy: { id: 'asc' },
+          take,
+          ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+        }),
+      async (page) => {
+        const grouped = new Map<string, { next: string; ids: string[] }>();
 
-    let applied = 0;
-    if (apply && updates.length > 0) {
-      applied = await runInBatches(updates, BACKFILL_BATCH_SIZE, async (batch) => {
-        await prisma.$transaction(
-          batch.map((item) =>
-            prisma.equipmentListing.update({
-              where: { id: item.id },
-              data: { make: item.make },
+        for (const row of page) {
+          const res = mapEquipmentMakeForBackfill(row.make);
+          if (res.unknown) {
+            incrementCounter(unmatched, res.unknown);
+          } else if (res.changed && res.next !== null && row.make !== null) {
+            wouldChange += 1;
+            const entry = grouped.get(row.make);
+            if (entry) {
+              entry.ids.push(row.id);
+            } else {
+              grouped.set(row.make, { next: res.next, ids: [row.id] });
+            }
+          }
+        }
+
+        if (apply && grouped.size > 0) {
+          const ops = [...grouped.entries()].map(([oldValue, { next, ids }]) =>
+            prisma.equipmentListing.updateMany({
+              where: { id: { in: ids }, make: oldValue },
+              data: { make: next },
             }),
-          ),
-        );
-      });
-    }
+          );
+          const results = await prisma.$transaction(ops);
+          for (const r of results) {
+            applied += r.count;
+          }
+        }
+      },
+      BACKFILL_PAGE_SIZE,
+    );
 
     printSummary({
       script: 'equipment-makes',
       mode: apply ? 'apply' : 'dry-run',
-      scanned: rows.length,
-      wouldChange: updates.length,
+      scanned,
+      wouldChange,
       applied,
       unmatched: toSortedRecord(unmatched),
     });

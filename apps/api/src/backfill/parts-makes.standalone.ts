@@ -1,11 +1,11 @@
 import { PrismaClient } from '@prisma/client';
 import {
-  BACKFILL_BATCH_SIZE,
+  BACKFILL_PAGE_SIZE,
   assertDatabaseUrl,
+  forEachCursorPage,
   incrementCounter,
   isApplyMode,
   printSummary,
-  runInBatches,
   toSortedRecord,
 } from './backfill.utils';
 
@@ -117,42 +117,52 @@ async function main(): Promise<void> {
     });
     const index = buildBrandLookupIndex(brands);
 
-    const rows = await prisma.sparePart.findMany({
-      select: { id: true, compatibleMakes: true },
-    });
-
-    const updates: Array<{ id: string; compatibleMakes: string[] }> = [];
+    let wouldChange = 0;
+    let applied = 0;
     const unmatched = new Map<string, number>();
 
-    for (const row of rows) {
-      const result = mapPartCompatibleMakes(row.compatibleMakes, index);
-      for (const u of result.unknown) {
-        incrementCounter(unmatched, u);
-      }
-      if (result.changed) {
-        updates.push({ id: row.id, compatibleMakes: result.next });
-      }
-    }
+    const scanned = await forEachCursorPage(
+      (cursorId, take) =>
+        prisma.sparePart.findMany({
+          select: { id: true, compatibleMakes: true },
+          orderBy: { id: 'asc' },
+          take,
+          ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+        }),
+      async (page) => {
+        const updates: Array<{ id: string; compatibleMakes: string[] }> = [];
 
-    let applied = 0;
-    if (apply && updates.length > 0) {
-      applied = await runInBatches(updates, BACKFILL_BATCH_SIZE, async (batch) => {
-        await prisma.$transaction(
-          batch.map((item) =>
-            prisma.sparePart.update({
-              where: { id: item.id },
-              data: { compatibleMakes: item.compatibleMakes },
-            }),
-          ),
-        );
-      });
-    }
+        for (const row of page) {
+          const result = mapPartCompatibleMakes(row.compatibleMakes, index);
+          for (const u of result.unknown) {
+            incrementCounter(unmatched, u);
+          }
+          if (result.changed) {
+            wouldChange += 1;
+            updates.push({ id: row.id, compatibleMakes: result.next });
+          }
+        }
+
+        if (apply && updates.length > 0) {
+          await prisma.$transaction(
+            updates.map((item) =>
+              prisma.sparePart.update({
+                where: { id: item.id },
+                data: { compatibleMakes: item.compatibleMakes },
+              }),
+            ),
+          );
+          applied += updates.length;
+        }
+      },
+      BACKFILL_PAGE_SIZE,
+    );
 
     printSummary({
       script: 'parts-makes',
       mode: apply ? 'apply' : 'dry-run',
-      scanned: rows.length,
-      wouldChange: updates.length,
+      scanned,
+      wouldChange,
       applied,
       unmatched: toSortedRecord(unmatched),
     });
