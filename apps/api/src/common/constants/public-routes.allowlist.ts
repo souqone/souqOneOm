@@ -7,6 +7,7 @@
  * Total: 67 routes.
  */
 export const PUBLIC_ROUTES_ALLOWLIST = [
+  'GET /app/config',
   'GET /health/live',
   'GET /health/ready',
   'POST /auth/signup',

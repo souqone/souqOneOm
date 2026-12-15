@@ -24,6 +24,7 @@ import { CreateListingDto } from './dto/create-listing.dto';
 import { UpdateListingDto } from './dto/update-listing.dto';
 import { QueryListingsDto } from './dto/query-listings.dto';
 import { SimilarListingsQueryDto } from './dto/similar-listings-query.dto';
+import { RequireClientContract } from '../common/decorators/require-client-contract.decorator';
 
 @ApiTags('Listings')
 @ApiBearerAuth()
@@ -31,6 +32,7 @@ import { SimilarListingsQueryDto } from './dto/similar-listings-query.dto';
 export class ListingsController {
   constructor(private readonly listingsService: ListingsService) {}
 
+  @RequireClientContract()
   @UseGuards(JwtAuthGuard, TermsAcceptedGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @ApiOperation({ summary: 'Create a new car listing' })
@@ -39,6 +41,7 @@ export class ListingsController {
     return this.listingsService.create(dto, user.sub);
   }
 
+  @RequireClientContract()
   @UseGuards(OptionalJwtAuthGuard)
   @Get()
   findAll(@Query() query: QueryListingsDto, @CurrentUser() viewer?: JwtPayload) {
@@ -81,6 +84,7 @@ export class ListingsController {
     return this.listingsService.findBySlug(slug, user, req.ip);
   }
 
+  @RequireClientContract()
   @UseGuards(JwtAuthGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @ApiOperation({ summary: 'Update a car listing (Requires version field for OCC)' })

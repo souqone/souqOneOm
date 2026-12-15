@@ -10,7 +10,7 @@ import {
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { LISTING_EVENTS, ListingEventPayload } from '../common/events/listing.events';
-import { Prisma, ListingStatus, ReportTargetType } from '@prisma/client';
+import { FuelType, Prisma, ListingStatus, ReportTargetType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { GeoService } from '../locations/geo.service';
@@ -28,11 +28,9 @@ import {
 import { incrementViewCount } from '../common/utils/view-count.helper';
 import {
   BODY_TYPES,
-  BODY_TYPE_ALIASES,
   CANCELLATION_POLICIES,
-  CANCELLATION_POLICY_ALIASES,
   DRIVE_TYPES,
-  normalizeOption,
+  matchContractOption,
 } from '../common/options';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
@@ -108,8 +106,8 @@ export class ListingsService {
   private normalizeBodyType(value?: string | null): string | null | undefined {
     if (value === undefined) return undefined;
     if (value === null || value.trim() === '') return null;
-    const normalized = normalizeOption(value, BODY_TYPES, BODY_TYPE_ALIASES);
-    if (!normalized) {
+    const matched = matchContractOption(value, BODY_TYPES);
+    if (!matched) {
       throw new BadRequestException({
         statusCode: HttpStatus.BAD_REQUEST,
         message: ['Invalid bodyType'],
@@ -117,14 +115,14 @@ export class ListingsService {
         fieldErrors: [{ field: 'bodyType', code: 'INVALID_CHOICE' }],
       });
     }
-    return normalized;
+    return matched;
   }
 
   private normalizeDriveType(value?: string | null): string | null | undefined {
     if (value === undefined) return undefined;
     if (value === null || value.trim() === '') return null;
-    const normalized = normalizeOption(value, DRIVE_TYPES);
-    if (!normalized) {
+    const matched = matchContractOption(value, DRIVE_TYPES);
+    if (!matched) {
       throw new BadRequestException({
         statusCode: HttpStatus.BAD_REQUEST,
         message: ['Invalid driveType'],
@@ -132,20 +130,14 @@ export class ListingsService {
         fieldErrors: [{ field: 'driveType', code: 'INVALID_CHOICE' }],
       });
     }
-    return normalized;
+    return matched;
   }
 
   private normalizeCancellationPolicy(value?: string | null): string | null | undefined {
     if (value === undefined) return undefined;
     if (value === null || value.trim() === '') return null;
-    // D9: legacy FREE policy is cleared to null (never aliased to FLEXIBLE, never 400 on edit)
-    if (value.trim().toUpperCase() === 'FREE') return null;
-    const normalized = normalizeOption(
-      value,
-      CANCELLATION_POLICIES,
-      CANCELLATION_POLICY_ALIASES,
-    );
-    if (!normalized) {
+    const matched = matchContractOption(value, CANCELLATION_POLICIES);
+    if (!matched) {
       throw new BadRequestException({
         statusCode: HttpStatus.BAD_REQUEST,
         message: ['Invalid cancellationPolicy'],
@@ -153,7 +145,7 @@ export class ListingsService {
         fieldErrors: [{ field: 'cancellationPolicy', code: 'INVALID_CHOICE' }],
       });
     }
-    return normalized;
+    return matched;
   }
 
   async create(dto: CreateListingDto, sellerId: string) {
@@ -362,11 +354,13 @@ export class ListingsService {
     if (query.model) where.model = { equals: query.model, mode: 'insensitive' };
     if (query.trim) where.trim = { equals: query.trim, mode: 'insensitive' };
     if (query.fuelType) {
-      const fuels = query.fuelType.split(',').filter(Boolean);
+      const fuels = Array.isArray(query.fuelType)
+        ? query.fuelType
+        : String(query.fuelType).split(',').filter(Boolean);
       if (fuels.length === 1) {
-        where.fuelType = fuels[0] as any;
+        where.fuelType = fuels[0] as FuelType;
       } else if (fuels.length > 1) {
-        where.fuelType = { in: fuels as any[] };
+        where.fuelType = { in: fuels as FuelType[] };
       }
     }
     if (query.transmission) where.transmission = query.transmission;
@@ -378,6 +372,10 @@ export class ListingsService {
     if (query.bodyType) {
       const normalizedBody = this.normalizeBodyType(query.bodyType);
       if (normalizedBody) where.bodyType = normalizedBody;
+    }
+    if (query.driveType) {
+      const normalizedDrive = this.normalizeDriveType(query.driveType);
+      if (normalizedDrive) where.driveType = normalizedDrive;
     }
     if (query.governorateId) where.governorateId = query.governorateId;
     if (query.wilayaId) where.wilayaId = query.wilayaId;

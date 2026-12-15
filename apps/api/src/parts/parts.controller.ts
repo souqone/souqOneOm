@@ -13,11 +13,13 @@ import { PartsService } from './parts.service';
 import { CreatePartDto } from './dto/create-part.dto';
 import { UpdatePartDto } from './dto/update-part.dto';
 import { QueryPartsDto } from './dto/query-parts.dto';
+import { RequireClientContract } from '../common/decorators/require-client-contract.decorator';
 
 @Controller('parts')
 export class PartsController {
   constructor(private readonly partsService: PartsService) {}
 
+  @RequireClientContract()
   @UseGuards(JwtAuthGuard, TermsAcceptedGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post()
@@ -25,6 +27,7 @@ export class PartsController {
     return this.partsService.create(dto, user.sub);
   }
 
+  @RequireClientContract()
   @UseGuards(OptionalJwtAuthGuard)
   @Get()
   findAll(@Query() query: QueryPartsDto, @CurrentUser() viewer?: JwtPayload) {
@@ -53,6 +56,7 @@ export class PartsController {
     return this.partsService.findOne(id, user, req?.ip);
   }
 
+  @RequireClientContract()
   @UseGuards(JwtAuthGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Patch(':id')

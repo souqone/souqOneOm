@@ -4,7 +4,7 @@ import { validate } from 'class-validator';
 import { ItemCondition } from '@prisma/client';
 import { QueryEquipmentListingsDto } from '../dto/query-equipment-listings.dto';
 import { EquipmentListingsService } from '../equipment-listings.service';
-import { normalizeEquipmentMake } from '../../common/options';
+import { trimEquipmentMake } from '../../common/options';
 import { partialDto } from '../../../test/helpers/dto-builders';
 
 describe('D-548: Equipment query validation, conditions IN, and canonical make', () => {
@@ -35,16 +35,12 @@ describe('D-548: Equipment query validation, conditions IN, and canonical make',
     });
   });
 
-  describe('normalizeEquipmentMake', () => {
-    it('normalizes known English/Arabic/short aliases to canonical keys and keeps custom names trimmed', () => {
-      expect(normalizeEquipmentMake('cat')).toBe('Caterpillar');
-      expect(normalizeEquipmentMake('CAT')).toBe('Caterpillar');
-      expect(normalizeEquipmentMake(' كاتربيلر ')).toBe('Caterpillar');
-      expect(normalizeEquipmentMake('كاتربلر')).toBe('Caterpillar');
-      expect(normalizeEquipmentMake('جي سي بي')).toBe('JCB');
-      expect(normalizeEquipmentMake('sany')).toBe('SANY');
-      expect(normalizeEquipmentMake('  Liebherr  ')).toBe('Liebherr');
-      expect(normalizeEquipmentMake('   ')).toBeUndefined();
+  describe('trimEquipmentMake', () => {
+    it('trims equipment make strings without alias mapping', () => {
+      expect(trimEquipmentMake('  Caterpillar  ')).toBe('Caterpillar');
+      expect(trimEquipmentMake('  Liebherr  ')).toBe('Liebherr');
+      expect(trimEquipmentMake('   ')).toBeUndefined();
+      expect(trimEquipmentMake(null)).toBeUndefined();
     });
   });
 
@@ -102,7 +98,7 @@ describe('D-548: Equipment query validation, conditions IN, and canonical make',
       return { service, prismaMock };
     };
 
-    it('normalizes make on create (alias -> key, custom -> trimmed)', async () => {
+    it('trims make on create', async () => {
       const { service, prismaMock } = createMockService();
       await service.create(
         partialDto<Parameters<EquipmentListingsService['create']>[0]>({
@@ -110,7 +106,7 @@ describe('D-548: Equipment query validation, conditions IN, and canonical make',
           description: 'بحالة ممتازة',
           equipmentType: 'EXCAVATOR',
           listingType: 'EQUIPMENT_SALE',
-          make: '  cat  ',
+          make: '  Caterpillar  ',
           price: 15000,
           governorateId: 1,
           wilayaId: 101,
@@ -125,14 +121,14 @@ describe('D-548: Equipment query validation, conditions IN, and canonical make',
       );
     });
 
-    it('normalizes make on update and filter, and applies conditions IN in findAll', async () => {
+    it('trims make on update and filter, and applies conditions IN in findAll', async () => {
       const { service, prismaMock } = createMockService();
 
       await service.update(
         'eq-1',
         'u-1',
         partialDto<Parameters<EquipmentListingsService['update']>[2]>({
-          make: 'كوماتسو',
+          make: ' Komatsu ',
         }),
       );
       expect(prismaMock.equipmentListing.update).toHaveBeenCalledWith(
@@ -143,7 +139,7 @@ describe('D-548: Equipment query validation, conditions IN, and canonical make',
 
       await service.findAll(
         partialDto<Parameters<EquipmentListingsService['findAll']>[0]>({
-          make: 'كاتربلر',
+          make: ' Caterpillar ',
           conditions: [
             ItemCondition.USED,
             ItemCondition.LIKE_NEW,

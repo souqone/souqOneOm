@@ -1,0 +1,130 @@
+import { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import {
+  closeTestApp,
+  createTestApp,
+  getPrisma,
+  getValidListingPayload,
+} from '../setup';
+import { ENTITY_TYPES } from '../../src/common/constants/entity-types.constants';
+import {
+  CONTRACT_HEADERS,
+  assertFavoriteCycle,
+  assertVersionGate,
+  createChainUser,
+  ensureLocationSeed,
+  projectToHomeFeed,
+  syncRealMeiliAndWait,
+} from './chain-helpers';
+
+describe('Chain Test — Cars (Real Meilisearch + Contract Gate)', () => {
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    app = await createTestApp({
+      useRealMeili: true,
+      enforceClientContract: true,
+    });
+  });
+
+  afterAll(async () => {
+    await closeTestApp();
+  });
+
+  it('full chain: gate -> old value 400 -> create -> list -> Meili search -> feed -> detail -> edit -> filter -> my -> favorites', async () => {
+    const prisma = getPrisma();
+    const { governorateId, wilayaId } = await ensureLocationSeed(prisma);
+    const seller = await createChainUser(prisma);
+    const uniqueToken = 'ChainCarAlpha99';
+
+    await assertVersionGate(app, '/api/listings');
+
+    // Old / removed value -> 400
+    const badPayload = await getValidListingPayload({
+      title: `${uniqueToken} Bad`,
+      bodyType: 'CONVERTIBLE',
+      governorateId,
+      wilayaId,
+    });
+    await request(app.getHttpServer())
+      .post('/api/listings')
+      .set('Authorization', `Bearer ${seller.accessToken}`)
+      .set(CONTRACT_HEADERS)
+      .send(badPayload)
+      .expect(400);
+
+    // Create with contract values
+    const createPayload = await getValidListingPayload({
+      title: `${uniqueToken} Sedan`,
+      bodyType: 'SEDAN',
+      driveType: 'FWD',
+      listingType: 'RENTAL',
+      dailyPrice: 20,
+      cancellationPolicy: 'FLEXIBLE',
+      governorateId,
+      wilayaId,
+    });
+    const created = await request(app.getHttpServer())
+      .post('/api/listings')
+      .set('Authorization', `Bearer ${seller.accessToken}`)
+      .set(CONTRACT_HEADERS)
+      .send(createPayload)
+      .expect(201);
+
+    const id: string = created.body.id;
+    const version: number = created.body.version ?? 1;
+    expect(id).toBeTruthy();
+
+    // List filter
+    const listed = await request(app.getHttpServer())
+      .get('/api/listings?bodyType=SEDAN&driveType=FWD&fuelType=PETROL')
+      .set(CONTRACT_HEADERS)
+      .expect(200);
+    expect(listed.body.items.some((x: { id: string }) => x.id === id)).toBe(true);
+
+    // Real Meilisearch search
+    await syncRealMeiliAndWait(app);
+    const searched = await request(app.getHttpServer())
+      .get(`/api/search?q=${uniqueToken}&entityType=listings`)
+      .set(CONTRACT_HEADERS)
+      .expect(200);
+    expect(searched.body.hits.some((h: { id: string }) => h.id === id)).toBe(true);
+
+    // Home feed
+    await projectToHomeFeed(app, ENTITY_TYPES.LISTING, id);
+    const feed = await request(app.getHttpServer())
+      .get('/api/home/feed')
+      .expect(200);
+    expect(feed.body.items.some((i: { entityId?: string; id?: string }) => i.entityId === id || i.id === id)).toBe(true);
+
+    // Detail
+    const detail = await request(app.getHttpServer())
+      .get(`/api/listings/${id}`)
+      .expect(200);
+    expect(detail.body.bodyType).toBe('SEDAN');
+
+    // Edit with new contract value
+    await request(app.getHttpServer())
+      .patch(`/api/listings/${id}`)
+      .set('Authorization', `Bearer ${seller.accessToken}`)
+      .set(CONTRACT_HEADERS)
+      .send({ bodyType: 'SUV', version })
+      .expect(200);
+
+    // Filter again
+    const listedAfter = await request(app.getHttpServer())
+      .get('/api/listings?bodyType=SUV')
+      .set(CONTRACT_HEADERS)
+      .expect(200);
+    expect(listedAfter.body.items.some((x: { id: string }) => x.id === id)).toBe(true);
+
+    // My listings & favorites
+    const myRes = await request(app.getHttpServer())
+      .get('/api/listings/my')
+      .set('Authorization', `Bearer ${seller.accessToken}`)
+      .expect(200);
+    expect(myRes.body.items.some((x: { id: string }) => x.id === id)).toBe(true);
+
+    await assertFavoriteCycle(app, seller.accessToken, ENTITY_TYPES.LISTING, id);
+  });
+});

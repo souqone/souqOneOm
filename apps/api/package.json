@@ -11,6 +11,7 @@
     "test": "jest --passWithNoTests",
     "test:watch": "jest --watch",
     "test:e2e": "jest --config jest-e2e.config.js --runInBand --forceExit",
+    "test:chain": "jest --config jest-chain.config.js --runInBand --forceExit",
     "test:e2e:setup": "dotenv -e .env.test -- npx prisma db push --skip-generate --accept-data-loss",
     "test:e2e:clean": "dotenv -e .env.test -- npx prisma migrate reset --force --skip-seed --skip-generate",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\"",

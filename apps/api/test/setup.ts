@@ -51,6 +51,7 @@ import { cleanDatabase } from './cleanup';
 import { SanitizeInterceptor } from '../src/common/interceptors/sanitize.interceptor';
 import { NormalizeImagesInterceptor } from '../src/common/interceptors/normalize-images.interceptor';
 import { GlobalExceptionFilter } from '../src/common/filters/http-exception.filter';
+import { ClientContractGuard } from '../src/common/guards/client-contract.guard';
 import {
   ALL_STRUCTURED_VALIDATION_DTOS,
   createAppValidationPipe,
@@ -192,8 +193,22 @@ class TestThrottlerGuard extends ThrottlerGuard {
   }
 }
 
-export async function createTestApp(options?: { useGlobalFilters?: boolean }): Promise<INestApplication> {
-  const moduleFixture: TestingModule = await Test.createTestingModule({
+export async function createTestApp(options?: {
+  useGlobalFilters?: boolean;
+  useRealMeili?: boolean;
+  enforceClientContract?: boolean;
+}): Promise<INestApplication> {
+  const providers: Array<
+    typeof AppService | { provide: typeof APP_GUARD; useClass: typeof TestThrottlerGuard | typeof ClientContractGuard }
+  > = [
+    AppService,
+    { provide: APP_GUARD, useClass: TestThrottlerGuard },
+  ];
+  if (options?.enforceClientContract) {
+    providers.push({ provide: APP_GUARD, useClass: ClientContractGuard });
+  }
+
+  const builder = Test.createTestingModule({
     imports: [
       EventEmitterModule.forRoot(),
       ThrottlerModule.forRoot([{ ttl: 60000, limit: 10 }]), // Set a default low limit for tests
@@ -230,18 +245,18 @@ export async function createTestApp(options?: { useGlobalFilters?: boolean }): P
       WhatsappModule,
     ],
     controllers: [AppController],
-    providers: [
-      AppService,
-      { provide: APP_GUARD, useClass: TestThrottlerGuard },
-    ],
+    providers,
   })
     .overrideProvider(RedisService)
     .useClass(MockRedisService)
     .overrideProvider(MailService)
-    .useClass(MockMailService)
-    .overrideProvider(MEILI_CLIENT)
-    .useValue(null)
-    .compile();
+    .useClass(MockMailService);
+
+  if (!options?.useRealMeili) {
+    builder.overrideProvider(MEILI_CLIENT).useValue(null);
+  }
+
+  const moduleFixture: TestingModule = await builder.compile();
 
   app = moduleFixture.createNestApplication({ rawBody: true });
   applyBodyParsers(app);

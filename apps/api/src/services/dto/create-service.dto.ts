@@ -2,6 +2,7 @@ import {
   IsInt,
   IsString,
   IsEnum,
+  IsIn,
   IsOptional,
   IsNumber,
   IsArray,
@@ -18,6 +19,7 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ServiceType, ProviderType } from '@prisma/client';
+import { ALL_SERVICE_SPECIALIZATION_KEYS } from '../../common/options';
 
 @ValidatorConstraint({ name: 'isGreaterThanOrEqualTo', async: false })
 export class IsGreaterThanOrEqualToConstraint implements ValidatorConstraintInterface {
@@ -75,7 +77,7 @@ export class CreateServiceDto {
 
   @IsOptional()
   @IsArray()
-  @IsString({ each: true })
+  @IsIn(ALL_SERVICE_SPECIALIZATION_KEYS, { each: true, message: 'التخصص غير صالح' })
   specializations?: string[];
 
   @IsNumber({}, { message: 'السعر الأدنى يجب أن يكون رقمًا' })

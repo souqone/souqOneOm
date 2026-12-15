@@ -6,6 +6,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { BullModule } from '@nestjs/bull';
 import { AppController } from './app.controller';
 import { CustomThrottlerGuard } from './common/guards/custom-throttler.guard';
+import { ClientContractGuard } from './common/guards/client-contract.guard';
 import { AppService } from './app.service';
 import { PrismaModule } from './prisma/prisma.module';
 import { RedisModule } from './redis/redis.module';
@@ -99,6 +100,7 @@ import { AdminModerationModule } from './admin-moderation/admin-moderation.modul
     AppService,
     ListingNotificationListener,
     { provide: APP_GUARD, useClass: CustomThrottlerGuard },
+    { provide: APP_GUARD, useClass: ClientContractGuard },
   ],
 })
 export class AppModule {}

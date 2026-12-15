@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, HttpStatus, Injectable, Optional } from '@nestjs/common';
-import { Prisma, ReportTargetType } from '@prisma/client';
+import { Prisma, ReportTargetType, ServiceType } from '@prisma/client';
+import { isValidServiceSpecialization } from '../common/options';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
@@ -107,7 +108,25 @@ export class ServicesService extends BaseListingService {
     };
   }
 
+  private assertValidSpecializations(
+    specializations: string[] | undefined,
+    serviceType?: ServiceType,
+  ): void {
+    if (!specializations || specializations.length === 0) return;
+    for (const key of specializations) {
+      if (!isValidServiceSpecialization(key, serviceType)) {
+        throw new BadRequestException({
+          statusCode: HttpStatus.BAD_REQUEST,
+          message: ['Invalid specializations'],
+          error: 'Bad Request',
+          fieldErrors: [{ field: 'specializations', code: 'INVALID_CHOICE' }],
+        });
+      }
+    }
+  }
+
   async create(dto: CreateServiceDto, userId: string) {
+    this.assertValidSpecializations(dto.specializations, dto.serviceType);
     const filterCheck = await this.contentFilter?.assertFieldsAllowed({
       title: dto.title,
       description: dto.description,
@@ -184,6 +203,11 @@ export class ServicesService extends BaseListingService {
       );
     }
     if (existing) {
+      const nextServiceType = dto.serviceType ?? existing.serviceType;
+      const nextSpecs = dto.specializations ?? existing.specializations;
+      if (dto.specializations !== undefined || dto.serviceType !== undefined) {
+        this.assertValidSpecializations(nextSpecs, nextServiceType);
+      }
       const nextGovId = dto.governorateId !== undefined ? dto.governorateId : existing.governorateId;
       const nextWilayaId = dto.wilayaId !== undefined ? dto.wilayaId : existing.wilayaId;
       if (nextGovId || nextWilayaId) {

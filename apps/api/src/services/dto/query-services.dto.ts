@@ -1,6 +1,7 @@
-import { IsOptional, IsString, IsEnum, IsNumberString, IsBoolean, IsArray, IsNumber } from 'class-validator';
+import { IsOptional, IsString, IsEnum, IsIn, IsNumberString, IsBoolean, IsArray, IsNumber } from 'class-validator';
 import { ServiceType, ProviderType } from '@prisma/client';
 import { Transform, Type } from 'class-transformer';
+import { ALL_SERVICE_SPECIALIZATION_KEYS } from '../../common/options';
 
 export class QueryServicesDto {
   @IsOptional()
@@ -29,8 +30,14 @@ export class QueryServicesDto {
   isHomeService?: boolean;
 
   @IsOptional()
+  @Transform(({ value }) => {
+    if (value === undefined || value === null || value === '') return undefined;
+    if (Array.isArray(value)) return value.map((v) => String(v).trim()).filter(Boolean);
+    if (typeof value === 'string') return value.split(',').map((v) => v.trim()).filter(Boolean);
+    return value;
+  })
   @IsArray()
-  @IsString({ each: true })
+  @IsIn(ALL_SERVICE_SPECIALIZATION_KEYS, { each: true, message: 'التخصص غير صالح' })
   specializations?: string[];
 
   @IsOptional()
