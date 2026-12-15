@@ -3,7 +3,10 @@ import {
   SearchService,
   getOwnerRelationForDelegate,
   INDEX_TO_DELEGATE,
+  FILTER_SUPPORT,
+  supportsRequestedFilters,
 } from './search.service';
+import { PartMakesNormalizer } from '../parts/part-makes.normalizer';
 import { PrismaService } from '../prisma/prisma.service';
 import { MEILI_CLIENT } from './meili.provider';
 import { SearchableIndex } from './search-visibility';
@@ -292,6 +295,135 @@ describe('SearchService - Owner Relation & Visibility Filters', () => {
             status: 'ACTIVE',
             hiddenByOwnerStatus: false,
             user: { status: 'ACTIVE' },
+          }),
+        }),
+      );
+    });
+  });
+
+  describe('F6 (D-547): buses listingType mapping & parts compatibleMakes filter', () => {
+    it('supportsRequestedFilters keeps buses for SALE/RENTAL, skips buses for WANTED, and keeps parts/equipment for make', () => {
+      expect(supportsRequestedFilters('buses', { listingType: 'SALE' })).toBe(true);
+      expect(supportsRequestedFilters('buses', { listingType: 'RENTAL' })).toBe(true);
+      expect(supportsRequestedFilters('buses', { listingType: 'WANTED' })).toBe(false);
+      expect(supportsRequestedFilters('listings', { listingType: 'WANTED' })).toBe(true);
+      expect(supportsRequestedFilters('parts', { make: 'Toyota' })).toBe(true);
+      expect(supportsRequestedFilters('equipment', { make: 'Caterpillar' })).toBe(true);
+      expect(supportsRequestedFilters('buses', { make: 'Yutong' })).toBe(true);
+      expect(supportsRequestedFilters('services', { make: 'Toyota' })).toBe(false);
+      expect(FILTER_SUPPORT.parts.make).toBe('compatibleMakes');
+    });
+
+    it('builds Meilisearch filter strings for buses SALE (IN) and RENTAL (=), and parts compatibleMakes (X OR all)', async () => {
+      const multiSearch = jest.fn(
+        async ({ queries }: { queries: { indexUid: string; filter: string }[] }) => ({
+          results: queries.map((q) => ({
+            indexUid: q.indexUid,
+            hits: [],
+            estimatedTotalHits: 0,
+            processingTimeMs: 1,
+          })),
+        }),
+      );
+      const normalizer = {
+        resolveFilterMake: jest.fn(async (val: string) =>
+          val.toLowerCase() === 'toyota' ? 'Toyota' : val.toLowerCase() === 'all' ? 'all' : null,
+        ),
+      } as unknown as PartMakesNormalizer;
+      const searchService = new SearchService(
+        { multiSearch } as never,
+        mockPrisma,
+        undefined,
+        normalizer,
+      );
+
+      await searchService.search({ q: 'bus', view: 'sections', listingType: 'SALE' });
+      const saleQueries = multiSearch.mock.calls[0][0].queries as { indexUid: string; filter: string }[];
+      const busesSale = saleQueries.find((q) => q.indexUid === 'buses');
+      expect(busesSale).toBeDefined();
+      expect(busesSale!.filter).toContain('busListingType IN ["BUS_SALE", "BUS_SALE_WITH_CONTRACT"]');
+
+      await searchService.search({ q: 'bus', view: 'sections', listingType: 'RENTAL' });
+      const rentalQueries = multiSearch.mock.calls[1][0].queries as { indexUid: string; filter: string }[];
+      const busesRental = rentalQueries.find((q) => q.indexUid === 'buses');
+      expect(busesRental).toBeDefined();
+      expect(busesRental!.filter).toContain('busListingType = "BUS_RENT"');
+
+      await searchService.search({ q: 'part', view: 'sections', make: 'toyota' });
+      const makeQueries = multiSearch.mock.calls[2][0].queries as { indexUid: string; filter: string }[];
+      const partsMake = makeQueries.find((q) => q.indexUid === 'parts');
+      const listingsMake = makeQueries.find((q) => q.indexUid === 'listings');
+      const equipmentMake = makeQueries.find((q) => q.indexUid === 'equipment');
+      expect(partsMake).toBeDefined();
+      expect(partsMake!.filter).toContain('(compatibleMakes = "Toyota" OR compatibleMakes = "all")');
+      expect(listingsMake!.filter).toContain('make = "toyota"');
+      expect(equipmentMake!.filter).toContain('make = "toyota"');
+    });
+
+    it('drops parts without 400 when resolveFilterMake returns null for an unknown make', async () => {
+      const searchFn = jest.fn(async () => ({ hits: [], estimatedTotalHits: 0, processingTimeMs: 1 }));
+      const normalizer = {
+        resolveFilterMake: jest.fn(async () => null),
+      } as unknown as PartMakesNormalizer;
+      const searchService = new SearchService(
+        { index: jest.fn(() => ({ search: searchFn })) } as never,
+        mockPrisma,
+        undefined,
+        normalizer,
+      );
+
+      const res = await searchService.search({ entityType: 'parts', make: 'UnknownBrand123' });
+      expect(res).toEqual({
+        items: [],
+        meta: { total: 0, page: 1, limit: 20, totalPages: 0, processingTimeMs: 0 },
+      });
+      expect(searchFn).not.toHaveBeenCalled();
+    });
+
+    it('applies busListingType IN / = and parts compatibleMakes hasSome in DB fallback path', async () => {
+      const failingMeili = {
+        index: jest.fn().mockReturnValue({
+          search: jest.fn().mockRejectedValue(new Error('Meilisearch down')),
+        }),
+      };
+      const normalizer = {
+        resolveFilterMake: jest.fn(async () => 'Toyota'),
+      } as unknown as PartMakesNormalizer;
+      mockPrisma.busListing.findMany.mockResolvedValue([]);
+      mockPrisma.busListing.count = jest.fn().mockResolvedValue(0);
+      mockPrisma.sparePart.findMany.mockResolvedValue([]);
+      mockPrisma.sparePart.count = jest.fn().mockResolvedValue(0);
+
+      const fbService = new SearchService(
+        failingMeili as never,
+        mockPrisma,
+        undefined,
+        normalizer,
+      );
+
+      await fbService.search({ entityType: 'buses', listingType: 'SALE' });
+      expect(mockPrisma.busListing.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            busListingType: { in: ['BUS_SALE', 'BUS_SALE_WITH_CONTRACT'] },
+          }),
+        }),
+      );
+
+      await fbService.search({ entityType: 'buses', listingType: 'RENTAL' });
+      expect(mockPrisma.busListing.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            busListingType: 'BUS_RENT',
+          }),
+        }),
+      );
+
+      await fbService.search({ entityType: 'parts', make: 'toyota' });
+      expect(mockPrisma.sparePart.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            compatibleMakes: { hasSome: ['Toyota', 'all'] },
           }),
         }),
       );

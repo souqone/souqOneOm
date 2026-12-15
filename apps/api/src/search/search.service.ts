@@ -4,6 +4,7 @@ import { MEILI_CLIENT } from './meili.provider';
 import { buildSynonymsMap } from './synonyms';
 import { SearchQueryDto, SEARCH_VIEW_SECTIONS } from './dto/search-query.dto';
 import { UserBlocksService } from '../moderation/user-blocks.service';
+import { PartMakesNormalizer } from '../parts/part-makes.normalizer';
 import {
   SEARCH_DOCUMENT_INCLUDE,
   SearchDocument,
@@ -79,7 +80,7 @@ const INDEX_CONFIGS: Record<IndexName, IndexConfig> = {
   },
   parts: {
     searchableAttributes: ['title', 'description', 'partNumber', 'compatibleMakes'],
-    filterableAttributes: ['price', 'partCategory', 'condition', 'governorateId', 'wilayaId', 'status', 'isOriginal', 'hasWarranty', 'compatibleVehicleTypes', 'ownerId'],
+    filterableAttributes: ['price', 'partCategory', 'condition', 'compatibleMakes', 'governorateId', 'wilayaId', 'status', 'isOriginal', 'hasWarranty', 'compatibleVehicleTypes', 'ownerId'],
     sortableAttributes: ['price', 'createdAt'],
   },
   services: {
@@ -99,7 +100,7 @@ const INDEX_CONFIGS: Record<IndexName, IndexConfig> = {
   },
   equipment: {
     searchableAttributes: ['title', 'description', 'make', 'model'],
-    filterableAttributes: ['price', 'dailyPrice', 'equipmentType', 'listingType', 'condition', 'governorateId', 'wilayaId', 'status', 'isPremium', 'ownerId'],
+    filterableAttributes: ['price', 'dailyPrice', 'equipmentType', 'listingType', 'make', 'condition', 'governorateId', 'wilayaId', 'status', 'isPremium', 'ownerId'],
     sortableAttributes: ['price', 'dailyPrice', 'createdAt', 'viewCount'],
   },
   operators: {
@@ -111,12 +112,52 @@ const INDEX_CONFIGS: Record<IndexName, IndexConfig> = {
 /** Price column per index, first match wins (filter, sort and fallback all read FILTER_SUPPORT). */
 const PRICE_FIELD_PRIORITY = ['price', 'priceFrom', 'salary', 'dailyRate'] as const;
 
+export interface ListingTypeFilterConfig {
+  attribute: string;
+  map: (value: string) => readonly string[] | null;
+}
+
+export type MakeFilterMode = 'make' | 'compatibleMakes' | null;
+
 export interface FilterSupport {
   priceField: string | null;
   condition: boolean;
-  listingType: boolean;
-  make: boolean;
+  listingType: ListingTypeFilterConfig | null;
+  make: MakeFilterMode;
   category: string | null;
+}
+
+/** Maps public listingType filter values (SALE/RENTAL) to each index's enum values (D-455, D-547). */
+const EQUIPMENT_LISTING_TYPE_MAP: Record<string, string> = {
+  SALE: 'EQUIPMENT_SALE',
+  RENTAL: 'EQUIPMENT_RENT',
+};
+
+const BUS_LISTING_TYPE_MAP: Record<string, readonly string[]> = {
+  SALE: ['BUS_SALE', 'BUS_SALE_WITH_CONTRACT'],
+  RENTAL: ['BUS_RENT'],
+};
+
+function buildListingTypeSupport(indexName: IndexName, has: (attr: string) => boolean): ListingTypeFilterConfig | null {
+  if (indexName === INDEXES.BUSES && has('busListingType')) {
+    return {
+      attribute: 'busListingType',
+      map: (value: string) => BUS_LISTING_TYPE_MAP[value] ?? null,
+    };
+  }
+  if (indexName === INDEXES.EQUIPMENT && has('listingType')) {
+    return {
+      attribute: 'listingType',
+      map: (value: string) => (EQUIPMENT_LISTING_TYPE_MAP[value] ? [EQUIPMENT_LISTING_TYPE_MAP[value]] : [value]),
+    };
+  }
+  if (has('listingType')) {
+    return {
+      attribute: 'listingType',
+      map: (value: string) => [value],
+    };
+  }
+  return null;
 }
 
 /** ONE filter capability table, derived from INDEX_CONFIGS. */
@@ -129,19 +170,13 @@ export const FILTER_SUPPORT: Record<IndexName, FilterSupport> = Object.fromEntri
       {
         priceField: PRICE_FIELD_PRIORITY.find(has) ?? null,
         condition: has('condition'),
-        listingType: has('listingType'),
-        make: has('make'),
+        listingType: buildListingTypeSupport(indexName, has),
+        make: has('make') ? 'make' : has('compatibleMakes') ? 'compatibleMakes' : null,
         category: categoryAttr && has(categoryAttr) ? categoryAttr : null,
       },
     ];
   }),
 ) as Record<IndexName, FilterSupport>;
-
-/** Maps public listingType filter values (SALE/RENTAL) to each index's enum values (D-455). */
-const EQUIPMENT_LISTING_TYPE_MAP: Record<string, string> = {
-  SALE: 'EQUIPMENT_SALE',
-  RENTAL: 'EQUIPMENT_RENT',
-};
 
 export function toIndexListingType(indexName: IndexName, value: string): string {
   if (indexName === INDEXES.EQUIPMENT) {
@@ -155,7 +190,9 @@ export function supportsRequestedFilters(indexName: IndexName, dto: SearchQueryD
   const s = FILTER_SUPPORT[indexName];
   if ((dto.minPrice !== undefined || dto.maxPrice !== undefined) && !s.priceField) return false;
   if (dto.condition && !s.condition) return false;
-  if (dto.listingType && !s.listingType) return false;
+  if (dto.listingType) {
+    if (!s.listingType || !s.listingType.map(dto.listingType)) return false;
+  }
   if (dto.make && !s.make) return false;
   if (dto.category && !s.category) return false;
   return true;
@@ -189,11 +226,16 @@ export function buildBlockedOwnersFilter(blockedOwnerIds: readonly string[]): st
 export class SearchService implements OnModuleInit {
   private readonly logger = new Logger(SearchService.name);
 
+  private readonly partMakesNormalizer: PartMakesNormalizer;
+
   constructor(
     @Inject(MEILI_CLIENT) private readonly meili: MeiliClient,
     private readonly prisma: PrismaService,
     @Optional() private readonly userBlocks?: UserBlocksService,
-  ) {}
+    @Optional() partMakesNormalizer?: PartMakesNormalizer,
+  ) {
+    this.partMakesNormalizer = partMakesNormalizer ?? new PartMakesNormalizer(prisma);
+  }
 
   /** Blocked owners of a logged-in viewer (one query per request); anonymous gets none. */
   private async resolveViewer(viewerId?: string): Promise<ViewerContext> {
@@ -328,13 +370,21 @@ export class SearchService implements OnModuleInit {
     const asSections = !entityType && dto.view === SEARCH_VIEW_SECTIONS;
 
     // A single index is searched as requested; "all" keeps only the indexes that support every filter set.
-    const targetIndexes: SearchableIndex[] = entityType
+    let targetIndexes: SearchableIndex[] = entityType
       ? [entityType]
       : SEARCHABLE_INDEXES.filter((indexName) => supportsRequestedFilters(indexName, dto));
 
+    let resolvedPartsMake: string | null | undefined;
+    if (dto.make && targetIndexes.includes(INDEXES.PARTS)) {
+      resolvedPartsMake = await this.partMakesNormalizer.resolveFilterMake(dto.make);
+      if (resolvedPartsMake === null) {
+        targetIndexes = targetIndexes.filter((idx) => idx !== INDEXES.PARTS);
+      }
+    }
+
     if (asSections) {
       const sectionLimit = Math.min(dto.limit ?? SECTION_LIMIT_DEFAULT, SECTION_LIMIT_MAX);
-      return this.searchSections(targetIndexes, q, dto, sectionLimit, viewer);
+      return this.searchSections(targetIndexes, q, dto, sectionLimit, viewer, resolvedPartsMake);
     }
 
     const limit = dto.limit ?? LEGACY_LIMIT_DEFAULT;
@@ -349,7 +399,7 @@ export class SearchService implements OnModuleInit {
     if (targetIndexes.length === 1) {
       // Single-index search
       const indexName = targetIndexes[0];
-      const filters = this.buildFilters(dto, indexName, viewer);
+      const filters = this.buildFilters(dto, indexName, viewer, resolvedPartsMake);
       const sort = this.buildSort(sortBy, indexName);
       const searchParams: Record<string, any> = {
         limit,
@@ -360,11 +410,11 @@ export class SearchService implements OnModuleInit {
         highlightPreTag: '<mark>',
         highlightPostTag: '</mark>',
       };
-      return this.searchSingleIndex(indexName, q, dto, searchParams, page, limit, viewer);
+      return this.searchSingleIndex(indexName, q, dto, searchParams, page, limit, viewer, resolvedPartsMake);
     }
 
     // Multi-index search
-    return this.searchMultiIndex(targetIndexes, q, dto, page, limit, viewer);
+    return this.searchMultiIndex(targetIndexes, q, dto, page, limit, viewer, resolvedPartsMake);
   }
 
   /** Meilisearch multi-search query for one index (shared by legacy "all" and sections). */
@@ -375,8 +425,9 @@ export class SearchService implements OnModuleInit {
     limit: number,
     offset: number,
     viewer: ViewerContext,
+    resolvedPartsMake?: string | null,
   ) {
-    const filters = this.buildFilters(dto, indexUid, viewer);
+    const filters = this.buildFilters(dto, indexUid, viewer, resolvedPartsMake);
     const sort = this.buildSort(dto.sortBy, indexUid);
     return {
       indexUid,
@@ -401,12 +452,15 @@ export class SearchService implements OnModuleInit {
     dto: SearchQueryDto,
     limit: number,
     viewer: ViewerContext,
+    resolvedPartsMake?: string | null,
   ) {
     if (!this.meili || indexNames.length === 0) {
       return { sections: [], meta: { processingTimeMs: 0 } };
     }
     try {
-      const queries = indexNames.map((indexUid) => this.buildIndexQuery(indexUid, q, dto, limit, 0, viewer));
+      const queries = indexNames.map((indexUid) =>
+        this.buildIndexQuery(indexUid, q, dto, limit, 0, viewer, resolvedPartsMake),
+      );
       const multiResult = await this.meili.multiSearch({ queries });
       let maxProcessingTime = 0;
       const sections = (multiResult.results as MeiliIndexResult[]).map((result) => {
@@ -422,7 +476,7 @@ export class SearchService implements OnModuleInit {
       this.logger.warn(`Meilisearch failed for sections, falling back to PostgreSQL: ${(err as Error).message}`);
       const sections = [];
       for (const indexName of indexNames) {
-        const fb = await this.fallbackSearch(indexName, q, dto, 1, limit, viewer);
+        const fb = await this.fallbackSearch(indexName, q, dto, 1, limit, viewer, resolvedPartsMake);
         sections.push({ entityType: indexName, items: fb.items, total: fb.meta.total });
       }
       return { sections, meta: { processingTimeMs: 0 } };
@@ -437,6 +491,7 @@ export class SearchService implements OnModuleInit {
     page: number,
     limit: number,
     viewer: ViewerContext,
+    resolvedPartsMake?: string | null,
   ) {
     try {
       const index = this.meili.index(indexName);
@@ -454,7 +509,7 @@ export class SearchService implements OnModuleInit {
       };
     } catch (err) {
       this.logger.warn(`Meilisearch failed for single index, falling back to PostgreSQL: ${(err as Error).message}`);
-      return this.fallbackSearch(indexName, q, dto, page, limit, viewer);
+      return this.fallbackSearch(indexName, q, dto, page, limit, viewer, resolvedPartsMake);
     }
   }
 
@@ -465,11 +520,12 @@ export class SearchService implements OnModuleInit {
     page: number,
     limit: number,
     viewer: ViewerContext,
+    resolvedPartsMake?: string | null,
   ) {
     try {
       // Use Meilisearch multi-search API with per-index filters and sorting
       const queries = indexNames.map((indexUid) =>
-        this.buildIndexQuery(indexUid, q, dto, limit, (page - 1) * limit, viewer),
+        this.buildIndexQuery(indexUid, q, dto, limit, (page - 1) * limit, viewer, resolvedPartsMake),
       );
 
       const multiResult = await this.meili.multiSearch({ queries });
@@ -504,7 +560,7 @@ export class SearchService implements OnModuleInit {
       let allItems: Record<string, unknown>[] = [];
       let total = 0;
       for (const indexName of indexNames) {
-        const fb = await this.fallbackSearch(indexName, q, dto, page, limit, viewer);
+        const fb = await this.fallbackSearch(indexName, q, dto, page, limit, viewer, resolvedPartsMake);
         allItems = allItems.concat(fb.items);
         total += fb.meta.total;
       }
@@ -533,6 +589,7 @@ export class SearchService implements OnModuleInit {
     q: string,
     dto: SearchQueryDto,
     viewer: ViewerContext,
+    resolvedPartsMake?: string | null,
   ): Record<string, unknown> {
     const s = FILTER_SUPPORT[indexName];
     const words = q.trim().split(/\s+/).filter(Boolean);
@@ -551,8 +608,20 @@ export class SearchService implements OnModuleInit {
       };
     }
     if (dto.condition && s.condition) where.condition = dto.condition;
-    if (dto.listingType && s.listingType) where.listingType = toIndexListingType(indexName, dto.listingType);
-    if (dto.make && s.make) where.make = { contains: dto.make, mode: 'insensitive' };
+    if (dto.listingType && s.listingType) {
+      const mapped = s.listingType.map(dto.listingType);
+      if (mapped && mapped.length === 1) {
+        where[s.listingType.attribute] = mapped[0];
+      } else if (mapped && mapped.length > 1) {
+        where[s.listingType.attribute] = { in: [...mapped] };
+      }
+    }
+    if (dto.make && s.make === 'make') {
+      where.make = { contains: dto.make, mode: 'insensitive' };
+    } else if (dto.make && s.make === 'compatibleMakes' && resolvedPartsMake) {
+      where.compatibleMakes =
+        resolvedPartsMake === 'all' ? { hasSome: ['all'] } : { hasSome: [resolvedPartsMake, 'all'] };
+    }
     if (dto.category && s.category) where[s.category] = dto.category;
     if (viewer.blockedOwnerIds.length > 0) {
       where[getOwnerFieldForIndex(indexName)] = { notIn: viewer.blockedOwnerIds };
@@ -567,12 +636,13 @@ export class SearchService implements OnModuleInit {
     page: number,
     limit: number,
     viewer: ViewerContext = ANONYMOUS,
+    resolvedPartsMake?: string | null,
   ) {
     const offset = (page - 1) * limit;
     let items: Record<string, unknown>[] = [];
     let total = 0;
     const model = this.delegateFor(indexName);
-    const where = this.buildFallbackWhere(indexName, q, dto, viewer);
+    const where = this.buildFallbackWhere(indexName, q, dto, viewer, resolvedPartsMake);
 
     try {
       const [data, count] = await Promise.all([
@@ -755,7 +825,12 @@ export class SearchService implements OnModuleInit {
    * Build Meilisearch filter expressions for one index from FILTER_SUPPORT.
    * Unsupported filters are skipped here; "all" already dropped such indexes.
    */
-  private buildFilters(dto: SearchQueryDto, indexName: IndexName, viewer: ViewerContext = ANONYMOUS): string[] {
+  private buildFilters(
+    dto: SearchQueryDto,
+    indexName: IndexName,
+    viewer: ViewerContext = ANONYMOUS,
+    resolvedPartsMake?: string | null,
+  ): string[] {
     const s = FILTER_SUPPORT[indexName];
     const filters: string[] = [];
 
@@ -764,10 +839,26 @@ export class SearchService implements OnModuleInit {
     if (dto.category && s.category) filters.push(`${s.category} = "${escapeMeiliFilterValue(dto.category)}"`);
     if (dto.governorateId !== undefined) filters.push(`governorateId = ${dto.governorateId}`);
     if (dto.wilayaId !== undefined) filters.push(`wilayaId = ${dto.wilayaId}`);
-    if (dto.make && s.make) filters.push(`make = "${escapeMeiliFilterValue(dto.make)}"`);
+    if (dto.make && s.make === 'make') {
+      filters.push(`make = "${escapeMeiliFilterValue(dto.make)}"`);
+    } else if (dto.make && s.make === 'compatibleMakes' && resolvedPartsMake) {
+      if (resolvedPartsMake === 'all') {
+        filters.push('compatibleMakes = "all"');
+      } else {
+        filters.push(
+          `(compatibleMakes = "${escapeMeiliFilterValue(resolvedPartsMake)}" OR compatibleMakes = "all")`,
+        );
+      }
+    }
     if (dto.condition && s.condition) filters.push(`condition = "${escapeMeiliFilterValue(dto.condition)}"`);
     if (dto.listingType && s.listingType) {
-      filters.push(`listingType = "${escapeMeiliFilterValue(toIndexListingType(indexName, dto.listingType))}"`);
+      const mapped = s.listingType.map(dto.listingType);
+      if (mapped && mapped.length === 1) {
+        filters.push(`${s.listingType.attribute} = "${escapeMeiliFilterValue(mapped[0])}"`);
+      } else if (mapped && mapped.length > 1) {
+        const quoted = mapped.map((v) => `"${escapeMeiliFilterValue(v)}"`).join(', ');
+        filters.push(`${s.listingType.attribute} IN [${quoted}]`);
+      }
     }
 
     const blockedFilter = buildBlockedOwnersFilter(viewer.blockedOwnerIds);
