@@ -7,6 +7,7 @@ import { PrismaService } from '../../src/prisma/prisma.service';
 import { MEILI_CLIENT } from '../../src/search/meili.provider';
 import { OutboxRelayService } from '../../src/search/outbox-relay.service';
 import { FEED_PROJECTION_QUEUE } from '../../src/home-feed/home-feed.constants';
+import type { HomeFeedResponse } from '../../src/home-feed/api/home-feed.contract';
 import {
   CLIENT_CONTRACT_UPGRADE_MESSAGE,
   DEFAULT_MIN_CLIENT_CONTRACT,
@@ -198,12 +199,6 @@ export async function relayOutboxAndWaitForSync(
   await waitForMeiliTasks(meili);
 }
 
-interface HomeFeedRow {
-  kind: 'item' | 'strip';
-  item?: { id: string };
-  strip?: { items: Array<{ id: string }> };
-}
-
 export async function assertInHomeFeed(
   app: INestApplication,
   entityId: string,
@@ -212,12 +207,12 @@ export async function assertInHomeFeed(
     .get('/api/home/feed')
     .expect(200);
 
-  expect(Array.isArray(feed.body.rows)).toBe(true);
-  const rows: HomeFeedRow[] = feed.body.rows;
-  const found = rows.some(
-    (r) =>
-      r.item?.id === entityId ||
-      (r.kind === 'strip' && Array.isArray(r.strip?.items) && r.strip.items.some((i) => i.id === entityId)),
+  const body = feed.body as HomeFeedResponse;
+  expect(Array.isArray(body.items)).toBe(true);
+  const found = body.items.some((entry) =>
+    entry.kind === 'card'
+      ? entry.id === entityId
+      : entry.strip.items.some((stripItem) => stripItem.id === entityId),
   );
   expect(found).toBe(true);
 }
