@@ -7,6 +7,7 @@ import {
   FeedRetentionService,
   DAILY_STATS_RETENTION_DAYS,
   SEARCH_EVENTS_RETENTION_DAYS,
+  INTERESTS_RETENTION_DAYS,
 } from './feed-retention.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
@@ -136,6 +137,8 @@ describe('FeedRetentionService', () => {
     const prisma = {
       listingDailyStat: { deleteMany: jest.fn().mockResolvedValue({ count: 7 }) },
       userSearchEvent: { deleteMany: jest.fn().mockResolvedValue({ count: 3 }) },
+      userInterest: { deleteMany: jest.fn().mockResolvedValue({ count: 5 }) },
+      feedPersonalizationSetting: { deleteMany: jest.fn().mockResolvedValue({ count: 2 }) },
     };
     const service = new FeedRetentionService(
       prisma as unknown as PrismaService,
@@ -145,6 +148,8 @@ describe('FeedRetentionService', () => {
     await expect(service.purge(now)).resolves.toEqual({
       dailyStatsDeleted: 7,
       searchEventsDeleted: 3,
+      interestsDeleted: 5,
+      deviceSettingsDeleted: 2,
     });
 
     expect(DAILY_STATS_RETENTION_DAYS).toBe(180);
@@ -155,6 +160,18 @@ describe('FeedRetentionService', () => {
     expect(prisma.userSearchEvent.deleteMany).toHaveBeenCalledWith({
       where: { createdAt: { lt: new Date('2026-09-13T01:00:00Z') } },
     });
+    expect(INTERESTS_RETENTION_DAYS).toBe(180);
+    expect(prisma.userInterest.deleteMany).toHaveBeenCalledWith({
+      where: { updatedAt: { lt: new Date('2026-06-15T01:00:00Z') } },
+    });
+    // Only device rows that hold the default; an "off" choice is kept.
+    expect(prisma.feedPersonalizationSetting.deleteMany).toHaveBeenCalledWith({
+      where: {
+        subjectType: 'DEVICE',
+        enabled: true,
+        updatedAt: { lt: new Date('2026-06-15T01:00:00Z') },
+      },
+    });
   });
 
   it('still runs when the feed switch is off', async () => {
@@ -163,9 +180,12 @@ describe('FeedRetentionService', () => {
       {} as PrismaService,
       redisMock() as unknown as RedisService,
     );
-    const purge = jest
-      .spyOn(service, 'purge')
-      .mockResolvedValue({ dailyStatsDeleted: 0, searchEventsDeleted: 0 });
+    const purge = jest.spyOn(service, 'purge').mockResolvedValue({
+      dailyStatsDeleted: 0,
+      searchEventsDeleted: 0,
+      interestsDeleted: 0,
+      deviceSettingsDeleted: 0,
+    });
     await service.runNightly();
     expect(purge).toHaveBeenCalled();
     delete process.env.HOME_FEED_PROJECTION_DISABLED;
