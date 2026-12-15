@@ -25,16 +25,14 @@ CREATE INDEX "bus_listings_dealType_idx" ON "bus_listings"("dealType");
 CREATE OR REPLACE FUNCTION sync_bus_deal_type_from_legacy() RETURNS TRIGGER AS $$
 BEGIN
   IF TG_OP = 'INSERT' THEN
-    IF NEW."dealType" IS NULL THEN
-      IF NEW."busListingType" IS NOT NULL THEN
-        NEW."dealType" := CASE NEW."busListingType"::text
-          WHEN 'BUS_RENT' THEN 'RENTAL'::"ListingType"
-          ELSE 'SALE'::"ListingType"
-        END;
-        NEW."hasContract" := (NEW."busListingType"::text = 'BUS_SALE_WITH_CONTRACT');
-      ELSE
-        NEW."dealType" := 'SALE'::"ListingType";
-      END IF;
+    IF NEW."busListingType" IS NOT NULL THEN
+      NEW."dealType" := CASE NEW."busListingType"::text
+        WHEN 'BUS_RENT' THEN 'RENTAL'::"ListingType"
+        ELSE 'SALE'::"ListingType"
+      END;
+      NEW."hasContract" := (NEW."busListingType"::text = 'BUS_SALE_WITH_CONTRACT');
+    ELSIF NEW."dealType" IS NULL THEN
+      NEW."dealType" := 'SALE'::"ListingType";
     END IF;
   ELSIF TG_OP = 'UPDATE' THEN
     IF NEW."busListingType" IS NOT NULL
@@ -77,16 +75,14 @@ CREATE INDEX "equipment_listings_equipmentType_dealType_status_createdAt_idx"
 CREATE OR REPLACE FUNCTION sync_equipment_deal_type_from_legacy() RETURNS TRIGGER AS $$
 BEGIN
   IF TG_OP = 'INSERT' THEN
-    IF NEW."dealType" IS NULL THEN
-      IF NEW."listingType" IS NOT NULL THEN
-        NEW."dealType" := CASE NEW."listingType"::text
-          WHEN 'EQUIPMENT_RENT' THEN 'RENTAL'::"ListingType"
-          WHEN 'EQUIPMENT_WANTED' THEN 'WANTED'::"ListingType"
-          ELSE 'SALE'::"ListingType"
-        END;
-      ELSE
-        NEW."dealType" := 'SALE'::"ListingType";
-      END IF;
+    IF NEW."listingType" IS NOT NULL THEN
+      NEW."dealType" := CASE NEW."listingType"::text
+        WHEN 'EQUIPMENT_RENT' THEN 'RENTAL'::"ListingType"
+        WHEN 'EQUIPMENT_WANTED' THEN 'WANTED'::"ListingType"
+        ELSE 'SALE'::"ListingType"
+      END;
+    ELSIF NEW."dealType" IS NULL THEN
+      NEW."dealType" := 'SALE'::"ListingType";
     END IF;
   ELSIF TG_OP = 'UPDATE' THEN
     IF NEW."listingType" IS NOT NULL

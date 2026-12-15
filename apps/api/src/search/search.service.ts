@@ -5,6 +5,7 @@ import { buildSynonymsMap } from './synonyms';
 import { SearchQueryDto, SEARCH_VIEW_SECTIONS } from './dto/search-query.dto';
 import { UserBlocksService } from '../moderation/user-blocks.service';
 import { PartMakesNormalizer } from '../parts/part-makes.normalizer';
+import { assertSectionDealType, DealTypeSection } from '../common/options';
 import {
   SEARCH_DOCUMENT_INCLUDE,
   SearchDocument,
@@ -315,6 +316,18 @@ export class SearchService implements OnModuleInit {
 
   async search(dto: SearchQueryDto, viewerId?: string) {
     const { q = '', entityType, page = 1, sortBy } = dto;
+    if (dto.dealType && entityType) {
+      const INDEX_TO_DEAL_SECTION: Partial<Record<SearchableIndex, DealTypeSection>> = {
+        listings: 'cars',
+        buses: 'buses',
+        equipment: 'equipment',
+        parts: 'parts',
+      };
+      const dealSection = INDEX_TO_DEAL_SECTION[entityType];
+      if (dealSection) {
+        assertSectionDealType(dealSection, dto.dealType);
+      }
+    }
     const viewer = await this.resolveViewer(viewerId);
     const asSections = !entityType && dto.view === SEARCH_VIEW_SECTIONS;
 

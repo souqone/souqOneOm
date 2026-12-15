@@ -8,6 +8,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { assertBusContractAllowed, assertSectionDealType } from '../common/options';
 import { LISTING_EVENTS, ListingEventPayload } from '../common/events/listing.events';
 import { ListingStatus, Prisma, ReportTargetType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -124,6 +125,8 @@ export class BusesService {
     });
     await this.sellerContactGate.assertCanPublish(userId);
     const cleanDto = stripDeprecatedContactFields(dto);
+    assertSectionDealType('buses', cleanDto.dealType);
+    assertBusContractAllowed(cleanDto.dealType, cleanDto.hasContract);
     await this.geoService.validateLocationPair(cleanDto.governorateId, cleanDto.wilayaId);
 
     const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
@@ -269,7 +272,10 @@ export class BusesService {
         ],
       });
     }
-    if (query.dealType) where.dealType = query.dealType;
+    if (query.dealType) {
+      assertSectionDealType('buses', query.dealType);
+      where.dealType = query.dealType;
+    }
     if (query.hasContract !== undefined) where.hasContract = query.hasContract === 'true';
     if (query.busType) where.busType = query.busType;
     if (query.make) where.make = { contains: query.make, mode: 'insensitive' };
@@ -552,6 +558,12 @@ export class BusesService {
     const statusChanged = dto.status && dto.status !== bus.status;
 
     const cleanDto = stripDeprecatedContactFields(dto);
+
+    const effectiveDealType = cleanDto.dealType ?? bus.dealType;
+    const effectiveHasContract =
+      cleanDto.hasContract !== undefined ? cleanDto.hasContract : bus.hasContract;
+    assertSectionDealType('buses', effectiveDealType);
+    assertBusContractAllowed(effectiveDealType, effectiveHasContract);
 
     const DECIMAL_FIELDS = ['price', 'contractMonthly', 'dailyPrice', 'monthlyPrice'];
     const DATE_FIELDS = ['contractExpiry'];

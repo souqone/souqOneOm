@@ -1,4 +1,5 @@
 export * from './body-type.options';
+export * from './deal-type.options';
 export * from './drive-type.options';
 export * from './cancellation-policy.options';
 export * from './service-specializations.options';

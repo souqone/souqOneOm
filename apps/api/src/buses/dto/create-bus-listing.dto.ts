@@ -1,10 +1,11 @@
 import { IsInt, IsString, IsEnum, IsOptional, IsNumber, IsArray,
-  IsBoolean, Min, MaxLength, MinLength, IsDateString, IsPositive } from 'class-validator';
+  IsBoolean, IsIn, Min, MaxLength, MinLength, IsDateString, IsPositive } from 'class-validator';
 import { Type } from 'class-transformer';
 import {
   BusType, ContractType,
   FuelType, ItemCondition, ListingType, Transmission,
 } from '@prisma/client';
+import { DEAL_TYPE_BY_SECTION, DEAL_TYPE_INVALID_MESSAGE } from '../../common/options';
 
 export class CreateBusListingDto {
   @IsString()
@@ -16,7 +17,7 @@ export class CreateBusListingDto {
   @MinLength(10)
   description!: string;
 
-  @IsEnum(ListingType)
+  @IsIn(DEAL_TYPE_BY_SECTION.buses, { message: DEAL_TYPE_INVALID_MESSAGE })
   dealType!: ListingType;
 
   @IsOptional()

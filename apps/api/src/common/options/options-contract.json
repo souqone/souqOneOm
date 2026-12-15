@@ -25,6 +25,26 @@
     "RENTAL",
     "WANTED"
   ],
+  "dealTypeBySection": {
+    "buses": [
+      "SALE",
+      "RENTAL"
+    ],
+    "cars": [
+      "SALE",
+      "RENTAL",
+      "WANTED"
+    ],
+    "equipment": [
+      "SALE",
+      "RENTAL",
+      "WANTED"
+    ],
+    "parts": [
+      "SALE",
+      "WANTED"
+    ]
+  },
   "driveType": [
     "FWD",
     "RWD",

@@ -54,6 +54,64 @@ describe('Chain Test — Buses (Real Meilisearch + Contract Gate)', () => {
       })
       .expect(400);
 
+    // Invalid bus dealType WANTED -> 400
+    await request(app.getHttpServer())
+      .post('/api/buses')
+      .set('Authorization', `Bearer ${seller.accessToken}`)
+      .set(CONTRACT_HEADERS)
+      .send({
+        title: `${uniqueToken} Wanted`,
+        description: 'Wanted bus should be rejected for buses section',
+        dealType: 'WANTED',
+        busType: 'COASTER',
+        make: 'Toyota',
+        model: 'Coaster',
+        year: 2022,
+        capacity: 30,
+        governorateId,
+        wilayaId,
+      })
+      .expect(400);
+
+    // Invalid bus RENTAL + hasContract=true -> 400
+    await request(app.getHttpServer())
+      .post('/api/buses')
+      .set('Authorization', `Bearer ${seller.accessToken}`)
+      .set(CONTRACT_HEADERS)
+      .send({
+        title: `${uniqueToken} BadContract`,
+        description: 'Rental bus cannot have operating contract',
+        dealType: 'RENTAL',
+        hasContract: true,
+        busType: 'COASTER',
+        make: 'Toyota',
+        model: 'Coaster',
+        year: 2022,
+        capacity: 30,
+        dailyPrice: 45,
+        governorateId,
+        wilayaId,
+      })
+      .expect(400);
+
+    // Invalid parts dealType RENTAL -> 400
+    await request(app.getHttpServer())
+      .post('/api/parts')
+      .set('Authorization', `Bearer ${seller.accessToken}`)
+      .set(CONTRACT_HEADERS)
+      .send({
+        title: `${uniqueToken} BadPart`,
+        description: 'Rental part should be rejected for parts section',
+        partCategory: 'BRAKES',
+        dealType: 'RENTAL',
+        condition: 'NEW',
+        price: 20,
+        compatibleMakes: ['Toyota'],
+        governorateId,
+        wilayaId,
+      })
+      .expect(400);
+
     // Create with contract values
     const created = await request(app.getHttpServer())
       .post('/api/buses')
@@ -136,5 +194,49 @@ describe('Chain Test — Buses (Real Meilisearch + Contract Gate)', () => {
     expect(myRes.body.items.some((x: { id: string }) => x.id === id)).toBe(true);
 
     await assertFavoriteCycle(app, seller.accessToken, ENTITY_TYPES.BUS_LISTING, id);
+
+    // Second bus: dealType RENTAL with hasContract=false -> list, search, and detail
+    const rentBusCreated = await request(app.getHttpServer())
+      .post('/api/buses')
+      .set('Authorization', `Bearer ${seller.accessToken}`)
+      .set(CONTRACT_HEADERS)
+      .send({
+        title: `${uniqueToken} RentNoContract`,
+        description: 'Clean 30-seat rental bus without contract',
+        dealType: 'RENTAL',
+        hasContract: false,
+        busType: 'COASTER',
+        make: 'Toyota',
+        model: 'Coaster',
+        year: 2023,
+        capacity: 30,
+        dailyPrice: 55,
+        governorateId,
+        wilayaId,
+      })
+      .expect(201);
+    const rentBusId: string = rentBusCreated.body.id;
+
+    const rentListed = await request(app.getHttpServer())
+      .get('/api/buses?dealType=RENTAL&hasContract=false')
+      .set(CONTRACT_HEADERS)
+      .expect(200);
+    expect(rentListed.body.items.some((x: { id: string }) => x.id === rentBusId)).toBe(true);
+
+    await relayOutboxAndWaitForSync(app, prisma, ENTITY_TYPES.BUS_LISTING, rentBusId);
+    const rentSearched = await request(app.getHttpServer())
+      .get(`/api/search?q=${uniqueToken}&entityType=buses&dealType=RENTAL`)
+      .set(CONTRACT_HEADERS)
+      .expect(200);
+    const rentHit = rentSearched.body.items.find((h: { id: string }) => h.id === rentBusId);
+    expect(rentHit).toBeDefined();
+    expect(rentHit.dealType).toBe('RENTAL');
+    expect(rentHit.hasContract).toBe(false);
+
+    const rentDetail = await request(app.getHttpServer())
+      .get(`/api/buses/${rentBusId}`)
+      .expect(200);
+    expect(rentDetail.body.dealType).toBe('RENTAL');
+    expect(rentDetail.body.hasContract).toBe(false);
   });
 });

@@ -74,7 +74,7 @@ const MIN_FIELDS: Record<SearchableIndex, string[]> = {
   listings: ['dailyPrice', 'monthlyPrice', 'withDriver', 'isPriceNegotiable', 'seller', 'images', 'imageUrl', '_count'],
   parts: ['compatibleModels', 'yearFrom', 'yearTo', 'isPriceNegotiable', 'seller', 'images', 'imageUrl', '_count'],
   services: ['images', 'imageUrl', '_count', 'user'],
-  buses: ['dealType', 'dailyPrice', 'monthlyPrice', 'mileage', 'transmission', 'condition', 'isPriceNegotiable',
+  buses: ['dealType', 'hasContract', 'dailyPrice', 'monthlyPrice', 'mileage', 'transmission', 'condition', 'isPriceNegotiable',
     'user', 'images', 'imageUrl', '_count'],
   equipment: ['year', 'hoursUsed', 'budgetMin', 'budgetMax', 'isPriceNegotiable', 'user', 'images', 'imageUrl', '_count'],
   operators: ['profileImageUrl', 'experienceYears', 'isPriceNegotiable', 'user'],

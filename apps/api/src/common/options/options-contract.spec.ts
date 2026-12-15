@@ -18,6 +18,7 @@ import {
   ALL_SERVICE_SPECIALIZATION_KEYS,
   BODY_TYPES,
   CANCELLATION_POLICIES,
+  DEAL_TYPE_BY_SECTION,
   DRIVE_TYPES,
   EQUIPMENT_MAKE_KEYS,
   SERVICE_SPECIALIZATIONS,
@@ -84,6 +85,12 @@ describe('options-contract (v2) & CI contract check', () => {
     expect(committed.driveType).toEqual([...DRIVE_TYPES]);
     expect(committed.cancellationPolicy).toEqual([...CANCELLATION_POLICIES]);
     expect(committed.dealType).toEqual(Object.values(ListingType));
+    expect(committed.dealTypeBySection).toEqual({
+      buses: [...DEAL_TYPE_BY_SECTION.buses],
+      cars: [...DEAL_TYPE_BY_SECTION.cars],
+      equipment: [...DEAL_TYPE_BY_SECTION.equipment],
+      parts: [...DEAL_TYPE_BY_SECTION.parts],
+    });
     expect(committed.equipmentMake).toEqual([...EQUIPMENT_MAKE_KEYS]);
     expect(committed.busType).toEqual(Object.values(BusType));
     expect(committed.equipmentType).toEqual(Object.values(EquipmentType));

@@ -35,6 +35,7 @@ import {
 } from '../common/utils/similar-listings.util';
 import { incrementViewCount } from '../common/utils/view-count.helper';
 import { PartMakesNormalizer } from './part-makes.normalizer';
+import { assertSectionDealType } from '../common/options';
 
 @Injectable()
 export class PartsService {
@@ -99,6 +100,8 @@ export class PartsService {
     }
 
     const slug = this.generateSlug(cleanDto.title);
+    const dealType = dto.dealType ?? 'SALE';
+    assertSectionDealType('parts', dealType);
     const normalizedMakes = await this.partMakesNormalizer.normalize(dto.compatibleMakes ?? []);
 
     const part = await this.prisma.$transaction(async (tx) => {
@@ -200,7 +203,10 @@ export class PartsService {
       ];
     }
     if (query.partCategory) where.partCategory = query.partCategory;
-    if (query.dealType) where.dealType = query.dealType;
+    if (query.dealType) {
+      assertSectionDealType('parts', query.dealType);
+      where.dealType = query.dealType;
+    }
     if (query.condition) where.condition = query.condition;
     if (query.make) {
       const normalizedMake = await this.partMakesNormalizer.resolveFilterMake(query.make);
@@ -375,6 +381,8 @@ export class PartsService {
     if (dto.title !== undefined) data.title = dto.title;
     if (dto.description !== undefined) data.description = dto.description;
     if (dto.partCategory !== undefined) data.partCategory = dto.partCategory;
+    const effectiveDealType = dto.dealType ?? part.dealType;
+    assertSectionDealType('parts', effectiveDealType);
     if (dto.dealType !== undefined) data.dealType = dto.dealType;
     if (dto.condition !== undefined) data.condition = dto.condition;
     if (dto.partNumber !== undefined) data.partNumber = dto.partNumber;

@@ -12,6 +12,7 @@ import {
   Transmission,
 } from '@prisma/client';
 import { BODY_TYPE_LABELS, BODY_TYPES, BodyType } from './body-type.options';
+import { DEAL_TYPE_BY_SECTION, DealTypeSection } from './deal-type.options';
 import {
   CANCELLATION_POLICIES,
   CANCELLATION_POLICY_LABELS,
@@ -151,6 +152,7 @@ export interface OptionsContract {
   busType: BusType[];
   cancellationPolicy: CancellationPolicy[];
   dealType: ListingType[];
+  dealTypeBySection: Record<DealTypeSection, ListingType[]>;
   driveType: DriveType[];
   equipmentMake: EquipmentMakeKey[];
   equipmentType: EquipmentType[];
@@ -193,6 +195,10 @@ export function buildOptionsContract(): OptionsContract {
     busType: Object.values(BusType),
     cancellationPolicy: [...CANCELLATION_POLICIES],
     dealType: Object.values(ListingType),
+    dealTypeBySection: sortRecordKeys(DEAL_TYPE_BY_SECTION) as Record<
+      DealTypeSection,
+      ListingType[]
+    >,
     driveType: [...DRIVE_TYPES],
     equipmentMake: [...EQUIPMENT_MAKE_KEYS],
     equipmentType: Object.values(EquipmentType),
