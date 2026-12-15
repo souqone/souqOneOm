@@ -184,7 +184,7 @@ export async function relayOutboxAndWaitForSync(
   const relayedEvent = await prisma.outboxEvent.findUnique({
     where: { id: pendingEvent!.id },
   });
-  expect(relayedEvent?.status).toBe('PROCESSED');
+  expect(relayedEvent?.status).toBe('COMPLETED');
 
   const [failedSearchJobs, failedFeedJobs] = await Promise.all([
     searchSyncQueue.getFailed(),
