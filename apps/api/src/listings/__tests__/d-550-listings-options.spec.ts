@@ -24,8 +24,22 @@ describe('D-550: Cars conditions IN and canonical bodyType/driveType/cancellatio
   });
 
   describe('ListingsService normalization and filtering', () => {
+    interface ListingPrismaMock {
+      brand: { findUnique: jest.Mock };
+      carModel: { findUnique: jest.Mock };
+      carTrim: { findUnique: jest.Mock };
+      listing: {
+        findFirst: jest.Mock;
+        findUnique: jest.Mock;
+        create: jest.Mock;
+        update: jest.Mock;
+      };
+      outboxEvent: { create: jest.Mock };
+      $transaction: jest.Mock<Promise<unknown>, [(tx: ListingPrismaMock) => Promise<unknown>]>;
+    }
+
     const setup = () => {
-      const prismaMock = {
+      const prismaMock: ListingPrismaMock = {
         brand: { findUnique: jest.fn().mockResolvedValue({ id: 'b-1', name: 'Toyota' }) },
         carModel: { findUnique: jest.fn().mockResolvedValue({ id: 'm-1', name: 'Hilux', brandId: 'b-1' }) },
         carTrim: { findUnique: jest.fn().mockResolvedValue(null) },
@@ -43,7 +57,7 @@ describe('D-550: Cars conditions IN and canonical bodyType/driveType/cancellatio
           update: jest.fn().mockResolvedValue({ id: 'car-1', title: 'Car' }),
         },
         outboxEvent: { create: jest.fn().mockResolvedValue({}) },
-        $transaction: jest.fn(async (cb: (tx: unknown) => Promise<unknown>) => cb(prismaMock)),
+        $transaction: jest.fn(async (cb: (tx: ListingPrismaMock) => Promise<unknown>): Promise<unknown> => cb(prismaMock)),
       };
 
       const redisMock = {
@@ -80,7 +94,7 @@ describe('D-550: Cars conditions IN and canonical bodyType/driveType/cancellatio
       return { service, prismaMock, repoMock };
     };
 
-    it('normalizes bodyType (PICKUP -> TRUCK, CONVERTIBLE -> COUPE), driveType, and saves FREE cancellationPolicy as null', async () => {
+    it('normalizes bodyType (PICKUP -> TRUCK, CONVERTIBLE -> CONVERTIBLE), driveType, and saves FREE cancellationPolicy as null', async () => {
       const { service, repoMock } = setup();
 
       await service.create(
@@ -122,7 +136,7 @@ describe('D-550: Cars conditions IN and canonical bodyType/driveType/cancellatio
 
       expect(repoMock.update.mock.calls[0][1]).toEqual(
         expect.objectContaining({
-          bodyType: 'COUPE',
+          bodyType: 'CONVERTIBLE',
           driveType: '4WD',
           cancellationPolicy: 'FLEXIBLE',
         }),
@@ -179,6 +193,21 @@ describe('D-550: Cars conditions IN and canonical bodyType/driveType/cancellatio
           condition: {
             in: ['USED', 'LIKE_NEW', 'GOOD', 'FAIR', 'POOR'],
           },
+        }),
+        expect.anything(),
+        expect.any(Number),
+        expect.any(Number),
+      );
+
+      await service.findAll(
+        partialDto<Parameters<ListingsService['findAll']>[0]>({
+          bodyType: 'convertible',
+        }),
+      );
+
+      expect(repoMock.findMany).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          bodyType: 'CONVERTIBLE',
         }),
         expect.anything(),
         expect.any(Number),

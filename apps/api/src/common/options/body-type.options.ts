@@ -3,6 +3,7 @@ export const BODY_TYPES = [
   'SUV',
   'HATCHBACK',
   'COUPE',
+  'CONVERTIBLE',
   'TRUCK',
   'VAN',
   'WAGON',
@@ -12,5 +13,4 @@ export type BodyType = (typeof BODY_TYPES)[number];
 
 export const BODY_TYPE_ALIASES: Record<string, BodyType> = {
   PICKUP: 'TRUCK',
-  CONVERTIBLE: 'COUPE',
 };

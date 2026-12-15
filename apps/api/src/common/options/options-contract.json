@@ -4,6 +4,7 @@
     "SUV",
     "HATCHBACK",
     "COUPE",
+    "CONVERTIBLE",
     "TRUCK",
     "VAN",
     "WAGON"
