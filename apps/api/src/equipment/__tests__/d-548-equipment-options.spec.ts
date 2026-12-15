@@ -49,8 +49,23 @@ describe('D-548: Equipment query validation, conditions IN, and canonical make',
   });
 
   describe('EquipmentListingsService integration', () => {
+    interface EquipmentPrismaMock {
+      equipmentListing: {
+        findFirst: jest.Mock;
+        findUnique: jest.Mock;
+        create: jest.Mock;
+        update: jest.Mock;
+        findMany: jest.Mock;
+        count: jest.Mock;
+      };
+      outboxEvent: {
+        create: jest.Mock;
+      };
+      $transaction: jest.Mock<Promise<unknown>, [unknown]>;
+    }
+
     const createMockService = () => {
-      const prismaMock = {
+      const prismaMock: EquipmentPrismaMock = {
         equipmentListing: {
           findFirst: jest.fn().mockResolvedValue(null),
           findUnique: jest.fn().mockResolvedValue({
@@ -67,8 +82,10 @@ describe('D-548: Equipment query validation, conditions IN, and canonical make',
           count: jest.fn().mockResolvedValue(0),
         },
         outboxEvent: { create: jest.fn().mockResolvedValue({}) },
-        $transaction: jest.fn(async (arg: unknown) => {
-          if (typeof arg === 'function') return arg(prismaMock);
+        $transaction: jest.fn(async (arg: unknown): Promise<unknown> => {
+          if (typeof arg === 'function') {
+            return (arg as (tx: EquipmentPrismaMock) => Promise<unknown>)(prismaMock);
+          }
           return Promise.all(arg as Promise<unknown>[]);
         }),
       };
