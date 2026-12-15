@@ -41,9 +41,11 @@ describe('Chain Test — Operators (Real Meilisearch + Contract Gate)', () => {
       .set(CONTRACT_HEADERS)
       .send({
         title: `${uniqueToken} Bad`,
-        description: 'Invalid operator type',
+        description: 'Invalid operator type payload for test',
         operatorType: 'INVALID_ROLE',
+        experienceYears: 5,
         equipmentTypes: ['EXCAVATOR'],
+        certifications: ['HEAVY_LICENSE'],
         dailyRate: 35,
         governorateId,
         wilayaId,
@@ -59,7 +61,9 @@ describe('Chain Test — Operators (Real Meilisearch + Contract Gate)', () => {
         title: `${uniqueToken} Heavy`,
         description: 'Experienced excavator operator available in Muscat',
         operatorType: 'OPERATOR',
+        experienceYears: 5,
         equipmentTypes: ['EXCAVATOR'],
+        certifications: ['HEAVY_LICENSE'],
         dailyRate: 35,
         governorateId,
         wilayaId,

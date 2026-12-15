@@ -41,8 +41,8 @@ describe('Chain Test — Buses (Real Meilisearch + Contract Gate)', () => {
       .set(CONTRACT_HEADERS)
       .send({
         title: `${uniqueToken} Bad`,
-        description: 'Invalid bus type',
-        listingType: 'BUS_SALE',
+        description: 'Invalid bus type payload for chain test',
+        busListingType: 'BUS_SALE',
         busType: 'SPACESHIP_BUS',
         make: 'Toyota',
         model: 'Coaster',
@@ -62,7 +62,7 @@ describe('Chain Test — Buses (Real Meilisearch + Contract Gate)', () => {
       .send({
         title: `${uniqueToken} Sale`,
         description: 'Clean 30-seat bus ready for operation',
-        listingType: 'BUS_SALE',
+        busListingType: 'BUS_SALE',
         busType: 'COASTER',
         make: 'Toyota',
         model: 'Coaster',
@@ -79,7 +79,7 @@ describe('Chain Test — Buses (Real Meilisearch + Contract Gate)', () => {
 
     // List filter
     const listed = await request(app.getHttpServer())
-      .get('/api/buses?busType=COASTER&listingType=BUS_SALE')
+      .get('/api/buses?busType=COASTER&busListingType=BUS_SALE')
       .set(CONTRACT_HEADERS)
       .expect(200);
     expect(listed.body.items.some((x: { id: string }) => x.id === id)).toBe(true);

@@ -41,10 +41,13 @@ describe('Chain Test — Equipment (Real Meilisearch + Contract Gate)', () => {
       .set(CONTRACT_HEADERS)
       .send({
         title: `${uniqueToken} Bad`,
-        description: 'Invalid equipment type',
+        description: 'Invalid equipment type payload for test',
         equipmentType: 'INVALID_EQUIP',
         listingType: 'EQUIPMENT_SALE',
         make: 'Caterpillar',
+        model: '320D',
+        year: 2022,
+        condition: 'USED',
         price: 25000,
         governorateId,
         wilayaId,
@@ -62,6 +65,8 @@ describe('Chain Test — Equipment (Real Meilisearch + Contract Gate)', () => {
         equipmentType: 'EXCAVATOR',
         listingType: 'EQUIPMENT_SALE',
         make: 'Caterpillar',
+        model: '320D',
+        year: 2022,
         condition: 'USED',
         price: 25000,
         governorateId,
