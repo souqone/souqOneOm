@@ -94,7 +94,6 @@ export async function syncRealMeiliAndWait(app: INestApplication): Promise<void>
     throw new Error('MEILI_CLIENT is null — chain tests require a real Meilisearch service');
   }
   const searchService = app.get(SearchService);
-  await searchService.configureIndexes();
   await searchService.reindexAll();
 
   const deadline = Date.now() + 20000;

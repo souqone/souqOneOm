@@ -47,6 +47,7 @@ describe('Chain Test — Services (Real Meilisearch + Contract Gate)', () => {
         providerName: 'Al Noor Garage',
         specializations: ['تغيير زيت وفلاتر'],
         priceFrom: 15,
+        images: ['/uploads/test-service.jpg'],
         governorateId,
         wilayaId,
       })
@@ -65,6 +66,7 @@ describe('Chain Test — Services (Real Meilisearch + Contract Gate)', () => {
         providerName: 'Al Noor Garage',
         specializations: ['OIL_AND_FILTERS', 'AC_REPAIR'],
         priceFrom: 15,
+        images: ['/uploads/test-service.jpg'],
         governorateId,
         wilayaId,
       })
