@@ -219,7 +219,6 @@ export class PartsService {
     if (query.compatibleVehicleType) where.compatibleVehicleTypes = { has: query.compatibleVehicleType };
     if (query.partNumber) where.partNumber = { contains: query.partNumber, mode: 'insensitive' };
     if (query.isOriginal !== undefined) where.isOriginal = query.isOriginal === 'true';
-    // Kept unapplied; isScrap in QueryPartsDto exists only so old app builds that still send it are not rejected
     if (query.minPrice || query.maxPrice) {
       where.price = {};
       if (query.minPrice) where.price.gte = new Prisma.Decimal(query.minPrice);

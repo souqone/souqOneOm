@@ -7,6 +7,7 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/auth.types';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { RequireClientContract } from '../common/decorators/require-client-contract.decorator';
 
 @Controller('search')
 export class SearchController {
@@ -17,6 +18,7 @@ export class SearchController {
    * Supports full-text, fuzzy, filters, sorting, pagination.
    * Login is optional: a logged-in viewer gets blocked owners filtered out and isOwn on hits.
    */
+  @RequireClientContract()
   @UseGuards(OptionalJwtAuthGuard)
   @Get()
   search(@Query() dto: SearchQueryDto, @CurrentUser() viewer?: JwtPayload) {

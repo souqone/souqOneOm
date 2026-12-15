@@ -1,83 +1,164 @@
+import 'reflect-metadata';
 import * as fs from 'fs';
 import * as path from 'path';
 import {
+  BusListingType,
+  BusType,
+  EquipmentListingType,
+  EquipmentType,
+  FuelType,
+  ItemCondition,
+  ListingType,
+  OperatorType,
+  PartCategory,
+  PartCondition,
+  ProviderType,
+  ServiceType,
+  Transmission,
+} from '@prisma/client';
+import {
+  ALL_SERVICE_SPECIALIZATION_KEYS,
   BODY_TYPES,
-  BODY_TYPE_ALIASES,
   CANCELLATION_POLICIES,
   DRIVE_TYPES,
+  EQUIPMENT_MAKE_KEYS,
   SERVICE_SPECIALIZATIONS,
-  SERVICE_SPECIALIZATION_OTHER,
-  normalizeOption,
+  isValidServiceSpecialization,
+  matchContractOption,
 } from './index';
-import { buildOptionsContract } from './options-contract.builder';
+import { buildOptionsContract, OptionsContract } from './options-contract.builder';
+import { SEARCH_CONDITION_VALUES } from '../../search/dto/search-query.dto';
+import { INDEX_CONFIGS } from '../../search/search.service';
 
-describe('options-contract', () => {
-  it('matches the committed options-contract.json exactly', () => {
-    const jsonPath = path.join(__dirname, 'options-contract.json');
-    const raw = fs.readFileSync(jsonPath, 'utf8');
-    const parsed: unknown = JSON.parse(raw);
-    const contract = buildOptionsContract();
+describe('options-contract (v2) & CI contract check', () => {
+  const contractPath = path.resolve(__dirname, 'options-contract.json');
+  const committed: OptionsContract = JSON.parse(
+    fs.readFileSync(contractPath, 'utf8'),
+  ) as OptionsContract;
 
-    expect(parsed).toEqual(contract);
-    expect(Object.keys(parsed as Record<string, unknown>)).toEqual(
-      Object.keys(contract),
+  it('committed options-contract.json deep-equals buildOptionsContract()', () => {
+    const built = buildOptionsContract();
+    expect(committed).toEqual(built);
+    expect(committed.version).toBe(2);
+    expect(committed.bodyType).not.toContain('CONVERTIBLE');
+  });
+
+  it('every key in every option list has a non-empty Arabic label in contract.labels', () => {
+    const arrayFields = [
+      'bodyType',
+      'busListingType',
+      'busType',
+      'cancellationPolicy',
+      'driveType',
+      'equipmentListingType',
+      'equipmentMake',
+      'equipmentType',
+      'fuelType',
+      'itemCondition',
+      'listingType',
+      'operatorType',
+      'partCategory',
+      'partCondition',
+      'providerType',
+      'serviceType',
+      'transmission',
+    ] as const;
+
+    for (const field of arrayFields) {
+      const keys = committed[field] as readonly string[];
+      const labelMap = committed.labels[field] as Record<string, string>;
+      expect(Object.keys(labelMap).sort()).toEqual([...keys].sort());
+      for (const k of keys) {
+        expect(typeof labelMap[k]).toBe('string');
+        expect(labelMap[k].trim().length).toBeGreaterThan(0);
+      }
+    }
+
+    const allSpecKeys = Object.values(committed.serviceSpecializations).flat();
+    expect(Object.keys(committed.labels.serviceSpecializations).sort()).toEqual(
+      [...allSpecKeys].sort(),
+    );
+    for (const key of allSpecKeys) {
+      expect(committed.labels.serviceSpecializations[key].trim().length).toBeGreaterThan(0);
+    }
+  });
+
+  it('CI contract check: Prisma enums, validator lists, and search filterableAttributes match options-contract.json', () => {
+    expect(committed.bodyType).toEqual([...BODY_TYPES]);
+    expect(committed.driveType).toEqual([...DRIVE_TYPES]);
+    expect(committed.cancellationPolicy).toEqual([...CANCELLATION_POLICIES]);
+    expect(committed.equipmentMake).toEqual([...EQUIPMENT_MAKE_KEYS]);
+    expect(committed.busListingType).toEqual(Object.values(BusListingType));
+    expect(committed.busType).toEqual(Object.values(BusType));
+    expect(committed.equipmentListingType).toEqual(Object.values(EquipmentListingType));
+    expect(committed.equipmentType).toEqual(Object.values(EquipmentType));
+    expect(committed.fuelType).toEqual(Object.values(FuelType));
+    expect(committed.itemCondition).toEqual(Object.values(ItemCondition));
+    expect(committed.listingType).toEqual(Object.values(ListingType));
+    expect(committed.operatorType).toEqual(Object.values(OperatorType));
+    expect(committed.partCategory).toEqual(Object.values(PartCategory));
+    expect(committed.partCondition).toEqual(Object.values(PartCondition));
+    expect(committed.providerType).toEqual(Object.values(ProviderType));
+    expect(committed.serviceType).toEqual(Object.values(ServiceType));
+    expect(committed.transmission).toEqual(Object.values(Transmission));
+
+    // Service specializations match validator list
+    const flatSpecs = Object.values(committed.serviceSpecializations).flat();
+    expect(new Set(flatSpecs)).toEqual(new Set(ALL_SERVICE_SPECIALIZATION_KEYS));
+
+    // SearchQueryDto condition union matches itemCondition U partCondition
+    const expectedSearchConditions = new Set([
+      ...committed.itemCondition,
+      ...committed.partCondition,
+    ]);
+    expect(new Set(SEARCH_CONDITION_VALUES)).toEqual(expectedSearchConditions);
+
+    // Search index filterableAttributes stay aligned with indexed contract fields
+    expect(INDEX_CONFIGS.listings.filterableAttributes).toEqual(
+      expect.arrayContaining(['listingType', 'fuelType', 'transmission', 'condition']),
+    );
+    expect(INDEX_CONFIGS.buses.filterableAttributes).toEqual(
+      expect.arrayContaining(['busListingType', 'busType']),
+    );
+    expect(INDEX_CONFIGS.equipment.filterableAttributes).toEqual(
+      expect.arrayContaining(['equipmentType', 'listingType', 'condition', 'make']),
+    );
+    expect(INDEX_CONFIGS.parts.filterableAttributes).toEqual(
+      expect.arrayContaining(['partCategory', 'condition', 'compatibleMakes']),
+    );
+    expect(INDEX_CONFIGS.operators.filterableAttributes).toEqual(
+      expect.arrayContaining(['operatorType']),
+    );
+    expect(INDEX_CONFIGS.services.filterableAttributes).toEqual(
+      expect.arrayContaining(['serviceType', 'providerType']),
     );
   });
 
-  it('keeps top-level keys sorted and arrays in declared order', () => {
-    const contract = buildOptionsContract();
-    const keys = Object.keys(contract);
-    expect(keys).toEqual([...keys].sort());
-    expect(contract.version).toBe(1);
-    expect(contract.bodyType).toEqual([...BODY_TYPES]);
-    expect(contract.driveType).toEqual([...DRIVE_TYPES]);
-    expect(contract.cancellationPolicy).toEqual([...CANCELLATION_POLICIES]);
+  describe('matchContractOption (strict, no aliases)', () => {
+    it('matches exact contract keys', () => {
+      expect(matchContractOption('SEDAN', BODY_TYPES)).toBe('SEDAN');
+      expect(matchContractOption('  AWD  ', DRIVE_TYPES)).toBe('AWD');
+      expect(matchContractOption('FLEXIBLE', CANCELLATION_POLICIES)).toBe('FLEXIBLE');
+    });
+
+    it('rejects old aliases, removed values, lowercase, and unknown inputs', () => {
+      expect(matchContractOption('PICKUP', BODY_TYPES)).toBeNull();
+      expect(matchContractOption('CONVERTIBLE', BODY_TYPES)).toBeNull();
+      expect(matchContractOption('sedan', BODY_TYPES)).toBeNull();
+      expect(matchContractOption('FREE', CANCELLATION_POLICIES)).toBeNull();
+      expect(matchContractOption('', BODY_TYPES)).toBeNull();
+      expect(matchContractOption(null, BODY_TYPES)).toBeNull();
+      expect(matchContractOption(undefined, BODY_TYPES)).toBeNull();
+    });
   });
 
-  describe('normalizeOption', () => {
-    it('returns exact match when valid', () => {
-      expect(normalizeOption('SEDAN', BODY_TYPES, BODY_TYPE_ALIASES)).toBe(
-        'SEDAN',
-      );
-      expect(normalizeOption('AWD', DRIVE_TYPES)).toBe('AWD');
-    });
-
-    it('trims and uppercases lowercase ASCII values', () => {
-      expect(normalizeOption('  sedan  ', BODY_TYPES, BODY_TYPE_ALIASES)).toBe(
-        'SEDAN',
-      );
-      expect(normalizeOption('fwd', DRIVE_TYPES)).toBe('FWD');
-    });
-
-    it('applies aliases such as PICKUP -> TRUCK', () => {
-      expect(normalizeOption('PICKUP', BODY_TYPES, BODY_TYPE_ALIASES)).toBe(
-        'TRUCK',
-      );
-      expect(normalizeOption('  pickup ', BODY_TYPES, BODY_TYPE_ALIASES)).toBe(
-        'TRUCK',
-      );
-    });
-
-    it('returns null for unknown, empty, or non-string values', () => {
-      expect(normalizeOption('UNKNOWN', BODY_TYPES, BODY_TYPE_ALIASES)).toBeNull();
-      expect(normalizeOption('', BODY_TYPES)).toBeNull();
-      expect(normalizeOption('   ', BODY_TYPES)).toBeNull();
-      expect(normalizeOption(null, BODY_TYPES)).toBeNull();
-      expect(normalizeOption(undefined, BODY_TYPES)).toBeNull();
-      expect(normalizeOption(123, BODY_TYPES)).toBeNull();
-    });
-
-    it('leaves Arabic strings untouched (no case folding on embedded Latin)', () => {
-      const allowed = [
-        ...SERVICE_SPECIALIZATIONS.ACCESSORIES_INSTALL,
-        SERVICE_SPECIALIZATION_OTHER,
-      ] as const;
-
-      expect(
-        normalizeOption('  شاشات أندرويد وCarPlay  ', allowed),
-      ).toBe('شاشات أندرويد وCarPlay');
-      expect(normalizeOption('أخرى', allowed)).toBe('أخرى');
-      expect(normalizeOption('غير موجود', allowed)).toBeNull();
+  describe('isValidServiceSpecialization', () => {
+    it('accepts valid English contract keys and rejects Arabic or mismatched serviceType keys', () => {
+      expect(isValidServiceSpecialization('OIL_AND_FILTERS', ServiceType.MAINTENANCE)).toBe(true);
+      expect(isValidServiceSpecialization('OIL_AND_FILTERS', ServiceType.CLEANING)).toBe(false);
+      expect(isValidServiceSpecialization('تغيير زيت وفلاتر', ServiceType.MAINTENANCE)).toBe(false);
+      expect(isValidServiceSpecialization('UNKNOWN_SPEC')).toBe(false);
+      expect(SERVICE_SPECIALIZATIONS.MAINTENANCE).toContain('OIL_AND_FILTERS');
     });
   });
 });

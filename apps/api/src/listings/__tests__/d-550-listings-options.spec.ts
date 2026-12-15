@@ -94,7 +94,7 @@ describe('D-550: Cars conditions IN and canonical bodyType/driveType/cancellatio
       return { service, prismaMock, repoMock };
     };
 
-    it('normalizes bodyType (PICKUP -> TRUCK, CONVERTIBLE -> CONVERTIBLE), driveType, and saves FREE cancellationPolicy as null', async () => {
+    it('saves canonical contract bodyType, driveType, and cancellationPolicy without legacy aliases', async () => {
       const { service, repoMock } = setup();
 
       await service.create(
@@ -107,9 +107,9 @@ describe('D-550: Cars conditions IN and canonical bodyType/driveType/cancellatio
           year: 2023,
           price: 25,
           dailyPrice: 25,
-          bodyType: 'pickup',
-          driveType: 'awd',
-          cancellationPolicy: 'FREE',
+          bodyType: 'TRUCK',
+          driveType: 'AWD',
+          cancellationPolicy: 'MODERATE',
           governorateId: 1,
           wilayaId: 101,
         }),
@@ -120,35 +120,38 @@ describe('D-550: Cars conditions IN and canonical bodyType/driveType/cancellatio
         expect.objectContaining({
           bodyType: 'TRUCK',
           driveType: 'AWD',
-          cancellationPolicy: null,
+          cancellationPolicy: 'MODERATE',
         }),
       );
 
       await service.update(
         'car-1',
         partialDto<Parameters<ListingsService['update']>[1]>({
-          bodyType: 'CONVERTIBLE',
-          driveType: '4wd',
-          cancellationPolicy: 'flexible',
+          bodyType: 'SUV',
+          driveType: '4WD',
+          cancellationPolicy: 'FLEXIBLE',
         }),
         'u-1',
       );
 
       expect(repoMock.update.mock.calls[0][1]).toEqual(
         expect.objectContaining({
-          bodyType: 'CONVERTIBLE',
+          bodyType: 'SUV',
           driveType: '4WD',
           cancellationPolicy: 'FLEXIBLE',
         }),
       );
     });
 
-    it('throws 400 with fieldErrors INVALID_CHOICE on unknown bodyType, driveType, or cancellationPolicy', async () => {
+    it('throws 400 with fieldErrors INVALID_CHOICE on old aliases (PICKUP, CONVERTIBLE, FREE) or unknown values', async () => {
       const { service } = setup();
 
       const cases: Array<{ field: string; payload: Record<string, string> }> = [
+        { field: 'bodyType', payload: { bodyType: 'PICKUP' } },
+        { field: 'bodyType', payload: { bodyType: 'CONVERTIBLE' } },
         { field: 'bodyType', payload: { bodyType: 'SPACESHIP' } },
         { field: 'driveType', payload: { driveType: '8WD' } },
+        { field: 'cancellationPolicy', payload: { cancellationPolicy: 'FREE' } },
         { field: 'cancellationPolicy', payload: { cancellationPolicy: 'CUSTOM' } },
       ];
 
@@ -171,12 +174,13 @@ describe('D-550: Cars conditions IN and canonical bodyType/driveType/cancellatio
       }
     });
 
-    it('findAll applies conditions IN and normalizes bodyType PICKUP -> TRUCK', async () => {
+    it('findAll applies conditions IN and strict contract bodyType/driveType', async () => {
       const { service, repoMock } = setup();
 
       await service.findAll(
         partialDto<Parameters<ListingsService['findAll']>[0]>({
-          bodyType: 'PICKUP',
+          bodyType: 'TRUCK',
+          driveType: '4WD',
           conditions: [
             ItemCondition.USED,
             ItemCondition.LIKE_NEW,
@@ -190,6 +194,7 @@ describe('D-550: Cars conditions IN and canonical bodyType/driveType/cancellatio
       expect(repoMock.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           bodyType: 'TRUCK',
+          driveType: '4WD',
           condition: {
             in: ['USED', 'LIKE_NEW', 'GOOD', 'FAIR', 'POOR'],
           },
@@ -199,20 +204,13 @@ describe('D-550: Cars conditions IN and canonical bodyType/driveType/cancellatio
         expect.any(Number),
       );
 
-      await service.findAll(
-        partialDto<Parameters<ListingsService['findAll']>[0]>({
-          bodyType: 'convertible',
-        }),
-      );
-
-      expect(repoMock.findMany).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          bodyType: 'CONVERTIBLE',
-        }),
-        expect.anything(),
-        expect.any(Number),
-        expect.any(Number),
-      );
+      await expect(
+        service.findAll(
+          partialDto<Parameters<ListingsService['findAll']>[0]>({
+            bodyType: 'CONVERTIBLE',
+          }),
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
     });
   });
 });

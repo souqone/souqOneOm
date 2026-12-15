@@ -1,5 +1,6 @@
-import { IsString, IsInt, IsNumber, IsOptional, IsEnum, IsBoolean, IsArray, Min, Max, MaxLength, IsPositive, ArrayMaxSize, IsNotEmpty, IsLatitude, IsLongitude } from 'class-validator';
+import { IsString, IsInt, IsNumber, IsOptional, IsEnum, IsBoolean, IsArray, IsIn, Min, Max, MaxLength, IsPositive, ArrayMaxSize, IsNotEmpty, IsLatitude, IsLongitude } from 'class-validator';
 import { FuelType, Transmission, ItemCondition, ListingType } from '@prisma/client';
+import { BODY_TYPES, CANCELLATION_POLICIES, DRIVE_TYPES } from '../../common/options';
 
 export class CreateListingDto {
   @IsString({ message: 'العنوان يجب أن يكون نصاً' })
@@ -32,7 +33,7 @@ export class CreateListingDto {
   transmission?: Transmission;
 
   @IsOptional()
-  @IsString({ message: 'نوع الهيكل يجب أن يكون نصاً' })
+  @IsIn(BODY_TYPES, { message: 'نوع الهيكل غير صالح' })
   bodyType?: string;
 
   @IsOptional()
@@ -60,7 +61,7 @@ export class CreateListingDto {
   seats?: number;
 
   @IsOptional()
-  @IsString({ message: 'نظام الدفع يجب أن يكون نصاً' })
+  @IsIn(DRIVE_TYPES, { message: 'نظام الدفع غير صالح' })
   driveType?: string;
 
   @IsOptional()
@@ -115,7 +116,7 @@ export class CreateListingDto {
   kmLimitPerDay?: number;
 
   @IsOptional()
-  @IsString({ message: 'سياسة الإلغاء يجب أن تكون نصاً' })
+  @IsIn(CANCELLATION_POLICIES, { message: 'سياسة الإلغاء غير صالحة' })
   cancellationPolicy?: string;
 
   @IsOptional()

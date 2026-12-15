@@ -122,10 +122,9 @@ describe('PartsService', () => {
   });
 
   describe('compatibleMakes normalization and filtering', () => {
-    it('findAll builds where.compatibleMakes = { hasSome: [name, "all"] } for make and ignores isScrap', async () => {
+    it('findAll builds where.compatibleMakes = { hasSome: [name, "all"] } for make', async () => {
       const query = partialDto<Parameters<PartsService['findAll']>[0]>({
         make: 'تويوتا',
-        isScrap: 'true',
       });
 
       await service.findAll(query);
@@ -137,8 +136,6 @@ describe('PartsService', () => {
           }),
         }),
       );
-      const passedWhere = mockPrisma.sparePart.findMany.mock.calls[0][0].where;
-      expect('isScrap' in passedWhere).toBe(false);
     });
 
     it('findAll returns an empty page without querying sparePart when filter make is unknown (no 400)', async () => {

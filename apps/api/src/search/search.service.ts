@@ -72,7 +72,7 @@ interface IndexConfig {
   displayedAttributes?: string[];
 }
 
-const INDEX_CONFIGS: Record<IndexName, IndexConfig> = {
+export const INDEX_CONFIGS: Record<IndexName, IndexConfig> = {
   listings: {
     searchableAttributes: ['title', 'description', 'make', 'model'],
     filterableAttributes: ['price', 'make', 'model', 'year', 'fuelType', 'transmission', 'condition', 'governorateId', 'wilayaId', 'listingType', 'status', 'isPremium', 'ownerId'],

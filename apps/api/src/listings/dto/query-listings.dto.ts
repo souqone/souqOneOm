@@ -1,6 +1,7 @@
 import { IsOptional, IsString, IsEnum, IsIn, IsInt, Min, Max, IsPositive, IsArray } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
-import { Transmission, ItemCondition, ListingStatus, ListingType } from '@prisma/client';
+import { FuelType, Transmission, ItemCondition, ListingStatus, ListingType } from '@prisma/client';
+import { BODY_TYPES, DRIVE_TYPES } from '../../common/options';
 
 export class QueryListingsDto {
   @IsOptional()
@@ -63,8 +64,15 @@ export class QueryListingsDto {
   mileageMax?: number;
 
   @IsOptional()
-  @IsString({ message: 'نوع الوقود يجب أن يكون نصاً' })
-  fuelType?: string;
+  @Transform(({ value }) => {
+    if (value === undefined || value === null || value === '') return undefined;
+    if (Array.isArray(value)) return value.map((v) => String(v).trim()).filter(Boolean);
+    if (typeof value === 'string') return value.split(',').map((v) => v.trim()).filter(Boolean);
+    return value;
+  })
+  @IsArray({ message: 'نوع الوقود غير صالح' })
+  @IsEnum(FuelType, { each: true, message: 'نوع الوقود غير صالح' })
+  fuelType?: FuelType[];
 
   @IsOptional()
   @IsEnum(Transmission, { message: 'نوع ناقل الحركة غير صالح' })
@@ -86,8 +94,12 @@ export class QueryListingsDto {
   conditions?: ItemCondition[];
 
   @IsOptional()
-  @IsString({ message: 'نوع الهيكل يجب أن يكون نصاً' })
+  @IsIn(BODY_TYPES, { message: 'نوع الهيكل غير صالح' })
   bodyType?: string;
+
+  @IsOptional()
+  @IsIn(DRIVE_TYPES, { message: 'نظام الدفع غير صالح' })
+  driveType?: string;
 
   @IsOptional()
   @Type(() => Number)

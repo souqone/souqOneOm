@@ -15,11 +15,13 @@ import { BusesService } from './buses.service';
 import { CreateBusListingDto } from './dto/create-bus-listing.dto';
 import { UpdateBusListingDto } from './dto/update-bus-listing.dto';
 import { QueryBusListingsDto } from './dto/query-bus-listings.dto';
+import { RequireClientContract } from '../common/decorators/require-client-contract.decorator';
 
 @Controller('buses')
 export class BusesController {
   constructor(private readonly busesService: BusesService) {}
 
+  @RequireClientContract()
   @UseGuards(JwtAuthGuard, TermsAcceptedGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post()
@@ -27,6 +29,7 @@ export class BusesController {
     return this.busesService.create(dto, user.sub);
   }
 
+  @RequireClientContract()
   @UseGuards(OptionalJwtAuthGuard)
   @Get()
   findAll(@Query() query: QueryBusListingsDto, @CurrentUser() viewer?: JwtPayload) {
@@ -71,6 +74,7 @@ export class BusesController {
     return this.busesService.findOne(id, req.ip, user);
   }
 
+  @RequireClientContract()
   @UseGuards(JwtAuthGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Patch(':id')

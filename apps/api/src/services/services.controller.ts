@@ -14,11 +14,13 @@ import { ServicesService } from './services.service';
 import { CreateServiceDto } from './dto/create-service.dto';
 import { UpdateServiceDto } from './dto/update-service.dto';
 import { QueryServicesDto } from './dto/query-services.dto';
+import { RequireClientContract } from '../common/decorators/require-client-contract.decorator';
 
 @Controller('services')
 export class ServicesController {
   constructor(private readonly servicesService: ServicesService) {}
 
+  @RequireClientContract()
   @UseGuards(JwtAuthGuard, TermsAcceptedGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post()
@@ -26,6 +28,7 @@ export class ServicesController {
     return this.servicesService.create(dto, user.sub);
   }
 
+  @RequireClientContract()
   @UseGuards(OptionalJwtAuthGuard)
   @Get()
   findAll(@Query() query: QueryServicesDto, @CurrentUser() viewer?: JwtPayload) {
@@ -67,6 +70,7 @@ export class ServicesController {
     return this.servicesService.toggleStatus(id, user.sub);
   }
 
+  @RequireClientContract()
   @UseGuards(JwtAuthGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Patch(':id')

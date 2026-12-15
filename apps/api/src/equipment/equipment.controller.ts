@@ -14,11 +14,13 @@ import { EquipmentListingsService } from './equipment-listings.service';
 import { CreateEquipmentListingDto } from './dto/create-equipment-listing.dto';
 import { UpdateEquipmentListingDto } from './dto/update-equipment-listing.dto';
 import { QueryEquipmentListingsDto } from './dto/query-equipment-listings.dto';
+import { RequireClientContract } from '../common/decorators/require-client-contract.decorator';
 
 @Controller('equipment')
 export class EquipmentController {
   constructor(private readonly svc: EquipmentListingsService) {}
 
+  @RequireClientContract()
   @UseGuards(JwtAuthGuard, TermsAcceptedGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post()
@@ -26,6 +28,7 @@ export class EquipmentController {
     return this.svc.create(dto, user.sub);
   }
 
+  @RequireClientContract()
   @UseGuards(OptionalJwtAuthGuard)
   @Get()
   findAll(@Query() query: QueryEquipmentListingsDto, @CurrentUser() viewer?: JwtPayload) {
@@ -72,6 +75,7 @@ export class EquipmentController {
     return this.svc.findOne(id, user, req.ip);
   }
 
+  @RequireClientContract()
   @UseGuards(JwtAuthGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Patch(':id')

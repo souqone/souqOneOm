@@ -4,7 +4,6 @@
     "SUV",
     "HATCHBACK",
     "COUPE",
-    "CONVERTIBLE",
     "TRUCK",
     "VAN",
     "WAGON"
@@ -13,6 +12,13 @@
     "BUS_SALE",
     "BUS_SALE_WITH_CONTRACT",
     "BUS_RENT"
+  ],
+  "busType": [
+    "MINI_BUS",
+    "MEDIUM_BUS",
+    "LARGE_BUS",
+    "COASTER",
+    "SCHOOL_BUS"
   ],
   "cancellationPolicy": [
     "FLEXIBLE",
@@ -71,6 +77,183 @@
     "FAIR",
     "POOR"
   ],
+  "labels": {
+    "bodyType": {
+      "COUPE": "كوبيه",
+      "HATCHBACK": "هاتشباك",
+      "SEDAN": "سيدان",
+      "SUV": "دفع رباعي (SUV)",
+      "TRUCK": "بيك أب",
+      "VAN": "فان",
+      "WAGON": "واجون"
+    },
+    "busListingType": {
+      "BUS_RENT": "تأجير",
+      "BUS_SALE": "للبيع",
+      "BUS_SALE_WITH_CONTRACT": "بيع مع عقد تشغيل"
+    },
+    "busType": {
+      "COASTER": "كوستر",
+      "LARGE_BUS": "حافلة كبيرة",
+      "MEDIUM_BUS": "حافلة متوسطة",
+      "MINI_BUS": "ميني باص",
+      "SCHOOL_BUS": "حافلة مدرسية"
+    },
+    "cancellationPolicy": {
+      "FLEXIBLE": "مرنة",
+      "MODERATE": "متوسطة",
+      "STRICT": "صارمة"
+    },
+    "driveType": {
+      "4WD": "دفع رباعي (4WD)",
+      "AWD": "دفع كلي (AWD)",
+      "FWD": "دفع أمامي (FWD)",
+      "RWD": "دفع خلفي (RWD)"
+    },
+    "equipmentListingType": {
+      "EQUIPMENT_RENT": "معدة للإيجار",
+      "EQUIPMENT_SALE": "معدة للبيع",
+      "EQUIPMENT_WANTED": "مطلوب معدة"
+    },
+    "equipmentMake": {
+      "Bobcat": "بوبكات",
+      "Caterpillar": "كاتربيلر",
+      "Doosan": "دوسان",
+      "Hitachi": "هيتاشي",
+      "JCB": "جي سي بي",
+      "Komatsu": "كوماتسو",
+      "SANY": "ساني",
+      "Volvo": "فولفو"
+    },
+    "equipmentType": {
+      "BULLDOZER": "بلدوزر / جرافة",
+      "COMPRESSOR": "كمبروسر / ضاغط",
+      "CONCRETE_MIXER": "خلاطة خرسانة",
+      "CRANE": "رافعة / كرين",
+      "DUMP_TRUCK": "شاحنة تفريغ (قلاب)",
+      "EXCAVATOR": "حفار",
+      "FORKLIFT": "رافعة شوكية",
+      "GENERATOR": "مولد كهرباء",
+      "LIGHT_EQUIPMENT": "معدات خفيفة",
+      "LOADER": "لودر / شيول",
+      "OTHER_EQUIPMENT": "معدات أخرى",
+      "SCAFFOLDING": "سقالات ومعدات موقع",
+      "TRUCK": "شاحنة نقل",
+      "WATER_TANKER": "صهريج مياه",
+      "WELDING_MACHINE": "ماكينة لحام"
+    },
+    "fuelType": {
+      "DIESEL": "ديزل",
+      "ELECTRIC": "كهربائي",
+      "HYBRID": "هجين",
+      "PETROL": "بترول"
+    },
+    "itemCondition": {
+      "FAIR": "مقبول",
+      "GOOD": "جيد",
+      "LIKE_NEW": "شبه جديد",
+      "NEW": "جديد",
+      "POOR": "للصيانة أو قطع غيار",
+      "USED": "مستعمل"
+    },
+    "listingType": {
+      "RENTAL": "للإيجار",
+      "SALE": "للبيع",
+      "WANTED": "مطلوب"
+    },
+    "operatorType": {
+      "DRIVER": "سائق مهني / شاحنات",
+      "MAINTENANCE": "فني صيانة وهيدروليك",
+      "OPERATOR": "مشغل معدات ثقيلة",
+      "TECHNICIAN": "فني معدات وآليات"
+    },
+    "partCategory": {
+      "ACCESSORIES": "إكسسوارات وزينة",
+      "BATTERIES": "بطاريات",
+      "BODY": "الهيكل والبودي",
+      "BRAKES": "فرامل ومكابح",
+      "ELECTRICAL": "كهرباء وإلكترونيات",
+      "ENGINE": "محرك وملحقاته",
+      "INTERIOR": "مقصورة وداخلية",
+      "OILS": "زيوت وفلاتر",
+      "OTHER": "أخرى",
+      "SUSPENSION": "مساعدات ونظام تعليق",
+      "TIRES": "إطارات وجنوط"
+    },
+    "partCondition": {
+      "NEW": "جديد",
+      "REFURBISHED": "مجدد / فحص",
+      "USED": "مستعمل"
+    },
+    "providerType": {
+      "COMPANY": "مركز خدمة معتمد / شركة",
+      "INDIVIDUAL": "فني مستقل",
+      "MOBILE": "خدمة متنقلة",
+      "WORKSHOP": "ورشة / كراج"
+    },
+    "serviceSpecializations": {
+      "AC_REPAIR": "إصلاح تكييف",
+      "AMBIENT_LIGHTING": "إضاءات محيطية Ambient",
+      "ANDROID_CARPLAY_SCREENS": "شاشات أندرويد وCarPlay",
+      "AUDIO_AND_SPEAKERS": "أنظمة صوت ومكبرات",
+      "AUTO_ELECTRICAL": "كهرباء سيارات",
+      "BATTERY_JUMP_AND_TOW": "اشتراك بطارية وسحب",
+      "BODY_KIT_AND_LOWERING": "تعديل وتنزيل بدي",
+      "BODY_PANEL_REPLACEMENT": "تغيير قطع بودي",
+      "CAR_DELIVERY_AND_PREP": "توصيل وتجهيز سيارات",
+      "CAR_LOCKOUT_UNLOCK": "فتح سيارات مغلقة",
+      "CHASSIS_AND_BODY_CHECK": "فحص شاسيه وبودي",
+      "CHASSIS_STRAIGHTENING": "سحب شاسيه",
+      "DASHCAM_AND_360_CAMERAS": "داش كام وكاميرات 360",
+      "DENT_AND_COLLISION_REPAIR": "سمكرة وتعديل صدمات",
+      "ENGINE_CLEANING": "تنظيف محرك",
+      "ENGINE_UPGRADES": "ترقية محركات",
+      "EXHAUST_SYSTEMS": "أنظمة عوادم (إكزوزت)",
+      "FULL_COMPUTER_DIAGNOSTICS": "فحص كمبيوتر شامل",
+      "GENERAL_MECHANICS": "ميكانيكا عامة",
+      "GENERAL_SERVICES": "خدمات عامة",
+      "HYDRAULIC_FLATBED": "سطحة هيدروليك",
+      "IGNITION_SWITCH_REPAIR": "إصلاح سويتش التشغيل",
+      "INTERCITY_TRANSPORT": "نقل بين المدن والمحافظات",
+      "INTERIOR_EXTERIOR_POLISH": "تلميع داخلي وخارجي",
+      "KEY_BATTERY_REPLACEMENT": "تبديل بطاريات المفاتيح",
+      "LASER_KEY_CUTTING": "قص مفاتيح ليزر",
+      "LEATHER_SEAT_UPHOLSTERY": "تنجيد مقاعد جلد",
+      "LIGHTING_MODS": "تعديل إضاءة",
+      "NANO_CERAMIC": "نانو سيراميك",
+      "OIL_AND_FILTERS": "تغيير زيت وفلاتر",
+      "OVEN_FACTORY_PAINT": "رش فرن ودهان وكالة",
+      "PAINTLESS_DENT_REPAIR": "تعديل بدون بوية (PDR)",
+      "PERIODIC_MAINTENANCE": "صيانة دورية",
+      "PPF_PROTECTION": "حماية PPF",
+      "PRE_PURCHASE_INSPECTION": "فحص ما قبل الشراء",
+      "ROADSIDE_ASSISTANCE": "خدمة مساعدة على الطريق",
+      "SENSOR_PROGRAMMING": "برمجة حساسات",
+      "SMART_KEY_PROGRAMMING": "برمجة مفاتيح ذكية",
+      "STANDARD_WINCH_TOW": "سطحة ونش عادي",
+      "STEAM_WASH": "غسيل بخار",
+      "SYSTEM_RESET": "إعادة ضبط النظام",
+      "TECHNICAL_CONSULTATION": "استشارات فنية",
+      "TUNING_AND_TURBO": "برمجة وتيربو",
+      "WHEEL_ALIGNMENT": "ميزان أذرعة وترصيص",
+      "WINDOW_TINTING": "تظليل وعازل حراري"
+    },
+    "serviceType": {
+      "ACCESSORIES_INSTALL": "تركيب شاشات وإكسسوارات",
+      "BODYWORK": "سمكرة ودهان وتعديل صدمات",
+      "CLEANING": "غسيل وتلميع ونانو",
+      "INSPECTION": "فحص وبرمجة كمبيوتر",
+      "KEYS_LOCKS": "قص وبرمجة مفاتيح",
+      "MAINTENANCE": "صيانة وميكانيكا",
+      "MODIFICATION": "تعديل وتزويد",
+      "OTHER_SERVICE": "خدمات أخرى",
+      "TOWING": "سطحات ونقل سيارات"
+    },
+    "transmission": {
+      "AUTOMATIC": "أوتوماتيك",
+      "MANUAL": "عادي"
+    }
+  },
   "listingType": [
     "SALE",
     "RENTAL",
@@ -100,74 +283,91 @@
     "USED",
     "REFURBISHED"
   ],
+  "providerType": [
+    "WORKSHOP",
+    "INDIVIDUAL",
+    "MOBILE",
+    "COMPANY"
+  ],
   "serviceSpecializations": {
     "ACCESSORIES_INSTALL": [
-      "شاشات أندرويد وCarPlay",
-      "داش كام وكاميرات 360",
-      "أنظمة صوت ومكبرات",
-      "إضاءات محيطية Ambient",
-      "تنجيد مقاعد جلد"
+      "ANDROID_CARPLAY_SCREENS",
+      "DASHCAM_AND_360_CAMERAS",
+      "AUDIO_AND_SPEAKERS",
+      "AMBIENT_LIGHTING",
+      "LEATHER_SEAT_UPHOLSTERY"
     ],
     "BODYWORK": [
-      "سمكرة وتعديل صدمات",
-      "رش فرن ودهان وكالة",
-      "سحب شاسيه",
-      "تعديل بدون بوية (PDR)",
-      "تغيير قطع بودي"
+      "DENT_AND_COLLISION_REPAIR",
+      "OVEN_FACTORY_PAINT",
+      "CHASSIS_STRAIGHTENING",
+      "PAINTLESS_DENT_REPAIR",
+      "BODY_PANEL_REPLACEMENT"
     ],
     "CLEANING": [
-      "غسيل بخار",
-      "تلميع داخلي وخارجي",
-      "نانو سيراميك",
-      "تظليل وعازل حراري",
-      "حماية PPF",
-      "تنظيف محرك"
+      "STEAM_WASH",
+      "INTERIOR_EXTERIOR_POLISH",
+      "NANO_CERAMIC",
+      "WINDOW_TINTING",
+      "PPF_PROTECTION",
+      "ENGINE_CLEANING"
     ],
     "INSPECTION": [
-      "فحص كمبيوتر شامل",
-      "فحص شاسيه وبودي",
-      "فحص ما قبل الشراء",
-      "برمجة حساسات",
-      "إعادة ضبط النظام"
+      "FULL_COMPUTER_DIAGNOSTICS",
+      "CHASSIS_AND_BODY_CHECK",
+      "PRE_PURCHASE_INSPECTION",
+      "SENSOR_PROGRAMMING",
+      "SYSTEM_RESET"
     ],
     "KEYS_LOCKS": [
-      "برمجة مفاتيح ذكية",
-      "قص مفاتيح ليزر",
-      "فتح سيارات مغلقة",
-      "تبديل بطاريات المفاتيح",
-      "إصلاح سويتش التشغيل"
+      "SMART_KEY_PROGRAMMING",
+      "LASER_KEY_CUTTING",
+      "CAR_LOCKOUT_UNLOCK",
+      "KEY_BATTERY_REPLACEMENT",
+      "IGNITION_SWITCH_REPAIR"
     ],
     "MAINTENANCE": [
-      "تغيير زيت وفلاتر",
-      "ميكانيكا عامة",
-      "إصلاح تكييف",
-      "ميزان أذرعة وترصيص",
-      "كهرباء سيارات",
-      "صيانة دورية"
+      "OIL_AND_FILTERS",
+      "GENERAL_MECHANICS",
+      "AC_REPAIR",
+      "WHEEL_ALIGNMENT",
+      "AUTO_ELECTRICAL",
+      "PERIODIC_MAINTENANCE"
     ],
     "MODIFICATION": [
-      "برمجة وتيربو",
-      "أنظمة عوادم (إكزوزت)",
-      "ترقية محركات",
-      "تعديل إضاءة",
-      "تعديل وتنزيل بدي"
+      "TUNING_AND_TURBO",
+      "EXHAUST_SYSTEMS",
+      "ENGINE_UPGRADES",
+      "LIGHTING_MODS",
+      "BODY_KIT_AND_LOWERING"
     ],
     "OTHER_SERVICE": [
-      "خدمات عامة",
-      "استشارات فنية",
-      "توصيل وتجهيز سيارات"
+      "GENERAL_SERVICES",
+      "TECHNICAL_CONSULTATION",
+      "CAR_DELIVERY_AND_PREP"
     ],
     "TOWING": [
-      "سطحة هيدروليك",
-      "سطحة ونش عادي",
-      "نقل بين المدن والمحافظات",
-      "خدمة مساعدة على الطريق",
-      "اشتراك بطارية وسحب"
+      "HYDRAULIC_FLATBED",
+      "STANDARD_WINCH_TOW",
+      "INTERCITY_TRANSPORT",
+      "ROADSIDE_ASSISTANCE",
+      "BATTERY_JUMP_AND_TOW"
     ]
   },
+  "serviceType": [
+    "MAINTENANCE",
+    "CLEANING",
+    "MODIFICATION",
+    "INSPECTION",
+    "BODYWORK",
+    "ACCESSORIES_INSTALL",
+    "KEYS_LOCKS",
+    "TOWING",
+    "OTHER_SERVICE"
+  ],
   "transmission": [
     "AUTOMATIC",
     "MANUAL"
   ],
-  "version": 1
+  "version": 2
 }
