@@ -24,7 +24,7 @@ describe('D-455: map public listingType (SALE/RENTAL) to equipment enum values',
           search: name === 'equipment' ? eqSearch : listSearch,
         })),
       };
-      const service = new SearchService(meili as never, {} as never);
+      const service = new SearchService(meili as never, {} as never, {} as never);
 
       await service.search({ entityType: 'equipment', listingType: 'SALE' });
       expect((eqSearch.mock.calls[0] as unknown as [string, { filter: string }])[1].filter).toContain(
@@ -54,7 +54,7 @@ describe('D-455: map public listingType (SALE/RENTAL) to equipment enum values',
         equipmentListing: { findMany: eqFindMany, count: eqCount },
         listing: { findMany: listFindMany, count: listCount },
       };
-      const service = new SearchService(meiliDown as never, prisma as never);
+      const service = new SearchService(meiliDown as never, prisma as never, {} as never);
 
       await service.search({ entityType: 'equipment', listingType: 'SALE' });
       expect((eqFindMany.mock.calls[0] as unknown as [{ where: { listingType?: string } }])[0].where.listingType).toBe(
@@ -76,7 +76,7 @@ describe('D-455: map public listingType (SALE/RENTAL) to equipment enum values',
       const multiSearch = jest.fn(async ({ queries }: { queries: { indexUid: string; filter: string }[] }) => ({
         results: queries.map((q) => ({ indexUid: q.indexUid, hits: [], estimatedTotalHits: 0, processingTimeMs: 1 })),
       }));
-      const service = new SearchService({ multiSearch } as never, {} as never);
+      const service = new SearchService({ multiSearch } as never, {} as never, {} as never);
 
       await service.search({ q: 'a', view: 'sections', listingType: 'SALE' });
       const queries = (multiSearch.mock.calls[0] as unknown as [{ queries: { indexUid: string; filter: string }[] }])[0]

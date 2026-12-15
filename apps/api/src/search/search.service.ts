@@ -114,7 +114,7 @@ const PRICE_FIELD_PRIORITY = ['price', 'priceFrom', 'salary', 'dailyRate'] as co
 
 export interface ListingTypeFilterConfig {
   attribute: string;
-  map: (value: string) => readonly string[] | null;
+  map: (value: string) => string;
 }
 
 export type MakeFilterMode = 'make' | 'compatibleMakes' | null;
@@ -127,34 +127,23 @@ export interface FilterSupport {
   category: string | null;
 }
 
-/** Maps public listingType filter values (SALE/RENTAL) to each index's enum values (D-455, D-547). */
+/** Maps public listingType filter values (SALE/RENTAL) to each index's enum values (D-455). */
 const EQUIPMENT_LISTING_TYPE_MAP: Record<string, string> = {
   SALE: 'EQUIPMENT_SALE',
   RENTAL: 'EQUIPMENT_RENT',
 };
 
-const BUS_LISTING_TYPE_MAP: Record<string, readonly string[]> = {
-  SALE: ['BUS_SALE', 'BUS_SALE_WITH_CONTRACT'],
-  RENTAL: ['BUS_RENT'],
-};
-
 function buildListingTypeSupport(indexName: IndexName, has: (attr: string) => boolean): ListingTypeFilterConfig | null {
-  if (indexName === INDEXES.BUSES && has('busListingType')) {
-    return {
-      attribute: 'busListingType',
-      map: (value: string) => BUS_LISTING_TYPE_MAP[value] ?? null,
-    };
-  }
   if (indexName === INDEXES.EQUIPMENT && has('listingType')) {
     return {
       attribute: 'listingType',
-      map: (value: string) => (EQUIPMENT_LISTING_TYPE_MAP[value] ? [EQUIPMENT_LISTING_TYPE_MAP[value]] : [value]),
+      map: (value: string) => EQUIPMENT_LISTING_TYPE_MAP[value] ?? value,
     };
   }
   if (has('listingType')) {
     return {
       attribute: 'listingType',
-      map: (value: string) => [value],
+      map: (value: string) => value,
     };
   }
   return null;
@@ -190,9 +179,7 @@ export function supportsRequestedFilters(indexName: IndexName, dto: SearchQueryD
   const s = FILTER_SUPPORT[indexName];
   if ((dto.minPrice !== undefined || dto.maxPrice !== undefined) && !s.priceField) return false;
   if (dto.condition && !s.condition) return false;
-  if (dto.listingType) {
-    if (!s.listingType || !s.listingType.map(dto.listingType)) return false;
-  }
+  if (dto.listingType && !s.listingType) return false;
   if (dto.make && !s.make) return false;
   if (dto.category && !s.category) return false;
   return true;
@@ -226,16 +213,12 @@ export function buildBlockedOwnersFilter(blockedOwnerIds: readonly string[]): st
 export class SearchService implements OnModuleInit {
   private readonly logger = new Logger(SearchService.name);
 
-  private readonly partMakesNormalizer: PartMakesNormalizer;
-
   constructor(
     @Inject(MEILI_CLIENT) private readonly meili: MeiliClient,
     private readonly prisma: PrismaService,
+    private readonly partMakesNormalizer: PartMakesNormalizer,
     @Optional() private readonly userBlocks?: UserBlocksService,
-    @Optional() partMakesNormalizer?: PartMakesNormalizer,
-  ) {
-    this.partMakesNormalizer = partMakesNormalizer ?? new PartMakesNormalizer(prisma);
-  }
+  ) {}
 
   /** Blocked owners of a logged-in viewer (one query per request); anonymous gets none. */
   private async resolveViewer(viewerId?: string): Promise<ViewerContext> {
@@ -609,12 +592,7 @@ export class SearchService implements OnModuleInit {
     }
     if (dto.condition && s.condition) where.condition = dto.condition;
     if (dto.listingType && s.listingType) {
-      const mapped = s.listingType.map(dto.listingType);
-      if (mapped && mapped.length === 1) {
-        where[s.listingType.attribute] = mapped[0];
-      } else if (mapped && mapped.length > 1) {
-        where[s.listingType.attribute] = { in: [...mapped] };
-      }
+      where[s.listingType.attribute] = s.listingType.map(dto.listingType);
     }
     if (dto.make && s.make === 'make') {
       where.make = { contains: dto.make, mode: 'insensitive' };
@@ -853,12 +831,7 @@ export class SearchService implements OnModuleInit {
     if (dto.condition && s.condition) filters.push(`condition = "${escapeMeiliFilterValue(dto.condition)}"`);
     if (dto.listingType && s.listingType) {
       const mapped = s.listingType.map(dto.listingType);
-      if (mapped && mapped.length === 1) {
-        filters.push(`${s.listingType.attribute} = "${escapeMeiliFilterValue(mapped[0])}"`);
-      } else if (mapped && mapped.length > 1) {
-        const quoted = mapped.map((v) => `"${escapeMeiliFilterValue(v)}"`).join(', ');
-        filters.push(`${s.listingType.attribute} IN [${quoted}]`);
-      }
+      filters.push(`${s.listingType.attribute} = "${escapeMeiliFilterValue(mapped)}"`);
     }
 
     const blockedFilter = buildBlockedOwnersFilter(viewer.blockedOwnerIds);

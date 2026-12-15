@@ -109,7 +109,7 @@ async function indexedDocument(index: SearchableIndex): Promise<Record<string, u
       }),
     }),
   };
-  await new SearchService(meili, prismaWith(index, ROWS[index]) as never).reindexAll();
+  await new SearchService(meili, prismaWith(index, ROWS[index]) as never, {} as never).reindexAll();
   expect(added[index]).toHaveLength(1);
   return added[index][0] as Record<string, unknown>;
 }
@@ -124,7 +124,7 @@ async function viaMeili(index: SearchableIndex, viewerId?: string) {
       search: jest.fn().mockResolvedValue({ hits: [doc], estimatedTotalHits: 1, processingTimeMs: 1 }),
     }),
   };
-  const service = new SearchService(meili, prismaWith(index, ROWS[index]) as never);
+  const service = new SearchService(meili, prismaWith(index, ROWS[index]) as never, {} as never);
   const result = (await service.search({ q: 'x', entityType: index } as never, viewerId)) as SearchItems;
   expect(result.items).toHaveLength(1);
   return result.items[0];
@@ -133,7 +133,7 @@ async function viaMeili(index: SearchableIndex, viewerId?: string) {
 /** search() response item when Meilisearch is down and PostgreSQL answers. */
 async function viaFallback(index: SearchableIndex, viewerId?: string) {
   const meili = { index: () => ({ search: jest.fn().mockRejectedValue(new Error('down')) }) };
-  const service = new SearchService(meili, prismaWith(index, ROWS[index]) as never);
+  const service = new SearchService(meili, prismaWith(index, ROWS[index]) as never, {} as never);
   const result = (await service.search({ q: 'x', entityType: index } as never, viewerId)) as SearchItems;
   expect(result.items).toHaveLength(1);
   return result.items[0];

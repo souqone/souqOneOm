@@ -22,7 +22,7 @@ describe('M-331 FIX-1 & FIX-2: reindexAll & findSimilar hiddenByModeration enfor
       addDocuments: jest.fn().mockResolvedValue(undefined),
     };
     const fakeClient = { index: () => fakeIndex };
-    const searchService = new SearchService(fakeClient as never, prismaMock as never);
+    const searchService = new SearchService(fakeClient as never, prismaMock as never, {} as never);
 
     await searchService.reindexAll();
 

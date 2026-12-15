@@ -17,7 +17,7 @@ import { runStandaloneReindex } from './reindex.standalone';
 type FilterBuilder = { buildFilters(dto: SearchQueryDto, indexName?: string): string[] };
 
 function makeService(meili: unknown = {}, prisma: unknown = {}): SearchService {
-  return new SearchService(meili as never, prisma as never);
+  return new SearchService(meili as never, prisma as never, {} as never);
 }
 
 function filtersFor(dto: Partial<SearchQueryDto>, indexName: IndexName): string[] {
