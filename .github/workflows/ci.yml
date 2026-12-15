@@ -351,6 +351,7 @@ jobs:
         run: npm run test:chain
         working-directory: apps/api
         env:
+          NODE_OPTIONS: --experimental-vm-modules
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/carone_chain
           REDIS_URL: redis://localhost:6379
           MEILISEARCH_URL: http://localhost:7700
