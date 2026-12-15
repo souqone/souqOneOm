@@ -352,6 +352,7 @@ jobs:
         working-directory: apps/api
         env:
           NODE_OPTIONS: --experimental-vm-modules
+          HOME_FEED_V2_ENABLED: "true"
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/carone_chain
           REDIS_URL: redis://localhost:6379
           MEILISEARCH_URL: http://localhost:7700
