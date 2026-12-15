@@ -75,13 +75,13 @@ describe('B1 equipment search documents carry withOperator', () => {
     const row = rentalRow(true);
 
     const workerMeili = capturingMeili();
-    const workerSearch = new SearchService(workerMeili, prismaWith(row) as never);
+    const workerSearch = new SearchService(workerMeili, prismaWith(row) as never, {} as never);
     await new SearchSyncWorker(prismaWith(row) as never, workerSearch).handleSync({
       data: { entityType: INDEX_TO_ENTITY_TYPE.equipment, entityId: row.id, action: 'UPSERT' },
     } as never);
 
     const reindexMeili = capturingMeili();
-    await new SearchService(reindexMeili, prismaWith(row) as never).reindexAll();
+    await new SearchService(reindexMeili, prismaWith(row) as never, {} as never).reindexAll();
 
     expect((workerMeili.added.equipment[0] as Record<string, unknown>).withOperator).toBe(true);
     expect((reindexMeili.added.equipment[0] as Record<string, unknown>).withOperator).toBe(true);
@@ -96,12 +96,12 @@ describe('B1 equipment search documents carry withOperator', () => {
         search: jest.fn().mockResolvedValue({ hits: [doc], estimatedTotalHits: 1, processingTimeMs: 1 }),
       }),
     };
-    const viaMeili = (await new SearchService(meili, prismaWith(row) as never).search(
+    const viaMeili = (await new SearchService(meili, prismaWith(row) as never, {} as never).search(
       { q: 'x', entityType: 'equipment' } as never,
     )) as SearchItems;
 
     const down = { index: () => ({ search: jest.fn().mockRejectedValue(new Error('down')) }) };
-    const viaFallback = (await new SearchService(down, prismaWith(row) as never).search(
+    const viaFallback = (await new SearchService(down, prismaWith(row) as never, {} as never).search(
       { q: 'x', entityType: 'equipment' } as never,
     )) as SearchItems;
 

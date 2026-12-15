@@ -7,6 +7,7 @@ import { OutboxRelayService } from './outbox-relay.service';
 import { SearchSyncWorker } from './search-sync.worker';
 import { SearchDriftCheckService } from './search-drift-check.service';
 import { HomeFeedModule } from '../home-feed/home-feed.module';
+import { PartMakesModule } from '../parts/part-makes.module';
 
 /**
  * SearchModule is global — SearchService can be injected anywhere
@@ -20,6 +21,7 @@ import { HomeFeedModule } from '../home-feed/home-feed.module';
     }),
     // The outbox relay also feeds the home feed projection queue.
     HomeFeedModule,
+    PartMakesModule,
   ],
   controllers: [SearchController],
   providers: [MeiliProvider, SearchService, OutboxRelayService, SearchSyncWorker, SearchDriftCheckService],
