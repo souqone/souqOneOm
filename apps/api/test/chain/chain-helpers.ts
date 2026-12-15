@@ -98,7 +98,7 @@ export async function syncRealMeiliAndWait(app: INestApplication): Promise<void>
 
   const deadline = Date.now() + 20000;
   while (Date.now() < deadline) {
-    const tasks = await meili.getTasks({
+    const tasks = await meili.tasks.getTasks({
       statuses: ['enqueued', 'processing'],
       limit: 5,
     });
