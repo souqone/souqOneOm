@@ -132,7 +132,7 @@ export class BusesService {
         userId,
         title: cleanDto.title,
         description: cleanDto.description,
-        busListingType: cleanDto.busListingType,
+        dealType: cleanDto.dealType,
         price: cleanDto.price != null ? new Prisma.Decimal(cleanDto.price) : null,
         deletedAt: null,
         createdAt: { gte: fiveMinutesAgo },
@@ -151,7 +151,8 @@ export class BusesService {
           title: cleanDto.title,
           slug,
           description: cleanDto.description,
-          busListingType: cleanDto.busListingType,
+          dealType: cleanDto.dealType,
+          hasContract: cleanDto.hasContract ?? false,
           busType: cleanDto.busType,
           make: cleanDto.make,
           model: cleanDto.model,
@@ -268,7 +269,8 @@ export class BusesService {
         ],
       });
     }
-    if (query.busListingType) where.busListingType = query.busListingType;
+    if (query.dealType) where.dealType = query.dealType;
+    if (query.hasContract !== undefined) where.hasContract = query.hasContract === 'true';
     if (query.busType) where.busType = query.busType;
     if (query.make) where.make = { contains: query.make, mode: 'insensitive' };
     if (query.governorateId) where.governorateId = parseInt(query.governorateId);
@@ -426,11 +428,11 @@ export class BusesService {
       cacheTtlSeconds: LIST_CACHE_TTL,
       originalSelect: {
         id: true, status: true, userId: true, hiddenByOwnerStatus: true, hiddenByModeration: true, deletedAt: true,
-        busListingType: true, busType: true, make: true, year: true,
+        dealType: true, hasContract: true, busType: true, make: true, year: true,
         price: true, dailyPrice: true,
       },
       buildSearch: (original) => {
-        const isRent = original.busListingType === 'BUS_RENT';
+        const isRent = original.dealType === 'RENTAL';
         const priceField = isRent ? 'dailyPrice' : 'price';
         const reference = isRent ? original.dailyPrice : original.price;
         const priceWindow = buildSimilarPriceWindow(priceField, reference);
@@ -441,7 +443,7 @@ export class BusesService {
             deletedAt: null,
             hiddenByOwnerStatus: false,
             hiddenByModeration: false,
-            busListingType: original.busListingType,
+            dealType: original.dealType,
             busType: original.busType,
           },
           narrowWhere: {

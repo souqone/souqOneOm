@@ -42,7 +42,7 @@ describe('Chain Test — Buses (Real Meilisearch + Contract Gate)', () => {
       .send({
         title: `${uniqueToken} Bad`,
         description: 'Invalid bus type payload for chain test',
-        busListingType: 'BUS_SALE',
+        dealType: 'SALE',
         busType: 'SPACESHIP_BUS',
         make: 'Toyota',
         model: 'Coaster',
@@ -62,7 +62,8 @@ describe('Chain Test — Buses (Real Meilisearch + Contract Gate)', () => {
       .send({
         title: `${uniqueToken} Sale`,
         description: 'Clean 30-seat bus ready for operation',
-        busListingType: 'BUS_SALE',
+        dealType: 'SALE',
+        hasContract: true,
         busType: 'COASTER',
         make: 'Toyota',
         model: 'Coaster',
@@ -80,7 +81,7 @@ describe('Chain Test — Buses (Real Meilisearch + Contract Gate)', () => {
 
     // List filter
     const listed = await request(app.getHttpServer())
-      .get('/api/buses?busType=COASTER&busListingType=BUS_SALE')
+      .get('/api/buses?busType=COASTER&dealType=SALE')
       .set(CONTRACT_HEADERS)
       .expect(200);
     expect(listed.body.items.some((x: { id: string }) => x.id === id)).toBe(true);
@@ -88,7 +89,7 @@ describe('Chain Test — Buses (Real Meilisearch + Contract Gate)', () => {
     // Real outbox -> Bull -> Meilisearch + Home feed sync
     await relayOutboxAndWaitForSync(app, prisma, ENTITY_TYPES.BUS_LISTING, id);
     const searched = await request(app.getHttpServer())
-      .get(`/api/search?q=${uniqueToken}&entityType=buses`)
+      .get(`/api/search?q=${uniqueToken}&entityType=buses&dealType=SALE`)
       .set(CONTRACT_HEADERS)
       .expect(200);
     expect(searched.body.items.some((h: { id: string }) => h.id === id)).toBe(true);

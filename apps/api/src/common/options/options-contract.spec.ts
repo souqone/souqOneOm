@@ -2,9 +2,7 @@ import 'reflect-metadata';
 import * as fs from 'fs';
 import * as path from 'path';
 import {
-  BusListingType,
   BusType,
-  EquipmentListingType,
   EquipmentType,
   FuelType,
   ItemCondition,
@@ -46,16 +44,14 @@ describe('options-contract (v2) & CI contract check', () => {
   it('every key in every option list has a non-empty Arabic label in contract.labels', () => {
     const arrayFields = [
       'bodyType',
-      'busListingType',
       'busType',
       'cancellationPolicy',
+      'dealType',
       'driveType',
-      'equipmentListingType',
       'equipmentMake',
       'equipmentType',
       'fuelType',
       'itemCondition',
-      'listingType',
       'operatorType',
       'partCategory',
       'partCondition',
@@ -87,14 +83,12 @@ describe('options-contract (v2) & CI contract check', () => {
     expect(committed.bodyType).toEqual([...BODY_TYPES]);
     expect(committed.driveType).toEqual([...DRIVE_TYPES]);
     expect(committed.cancellationPolicy).toEqual([...CANCELLATION_POLICIES]);
+    expect(committed.dealType).toEqual(Object.values(ListingType));
     expect(committed.equipmentMake).toEqual([...EQUIPMENT_MAKE_KEYS]);
-    expect(committed.busListingType).toEqual(Object.values(BusListingType));
     expect(committed.busType).toEqual(Object.values(BusType));
-    expect(committed.equipmentListingType).toEqual(Object.values(EquipmentListingType));
     expect(committed.equipmentType).toEqual(Object.values(EquipmentType));
     expect(committed.fuelType).toEqual(Object.values(FuelType));
     expect(committed.itemCondition).toEqual(Object.values(ItemCondition));
-    expect(committed.listingType).toEqual(Object.values(ListingType));
     expect(committed.operatorType).toEqual(Object.values(OperatorType));
     expect(committed.partCategory).toEqual(Object.values(PartCategory));
     expect(committed.partCondition).toEqual(Object.values(PartCondition));
@@ -115,16 +109,16 @@ describe('options-contract (v2) & CI contract check', () => {
 
     // Search index filterableAttributes stay aligned with indexed contract fields
     expect(INDEX_CONFIGS.listings.filterableAttributes).toEqual(
-      expect.arrayContaining(['listingType', 'fuelType', 'transmission', 'condition']),
+      expect.arrayContaining(['dealType', 'fuelType', 'transmission', 'condition']),
     );
     expect(INDEX_CONFIGS.buses.filterableAttributes).toEqual(
-      expect.arrayContaining(['busListingType', 'busType']),
+      expect.arrayContaining(['dealType', 'busType']),
     );
     expect(INDEX_CONFIGS.equipment.filterableAttributes).toEqual(
-      expect.arrayContaining(['equipmentType', 'listingType', 'condition', 'make']),
+      expect.arrayContaining(['equipmentType', 'dealType', 'condition', 'make']),
     );
     expect(INDEX_CONFIGS.parts.filterableAttributes).toEqual(
-      expect.arrayContaining(['partCategory', 'condition', 'compatibleMakes']),
+      expect.arrayContaining(['dealType', 'partCategory', 'condition', 'compatibleMakes']),
     );
     expect(INDEX_CONFIGS.operators.filterableAttributes).toEqual(
       expect.arrayContaining(['operatorType']),

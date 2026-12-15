@@ -1,6 +1,6 @@
 import { IsString, IsNumber, IsOptional, IsEnum, IsBoolean, IsArray, Min, MaxLength, MinLength, IsInt, IsPositive, IsIn } from 'class-validator';
 import { Type } from 'class-transformer';
-import { PartCategory, PartCondition } from '@prisma/client';
+import { ListingType, PartCategory, PartCondition } from '@prisma/client';
 
 export class CreatePartDto {
   @IsString()
@@ -14,6 +14,10 @@ export class CreatePartDto {
 
   @IsEnum(PartCategory)
   partCategory!: PartCategory;
+
+  @IsOptional()
+  @IsEnum(ListingType)
+  dealType?: ListingType;
 
   @IsOptional()
   @IsEnum(PartCondition)

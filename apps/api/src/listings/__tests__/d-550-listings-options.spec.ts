@@ -50,7 +50,7 @@ describe('D-550: Cars conditions IN and canonical bodyType/driveType/cancellatio
             sellerId: 'u-1',
             deletedAt: null,
             status: 'ACTIVE',
-            listingType: 'RENTAL',
+            dealType: 'RENTAL',
             version: 1,
           }),
           create: jest.fn().mockResolvedValue({ id: 'car-1', title: 'Car' }),
@@ -76,7 +76,7 @@ describe('D-550: Cars conditions IN and canonical bodyType/driveType/cancellatio
           sellerId: 'u-1',
           deletedAt: null,
           status: 'ACTIVE',
-          listingType: 'RENTAL',
+          dealType: 'RENTAL',
           version: 1,
         }),
       };
@@ -101,7 +101,7 @@ describe('D-550: Cars conditions IN and canonical bodyType/driveType/cancellatio
         partialDto<Parameters<ListingsService['create']>[0]>({
           title: 'Toyota Hilux',
           description: 'Clean',
-          listingType: 'RENTAL',
+          dealType: 'RENTAL',
           brandId: 'b-1',
           carModelId: 'm-1',
           year: 2023,

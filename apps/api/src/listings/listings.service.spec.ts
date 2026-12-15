@@ -139,7 +139,7 @@ describe('ListingsService', () => {
         carModelId: 'model-1',
         year: 2024,
         price: 50,
-        listingType: 'RENTAL',
+        dealType: 'RENTAL',
         dailyPrice: 50,
         monthlyPrice: 1200,
         depositAmount: 0,
@@ -155,7 +155,7 @@ describe('ListingsService', () => {
       await service.create(dto, 'seller-1');
 
       const createArg = mockRepo.create.mock.calls[mockRepo.create.mock.calls.length - 1][0];
-      expect(createArg.listingType).toBe('RENTAL');
+      expect(createArg.dealType).toBe('RENTAL');
       expect(createArg.depositAmount?.toNumber()).toBe(0);
       expect(createArg.minRentalDays).toBe(2);
       expect(createArg.kmLimitPerDay).toBe(0);
@@ -172,7 +172,7 @@ describe('ListingsService', () => {
         carModelId: 'model-1',
         year: 2024,
         price: 12000,
-        listingType: 'SALE',
+        dealType: 'SALE',
         dailyPrice: 50,
         depositAmount: 100,
         minRentalDays: 3,
@@ -187,7 +187,7 @@ describe('ListingsService', () => {
       await service.create(dto, 'seller-1');
 
       const createArg = mockRepo.create.mock.calls[mockRepo.create.mock.calls.length - 1][0];
-      expect(createArg.listingType).toBe('SALE');
+      expect(createArg.dealType).toBe('SALE');
       expect(createArg.dailyPrice).toBeUndefined();
       expect(createArg.depositAmount).toBeUndefined();
       expect(createArg.minRentalDays).toBeUndefined();
@@ -204,7 +204,7 @@ describe('ListingsService', () => {
         carModelId: 'model-1',
         year: 2024,
         price: 0,
-        listingType: 'RENTAL',
+        dealType: 'RENTAL',
         dailyPrice: 0,
       });
 
@@ -570,7 +570,7 @@ describe('ListingsService', () => {
         model: 'Camry',
         year: 2022,
         price: 10000,
-        listingType: 'SALE',
+        dealType: 'SALE',
       });
       const candidate = {
         id: 'sim-1',
@@ -579,7 +579,7 @@ describe('ListingsService', () => {
         year: 2022,
         price: 10500,
         status: 'ACTIVE',
-        listingType: 'SALE',
+        dealType: 'SALE',
         createdAt: new Date(),
       };
       mockRepo.findMany
@@ -592,7 +592,7 @@ describe('ListingsService', () => {
         expect.objectContaining({
           id: { not: 'orig-1' },
           status: 'ACTIVE',
-          listingType: 'SALE',
+          dealType: 'SALE',
           make: { equals: 'Toyota', mode: 'insensitive' },
           model: { equals: 'Camry', mode: 'insensitive' },
           year: { gte: 2019, lte: 2025 },
@@ -618,7 +618,7 @@ describe('ListingsService', () => {
         year: 2022,
         dailyPrice: 50,
         price: 0,
-        listingType: 'RENTAL',
+        dealType: 'RENTAL',
       });
       mockRepo.findMany.mockResolvedValueOnce([[], 0]);
       mockRepo.findMany.mockResolvedValueOnce([[], 0]);
@@ -630,7 +630,7 @@ describe('ListingsService', () => {
       expect(narrowWhere).not.toHaveProperty('price');
     });
 
-    it('skips price boundary for listings with zero/null price or WANTED listingType', async () => {
+    it('skips price boundary for listings with zero/null price or WANTED dealType', async () => {
       mockRepo.findById.mockResolvedValueOnce({
         ...mockListing,
         id: 'orig-wanted',
@@ -639,7 +639,7 @@ describe('ListingsService', () => {
         year: 2022,
         price: 0,
         dailyPrice: null,
-        listingType: 'WANTED',
+        dealType: 'WANTED',
       });
       mockRepo.findMany.mockResolvedValueOnce([[], 0]);
       mockRepo.findMany.mockResolvedValueOnce([[], 0]);
@@ -659,7 +659,7 @@ describe('ListingsService', () => {
         model: 'Camry',
         year: 2022,
         price: 10000,
-        listingType: 'SALE',
+        dealType: 'SALE',
       });
       const narrowItem = {
         id: 'narrow-1',
@@ -668,7 +668,7 @@ describe('ListingsService', () => {
         year: 2023,
         price: 10200,
         status: 'ACTIVE',
-        listingType: 'SALE',
+        dealType: 'SALE',
         createdAt: new Date(),
       };
       const broadItem = {
@@ -678,7 +678,7 @@ describe('ListingsService', () => {
         year: 2021,
         price: 8500,
         status: 'ACTIVE',
-        listingType: 'SALE',
+        dealType: 'SALE',
         createdAt: new Date(),
       };
       mockRepo.findMany.mockResolvedValueOnce([[narrowItem], 1]);
@@ -693,7 +693,7 @@ describe('ListingsService', () => {
         status: 'ACTIVE',
         hiddenByOwnerStatus: false,
         hiddenByModeration: false,
-        listingType: 'SALE',
+        dealType: 'SALE',
         make: { equals: 'Toyota', mode: 'insensitive' },
       });
       expect(broaderCall[1]).toEqual({ createdAt: 'desc' });
@@ -710,7 +710,7 @@ describe('ListingsService', () => {
         model: 'Camry',
         year: 2022,
         price: 10000,
-        listingType: 'SALE',
+        dealType: 'SALE',
       });
       const farItem = {
         id: 'far-1',

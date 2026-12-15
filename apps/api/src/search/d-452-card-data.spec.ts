@@ -37,7 +37,7 @@ const FIXTURES: Record<SearchableIndex, Record<string, unknown>> = {
   listings: {
     ...BASE, ...LOCATION, ...MEDIA, id: 'l1', title: 'Camry', sellerId: 'owner-1', seller: { isVerified: true },
     make: 'Toyota', model: 'Camry', year: 2020, mileage: 50000, fuelType: 'PETROL', transmission: 'AUTOMATIC',
-    condition: 'USED', listingType: 'RENTAL', price: dec('0'), dailyPrice: dec('15.5'), monthlyPrice: dec('300'),
+    condition: 'USED', dealType: 'RENTAL', price: dec('0'), dailyPrice: dec('15.5'), monthlyPrice: dec('300'),
     isPriceNegotiable: true, withDriver: true, isPremium: false,
   },
   parts: {
@@ -52,13 +52,13 @@ const FIXTURES: Record<SearchableIndex, Record<string, unknown>> = {
   },
   buses: {
     ...BASE, ...LOCATION, ...MEDIA, id: 'b1', title: 'Coaster', userId: 'owner-1', user: { isVerified: false },
-    busListingType: 'BUS_RENT', busType: 'COASTER', make: 'Toyota', model: 'Coaster', year: 2018, condition: 'USED',
+    dealType: 'RENTAL', hasContract: false, busType: 'COASTER', make: 'Toyota', model: 'Coaster', year: 2018, condition: 'USED',
     mileage: 120000, transmission: 'MANUAL', capacity: 30, price: null, dailyPrice: dec('60'), monthlyPrice: dec('1200'),
     isPriceNegotiable: false, withDriver: true, isPremium: true,
   },
   equipment: {
     ...BASE, ...LOCATION, ...MEDIA, id: 'e1', title: 'Loader', userId: 'owner-1', user: { isVerified: true },
-    equipmentType: 'LOADER', listingType: 'EQUIPMENT_WANTED', make: 'CAT', model: '950', year: 2012, condition: 'USED',
+    equipmentType: 'LOADER', dealType: 'WANTED', make: 'CAT', model: '950', year: 2012, condition: 'USED',
     hoursUsed: 8000, price: null, dailyPrice: null, monthlyPrice: null, budgetMin: dec('1000'), budgetMax: dec('5000'),
     isPriceNegotiable: true, isPremium: false,
   },
@@ -74,7 +74,7 @@ const MIN_FIELDS: Record<SearchableIndex, string[]> = {
   listings: ['dailyPrice', 'monthlyPrice', 'withDriver', 'isPriceNegotiable', 'seller', 'images', 'imageUrl', '_count'],
   parts: ['compatibleModels', 'yearFrom', 'yearTo', 'isPriceNegotiable', 'seller', 'images', 'imageUrl', '_count'],
   services: ['images', 'imageUrl', '_count', 'user'],
-  buses: ['busListingType', 'dailyPrice', 'monthlyPrice', 'mileage', 'transmission', 'condition', 'isPriceNegotiable',
+  buses: ['dealType', 'dailyPrice', 'monthlyPrice', 'mileage', 'transmission', 'condition', 'isPriceNegotiable',
     'user', 'images', 'imageUrl', '_count'],
   equipment: ['year', 'hoursUsed', 'budgetMin', 'budgetMax', 'isPriceNegotiable', 'user', 'images', 'imageUrl', '_count'],
   operators: ['profileImageUrl', 'experienceYears', 'isPriceNegotiable', 'user'],
@@ -350,7 +350,7 @@ describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
     /** The allowed query params of GET /search (mobile copies this list). */
     const ALLOWED_PARAMS = {
       q: 'x', entityType: 'parts', view: 'sections', minPrice: '1', maxPrice: '9', category: 'ENGINE',
-      governorateId: '3', wilayaId: '31', make: 'Toyota', condition: 'USED', listingType: 'SALE',
+      governorateId: '3', wilayaId: '31', make: 'Toyota', condition: 'USED', dealType: 'SALE',
       sortBy: 'newest', page: '2', limit: '6',
     };
     const pipe = createAppValidationPipe();

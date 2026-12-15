@@ -1,13 +1,13 @@
 import { IsOptional, IsString, IsEnum, IsInt, IsNumber, Min, Max, IsPositive, IsArray } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
-import { EquipmentListingType, EquipmentType, ItemCondition } from '@prisma/client';
+import { EquipmentType, ItemCondition, ListingType } from '@prisma/client';
 
 export class QueryEquipmentListingsDto {
   @IsOptional() @IsEnum(EquipmentType)
   equipmentType?: EquipmentType;
 
-  @IsOptional() @IsEnum(EquipmentListingType)
-  listingType?: EquipmentListingType;
+  @IsOptional() @IsEnum(ListingType)
+  dealType?: ListingType;
 
   @IsOptional() @Type(() => Number) @IsInt() @IsPositive()
   governorateId?: number;

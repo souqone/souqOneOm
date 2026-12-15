@@ -3,7 +3,7 @@ import {
   IsNumber, IsArray, Min, Max, MinLength, MaxLength, IsDateString, IsPositive
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import { ListingStatus } from '@prisma/client';
+import { ListingStatus, ListingType } from '@prisma/client';
 
 const EQUIPMENT_TYPES = [
   'EXCAVATOR','CRANE','LOADER','BULLDOZER','FORKLIFT','CONCRETE_MIXER',
@@ -36,8 +36,8 @@ export class UpdateEquipmentListingDto {
   equipmentType?: string;
 
   @IsOptional() 
-  @IsEnum(['EQUIPMENT_SALE', 'EQUIPMENT_RENT', 'EQUIPMENT_WANTED'])
-  listingType?: string;
+  @IsEnum(ListingType)
+  dealType?: ListingType;
 
   @IsOptional()
   @IsString() 
@@ -103,7 +103,7 @@ export class UpdateEquipmentListingDto {
   @IsOptional() @IsBoolean()
   deliveryAvailable?: boolean;
 
-  // ── حقول EQUIPMENT_WANTED ──
+  // ── حقول WANTED ──
   @IsOptional()
   @IsNumber() 
   @Min(1)

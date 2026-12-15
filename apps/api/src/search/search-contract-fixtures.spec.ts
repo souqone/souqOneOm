@@ -48,13 +48,13 @@ const ROWS: Record<SearchableIndex, Record<string, unknown>> = {
   listings: {
     ...BASE, ...LOCATION, ...MEDIA, id: 'car-1', title: 'تويوتا كامري 2020', sellerId: OWNER_ID,
     seller: { isVerified: true }, make: 'Toyota', model: 'Camry', year: 2020, mileage: 85000,
-    fuelType: 'PETROL', transmission: 'AUTOMATIC', condition: 'USED', listingType: 'SALE',
+    fuelType: 'PETROL', transmission: 'AUTOMATIC', condition: 'USED', dealType: 'SALE',
     price: dec('4500'), dailyPrice: null, monthlyPrice: null, isPriceNegotiable: true, withDriver: false,
     isPremium: false,
   },
   parts: {
     ...BASE, ...LOCATION, ...MEDIA, id: 'part-1', title: 'مضخة ماء كامري', sellerId: OWNER_ID,
-    seller: { isVerified: false }, partCategory: 'ENGINE', condition: 'NEW', partNumber: 'PN-16100',
+    seller: { isVerified: false }, partCategory: 'ENGINE', dealType: 'SALE', condition: 'NEW', partNumber: 'PN-16100',
     compatibleMakes: ['Toyota'], compatibleModels: ['Camry'], yearFrom: 2015, yearTo: 2020,
     price: dec('40'), isPriceNegotiable: false, isOriginal: true, hasWarranty: true,
     warrantyDuration: '6 أشهر', quantity: 2, compatibleVehicleTypes: ['CAR'],
@@ -66,14 +66,14 @@ const ROWS: Record<SearchableIndex, Record<string, unknown>> = {
   },
   buses: {
     ...BASE, ...LOCATION, ...MEDIA, id: 'bus-1', title: 'تويوتا كوستر 30 راكب', userId: OWNER_ID,
-    user: { isVerified: false }, busListingType: 'BUS_RENT', busType: 'COASTER', make: 'Toyota',
+    user: { isVerified: false }, dealType: 'RENTAL', hasContract: false, busType: 'COASTER', make: 'Toyota',
     model: 'Coaster', year: 2018, condition: 'USED', mileage: 120000, transmission: 'MANUAL', capacity: 30,
     price: null, dailyPrice: dec('60'), monthlyPrice: dec('1200'), isPriceNegotiable: false,
     withDriver: true, isPremium: true,
   },
   equipment: {
     ...BASE, ...LOCATION, ...MEDIA, id: 'equipment-1', title: 'شيول كاتربيلر 950', userId: OWNER_ID,
-    user: { isVerified: true }, equipmentType: 'LOADER', listingType: 'EQUIPMENT_SALE', make: 'CAT',
+    user: { isVerified: true }, equipmentType: 'LOADER', dealType: 'SALE', make: 'CAT',
     model: '950', year: 2012, condition: 'USED', hoursUsed: 8000, price: dec('25000'), dailyPrice: null,
     monthlyPrice: null, budgetMin: null, budgetMax: null, isPriceNegotiable: true, withOperator: false,
     isPremium: false,

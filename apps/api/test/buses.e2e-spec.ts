@@ -7,7 +7,7 @@ afterAll(async () => { await closeTestApp(); });
 const validBus = {
   title: 'Mercedes Sprinter School Bus for sale',
   description: 'Well-maintained school bus, recently serviced with new tires and AC',
-  busListingType: 'BUS_SALE',
+  dealType: 'SALE',
   busType: 'SCHOOL_BUS',
   make: 'Mercedes',
   model: 'Sprinter',
@@ -34,7 +34,7 @@ describe('Buses API (e2e)', () => {
         .expect(201);
 
       expect(res.body.id).toBeDefined();
-      expect(res.body.busListingType).toBe('BUS_SALE');
+      expect(res.body.dealType).toBe('SALE');
       expect(res.body.busType).toBe('SCHOOL_BUS');
     });
 
@@ -45,12 +45,12 @@ describe('Buses API (e2e)', () => {
         .expect(401);
     });
 
-    it('should reject invalid busListingType', async () => {
+    it('should reject invalid dealType', async () => {
       const { accessToken } = await registerUser();
       await request(getApp().getHttpServer())
         .post('/api/buses')
         .set('Authorization', `Bearer ${accessToken}`)
-        .send({ ...validBus, busListingType: 'INVALID' })
+        .send({ ...validBus, dealType: 'INVALID' })
         .expect(400);
     });
 
@@ -98,7 +98,7 @@ describe('Buses API (e2e)', () => {
       res.body.items.forEach((b: any) => expect(b.busType).toBe('SCHOOL_BUS'));
     });
 
-    it('should filter by busListingType', async () => {
+    it('should filter by dealType', async () => {
       const { accessToken } = await registerUser();
       await request(getApp().getHttpServer())
         .post('/api/buses')
@@ -106,10 +106,10 @@ describe('Buses API (e2e)', () => {
         .send(validBus);
 
       const res = await request(getApp().getHttpServer())
-        .get('/api/buses?busListingType=BUS_SALE')
+        .get('/api/buses?dealType=SALE')
         .expect(200);
 
-      res.body.items.forEach((b: any) => expect(b.busListingType).toBe('BUS_SALE'));
+      res.body.items.forEach((b: any) => expect(b.dealType).toBe('SALE'));
     });
 
     it('should support search', async () => {

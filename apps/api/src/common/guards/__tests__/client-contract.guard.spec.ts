@@ -31,10 +31,10 @@ describe('ClientContractGuard & client-contract.config', () => {
     }
   });
 
-  it('defaults MIN_CLIENT_CONTRACT to 2', () => {
+  it('defaults MIN_CLIENT_CONTRACT to 3', () => {
     delete process.env.MIN_CLIENT_CONTRACT;
-    expect(DEFAULT_MIN_CLIENT_CONTRACT).toBe(2);
-    expect(getMinClientContract()).toBe(2);
+    expect(DEFAULT_MIN_CLIENT_CONTRACT).toBe(3);
+    expect(getMinClientContract()).toBe(3);
   });
 
   it('allows ungated routes without X-Client-Contract header', () => {
@@ -56,6 +56,7 @@ describe('ClientContractGuard & client-contract.config', () => {
       {},
       { [CLIENT_CONTRACT_HEADER]: '' },
       { [CLIENT_CONTRACT_HEADER]: '1' },
+      { [CLIENT_CONTRACT_HEADER]: '2' },
       { [CLIENT_CONTRACT_HEADER]: 'abc' },
     ]) {
       let caught: unknown;
@@ -71,7 +72,7 @@ describe('ClientContractGuard & client-contract.config', () => {
         statusCode: 426,
         code: 'CLIENT_UPGRADE_REQUIRED',
         message: CLIENT_CONTRACT_UPGRADE_MESSAGE,
-        minClientContract: 2,
+        minClientContract: 3,
       });
     }
   });
@@ -82,7 +83,7 @@ describe('ClientContractGuard & client-contract.config', () => {
     } as unknown as Reflector;
     const guard = new ClientContractGuard(reflector);
 
-    expect(guard.canActivate(mockContext({ [CLIENT_CONTRACT_HEADER]: '2' }))).toBe(true);
     expect(guard.canActivate(mockContext({ [CLIENT_CONTRACT_HEADER]: '3' }))).toBe(true);
+    expect(guard.canActivate(mockContext({ [CLIENT_CONTRACT_HEADER]: '4' }))).toBe(true);
   });
 });

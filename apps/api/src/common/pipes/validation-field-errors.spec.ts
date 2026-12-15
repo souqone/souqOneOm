@@ -485,7 +485,7 @@ describe('Parts Validation fieldErrors (F7)', () => {
 
       const equipmentCreateErrors = await validate(
         plainToInstance(CreateEquipmentListingDto, {
-          listingType: 'EQUIPMENT_SALE',
+          dealType: 'SALE',
           price: -10,
           year: 1800,
         }),
@@ -668,7 +668,7 @@ describe('Parts Validation fieldErrors (F7)', () => {
           .send({
             title: 'x',
             price: -999,
-            listingType: 'INVALID_ENUM_MARKER',
+            dealType: 'INVALID_ENUM_MARKER',
           })
           .expect(HttpStatus.BAD_REQUEST);
 
@@ -676,7 +676,7 @@ describe('Parts Validation fieldErrors (F7)', () => {
         expect(res.body.statusCode).toBe(400);
         expect(typeof res.body.message).toBe('string');
         expect(res.body.fieldErrors.some((f: { field: string }) => f.field === 'price')).toBe(true);
-        expect(res.body.fieldErrors.some((f: { field: string }) => f.field === 'listingType')).toBe(
+        expect(res.body.fieldErrors.some((f: { field: string }) => f.field === 'dealType')).toBe(
           true,
         );
         expect(JSON.stringify(res.body)).not.toContain('INVALID_ENUM_MARKER');

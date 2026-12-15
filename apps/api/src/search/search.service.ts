@@ -75,12 +75,12 @@ interface IndexConfig {
 export const INDEX_CONFIGS: Record<IndexName, IndexConfig> = {
   listings: {
     searchableAttributes: ['title', 'description', 'make', 'model'],
-    filterableAttributes: ['price', 'make', 'model', 'year', 'fuelType', 'transmission', 'condition', 'governorateId', 'wilayaId', 'listingType', 'status', 'isPremium', 'ownerId'],
+    filterableAttributes: ['price', 'make', 'model', 'year', 'fuelType', 'transmission', 'condition', 'governorateId', 'wilayaId', 'dealType', 'status', 'isPremium', 'ownerId'],
     sortableAttributes: ['price', 'createdAt', 'year', 'mileage', 'viewCount'],
   },
   parts: {
     searchableAttributes: ['title', 'description', 'partNumber', 'compatibleMakes'],
-    filterableAttributes: ['price', 'partCategory', 'condition', 'compatibleMakes', 'governorateId', 'wilayaId', 'status', 'isOriginal', 'hasWarranty', 'compatibleVehicleTypes', 'ownerId'],
+    filterableAttributes: ['price', 'partCategory', 'dealType', 'condition', 'compatibleMakes', 'governorateId', 'wilayaId', 'status', 'isOriginal', 'hasWarranty', 'compatibleVehicleTypes', 'ownerId'],
     sortableAttributes: ['price', 'createdAt'],
   },
   services: {
@@ -95,12 +95,12 @@ export const INDEX_CONFIGS: Record<IndexName, IndexConfig> = {
   },
   buses: {
     searchableAttributes: ['title', 'description', 'make', 'model'],
-    filterableAttributes: ['price', 'busListingType', 'busType', 'make', 'governorateId', 'wilayaId', 'status', 'capacity', 'isPremium', 'ownerId'],
+    filterableAttributes: ['price', 'dealType', 'busType', 'make', 'governorateId', 'wilayaId', 'status', 'capacity', 'isPremium', 'ownerId'],
     sortableAttributes: ['price', 'createdAt', 'viewCount', 'capacity'],
   },
   equipment: {
     searchableAttributes: ['title', 'description', 'make', 'model'],
-    filterableAttributes: ['price', 'dailyPrice', 'equipmentType', 'listingType', 'make', 'condition', 'governorateId', 'wilayaId', 'status', 'isPremium', 'ownerId'],
+    filterableAttributes: ['price', 'dailyPrice', 'equipmentType', 'dealType', 'make', 'condition', 'governorateId', 'wilayaId', 'status', 'isPremium', 'ownerId'],
     sortableAttributes: ['price', 'dailyPrice', 'createdAt', 'viewCount'],
   },
   operators: {
@@ -112,41 +112,14 @@ export const INDEX_CONFIGS: Record<IndexName, IndexConfig> = {
 /** Price column per index, first match wins (filter, sort and fallback all read FILTER_SUPPORT). */
 const PRICE_FIELD_PRIORITY = ['price', 'priceFrom', 'salary', 'dailyRate'] as const;
 
-export interface ListingTypeFilterConfig {
-  attribute: string;
-  map: (value: string) => string;
-}
-
 export type MakeFilterMode = 'make' | 'compatibleMakes' | null;
 
 export interface FilterSupport {
   priceField: string | null;
   condition: boolean;
-  listingType: ListingTypeFilterConfig | null;
+  dealType: boolean;
   make: MakeFilterMode;
   category: string | null;
-}
-
-/** Maps public listingType filter values (SALE/RENTAL) to each index's enum values (D-455). */
-const EQUIPMENT_LISTING_TYPE_MAP: Record<string, string> = {
-  SALE: 'EQUIPMENT_SALE',
-  RENTAL: 'EQUIPMENT_RENT',
-};
-
-function buildListingTypeSupport(indexName: IndexName, has: (attr: string) => boolean): ListingTypeFilterConfig | null {
-  if (indexName === INDEXES.EQUIPMENT && has('listingType')) {
-    return {
-      attribute: 'listingType',
-      map: (value: string) => EQUIPMENT_LISTING_TYPE_MAP[value] ?? value,
-    };
-  }
-  if (has('listingType')) {
-    return {
-      attribute: 'listingType',
-      map: (value: string) => value,
-    };
-  }
-  return null;
 }
 
 /** ONE filter capability table, derived from INDEX_CONFIGS. */
@@ -159,7 +132,7 @@ export const FILTER_SUPPORT: Record<IndexName, FilterSupport> = Object.fromEntri
       {
         priceField: PRICE_FIELD_PRIORITY.find(has) ?? null,
         condition: has('condition'),
-        listingType: buildListingTypeSupport(indexName, has),
+        dealType: has('dealType'),
         make: has('make') ? 'make' : has('compatibleMakes') ? 'compatibleMakes' : null,
         category: categoryAttr && has(categoryAttr) ? categoryAttr : null,
       },
@@ -167,19 +140,12 @@ export const FILTER_SUPPORT: Record<IndexName, FilterSupport> = Object.fromEntri
   }),
 ) as Record<IndexName, FilterSupport>;
 
-export function toIndexListingType(indexName: IndexName, value: string): string {
-  if (indexName === INDEXES.EQUIPMENT) {
-    return EQUIPMENT_LISTING_TYPE_MAP[value] ?? value;
-  }
-  return value;
-}
-
 /** True when the index supports every filter set in the request (used to build "all"). */
 export function supportsRequestedFilters(indexName: IndexName, dto: SearchQueryDto): boolean {
   const s = FILTER_SUPPORT[indexName];
   if ((dto.minPrice !== undefined || dto.maxPrice !== undefined) && !s.priceField) return false;
   if (dto.condition && !s.condition) return false;
-  if (dto.listingType && !s.listingType) return false;
+  if (dto.dealType && !s.dealType) return false;
   if (dto.make && !s.make) return false;
   if (dto.category && !s.category) return false;
   return true;
@@ -591,9 +557,7 @@ export class SearchService implements OnModuleInit {
       };
     }
     if (dto.condition && s.condition) where.condition = dto.condition;
-    if (dto.listingType && s.listingType) {
-      where[s.listingType.attribute] = s.listingType.map(dto.listingType);
-    }
+    if (dto.dealType && s.dealType) where.dealType = dto.dealType;
     if (dto.make && s.make === 'make') {
       where.make = { contains: dto.make, mode: 'insensitive' };
     } else if (dto.make && s.make === 'compatibleMakes' && resolvedPartsMake) {
@@ -829,9 +793,8 @@ export class SearchService implements OnModuleInit {
       }
     }
     if (dto.condition && s.condition) filters.push(`condition = "${escapeMeiliFilterValue(dto.condition)}"`);
-    if (dto.listingType && s.listingType) {
-      const mapped = s.listingType.map(dto.listingType);
-      filters.push(`${s.listingType.attribute} = "${escapeMeiliFilterValue(mapped)}"`);
+    if (dto.dealType && s.dealType) {
+      filters.push(`dealType = "${escapeMeiliFilterValue(dto.dealType)}"`);
     }
 
     const blockedFilter = buildBlockedOwnersFilter(viewer.blockedOwnerIds);

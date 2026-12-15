@@ -1,7 +1,5 @@
 import {
-  BusListingType,
   BusType,
-  EquipmentListingType,
   EquipmentType,
   FuelType,
   ItemCondition,
@@ -30,12 +28,6 @@ import {
   SERVICE_SPECIALIZATIONS,
 } from './service-specializations.options';
 
-const BUS_LISTING_TYPE_LABELS: Record<BusListingType, string> = {
-  BUS_SALE: 'للبيع',
-  BUS_SALE_WITH_CONTRACT: 'بيع مع عقد تشغيل',
-  BUS_RENT: 'تأجير',
-};
-
 const BUS_TYPE_LABELS: Record<BusType, string> = {
   MINI_BUS: 'ميني باص',
   MEDIUM_BUS: 'حافلة متوسطة',
@@ -44,10 +36,10 @@ const BUS_TYPE_LABELS: Record<BusType, string> = {
   SCHOOL_BUS: 'حافلة مدرسية',
 };
 
-const EQUIPMENT_LISTING_TYPE_LABELS: Record<EquipmentListingType, string> = {
-  EQUIPMENT_SALE: 'معدة للبيع',
-  EQUIPMENT_RENT: 'معدة للإيجار',
-  EQUIPMENT_WANTED: 'مطلوب معدة',
+const DEAL_TYPE_LABELS: Record<ListingType, string> = {
+  SALE: 'للبيع',
+  RENTAL: 'للإيجار',
+  WANTED: 'مطلوب',
 };
 
 const EQUIPMENT_TYPE_LABELS: Record<EquipmentType, string> = {
@@ -82,12 +74,6 @@ const ITEM_CONDITION_LABELS: Record<ItemCondition, string> = {
   GOOD: 'جيد',
   FAIR: 'مقبول',
   POOR: 'للصيانة أو قطع غيار',
-};
-
-const LISTING_TYPE_LABELS: Record<ListingType, string> = {
-  SALE: 'للبيع',
-  RENTAL: 'للإيجار',
-  WANTED: 'مطلوب',
 };
 
 const OPERATOR_TYPE_LABELS: Record<OperatorType, string> = {
@@ -143,16 +129,14 @@ const TRANSMISSION_LABELS: Record<Transmission, string> = {
 
 export interface OptionsContractLabels {
   bodyType: Record<BodyType, string>;
-  busListingType: Record<BusListingType, string>;
   busType: Record<BusType, string>;
   cancellationPolicy: Record<CancellationPolicy, string>;
+  dealType: Record<ListingType, string>;
   driveType: Record<DriveType, string>;
-  equipmentListingType: Record<EquipmentListingType, string>;
   equipmentMake: Record<EquipmentMakeKey, string>;
   equipmentType: Record<EquipmentType, string>;
   fuelType: Record<FuelType, string>;
   itemCondition: Record<ItemCondition, string>;
-  listingType: Record<ListingType, string>;
   operatorType: Record<OperatorType, string>;
   partCategory: Record<PartCategory, string>;
   partCondition: Record<PartCondition, string>;
@@ -164,17 +148,15 @@ export interface OptionsContractLabels {
 
 export interface OptionsContract {
   bodyType: BodyType[];
-  busListingType: BusListingType[];
   busType: BusType[];
   cancellationPolicy: CancellationPolicy[];
+  dealType: ListingType[];
   driveType: DriveType[];
-  equipmentListingType: EquipmentListingType[];
   equipmentMake: EquipmentMakeKey[];
   equipmentType: EquipmentType[];
   fuelType: FuelType[];
   itemCondition: ItemCondition[];
   labels: OptionsContractLabels;
-  listingType: ListingType[];
   operatorType: OperatorType[];
   partCategory: PartCategory[];
   partCondition: PartCondition[];
@@ -208,27 +190,24 @@ function sortStringRecord<K extends string>(record: Record<K, string>): Record<K
 export function buildOptionsContract(): OptionsContract {
   return {
     bodyType: [...BODY_TYPES],
-    busListingType: Object.values(BusListingType),
     busType: Object.values(BusType),
     cancellationPolicy: [...CANCELLATION_POLICIES],
+    dealType: Object.values(ListingType),
     driveType: [...DRIVE_TYPES],
-    equipmentListingType: Object.values(EquipmentListingType),
     equipmentMake: [...EQUIPMENT_MAKE_KEYS],
     equipmentType: Object.values(EquipmentType),
     fuelType: Object.values(FuelType),
     itemCondition: Object.values(ItemCondition),
     labels: {
       bodyType: sortStringRecord(BODY_TYPE_LABELS),
-      busListingType: sortStringRecord(BUS_LISTING_TYPE_LABELS),
       busType: sortStringRecord(BUS_TYPE_LABELS),
       cancellationPolicy: sortStringRecord(CANCELLATION_POLICY_LABELS),
+      dealType: sortStringRecord(DEAL_TYPE_LABELS),
       driveType: sortStringRecord(DRIVE_TYPE_LABELS),
-      equipmentListingType: sortStringRecord(EQUIPMENT_LISTING_TYPE_LABELS),
       equipmentMake: sortStringRecord(EQUIPMENT_MAKE_LABELS),
       equipmentType: sortStringRecord(EQUIPMENT_TYPE_LABELS),
       fuelType: sortStringRecord(FUEL_TYPE_LABELS),
       itemCondition: sortStringRecord(ITEM_CONDITION_LABELS),
-      listingType: sortStringRecord(LISTING_TYPE_LABELS),
       operatorType: sortStringRecord(OPERATOR_TYPE_LABELS),
       partCategory: sortStringRecord(PART_CATEGORY_LABELS),
       partCondition: sortStringRecord(PART_CONDITION_LABELS),
@@ -237,7 +216,6 @@ export function buildOptionsContract(): OptionsContract {
       serviceType: sortStringRecord(SERVICE_TYPE_LABELS),
       transmission: sortStringRecord(TRANSMISSION_LABELS),
     },
-    listingType: Object.values(ListingType),
     operatorType: Object.values(OperatorType),
     partCategory: Object.values(PartCategory),
     partCondition: Object.values(PartCondition),

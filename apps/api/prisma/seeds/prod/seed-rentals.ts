@@ -311,7 +311,7 @@ async function main() {
         doors: r.doors,
         seats: r.seats,
         driveType: r.driveType,
-        listingType: 'RENTAL',
+        dealType: 'RENTAL',
         price: 0,
         currency: 'OMR',
         isPriceNegotiable: false,

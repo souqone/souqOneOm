@@ -2,6 +2,7 @@ import {
   IsString, IsOptional, IsEnum, IsInt, IsBoolean,
   IsNumber, IsArray, Min, Max, MinLength, MaxLength, IsDateString, IsPositive, ValidateIf
 } from 'class-validator';
+import { ListingType } from '@prisma/client';
 
 const EQUIPMENT_TYPES = [
   'EXCAVATOR','CRANE','LOADER','BULLDOZER','FORKLIFT','CONCRETE_MIXER',
@@ -23,28 +24,28 @@ export class CreateEquipmentListingDto {
   @IsEnum(EQUIPMENT_TYPES, { message: 'نوع المعدة غير صالح' })
   equipmentType!: string;
 
-  @IsEnum(['EQUIPMENT_SALE', 'EQUIPMENT_RENT', 'EQUIPMENT_WANTED'], { message: 'نوع الإعلان غير صالح' })
-  listingType!: string;
+  @IsEnum(ListingType, { message: 'نوع الإعلان غير صالح' })
+  dealType!: ListingType;
 
-  @ValidateIf((o: any) => o.listingType !== 'EQUIPMENT_WANTED')
+  @ValidateIf((o: CreateEquipmentListingDto) => o.dealType !== 'WANTED')
   @IsString() 
   @MinLength(2) 
   @MaxLength(50)
   make?: string;
 
-  @ValidateIf((o: any) => o.listingType !== 'EQUIPMENT_WANTED')
+  @ValidateIf((o: CreateEquipmentListingDto) => o.dealType !== 'WANTED')
   @IsString() 
   @MinLength(2) 
   @MaxLength(50)
   model?: string;
 
-  @ValidateIf((o: any) => o.listingType !== 'EQUIPMENT_WANTED')
+  @ValidateIf((o: CreateEquipmentListingDto) => o.dealType !== 'WANTED')
   @IsInt() 
   @Min(1970) 
   @Max(new Date().getFullYear() + 1)
   year?: number;
 
-  @ValidateIf((o: any) => o.listingType !== 'EQUIPMENT_WANTED')
+  @ValidateIf((o: CreateEquipmentListingDto) => o.dealType !== 'WANTED')
   @IsEnum(['NEW','USED','LIKE_NEW','GOOD','FAIR','POOR'])
   condition?: string;
 
@@ -64,19 +65,19 @@ export class CreateEquipmentListingDto {
   features?: string[];
 
   // ── سعر البيع ──
-  @ValidateIf((o: any) => o.listingType === 'EQUIPMENT_SALE')
+  @ValidateIf((o: CreateEquipmentListingDto) => o.dealType === 'SALE')
   @IsNumber() 
   @Min(1)
   price?: number;
 
   // ── سعر الإيجار الاسترشادي ──
-  @ValidateIf((o: any) => o.listingType === 'EQUIPMENT_RENT')
+  @ValidateIf((o: CreateEquipmentListingDto) => o.dealType === 'RENTAL')
   @IsOptional()
   @IsNumber() 
   @Min(1)
   dailyPrice?: number;
 
-  @ValidateIf((o: any) => o.listingType === 'EQUIPMENT_RENT')
+  @ValidateIf((o: CreateEquipmentListingDto) => o.dealType === 'RENTAL')
   @IsOptional()
   @IsNumber() 
   @Min(1)
@@ -94,14 +95,14 @@ export class CreateEquipmentListingDto {
   @IsOptional() @IsBoolean()
   deliveryAvailable?: boolean;
 
-  // ── حقول EQUIPMENT_WANTED ──
-  @ValidateIf((o: any) => o.listingType === 'EQUIPMENT_WANTED')
+  // ── حقول WANTED ──
+  @ValidateIf((o: CreateEquipmentListingDto) => o.dealType === 'WANTED')
   @IsOptional()
   @IsNumber() 
   @Min(1)
   budgetMin?: number;
 
-  @ValidateIf((o: any) => o.listingType === 'EQUIPMENT_WANTED')
+  @ValidateIf((o: CreateEquipmentListingDto) => o.dealType === 'WANTED')
   @IsNumber() 
   @Min(1)
   budgetMax?: number;
@@ -115,7 +116,7 @@ export class CreateEquipmentListingDto {
   @IsOptional() @IsDateString()
   endDate?: string;
 
-  @ValidateIf((o: any) => o.listingType === 'EQUIPMENT_WANTED')
+  @ValidateIf((o: CreateEquipmentListingDto) => o.dealType === 'WANTED')
   @IsInt() 
   @Min(1)
   quantity?: number;

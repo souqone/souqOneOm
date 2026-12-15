@@ -24,7 +24,7 @@ describe('EquipmentListingsService - Soft Delete (Task EB3)', () => {
     slug: 'excavator-cat-320d-eq-100',
     description: 'Heavy excavator for construction',
     equipmentType: 'EXCAVATOR',
-    listingType: 'EQUIPMENT_SALE',
+    dealType: 'SALE',
     status: 'ACTIVE',
     version: 2,
     deletedAt: null,

@@ -1,5 +1,6 @@
 import { IsOptional, IsString, IsInt, IsIn, IsNumber, Min, Max, MaxLength } from 'class-validator';
 import { Type } from 'class-transformer';
+import { ListingType } from '@prisma/client';
 import { SEARCHABLE_INDEXES, SearchableIndex } from '../search-visibility';
 
 /** Max length of the free-text search query. */
@@ -70,10 +71,10 @@ export class SearchQueryDto {
   @IsIn(SEARCH_CONDITION_VALUES)
   condition?: string;
 
-  /** Listing type filter (SALE / RENTAL) */
+  /** Deal type filter (SALE / RENTAL / WANTED) */
   @IsOptional()
-  @IsIn(['SALE', 'RENTAL'])
-  listingType?: string;
+  @IsIn(Object.values(ListingType))
+  dealType?: ListingType;
 
   /** Sort: price:asc, price:desc, newest, createdAt:desc */
   @IsOptional()

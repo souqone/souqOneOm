@@ -83,7 +83,7 @@ export class CreateListingDto {
 
   @IsOptional()
   @IsEnum(ListingType, { message: 'نوع الإعلان غير صالح' })
-  listingType?: ListingType;
+  dealType?: ListingType;
 
   // سعر الإيجار الاسترشادي
   @IsOptional()

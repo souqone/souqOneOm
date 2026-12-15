@@ -134,7 +134,7 @@ describe('Owner Content Visibility & Lifecycle Integration (e2e)', () => {
           model: 'Coaster',
           year: 2021,
           capacity: 30,
-          busListingType: 'BUS_SALE',
+          dealType: 'SALE',
           busType: 'COASTER',
           status: 'ACTIVE',
           hiddenByOwnerStatus: false,

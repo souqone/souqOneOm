@@ -119,7 +119,7 @@ export class QueryListingsDto {
 
   @IsOptional()
   @IsEnum(ListingType, { message: 'نوع الإعلان غير صالح' })
-  listingType?: ListingType;
+  dealType?: ListingType;
 
   @IsOptional()
   @IsIn(['createdAt', 'price', 'year', 'mileage', 'viewCount'], { message: 'حقل الترتيب غير صالح' })

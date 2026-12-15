@@ -205,7 +205,7 @@ export class ListingsService {
     }
 
     // Rental / Sale Validation
-    if (cleanDto.listingType === 'RENTAL') {
+    if (cleanDto.dealType === 'RENTAL') {
       if (!cleanDto.dailyPrice || cleanDto.dailyPrice <= 0) {
         throw new BadRequestException('سعر الإيجار اليومي مطلوب لإعلانات الإيجار');
       }
@@ -259,7 +259,7 @@ export class ListingsService {
           currency: cleanDto.currency ?? 'OMR',
           isPriceNegotiable: cleanDto.isPriceNegotiable ?? false,
           condition: cleanDto.condition ?? 'USED',
-          listingType: cleanDto.listingType ?? 'SALE',
+          dealType: cleanDto.dealType ?? 'SALE',
           dailyPrice: cleanDto.dailyPrice ? new Prisma.Decimal(cleanDto.dailyPrice) : undefined,
           monthlyPrice: cleanDto.monthlyPrice ? new Prisma.Decimal(cleanDto.monthlyPrice) : undefined,
           withDriver: cleanDto.withDriver ?? false,
@@ -380,7 +380,7 @@ export class ListingsService {
     if (query.governorateId) where.governorateId = query.governorateId;
     if (query.wilayaId) where.wilayaId = query.wilayaId;
     if (query.sellerId) where.sellerId = query.sellerId;
-    if (query.listingType) where.listingType = query.listingType;
+    if (query.dealType) where.dealType = query.dealType;
     where.status = effectiveStatus;
     where.hiddenByOwnerStatus = false;
     where.hiddenByModeration = false;
@@ -515,7 +515,7 @@ export class ListingsService {
     const cached = await this.redis.get<any>(cacheKey);
     if (cached) return cached;
 
-    const referencePrice = original.listingType === 'RENTAL' ? original.dailyPrice : original.price;
+    const referencePrice = original.dealType === 'RENTAL' ? original.dailyPrice : original.price;
     const toNum = (val: any): number => {
       if (val == null) return 0;
       if (typeof val === 'number') return val;
@@ -533,12 +533,12 @@ export class ListingsService {
       status: 'ACTIVE',
       hiddenByOwnerStatus: false,
       hiddenByModeration: false,
-      listingType: original.listingType,
+      dealType: original.dealType,
       make: { equals: original.make, mode: 'insensitive' },
       model: { equals: original.model, mode: 'insensitive' },
       year: { gte: original.year - 3, lte: original.year + 3 },
       ...(hasPrice
-        ? original.listingType === 'RENTAL'
+        ? original.dealType === 'RENTAL'
           ? { dailyPrice: { gte: new Prisma.Decimal(priceMin!), lte: new Prisma.Decimal(priceMax!) } }
           : { price: { gte: new Prisma.Decimal(priceMin!), lte: new Prisma.Decimal(priceMax!) } }
         : {}),
@@ -556,8 +556,8 @@ export class ListingsService {
     let sortedNarrow = narrowCandidates;
     if (hasPrice) {
       sortedNarrow = [...narrowCandidates].sort((a, b) => {
-        const aPrice = toNum(original.listingType === 'RENTAL' ? a.dailyPrice : a.price);
-        const bPrice = toNum(original.listingType === 'RENTAL' ? b.dailyPrice : b.price);
+        const aPrice = toNum(original.dealType === 'RENTAL' ? a.dailyPrice : a.price);
+        const bPrice = toNum(original.dealType === 'RENTAL' ? b.dailyPrice : b.price);
         const diffA = Math.abs(aPrice - numericPrice);
         const diffB = Math.abs(bPrice - numericPrice);
         if (diffA !== diffB) return diffA - diffB;
@@ -575,7 +575,7 @@ export class ListingsService {
         status: 'ACTIVE',
         hiddenByOwnerStatus: false,
         hiddenByModeration: false,
-        listingType: original.listingType,
+        dealType: original.dealType,
         make: { equals: original.make, mode: 'insensitive' },
       };
 
@@ -627,7 +627,7 @@ export class ListingsService {
 
     // Merged state validation
     const hasRentalFieldChange =
-      dto.listingType !== undefined ||
+      dto.dealType !== undefined ||
       dto.dailyPrice !== undefined ||
       dto.monthlyPrice !== undefined ||
       dto.withDriver !== undefined ||
@@ -636,10 +636,10 @@ export class ListingsService {
       dto.kmLimitPerDay !== undefined;
 
     if (hasRentalFieldChange) {
-      const effectiveListingType = dto.listingType !== undefined ? dto.listingType : listing.listingType;
+      const effectiveDealType = dto.dealType !== undefined ? dto.dealType : listing.dealType;
       const effectiveDailyPrice = dto.dailyPrice !== undefined ? dto.dailyPrice : Number(listing.dailyPrice);
 
-      if (effectiveListingType === 'RENTAL') {
+      if (effectiveDealType === 'RENTAL') {
         if (!effectiveDailyPrice || effectiveDailyPrice <= 0) {
           throw new BadRequestException('سعر الإيجار اليومي مطلوب لإعلانات الإيجار');
         }
@@ -709,7 +709,7 @@ export class ListingsService {
     }
     if (dto.latitude !== undefined) data.latitude = dto.latitude;
     if (dto.longitude !== undefined) data.longitude = dto.longitude;
-    if (dto.listingType !== undefined) data.listingType = dto.listingType;
+    if (dto.dealType !== undefined) data.dealType = dto.dealType;
     if (dto.dailyPrice !== undefined) data.dailyPrice = dto.dailyPrice ? new Prisma.Decimal(dto.dailyPrice) : null;
     if (dto.monthlyPrice !== undefined) data.monthlyPrice = dto.monthlyPrice ? new Prisma.Decimal(dto.monthlyPrice) : null;
     if (dto.withDriver !== undefined) data.withDriver = dto.withDriver;

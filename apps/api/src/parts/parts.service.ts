@@ -109,6 +109,7 @@ export class PartsService {
           slug,
           description: dto.description,
           partCategory: dto.partCategory,
+          dealType: dto.dealType ?? 'SALE',
           condition: dto.condition ?? 'USED',
           partNumber: dto.partNumber,
           compatibleMakes: normalizedMakes,
@@ -199,6 +200,7 @@ export class PartsService {
       ];
     }
     if (query.partCategory) where.partCategory = query.partCategory;
+    if (query.dealType) where.dealType = query.dealType;
     if (query.condition) where.condition = query.condition;
     if (query.make) {
       const normalizedMake = await this.partMakesNormalizer.resolveFilterMake(query.make);
@@ -373,6 +375,7 @@ export class PartsService {
     if (dto.title !== undefined) data.title = dto.title;
     if (dto.description !== undefined) data.description = dto.description;
     if (dto.partCategory !== undefined) data.partCategory = dto.partCategory;
+    if (dto.dealType !== undefined) data.dealType = dto.dealType;
     if (dto.condition !== undefined) data.condition = dto.condition;
     if (dto.partNumber !== undefined) data.partNumber = dto.partNumber;
     if (dto.compatibleMakes !== undefined) {

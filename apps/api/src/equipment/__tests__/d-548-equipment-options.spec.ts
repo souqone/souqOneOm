@@ -9,12 +9,12 @@ import { partialDto } from '../../../test/helpers/dto-builders';
 
 describe('D-548: Equipment query validation, conditions IN, and canonical make', () => {
   describe('QueryEquipmentListingsDto enum validation', () => {
-    it('rejects unknown equipmentType, listingType, condition, and conditions with validation errors (400)', async () => {
+    it('rejects unknown equipmentType, dealType, condition, and conditions with validation errors (400)', async () => {
       const badEquip = plainToInstance(QueryEquipmentListingsDto, { equipmentType: 'SPACESHIP' });
       expect((await validate(badEquip)).find((e) => e.property === 'equipmentType')).toBeDefined();
 
-      const badListing = plainToInstance(QueryEquipmentListingsDto, { listingType: 'INVALID' });
-      expect((await validate(badListing)).find((e) => e.property === 'listingType')).toBeDefined();
+      const badListing = plainToInstance(QueryEquipmentListingsDto, { dealType: 'INVALID' });
+      expect((await validate(badListing)).find((e) => e.property === 'dealType')).toBeDefined();
 
       const badCond = plainToInstance(QueryEquipmentListingsDto, { condition: 'BROKEN' });
       expect((await validate(badCond)).find((e) => e.property === 'condition')).toBeDefined();
@@ -26,7 +26,7 @@ describe('D-548: Equipment query validation, conditions IN, and canonical make',
     it('accepts valid comma-separated conditions and transforms them into an ItemCondition array', async () => {
       const dto = plainToInstance(QueryEquipmentListingsDto, {
         equipmentType: 'EXCAVATOR',
-        listingType: 'EQUIPMENT_SALE',
+        dealType: 'SALE',
         conditions: 'USED,LIKE_NEW,GOOD,FAIR,POOR',
       });
       const errors = await validate(dto);
@@ -69,7 +69,7 @@ describe('D-548: Equipment query validation, conditions IN, and canonical make',
             userId: 'u-1',
             deletedAt: null,
             status: 'ACTIVE',
-            listingType: 'EQUIPMENT_SALE',
+            dealType: 'SALE',
             version: 1,
           }),
           create: jest.fn().mockResolvedValue({ id: 'eq-1', title: 'Test' }),
@@ -105,7 +105,7 @@ describe('D-548: Equipment query validation, conditions IN, and canonical make',
           title: 'حفار كاتربيلر',
           description: 'بحالة ممتازة',
           equipmentType: 'EXCAVATOR',
-          listingType: 'EQUIPMENT_SALE',
+          dealType: 'SALE',
           make: '  Caterpillar  ',
           price: 15000,
           governorateId: 1,

@@ -85,7 +85,8 @@ const mockBus = {
   title: 'حافلة تويوتا كوستر',
   slug: 'test-bus-slug',
   description: 'حافلة ممتازة للنقل',
-  busListingType: 'BUS_SALE',
+  dealType: 'SALE',
+  hasContract: false,
   busType: 'COASTER',
   make: 'Toyota',
   model: 'Coaster',
@@ -535,7 +536,7 @@ describe('BusesService', () => {
       await service.create(invalidInput<CreateBusListingDto>({
         title: 'حافلة جديدة',
         description: 'وصف',
-        busListingType: 'BUS_SALE',
+        dealType: 'SALE',
         busType: 'COASTER',
         governorate: 'مسقط',
       }, 'legacy governorate field in test'), 'user-1');
@@ -591,7 +592,7 @@ describe('BusesService', () => {
       const dto = partialDto<CreateBusListingDto>({
         title: 'حافلة للإيجار',
         description: 'حافلة 30 راكب مع سائق',
-        busListingType: 'BUS_RENT',
+        dealType: 'RENTAL',
         busType: 'COASTER',
         make: 'Toyota',
         model: 'Coaster',
@@ -609,7 +610,7 @@ describe('BusesService', () => {
           userId: 'user-1',
           title: 'حافلة للإيجار',
           description: 'حافلة 30 راكب مع سائق',
-          busListingType: 'BUS_RENT',
+          dealType: 'RENTAL',
           price: null,
           deletedAt: null,
           createdAt: { gte: expect.any(Date) },
@@ -625,7 +626,7 @@ describe('BusesService', () => {
       const dto = partialDto<CreateBusListingDto>({
         title: 'حافلة للبيع',
         description: 'حافلة نظيفة جداً',
-        busListingType: 'BUS_SALE',
+        dealType: 'SALE',
         busType: 'COASTER',
         make: 'Toyota',
         model: 'Coaster',

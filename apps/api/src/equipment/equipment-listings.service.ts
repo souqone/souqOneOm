@@ -10,7 +10,7 @@ import {
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { LISTING_EVENTS, ListingEventPayload } from '../common/events/listing.events';
-import { Prisma, EquipmentType, EquipmentListingType, ItemCondition, ListingStatus, ReportTargetType } from '@prisma/client';
+import { Prisma, EquipmentType, ItemCondition, ListingStatus, ReportTargetType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateEquipmentListingDto } from './dto/create-equipment-listing.dto';
 import { UpdateEquipmentListingDto } from './dto/update-equipment-listing.dto';
@@ -76,7 +76,7 @@ export class EquipmentListingsService {
     });
     await this.sellerContactGate.assertCanPublish(userId);
     const cleanDto = stripDeprecatedContactFields(dto);
-    if (cleanDto.listingType === 'EQUIPMENT_WANTED') {
+    if (cleanDto.dealType === 'WANTED') {
       cleanDto.price = undefined;
       cleanDto.dailyPrice = undefined;
       cleanDto.monthlyPrice = undefined;
@@ -84,13 +84,13 @@ export class EquipmentListingsService {
       cleanDto.model = undefined;
       cleanDto.year = undefined;
       cleanDto.condition = undefined;
-    } else if (cleanDto.listingType === 'EQUIPMENT_SALE') {
+    } else if (cleanDto.dealType === 'SALE') {
       cleanDto.dailyPrice = undefined;
       cleanDto.monthlyPrice = undefined;
       cleanDto.budgetMin = undefined;
       cleanDto.budgetMax = undefined;
       cleanDto.quantity = undefined;
-    } else if (cleanDto.listingType === 'EQUIPMENT_RENT') {
+    } else if (cleanDto.dealType === 'RENTAL') {
       cleanDto.price = undefined;
       cleanDto.budgetMin = undefined;
       cleanDto.budgetMax = undefined;
@@ -106,7 +106,7 @@ export class EquipmentListingsService {
         title: cleanDto.title,
         description: cleanDto.description,
         equipmentType: cleanDto.equipmentType as EquipmentType,
-        listingType: cleanDto.listingType as EquipmentListingType,
+        dealType: cleanDto.dealType,
         price: cleanDto.price != null ? new Prisma.Decimal(cleanDto.price) : null,
         deletedAt: null,
         createdAt: { gte: fiveMinutesAgo },
@@ -124,7 +124,7 @@ export class EquipmentListingsService {
           slug: generateSlug(cleanDto.title),
           description: cleanDto.description,
           equipmentType: cleanDto.equipmentType as EquipmentType,
-          listingType: cleanDto.listingType as EquipmentListingType,
+          dealType: cleanDto.dealType,
           make: trimEquipmentMake(cleanDto.make),
           model: cleanDto.model,
           year: cleanDto.year,
@@ -212,7 +212,7 @@ export class EquipmentListingsService {
 
     // ─── Existing filters ────────────────────────────────────────────────────
     if (q.equipmentType) where.equipmentType = q.equipmentType;
-    if (q.listingType) where.listingType = q.listingType;
+    if (q.dealType) where.dealType = q.dealType;
     if (q.governorateId) where.governorateId = q.governorateId;
     if (q.wilayaId) where.wilayaId = q.wilayaId;
     if (q.userId) where.userId = q.userId;
@@ -257,19 +257,19 @@ export class EquipmentListingsService {
         ...(q.minPrice != null && { gte: new Prisma.Decimal(q.minPrice) }),
         ...(q.maxPrice != null && { lte: new Prisma.Decimal(q.maxPrice) }),
       };
-      if (q.listingType === 'EQUIPMENT_RENT') {
+      if (q.dealType === 'RENTAL') {
         where.dailyPrice = priceFilter;
       } else {
-        // Applies to EQUIPMENT_SALE or unspecified listingType
+        // Applies to SALE or unspecified dealType
         where.price = priceFilter;
       }
     }
 
     let orderBy: Prisma.EquipmentListingOrderByWithRelationInput = { createdAt: 'desc' };
     if (q.sortBy === 'price_asc') {
-      orderBy = q.listingType === 'EQUIPMENT_RENT' ? { dailyPrice: 'asc' } : { price: 'asc' };
+      orderBy = q.dealType === 'RENTAL' ? { dailyPrice: 'asc' } : { price: 'asc' };
     } else if (q.sortBy === 'price_desc') {
-      orderBy = q.listingType === 'EQUIPMENT_RENT' ? { dailyPrice: 'desc' } : { price: 'desc' };
+      orderBy = q.dealType === 'RENTAL' ? { dailyPrice: 'desc' } : { price: 'desc' };
     } else if (q.sortBy === 'year_desc') {
       orderBy = { year: 'desc' };
     } else if (q.sortBy === 'views_desc') {
@@ -365,15 +365,15 @@ export class EquipmentListingsService {
         hiddenByModeration: true,
         deletedAt: true,
         equipmentType: true,
-        listingType: true,
+        dealType: true,
         make: true,
         year: true,
         price: true,
         dailyPrice: true,
       },
       buildSearch: (original) => {
-        const isWanted = original.listingType === 'EQUIPMENT_WANTED';
-        const isRent = original.listingType === 'EQUIPMENT_RENT';
+        const isWanted = original.dealType === 'WANTED';
+        const isRent = original.dealType === 'RENTAL';
         const priceField = isRent ? 'dailyPrice' : 'price';
         const reference = isRent ? original.dailyPrice : original.price;
         const priceWindow = buildSimilarPriceWindow(priceField, reference, !isWanted);
@@ -399,7 +399,7 @@ export class EquipmentListingsService {
             hiddenByOwnerStatus: false,
             hiddenByModeration: false,
             equipmentType: original.equipmentType,
-            listingType: original.listingType,
+            dealType: original.dealType,
           },
           narrowWhere,
           broaderWhere: Object.keys(broaderWhere).length > 0 ? broaderWhere : undefined,
@@ -473,7 +473,7 @@ export class EquipmentListingsService {
       }
     }
 
-    const effectiveListingType = dto.listingType ?? item.listingType;
+    const effectiveDealType = dto.dealType ?? item.dealType;
 
     // Status state machine validation
     const statusChanged = Boolean(dto.status && dto.status !== item.status);
@@ -485,19 +485,19 @@ export class EquipmentListingsService {
         );
       }
 
-      if (effectiveListingType === 'EQUIPMENT_WANTED' && (dto.status === 'SOLD' || dto.status === 'RENTED')) {
+      if (effectiveDealType === 'WANTED' && (dto.status === 'SOLD' || dto.status === 'RENTED')) {
         throw new BadRequestException(
-          `INVALID_STATUS_TRANSITION: EQUIPMENT_WANTED listings may only transition between ACTIVE and ARCHIVED`,
+          `INVALID_STATUS_TRANSITION: WANTED listings may only transition between ACTIVE and ARCHIVED`,
         );
       }
-      if (dto.status === 'SOLD' && effectiveListingType !== 'EQUIPMENT_SALE') {
+      if (dto.status === 'SOLD' && effectiveDealType !== 'SALE') {
         throw new BadRequestException(
-          `INVALID_STATUS_TRANSITION: ${dto.status} is only allowed for EQUIPMENT_SALE`,
+          `INVALID_STATUS_TRANSITION: ${dto.status} is only allowed for SALE`,
         );
       }
-      if (dto.status === 'RENTED' && effectiveListingType !== 'EQUIPMENT_RENT') {
+      if (dto.status === 'RENTED' && effectiveDealType !== 'RENTAL') {
         throw new BadRequestException(
-          `INVALID_STATUS_TRANSITION: ${dto.status} is only allowed for EQUIPMENT_RENT`,
+          `INVALID_STATUS_TRANSITION: ${dto.status} is only allowed for RENTAL`,
         );
       }
 
@@ -509,17 +509,17 @@ export class EquipmentListingsService {
 
     const data: Record<string, unknown> = {};
     
-    if (effectiveListingType === 'EQUIPMENT_WANTED') {
+    if (effectiveDealType === 'WANTED') {
       dto.price = undefined; dto.dailyPrice = undefined; dto.monthlyPrice = undefined;
       dto.make = undefined; dto.model = undefined; dto.year = undefined; dto.condition = undefined;
       data.price = null; data.dailyPrice = null; data.monthlyPrice = null;
       data.make = null; data.model = null; data.year = null; data.condition = null;
-    } else if (effectiveListingType === 'EQUIPMENT_SALE') {
+    } else if (effectiveDealType === 'SALE') {
       dto.dailyPrice = undefined; dto.monthlyPrice = undefined;
       dto.budgetMin = undefined; dto.budgetMax = undefined; dto.quantity = undefined;
       data.dailyPrice = null; data.monthlyPrice = null;
       data.budgetMin = null; data.budgetMax = null; data.quantity = null;
-    } else if (effectiveListingType === 'EQUIPMENT_RENT') {
+    } else if (effectiveDealType === 'RENTAL') {
       dto.price = undefined; dto.budgetMin = undefined; dto.budgetMax = undefined; dto.quantity = undefined;
       data.price = null; data.budgetMin = null; data.budgetMax = null; data.quantity = null;
     }
@@ -527,7 +527,7 @@ export class EquipmentListingsService {
     if (dto.title !== undefined) data.title = dto.title;
     if (dto.description !== undefined) data.description = dto.description;
     if (dto.equipmentType !== undefined) data.equipmentType = dto.equipmentType as EquipmentType;
-    if (dto.listingType !== undefined) data.listingType = dto.listingType as EquipmentListingType;
+    if (dto.dealType !== undefined) data.dealType = dto.dealType;
     if (dto.make !== undefined) data.make = trimEquipmentMake(dto.make) ?? null;
     if (dto.model !== undefined) data.model = dto.model;
     if (dto.year !== undefined) data.year = dto.year;

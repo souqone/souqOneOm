@@ -25,7 +25,7 @@ describe('EquipmentListingsService - Optimistic Concurrency (version)', () => {
     status: 'ACTIVE',
     version: 3,
     title: 'Bulldozer CAT D6',
-    listingType: 'EQUIPMENT_SALE',
+    dealType: 'SALE',
     equipmentType: 'BULLDOZER',
     governorateId: null,
     wilayaId: null,
