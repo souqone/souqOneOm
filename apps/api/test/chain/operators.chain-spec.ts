@@ -102,12 +102,12 @@ describe('Chain Test — Operators (Real Meilisearch + Contract Gate)', () => {
       .patch(`/api/operators/${id}`)
       .set('Authorization', `Bearer ${seller.accessToken}`)
       .set(CONTRACT_HEADERS)
-      .send({ operatorType: 'DRIVER' })
+      .send({ equipmentTypes: ['LOADER'] })
       .expect(200);
 
     // Filter again
     const listedAfter = await request(app.getHttpServer())
-      .get('/api/operators?operatorType=DRIVER')
+      .get('/api/operators?operatorType=OPERATOR&equipmentType=LOADER')
       .set(CONTRACT_HEADERS)
       .expect(200);
     expect(listedAfter.body.items.some((x: { id: string }) => x.id === id)).toBe(true);
