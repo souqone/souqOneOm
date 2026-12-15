@@ -107,6 +107,7 @@ class MockRedisService {
   async publish(_channel: string, _message: any) {}
   async subscribe(_channel: string, _callback: any) {}
   async unsubscribe(_channel: string) {}
+  async getOnlineUserIds(_userIds: string[]): Promise<Set<string>> { return new Set(); }
 }
 
 /** Mock MailService — captures codes sent during tests without real external sends */
