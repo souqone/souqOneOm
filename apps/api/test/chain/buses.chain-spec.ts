@@ -75,6 +75,7 @@ describe('Chain Test — Buses (Real Meilisearch + Contract Gate)', () => {
       .expect(201);
 
     const id: string = created.body.id;
+    const version: number = created.body.version ?? 1;
     expect(id).toBeTruthy();
 
     // List filter
@@ -106,7 +107,7 @@ describe('Chain Test — Buses (Real Meilisearch + Contract Gate)', () => {
       .patch(`/api/buses/${id}`)
       .set('Authorization', `Bearer ${seller.accessToken}`)
       .set(CONTRACT_HEADERS)
-      .send({ busType: 'LARGE_BUS' })
+      .send({ busType: 'LARGE_BUS', version })
       .expect(200);
 
     // Filter again
