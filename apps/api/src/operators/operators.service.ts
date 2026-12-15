@@ -182,7 +182,9 @@ export class OperatorsService {
     if (blockedIds.length > 0) {
       where.AND = [{ userId: { notIn: blockedIds } }];
     }
-    if (q.operatorType) where.operatorType = q.operatorType as OperatorType;
+    if (q.operatorType) where.operatorType = q.operatorType;
+    if (q.equipmentType) where.equipmentTypes = { has: q.equipmentType };
+    if (q.isPriceNegotiable === true) where.isPriceNegotiable = true;
     if (q.governorateId) where.governorateId = q.governorateId;
     if (q.wilayaId) where.wilayaId = q.wilayaId;
     if (q.userId) where.userId = q.userId;
