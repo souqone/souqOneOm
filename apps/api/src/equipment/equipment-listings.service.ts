@@ -33,6 +33,7 @@ import {
   executeSimilarListingsQuery,
 } from '../common/utils/similar-listings.util';
 import { EquipmentViewCounterService } from './equipment-view-counter.service';
+import { normalizeEquipmentMake } from '../common/options';
 import { UserBlocksService } from '../moderation/user-blocks.service';
 import { ContentFilterService } from '../moderation/content-filter.service';
 
@@ -124,7 +125,7 @@ export class EquipmentListingsService {
           description: cleanDto.description,
           equipmentType: cleanDto.equipmentType as EquipmentType,
           listingType: cleanDto.listingType as EquipmentListingType,
-          make: cleanDto.make,
+          make: normalizeEquipmentMake(cleanDto.make),
           model: cleanDto.model,
           year: cleanDto.year,
           condition: (cleanDto.condition as ItemCondition) ?? 'USED',
@@ -210,8 +211,8 @@ export class EquipmentListingsService {
     }
 
     // ─── Existing filters ────────────────────────────────────────────────────
-    if (q.equipmentType) where.equipmentType = q.equipmentType as EquipmentType;
-    if (q.listingType) where.listingType = q.listingType as EquipmentListingType;
+    if (q.equipmentType) where.equipmentType = q.equipmentType;
+    if (q.listingType) where.listingType = q.listingType;
     if (q.governorateId) where.governorateId = q.governorateId;
     if (q.wilayaId) where.wilayaId = q.wilayaId;
     if (q.userId) where.userId = q.userId;
@@ -224,10 +225,19 @@ export class EquipmentListingsService {
     // TODO: migrate to GIN index or Meilisearch for 50K+ records
 
     // ─── Rich filters ────────────────────────────────────────────────────────
-    if (q.condition) where.condition = q.condition as ItemCondition;
+    if (q.conditions && q.conditions.length > 0) {
+      where.condition = { in: q.conditions };
+    } else if (q.condition) {
+      where.condition = q.condition;
+    }
 
-    // make / model: case-insensitive exact match
-    if (q.make) where.make = { equals: q.make, mode: 'insensitive' };
+    // make / model: canonicalized make (key or trimmed custom), case-insensitive exact match
+    if (q.make) {
+      const normalizedMake = normalizeEquipmentMake(q.make);
+      if (normalizedMake) {
+        where.make = { equals: normalizedMake, mode: 'insensitive' };
+      }
+    }
     if (q.model) where.model = { equals: q.model, mode: 'insensitive' };
 
     // year range
@@ -518,7 +528,7 @@ export class EquipmentListingsService {
     if (dto.description !== undefined) data.description = dto.description;
     if (dto.equipmentType !== undefined) data.equipmentType = dto.equipmentType as EquipmentType;
     if (dto.listingType !== undefined) data.listingType = dto.listingType as EquipmentListingType;
-    if (dto.make !== undefined) data.make = dto.make;
+    if (dto.make !== undefined) data.make = normalizeEquipmentMake(dto.make) ?? null;
     if (dto.model !== undefined) data.model = dto.model;
     if (dto.year !== undefined) data.year = dto.year;
     if (dto.condition !== undefined) data.condition = dto.condition as ItemCondition;

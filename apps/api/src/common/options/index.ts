@@ -2,6 +2,7 @@ export * from './body-type.options';
 export * from './drive-type.options';
 export * from './cancellation-policy.options';
 export * from './service-specializations.options';
+export * from './equipment-make.options';
 
 const ARABIC_CHAR_REGEX = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/;
 

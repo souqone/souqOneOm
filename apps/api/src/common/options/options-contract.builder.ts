@@ -17,6 +17,7 @@ import {
   CancellationPolicy,
 } from './cancellation-policy.options';
 import { DRIVE_TYPES, DriveType } from './drive-type.options';
+import { EQUIPMENT_MAKES } from './equipment-make.options';
 import { SERVICE_SPECIALIZATIONS } from './service-specializations.options';
 
 export interface OptionsContract {
@@ -25,6 +26,7 @@ export interface OptionsContract {
   cancellationPolicy: CancellationPolicy[];
   driveType: DriveType[];
   equipmentListingType: EquipmentListingType[];
+  equipmentMake: string[];
   equipmentType: EquipmentType[];
   fuelType: FuelType[];
   itemCondition: ItemCondition[];
@@ -56,6 +58,7 @@ export function buildOptionsContract(): OptionsContract {
     cancellationPolicy: [...CANCELLATION_POLICIES],
     driveType: [...DRIVE_TYPES],
     equipmentListingType: Object.values(EquipmentListingType),
+    equipmentMake: EQUIPMENT_MAKES.map((m) => m.key),
     equipmentType: Object.values(EquipmentType),
     fuelType: Object.values(FuelType),
     itemCondition: Object.values(ItemCondition),
