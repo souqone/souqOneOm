@@ -90,7 +90,7 @@ describe('Chain Test — Buses (Real Meilisearch + Contract Gate)', () => {
       .get(`/api/search?q=${uniqueToken}&entityType=buses`)
       .set(CONTRACT_HEADERS)
       .expect(200);
-    expect(searched.body.hits.some((h: { id: string }) => h.id === id)).toBe(true);
+    expect(searched.body.items.some((h: { id: string }) => h.id === id)).toBe(true);
 
     // Home feed
     await projectToHomeFeed(app, ENTITY_TYPES.BUS_LISTING, id);
