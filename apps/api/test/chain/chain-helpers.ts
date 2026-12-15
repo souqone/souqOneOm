@@ -5,6 +5,7 @@ import { PrismaService } from '../../src/prisma/prisma.service';
 import { SearchService } from '../../src/search/search.service';
 import { MEILI_CLIENT } from '../../src/search/meili.provider';
 import { FeedProjectionService } from '../../src/home-feed/feed-projection.service';
+import type { FeedEntityType } from '../../src/home-feed/home-feed.constants';
 import {
   CLIENT_CONTRACT_UPGRADE_MESSAGE,
   DEFAULT_MIN_CLIENT_CONTRACT,
@@ -116,7 +117,37 @@ export async function projectToHomeFeed(
   entityId: string,
 ): Promise<void> {
   const projection = app.get(FeedProjectionService);
-  await projection.projectEntity(entityType, entityId);
+  await projection.project(entityType as FeedEntityType, entityId);
+}
+
+export async function assertInHomeFeed(
+  app: INestApplication,
+  entityType: EntityType,
+  entityId: string,
+): Promise<void> {
+  await projectToHomeFeed(app, entityType, entityId);
+  const feed = await request(app.getHttpServer())
+    .get('/api/home/feed')
+    .expect(200);
+  const rows: Array<{
+    kind?: string;
+    item?: { id?: string };
+    strip?: { items?: Array<{ id?: string }> };
+    id?: string;
+    entityId?: string;
+  }> = Array.isArray(feed.body?.rows)
+    ? feed.body.rows
+    : Array.isArray(feed.body?.items)
+      ? feed.body.items
+      : [];
+  const found = rows.some(
+    (r) =>
+      r.id === entityId ||
+      r.entityId === entityId ||
+      r.item?.id === entityId ||
+      (Array.isArray(r.strip?.items) && r.strip.items.some((i) => i.id === entityId)),
+  );
+  expect(found).toBe(true);
 }
 
 export async function assertFavoriteCycle(

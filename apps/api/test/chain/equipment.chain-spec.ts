@@ -5,10 +5,10 @@ import { ENTITY_TYPES } from '../../src/common/constants/entity-types.constants'
 import {
   CONTRACT_HEADERS,
   assertFavoriteCycle,
+  assertInHomeFeed,
   assertVersionGate,
   createChainUser,
   ensureLocationSeed,
-  projectToHomeFeed,
   syncRealMeiliAndWait,
 } from './chain-helpers';
 
@@ -93,11 +93,7 @@ describe('Chain Test — Equipment (Real Meilisearch + Contract Gate)', () => {
     expect(searched.body.items.some((h: { id: string }) => h.id === id)).toBe(true);
 
     // Home feed
-    await projectToHomeFeed(app, ENTITY_TYPES.EQUIPMENT_LISTING, id);
-    const feed = await request(app.getHttpServer())
-      .get('/api/home/feed')
-      .expect(200);
-    expect(feed.body.items.some((i: { entityId?: string; id?: string }) => i.entityId === id || i.id === id)).toBe(true);
+    await assertInHomeFeed(app, ENTITY_TYPES.EQUIPMENT_LISTING, id);
 
     // Detail
     const detail = await request(app.getHttpServer())
