@@ -20,28 +20,28 @@ export async function ensureLocationSeed(prisma: PrismaService): Promise<{
   governorateId: number;
   wilayaId: number;
 }> {
-  const gov = await prisma.governorate.upsert({
-    where: { id: 1 },
-    update: {},
-    create: {
-      id: 1,
-      nameAr: 'مسقط',
-      nameEn: 'Muscat',
-      slug: 'muscat',
-    },
-  });
+  let gov = await prisma.governorate.findFirst({ where: { slug: 'muscat' } });
+  if (!gov) {
+    gov = await prisma.governorate.create({
+      data: {
+        nameAr: 'مسقط',
+        nameEn: 'Muscat',
+        slug: 'muscat',
+      },
+    });
+  }
 
-  const wilaya = await prisma.wilaya.upsert({
-    where: { id: 1 },
-    update: {},
-    create: {
-      id: 1,
-      nameAr: 'السيب',
-      nameEn: 'Seeb',
-      slug: 'seeb',
-      governorateId: gov.id,
-    },
-  });
+  let wilaya = await prisma.wilaya.findFirst({ where: { slug: 'seeb' } });
+  if (!wilaya) {
+    wilaya = await prisma.wilaya.create({
+      data: {
+        nameAr: 'السيب',
+        nameEn: 'Seeb',
+        slug: 'seeb',
+        governorateId: gov.id,
+      },
+    });
+  }
 
   return { governorateId: gov.id, wilayaId: wilaya.id };
 }
