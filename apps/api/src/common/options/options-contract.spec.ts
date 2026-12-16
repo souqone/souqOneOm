@@ -22,6 +22,7 @@ import {
   DEAL_TYPE_BY_SECTION,
   DRIVE_TYPES,
   EQUIPMENT_MAKE_KEYS,
+  MAX_IMAGES_BY_SECTION,
   PART_QUANTITIES,
   SERVICE_SPECIALIZATIONS,
   WARRANTY_DURATIONS,
@@ -110,6 +111,13 @@ describe('options-contract (v2) & CI contract check', () => {
     expect(committed.partQuantity).toEqual([...PART_QUANTITIES]);
     expect(committed.compatibleVehicleTypes).toEqual([...COMPATIBLE_VEHICLE_TYPES]);
     expect(committed.workingDays).toEqual([...WORKING_DAYS]);
+    expect(committed.maxImages).toEqual({
+      buses: MAX_IMAGES_BY_SECTION.buses,
+      cars: MAX_IMAGES_BY_SECTION.cars,
+      equipment: MAX_IMAGES_BY_SECTION.equipment,
+      parts: MAX_IMAGES_BY_SECTION.parts,
+      services: MAX_IMAGES_BY_SECTION.services,
+    });
 
     // Service specializations match validator list
     const flatSpecs = Object.values(committed.serviceSpecializations).flat();

@@ -8,7 +8,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { assertBusContractAllowed, assertSectionDealType } from '../common/options';
+import { assertBusContractAllowed, assertSectionDealType, MAX_IMAGES_BY_SECTION } from '../common/options';
 import { throwFieldValidationError } from '../common/validation/field-error.helper';
 import { LISTING_EVENTS, ListingEventPayload } from '../common/events/listing.events';
 import { ListingStatus, Prisma, ReportTargetType } from '@prisma/client';
@@ -221,6 +221,16 @@ export class BusesService {
       contractMonthly: cleanDto.contractMonthly,
       contractDuration: cleanDto.contractDuration,
     });
+    if (!cleanDto.images || cleanDto.images.length === 0) {
+      throwFieldValidationError('images', 'REQUIRED', 'يجب إضافة صورة واحدة على الأقل');
+    }
+    if (cleanDto.images.length > MAX_IMAGES_BY_SECTION.buses) {
+      throwFieldValidationError(
+        'images',
+        'OUT_OF_RANGE',
+        `لا يمكن تجاوز ${MAX_IMAGES_BY_SECTION.buses} صور`,
+      );
+    }
     await this.geoService.validateLocationPair(cleanDto.governorateId, cleanDto.wilayaId);
 
     const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
@@ -280,6 +290,13 @@ export class BusesService {
           longitude: cleanDto.longitude,
           whatsappEnabled: cleanDto.whatsappEnabled ?? false,
           userId,
+          images: {
+            create: cleanDto.images.map((url, i) => ({
+              url,
+              order: i,
+              isPrimary: i === 0,
+            })),
+          },
         },
         include: {
           user: { select: USER_SELECT },
@@ -838,6 +855,13 @@ export class BusesService {
     if (bus.userId !== userId) throw new ForbiddenException('غير مصرح');
 
     const existing = await this.prisma.busListingImage.count({ where: { busListingId: id } });
+    if (existing + urls.length > MAX_IMAGES_BY_SECTION.buses) {
+      throwFieldValidationError(
+        'images',
+        'OUT_OF_RANGE',
+        `الحد الأقصى ${MAX_IMAGES_BY_SECTION.buses} صور لكل إعلان — لديك ${existing} حالياً`,
+      );
+    }
 
     const images = await this.prisma.$transaction(
       urls.map((url, i) =>
@@ -858,10 +882,19 @@ export class BusesService {
   async removeImage(imageId: string, userId: string) {
     const image = await this.prisma.busListingImage.findUnique({
       where: { id: imageId },
-      include: { busListing: { select: { userId: true } } },
+      include: { busListing: { select: { userId: true, status: true } } },
     });
     if (!image) throw new NotFoundException('الصورة غير موجودة');
     if (image.busListing.userId !== userId) throw new ForbiddenException('غير مصرح');
+
+    if (image.busListing.status === 'ACTIVE') {
+      const remainingCount = await this.prisma.busListingImage.count({
+        where: { busListingId: image.busListingId },
+      });
+      if (remainingCount <= 1) {
+        throwFieldValidationError('images', 'REQUIRED', 'لا يمكن حذف آخر صورة لإعلان نشط');
+      }
+    }
 
     await this.prisma.busListingImage.delete({ where: { id: imageId } });
 

@@ -1,9 +1,9 @@
 import {
   IsString, IsOptional, IsEnum, IsIn, IsInt, IsBoolean,
-  IsNumber, IsArray, Min, MinLength, MaxLength, IsDateString, IsPositive, ValidateIf
+  IsNumber, IsArray, Min, MinLength, MaxLength, IsDateString, IsPositive, ValidateIf, ArrayMaxSize
 } from 'class-validator';
 import { EquipmentType, ItemCondition, ListingType } from '@prisma/client';
-import { DEAL_TYPE_BY_SECTION, DEAL_TYPE_INVALID_MESSAGE } from '../../common/options';
+import { DEAL_TYPE_BY_SECTION, DEAL_TYPE_INVALID_MESSAGE, MAX_IMAGES_BY_SECTION } from '../../common/options';
 import { IsListingYear } from '../../common/validation/listing-year';
 
 export class CreateEquipmentListingDto {
@@ -146,6 +146,6 @@ export class CreateEquipmentListingDto {
   @IsOptional() @IsBoolean()
   whatsappEnabled?: boolean;
 
-  @IsOptional() @IsArray() @IsString({ each: true })
+  @IsOptional() @IsArray() @ArrayMaxSize(MAX_IMAGES_BY_SECTION.equipment, { message: `لا يمكن تجاوز ${MAX_IMAGES_BY_SECTION.equipment} صور` }) @IsString({ each: true })
   images?: string[];
 }

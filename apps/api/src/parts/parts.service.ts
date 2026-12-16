@@ -36,7 +36,7 @@ import {
 } from '../common/utils/similar-listings.util';
 import { incrementViewCount } from '../common/utils/view-count.helper';
 import { PartMakesNormalizer } from './part-makes.normalizer';
-import { assertSectionDealType } from '../common/options';
+import { assertSectionDealType, MAX_IMAGES_BY_SECTION } from '../common/options';
 
 @Injectable()
 export class PartsService {
@@ -92,6 +92,13 @@ export class PartsService {
     }
     if (!cleanDto.images || cleanDto.images.length === 0) {
       throwFieldValidationError('images', 'REQUIRED', 'يجب إضافة صورة واحدة على الأقل');
+    }
+    if (cleanDto.images.length > MAX_IMAGES_BY_SECTION.parts) {
+      throwFieldValidationError(
+        'images',
+        'OUT_OF_RANGE',
+        `لا يمكن تجاوز ${MAX_IMAGES_BY_SECTION.parts} صور`,
+      );
     }
     await this.geoService.validateLocationPair(cleanDto.governorateId, cleanDto.wilayaId);
 

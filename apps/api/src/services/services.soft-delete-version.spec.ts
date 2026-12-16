@@ -392,6 +392,7 @@ describe('CarServices - Soft Delete, Versioning & Image Cache (Task D-105 / PB-1
     });
 
     it('removeImageFromService invalidates carService:detail:<id> and carService:list:* cache', async () => {
+      prismaMock.carServiceImage.count.mockResolvedValueOnce(2);
       const uploadService = new UploadImageManagerService(
         createTypedMock<PrismaService>(prismaMock),
         createTypedMock<ConstructorParameters<typeof UploadImageManagerService>[1]>({ deleteFile: jest.fn() }),

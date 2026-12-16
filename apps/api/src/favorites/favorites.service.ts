@@ -4,7 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { IMAGE_COUNT_INCLUDE, USER_SELECT } from '../common/utils/entity.utils';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
-import { isEntityPubliclyVisible, stripModerationFields } from '../common/public-visibility';
+import { isEntityPubliclyVisible } from '../common/public-visibility';
 import { VisibilityPrismaDelegateName } from '../common/constants/owner-visibility.registry';
 import {
   HOME_FEED_ENGAGEMENT_EVENT,
@@ -360,11 +360,26 @@ export class FavoritesService {
    * Strips moderation metadata and never-exposed contact fields (contactPhone/whatsapp)
    * from a favorite entity, matching list/detail endpoint sanitization.
    */
-  private sanitizeFavoriteEntity<T extends Record<string, any>>(entity: T): T {
-    const stripped = stripModerationFields(entity) as Record<string, any>;
-    delete stripped.contactPhone;
-    delete stripped.whatsapp;
-    return stripped as T;
+  private sanitizeFavoriteEntity<
+    T extends {
+      contactPhone?: unknown;
+      whatsapp?: unknown;
+      moderationReason?: unknown;
+      moderatedAt?: unknown;
+      moderatedById?: unknown;
+    },
+  >(
+    entity: T,
+  ): Omit<T, 'contactPhone' | 'whatsapp' | 'moderationReason' | 'moderatedAt' | 'moderatedById'> {
+    const {
+      contactPhone: _contactPhone,
+      whatsapp: _whatsapp,
+      moderationReason: _moderationReason,
+      moderatedAt: _moderatedAt,
+      moderatedById: _moderatedById,
+      ...rest
+    } = entity;
+    return rest;
   }
 
   /**

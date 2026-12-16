@@ -111,7 +111,7 @@ describe('Outbox Integration', () => {
 
   describe('Buses', () => {
     it('should create OutboxEvent with BUS_LISTING + UPSERT on bus create', async () => {
-      await busesService.create(partialDto<CreateBusListingDto>({ title: 'test', dealType: 'SALE', price: 10000, condition: 'USED', mileage: 1000 }), 'owner');
+      await busesService.create(partialDto<CreateBusListingDto>({ title: 'test', dealType: 'SALE', price: 10000, condition: 'USED', mileage: 1000, images: ['https://example.com/bus.jpg'] }), 'owner');
       expect(mockPrisma.outboxEvent.create).toHaveBeenCalledWith(expect.objectContaining({ data: { entityType: ENTITY_TYPES.BUS_LISTING, entityId: '1', action: 'UPSERT' } }));
     });
     it('should create OutboxEvent with BUS_LISTING + UPSERT on bus update', async () => {

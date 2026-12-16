@@ -134,6 +134,7 @@ describe('Chain Test — Buses (Real Meilisearch + Contract Gate)', () => {
         contractMonthly: 500,
         contractDuration: 12,
         price: 18000,
+        images: ['https://example.com/bus.jpg'],
         governorateId,
         wilayaId,
       })
@@ -218,6 +219,7 @@ describe('Chain Test — Buses (Real Meilisearch + Contract Gate)', () => {
         capacity: 30,
         mileage: 15000,
         dailyPrice: 55,
+        images: ['https://example.com/bus-rent.jpg'],
         governorateId,
         wilayaId,
       })

@@ -5,6 +5,7 @@ import {
   COMPATIBLE_VEHICLE_TYPES,
   DEAL_TYPE_BY_SECTION,
   DEAL_TYPE_INVALID_MESSAGE,
+  MAX_IMAGES_BY_SECTION,
   PART_QUANTITIES,
   WARRANTY_DURATIONS,
 } from '../../common/options';
@@ -107,7 +108,7 @@ export class CreatePartDto {
 
   @IsArray({ message: 'الصور يجب أن تكون قائمة' })
   @ArrayMinSize(1, { message: 'يجب إضافة صورة واحدة على الأقل' })
-  @ArrayMaxSize(20, { message: 'لا يمكن تجاوز 20 صورة' })
+  @ArrayMaxSize(MAX_IMAGES_BY_SECTION.parts, { message: `لا يمكن تجاوز ${MAX_IMAGES_BY_SECTION.parts} صور` })
   @IsString({ each: true })
   images!: string[];
 

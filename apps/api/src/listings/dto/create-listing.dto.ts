@@ -1,6 +1,6 @@
 import { IsString, IsInt, IsNumber, IsOptional, IsEnum, IsBoolean, IsArray, IsIn, Min, MinLength, MaxLength, IsPositive, ArrayMaxSize, IsNotEmpty, IsLatitude, IsLongitude } from 'class-validator';
 import { FuelType, Transmission, ItemCondition, ListingType } from '@prisma/client';
-import { BODY_TYPES, CANCELLATION_POLICIES, DEAL_TYPE_BY_SECTION, DRIVE_TYPES } from '../../common/options';
+import { BODY_TYPES, CANCELLATION_POLICIES, DEAL_TYPE_BY_SECTION, DRIVE_TYPES, MAX_IMAGES_BY_SECTION } from '../../common/options';
 import { IsListingYear } from '../../common/validation/listing-year';
 
 export class CreateListingDto {
@@ -176,6 +176,6 @@ export class CreateListingDto {
   @IsOptional()
   @IsArray({ message: 'الصور يجب أن تكون قائمة' })
   @IsString({ each: true, message: 'رابط الصورة يجب أن يكون نصاً' })
-  @ArrayMaxSize(20, { message: 'لا يمكن تجاوز 20 صورة' })
+  @ArrayMaxSize(MAX_IMAGES_BY_SECTION.cars, { message: `لا يمكن تجاوز ${MAX_IMAGES_BY_SECTION.cars} صورة` })
   images?: string[];
 }

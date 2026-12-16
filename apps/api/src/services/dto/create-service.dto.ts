@@ -13,6 +13,7 @@ import {
   Matches,
   IsPositive,
   ArrayMinSize,
+  ArrayMaxSize,
   registerDecorator,
   ValidationOptions,
   ValidationArguments,
@@ -21,7 +22,7 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ServiceType, ProviderType } from '@prisma/client';
-import { ALL_SERVICE_SPECIALIZATION_KEYS, WORKING_DAYS } from '../../common/options';
+import { ALL_SERVICE_SPECIALIZATION_KEYS, MAX_IMAGES_BY_SECTION, WORKING_DAYS } from '../../common/options';
 
 @ValidatorConstraint({ name: 'isGreaterThanOrEqualTo', async: false })
 export class IsGreaterThanOrEqualToConstraint implements ValidatorConstraintInterface {
@@ -164,6 +165,7 @@ export class CreateServiceDto {
 
   @IsArray({ message: 'الصور يجب أن تكون مصفوفة' })
   @ArrayMinSize(1, { message: 'يجب إضافة صورة واحدة على الأقل' })
+  @ArrayMaxSize(MAX_IMAGES_BY_SECTION.services, { message: `لا يمكن تجاوز ${MAX_IMAGES_BY_SECTION.services} صور` })
   @IsString({ each: true, message: 'كل صورة يجب أن تكون رابط نصي صحيح' })
   images!: string[];
 }

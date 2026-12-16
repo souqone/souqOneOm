@@ -285,6 +285,13 @@
       "TWO_YEARS": "سنتين"
     }
   },
+  "maxImages": {
+    "buses": 10,
+    "cars": 20,
+    "equipment": 10,
+    "parts": 10,
+    "services": 10
+  },
   "operatorType": [
     "DRIVER",
     "OPERATOR",

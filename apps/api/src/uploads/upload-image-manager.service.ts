@@ -6,6 +6,8 @@ import { Prisma } from '@prisma/client';
 import { ENTITY_TYPES, EntityType } from '../common/constants/entity-types.constants';
 import { searchSyncOutboxData } from '../search/search-documents';
 import { assertPublicOrOwner, VisibilityViewer } from '../common/public-visibility';
+import { MAX_IMAGES_BY_SECTION } from '../common/options';
+import { throwFieldValidationError } from '../common/validation/field-error.helper';
 
 type OutboxClient = { outboxEvent: Prisma.TransactionClient['outboxEvent'] };
 
@@ -90,8 +92,12 @@ export class UploadImageManagerService {
       const nextOrder = (maxOrder._max.order ?? -1) + 1;
 
       const imageCount = await tx.listingImage.count({ where: { listingId } });
-      if (imageCount >= 20) {
-        throw new BadRequestException('لا يمكن إضافة أكثر من 20 صورة');
+      if (imageCount >= MAX_IMAGES_BY_SECTION.cars) {
+        throwFieldValidationError(
+          'images',
+          'OUT_OF_RANGE',
+          `لا يمكن إضافة أكثر من ${MAX_IMAGES_BY_SECTION.cars} صورة`,
+        );
       }
 
       const shouldBePrimary = isPrimary || imageCount === 0;
@@ -118,12 +124,19 @@ export class UploadImageManagerService {
   async removeImageFromListing(imageId: string, userId: string) {
     const image = await this.prisma.listingImage.findUnique({
       where: { id: imageId },
-      include: { listing: { select: { sellerId: true, id: true } } },
+      include: { listing: { select: { sellerId: true, id: true, status: true, dealType: true } } },
     });
     if (!image) throw new NotFoundException('الصورة غير موجودة');
     if (image.listing.sellerId !== userId) throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
 
     const listingId = image.listing.id;
+
+    if (image.listing.status === 'ACTIVE' && image.listing.dealType !== 'WANTED') {
+      const count = await this.prisma.listingImage.count({ where: { listingId } });
+      if (count <= 1) {
+        throwFieldValidationError('images', 'REQUIRED', 'لا يمكن حذف آخر صورة لإعلان نشط');
+      }
+    }
 
     await this.deleteStoredImageByUrl(image.url);
     await this.prisma.listingImage.delete({ where: { id: imageId } });
@@ -363,13 +376,21 @@ export class UploadImageManagerService {
     if (!part) throw new NotFoundException('قطعة الغيار غير موجودة');
     if (part.sellerId !== userId) throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
 
+    const imageCount = await this.prisma.sparePartImage.count({ where: { sparePartId: partId } });
+    if (imageCount >= MAX_IMAGES_BY_SECTION.parts) {
+      throwFieldValidationError(
+        'images',
+        'OUT_OF_RANGE',
+        `لا يمكن إضافة أكثر من ${MAX_IMAGES_BY_SECTION.parts} صور`,
+      );
+    }
+
     const maxOrder = await this.prisma.sparePartImage.aggregate({ where: { sparePartId: partId }, _max: { order: true } });
     const nextOrder = (maxOrder._max.order ?? -1) + 1;
 
     if (isPrimary) {
       await this.prisma.sparePartImage.updateMany({ where: { sparePartId: partId }, data: { isPrimary: false } });
     }
-    const imageCount = await this.prisma.sparePartImage.count({ where: { sparePartId: partId } });
     const shouldBePrimary = isPrimary || imageCount === 0;
 
     const created = await this.prisma.sparePartImage.create({
@@ -383,10 +404,19 @@ export class UploadImageManagerService {
   async removeImageFromPart(imageId: string, userId: string) {
     const image = await this.prisma.sparePartImage.findUnique({
       where: { id: imageId },
-      include: { sparePart: { select: { sellerId: true, id: true, deletedAt: true } } },
+      include: { sparePart: { select: { sellerId: true, id: true, deletedAt: true, status: true } } },
     });
     if (!image || image.sparePart.deletedAt != null) throw new NotFoundException('الصورة غير موجودة');
     if (image.sparePart.sellerId !== userId) throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
+
+    if (image.sparePart.status === 'ACTIVE') {
+      const count = await this.prisma.sparePartImage.count({
+        where: { sparePartId: image.sparePart.id },
+      });
+      if (count <= 1) {
+        throwFieldValidationError('images', 'REQUIRED', 'لا يمكن حذف آخر صورة لإعلان نشط');
+      }
+    }
 
     await this.deleteStoredImageByUrl(image.url);
     await this.prisma.sparePartImage.delete({ where: { id: imageId } });
@@ -413,8 +443,12 @@ export class UploadImageManagerService {
     if (service.userId !== userId) throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
 
     const imageCount = await this.prisma.carServiceImage.count({ where: { carServiceId: serviceId } });
-    if (imageCount >= 10) {
-      throw new BadRequestException('لا يمكن إضافة أكثر من 10 صور');
+    if (imageCount >= MAX_IMAGES_BY_SECTION.services) {
+      throwFieldValidationError(
+        'images',
+        'OUT_OF_RANGE',
+        `لا يمكن إضافة أكثر من ${MAX_IMAGES_BY_SECTION.services} صور`,
+      );
     }
 
     const maxOrder = await this.prisma.carServiceImage.aggregate({ where: { carServiceId: serviceId }, _max: { order: true } });
@@ -438,10 +472,19 @@ export class UploadImageManagerService {
   async removeImageFromService(imageId: string, userId: string) {
     const image = await this.prisma.carServiceImage.findUnique({
       where: { id: imageId },
-      include: { carService: { select: { userId: true, id: true, deletedAt: true } } },
+      include: { carService: { select: { userId: true, id: true, deletedAt: true, status: true } } },
     });
     if (!image || image.carService.deletedAt != null) throw new NotFoundException('الصورة غير موجودة');
     if (image.carService.userId !== userId) throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
+
+    if (image.carService.status === 'ACTIVE') {
+      const count = await this.prisma.carServiceImage.count({
+        where: { carServiceId: image.carService.id },
+      });
+      if (count <= 1) {
+        throwFieldValidationError('images', 'REQUIRED', 'لا يمكن حذف آخر صورة لإعلان نشط');
+      }
+    }
 
     await this.deleteStoredImageByUrl(image.url);
     await this.prisma.carServiceImage.delete({ where: { id: imageId } });
@@ -467,6 +510,7 @@ export class UploadImageManagerService {
     searchEntityType: EntityType;
     userId: string;
     isPrimary: boolean;
+    maxImages: number;
     notFoundMessage: string;
     findParent: () => Promise<{ userId: string } | null>;
     countImages: () => Promise<number>;
@@ -480,7 +524,13 @@ export class UploadImageManagerService {
     if (parent.userId !== params.userId) throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
 
     const imageCount = await params.countImages();
-    if (imageCount >= 10) throw new BadRequestException('الحد الأقصى 10 صور لكل إعلان');
+    if (imageCount >= params.maxImages) {
+      throwFieldValidationError(
+        'images',
+        'OUT_OF_RANGE',
+        `الحد الأقصى ${params.maxImages} صور لكل إعلان`,
+      );
+    }
 
     const maxOrder = await params.getMaxOrder();
     const nextOrder = (maxOrder ?? -1) + 1;
@@ -502,8 +552,15 @@ export class UploadImageManagerService {
     findImage: () => Promise<{
       url: string;
       isPrimary: boolean;
-      parent: { id: string; userId: string; deletedAt: Date | null };
+      parent: {
+        id: string;
+        userId: string;
+        deletedAt: Date | null;
+        status?: string;
+        dealType?: string;
+      };
     } | null>;
+    countImages: (parentId: string) => Promise<number>;
     deleteImage: () => Promise<unknown>;
     findFirstRemaining: (parentId: string) => Promise<{ id: string } | null>;
     promotePrimary: (nextImageId: string) => Promise<unknown>;
@@ -515,6 +572,13 @@ export class UploadImageManagerService {
     }
     if (image.parent.userId !== params.userId) {
       throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
+    }
+
+    if (image.parent.status === 'ACTIVE' && image.parent.dealType !== 'WANTED') {
+      const count = await params.countImages(image.parent.id);
+      if (count <= 1) {
+        throwFieldValidationError('images', 'REQUIRED', 'لا يمكن حذف آخر صورة لإعلان نشط');
+      }
     }
 
     await this.deleteStoredImageByUrl(image.url);
@@ -538,6 +602,7 @@ export class UploadImageManagerService {
       searchEntityType: ENTITY_TYPES.BUS_LISTING,
       userId,
       isPrimary,
+      maxImages: MAX_IMAGES_BY_SECTION.buses,
       notFoundMessage: 'إعلان الحافلة غير موجود',
       findParent: () => this.prisma.busListing.findFirst({ where: { id: busId, deletedAt: null } }),
       countImages: () => this.prisma.busListingImage.count({ where: { busListingId: busId } }),
@@ -565,10 +630,11 @@ export class UploadImageManagerService {
       findImage: async () => {
         const image = await this.prisma.busListingImage.findUnique({
           where: { id: imageId },
-          include: { busListing: { select: { userId: true, id: true, deletedAt: true } } },
+          include: { busListing: { select: { userId: true, id: true, deletedAt: true, status: true } } },
         });
         return image ? { url: image.url, isPrimary: image.isPrimary, parent: image.busListing } : null;
       },
+      countImages: (busListingId) => this.prisma.busListingImage.count({ where: { busListingId } }),
       deleteImage: () => this.prisma.busListingImage.delete({ where: { id: imageId } }),
       findFirstRemaining: (busListingId) =>
         this.prisma.busListingImage.findFirst({ where: { busListingId }, orderBy: { order: 'asc' } }),
@@ -584,6 +650,7 @@ export class UploadImageManagerService {
       searchEntityType: ENTITY_TYPES.EQUIPMENT_LISTING,
       userId,
       isPrimary,
+      maxImages: MAX_IMAGES_BY_SECTION.equipment,
       notFoundMessage: 'إعلان المعدة غير موجود',
       findParent: () =>
         this.prisma.equipmentListing.findFirst({ where: { id: equipmentId, deletedAt: null } }),
@@ -615,10 +682,16 @@ export class UploadImageManagerService {
       findImage: async () => {
         const image = await this.prisma.equipmentListingImage.findUnique({
           where: { id: imageId },
-          include: { equipmentListing: { select: { userId: true, id: true, deletedAt: true } } },
+          include: {
+            equipmentListing: {
+              select: { userId: true, id: true, deletedAt: true, status: true, dealType: true },
+            },
+          },
         });
         return image ? { url: image.url, isPrimary: image.isPrimary, parent: image.equipmentListing } : null;
       },
+      countImages: (equipmentListingId) =>
+        this.prisma.equipmentListingImage.count({ where: { equipmentListingId } }),
       deleteImage: () => this.prisma.equipmentListingImage.delete({ where: { id: imageId } }),
       findFirstRemaining: (equipmentListingId) =>
         this.prisma.equipmentListingImage.findFirst({

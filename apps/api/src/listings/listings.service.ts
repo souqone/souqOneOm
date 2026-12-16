@@ -30,6 +30,7 @@ import {
   BODY_TYPES,
   CANCELLATION_POLICIES,
   DRIVE_TYPES,
+  MAX_IMAGES_BY_SECTION,
   matchContractOption,
 } from '../common/options';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
@@ -232,8 +233,12 @@ export class ListingsService {
     });
     await this.sellerContactGate.assertCanPublish(sellerId);
     const cleanDto = stripDeprecatedContactFields(dto);
-    if (cleanDto.images && cleanDto.images.length > 20) {
-      throw new BadRequestException('لا يمكن تجاوز 20 صورة');
+    if (cleanDto.images && cleanDto.images.length > MAX_IMAGES_BY_SECTION.cars) {
+      throwFieldValidationError(
+        'images',
+        'OUT_OF_RANGE',
+        `لا يمكن تجاوز ${MAX_IMAGES_BY_SECTION.cars} صورة`,
+      );
     }
     if (cleanDto.dealType !== 'WANTED' && (!cleanDto.images || cleanDto.images.length === 0)) {
       throwFieldValidationError('images', 'REQUIRED', 'يجب إضافة صورة واحدة على الأقل');

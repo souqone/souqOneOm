@@ -765,7 +765,11 @@ export class EquipmentListingsService {
 
     const count = await this.prisma.equipmentListingImage.count({ where: { equipmentListingId: id } });
     if (count + urls.length > MAX_IMAGES_PER_LISTING) {
-      throw new BadRequestException(`الحد الأقصى ${MAX_IMAGES_PER_LISTING} صور لكل إعلان — لديك ${count} حالياً`);
+      throwFieldValidationError(
+        'images',
+        'OUT_OF_RANGE',
+        `الحد الأقصى ${MAX_IMAGES_PER_LISTING} صور لكل إعلان — لديك ${count} حالياً`,
+      );
     }
 
     const max = await this.prisma.equipmentListingImage.aggregate({ where: { equipmentListingId: id }, _max: { order: true } });
@@ -791,7 +795,16 @@ export class EquipmentListingsService {
     });
     if (!img || img.equipmentListing.deletedAt != null) throw new NotFoundException('الصورة غير موجودة');
     if (img.equipmentListing.userId !== userId) throw new ForbiddenException('لا يمكنك حذف صورة غيرك');
-    
+
+    if (img.equipmentListing.status === 'ACTIVE' && img.equipmentListing.dealType !== 'WANTED') {
+      const count = await this.prisma.equipmentListingImage.count({
+        where: { equipmentListingId: img.equipmentListingId },
+      });
+      if (count <= 1) {
+        throwFieldValidationError('images', 'REQUIRED', 'لا يمكن حذف آخر صورة لإعلان نشط');
+      }
+    }
+
     await this.prisma.equipmentListingImage.delete({ where: { id: imageId } });
 
     if (img.isPrimary) {

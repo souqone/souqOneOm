@@ -545,6 +545,7 @@ describe('BusesService', () => {
         mileage: 1000,
         busType: 'COASTER',
         governorate: 'مسقط',
+        images: ['https://example.com/bus.jpg'],
       }, 'legacy governorate field in test'), 'user-1');
 
       expect(mockRedis.delPattern).toHaveBeenCalledWith('busListing:list:*');
@@ -587,6 +588,7 @@ describe('BusesService', () => {
         mileage: 1000,
         governorateId: 1,
         wilayaId: 10,
+        images: ['https://example.com/bus.jpg'],
       });
       await expect(service.create(dto, 'user-1')).rejects.toThrow('Mismatch');
     });
@@ -617,6 +619,7 @@ describe('BusesService', () => {
         capacity: 30,
         governorateId: 1,
         wilayaId: 101,
+        images: ['https://example.com/bus.jpg'],
       });
 
       await expect(service.create(dto, 'user-1')).rejects.toThrow(
@@ -654,6 +657,7 @@ describe('BusesService', () => {
         price: 8500,
         governorateId: 1,
         wilayaId: 101,
+        images: ['https://example.com/bus.jpg'],
       });
 
       await expect(service.create(dto, 'user-1')).resolves.toBeDefined();

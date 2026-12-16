@@ -104,6 +104,7 @@ describe('TASK 3a FIX 2: Full DTO + Service validation parity across all 6 secti
         capacity: 30,
         governorateId: 1,
         wilayaId: 1,
+        images: ['https://example.com/bus.jpg'],
       });
       expect(await validate(busOk)).toHaveLength(0);
 
@@ -364,6 +365,7 @@ describe('TASK 3a FIX 2: Full DTO + Service validation parity across all 6 secti
         condition: 'NEW' as const,
         governorateId: 1,
         wilayaId: 1,
+        images: ['https://example.com/bus.jpg'],
       };
 
       await expect(service.create(partialDto<CreateBusListingDto>(base), 'u1')).resolves.toBeDefined();
@@ -397,6 +399,7 @@ describe('TASK 3a FIX 2: Full DTO + Service validation parity across all 6 secti
         contractDuration: 12,
         governorateId: 1,
         wilayaId: 1,
+        images: ['https://example.com/bus.jpg'],
       };
 
       await expect(service.create(partialDto<CreateBusListingDto>(base), 'u1')).resolves.toBeDefined();

@@ -41,6 +41,10 @@ import {
   WORKING_DAYS,
   WorkingDayOption,
 } from './part-service.options';
+import {
+  ImageLimitsSection,
+  MAX_IMAGES_BY_SECTION,
+} from './image-limits.options';
 
 const BUS_TYPE_LABELS: Record<BusType, string> = {
   MINI_BUS: 'ميني باص',
@@ -176,6 +180,7 @@ export interface OptionsContract {
   fuelType: FuelType[];
   itemCondition: ItemCondition[];
   labels: OptionsContractLabels;
+  maxImages: Record<ImageLimitsSection, number>;
   operatorType: OperatorType[];
   partCategory: PartCategory[];
   partCondition: PartCondition[];
@@ -246,6 +251,7 @@ export function buildOptionsContract(): OptionsContract {
       transmission: sortStringRecord(TRANSMISSION_LABELS),
       warrantyDuration: sortStringRecord(WARRANTY_DURATION_LABELS),
     },
+    maxImages: { ...MAX_IMAGES_BY_SECTION },
     operatorType: Object.values(OperatorType),
     partCategory: Object.values(PartCategory),
     partCondition: Object.values(PartCondition),
