@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, HttpStatus, Injectable, Optional } from '@nestjs/common';
 import { Prisma, ReportTargetType, ServiceType } from '@prisma/client';
-import { isValidServiceSpecialization } from '../common/options';
+import { isValidServiceSpecialization, MAX_IMAGES_BY_SECTION } from '../common/options';
+import { throwFieldValidationError } from '../common/validation/field-error.helper';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
@@ -181,10 +182,14 @@ export class ServicesService extends BaseListingService {
     let nextImages: string[] | undefined;
     if (dto.images !== undefined) {
       if (!Array.isArray(dto.images)) {
-        throw new BadRequestException('قائمة الصور غير صالحة');
+        throwFieldValidationError('images', 'INVALID_FORMAT', 'قائمة الصور غير صالحة');
       }
-      if (dto.images.length > 10) {
-        throw new BadRequestException('لا يمكن إضافة أكثر من 10 صور');
+      if (dto.images.length > MAX_IMAGES_BY_SECTION.services) {
+        throwFieldValidationError(
+          'images',
+          'OUT_OF_RANGE',
+          `لا يمكن إضافة أكثر من ${MAX_IMAGES_BY_SECTION.services} صور`,
+        );
       }
       for (const url of dto.images) {
         validateTrustedImageUrl(url);
@@ -195,6 +200,9 @@ export class ServicesService extends BaseListingService {
 
     const existing = await this.prisma.carService.findUnique({ where: { id } });
     if (existing && existing.userId === userId) {
+      if (nextImages !== undefined && nextImages.length === 0 && existing.status === 'ACTIVE') {
+        throwFieldValidationError('images', 'REQUIRED', 'لا يمكن حذف آخر صورة لإعلان نشط');
+      }
       // The DTO compares the two prices only when both are sent; an edit that sends one is
       // checked against the stored other one. A stranger gets the 403 from super.update instead.
       assertServicePriceRange(
