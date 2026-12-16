@@ -6,6 +6,7 @@ import {
   FuelType, ItemCondition, ListingStatus, ListingType, Transmission,
 } from '@prisma/client';
 import { DEAL_TYPE_BY_SECTION, DEAL_TYPE_INVALID_MESSAGE } from '../../common/options';
+import { IsListingYear } from '../../common/validation/listing-year';
 
 export class UpdateBusListingDto {
   /** Optimistic-concurrency token: the `version` the client last read. Mismatch -> 409. */
@@ -57,6 +58,7 @@ export class UpdateBusListingDto {
   @IsNumber()
   @Type(() => Number)
   @Min(1970)
+  @IsListingYear()
   year?: number;
 
   @IsOptional()

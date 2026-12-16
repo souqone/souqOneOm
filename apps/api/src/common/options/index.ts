@@ -4,6 +4,7 @@ export * from './drive-type.options';
 export * from './cancellation-policy.options';
 export * from './service-specializations.options';
 export * from './equipment-make.options';
+export * from './part-service.options';
 
 /**
  * Strictly validates a raw option value against an allowed contract list.

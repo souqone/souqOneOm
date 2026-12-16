@@ -1,23 +1,28 @@
-import { IsString, IsInt, IsNumber, IsOptional, IsEnum, IsBoolean, IsArray, IsIn, Min, Max, MaxLength, IsPositive, ArrayMaxSize, IsNotEmpty, IsLatitude, IsLongitude } from 'class-validator';
+import { IsString, IsInt, IsNumber, IsOptional, IsEnum, IsBoolean, IsArray, IsIn, Min, MinLength, MaxLength, IsPositive, ArrayMaxSize, IsNotEmpty, IsLatitude, IsLongitude } from 'class-validator';
 import { FuelType, Transmission, ItemCondition, ListingType } from '@prisma/client';
-import { BODY_TYPES, CANCELLATION_POLICIES, DRIVE_TYPES } from '../../common/options';
+import { BODY_TYPES, CANCELLATION_POLICIES, DEAL_TYPE_BY_SECTION, DRIVE_TYPES } from '../../common/options';
+import { IsListingYear } from '../../common/validation/listing-year';
 
 export class CreateListingDto {
   @IsString({ message: 'العنوان يجب أن يكون نصاً' })
+  @MinLength(5, { message: 'العنوان يجب أن يكون 5 أحرف على الأقل' })
   @MaxLength(200, { message: 'العنوان يجب ألا يتجاوز 200 حرف' })
   title!: string;
 
   @IsString({ message: 'الوصف يجب أن يكون نصاً' })
+  @MinLength(10, { message: 'الوصف يجب أن يكون 10 أحرف على الأقل' })
+  @MaxLength(2000, { message: 'الوصف يجب ألا يتجاوز 2000 حرف' })
   description!: string;
 
   @IsInt({ message: 'سنة الصنع يجب أن تكون رقماً صحيحاً' })
   @Min(1900, { message: 'سنة الصنع يجب أن تكون 1900 أو أحدث' })
-  @Max(2030, { message: 'سنة الصنع يجب ألا تتجاوز 2030' })
+  @IsListingYear()
   year!: number;
 
+  @IsOptional()
   @IsNumber({}, { message: 'السعر يجب أن يكون رقماً' })
   @Min(0, { message: 'السعر لا يمكن أن يكون سالباً' })
-  price!: number;
+  price?: number;
 
   @IsOptional()
   @IsInt({ message: 'الممشى يجب أن يكون رقماً صحيحاً' })
@@ -81,9 +86,8 @@ export class CreateListingDto {
   @IsEnum(ItemCondition, { message: 'حالة السيارة غير صالحة' })
   condition?: ItemCondition;
 
-  @IsOptional()
-  @IsEnum(ListingType, { message: 'نوع الإعلان غير صالح' })
-  dealType?: ListingType;
+  @IsIn(DEAL_TYPE_BY_SECTION.cars, { message: 'نوع الإعلان غير صالح' })
+  dealType!: ListingType;
 
   // سعر الإيجار الاسترشادي
   @IsOptional()

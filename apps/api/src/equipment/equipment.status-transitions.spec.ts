@@ -25,6 +25,11 @@ describe('EquipmentListingsService - Status Transitions', () => {
     status: 'ACTIVE' as ListingStatus,
     dealType: 'SALE',
     equipmentType: 'EXCAVATOR',
+    price: 25000,
+    make: 'CAT',
+    model: '320',
+    year: 2022,
+    condition: 'USED',
     version: 1,
     governorateId: null,
     wilayaId: null,
@@ -135,6 +140,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
         ...baseItem,
         status: 'ACTIVE',
         dealType: 'RENTAL',
+        dailyPrice: 100,
       });
       prismaMock.equipmentListing.update.mockResolvedValue({
         ...baseItem,
@@ -199,6 +205,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
         ...baseItem,
         status: 'RENTED',
         dealType: 'RENTAL',
+        dailyPrice: 100,
       });
       prismaMock.equipmentListing.update.mockResolvedValue({
         ...baseItem,
@@ -252,6 +259,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
         ...baseItem,
         status: 'ACTIVE',
         dealType: 'RENTAL',
+        dailyPrice: 100,
       });
 
       await expect(

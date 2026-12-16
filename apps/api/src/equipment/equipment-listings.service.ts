@@ -10,7 +10,7 @@ import {
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { LISTING_EVENTS, ListingEventPayload } from '../common/events/listing.events';
-import { Prisma, EquipmentType, ItemCondition, ListingStatus, ReportTargetType } from '@prisma/client';
+import { Prisma, EquipmentType, ListingStatus, ReportTargetType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateEquipmentListingDto } from './dto/create-equipment-listing.dto';
 import { UpdateEquipmentListingDto } from './dto/update-equipment-listing.dto';
@@ -34,6 +34,7 @@ import {
 } from '../common/utils/similar-listings.util';
 import { EquipmentViewCounterService } from './equipment-view-counter.service';
 import { trimEquipmentMake } from '../common/options';
+import { throwFieldValidationError } from '../common/validation/field-error.helper';
 import { UserBlocksService } from '../moderation/user-blocks.service';
 import { ContentFilterService } from '../moderation/content-filter.service';
 
@@ -61,6 +62,52 @@ export class EquipmentListingsService {
     @Optional() private readonly contentFilter?: ContentFilterService,
   ) {}
 
+  private validateEquipmentBusinessRules(fields: {
+    dealType: string;
+    price?: number | null;
+    dailyPrice?: number | null;
+    monthlyPrice?: number | null;
+    make?: string | null;
+    model?: string | null;
+    year?: number | null;
+    condition?: string | null;
+  }): void {
+    if (fields.dealType === 'SALE') {
+      if (!fields.price || fields.price <= 0) {
+        throwFieldValidationError(
+          'price',
+          'OUT_OF_RANGE',
+          'السعر مطلوب ويجب أن يكون أكبر من صفر لإعلانات البيع',
+        );
+      }
+    } else if (fields.dealType === 'RENTAL') {
+      const hasDaily = Boolean(fields.dailyPrice && fields.dailyPrice > 0);
+      const hasMonthly = Boolean(fields.monthlyPrice && fields.monthlyPrice > 0);
+      if (!hasDaily && !hasMonthly) {
+        throwFieldValidationError(
+          'dailyPrice',
+          'REQUIRED',
+          'سعر الإيجار اليومي أو الشهري مطلوب لإعلانات الإيجار',
+        );
+      }
+    }
+
+    if (fields.dealType !== 'WANTED') {
+      if (!fields.make || fields.make.trim().length < 2) {
+        throwFieldValidationError('make', 'REQUIRED', 'الشركة المصنعة مطلوبة');
+      }
+      if (!fields.model || fields.model.trim().length < 2) {
+        throwFieldValidationError('model', 'REQUIRED', 'الموديل مطلوب');
+      }
+      if (fields.year === undefined || fields.year === null) {
+        throwFieldValidationError('year', 'REQUIRED', 'سنة الصنع مطلوبة');
+      }
+      if (!fields.condition) {
+        throwFieldValidationError('condition', 'REQUIRED', 'حالة المعدة مطلوبة');
+      }
+    }
+  }
+
   async create(dto: CreateEquipmentListingDto, userId: string) {
     const filterCheck = await this.contentFilter?.assertFieldsAllowed({
       title: dto.title,
@@ -76,6 +123,19 @@ export class EquipmentListingsService {
     });
     await this.sellerContactGate.assertCanPublish(userId);
     const cleanDto = stripDeprecatedContactFields(dto);
+    this.validateEquipmentBusinessRules({
+      dealType: cleanDto.dealType,
+      price: cleanDto.price,
+      dailyPrice: cleanDto.dailyPrice,
+      monthlyPrice: cleanDto.monthlyPrice,
+      make: cleanDto.make,
+      model: cleanDto.model,
+      year: cleanDto.year,
+      condition: cleanDto.condition,
+    });
+    if (cleanDto.dealType !== 'WANTED' && (!cleanDto.images || cleanDto.images.length === 0)) {
+      throwFieldValidationError('images', 'REQUIRED', 'يجب إضافة صورة واحدة على الأقل');
+    }
     if (cleanDto.dealType === 'WANTED') {
       cleanDto.price = undefined;
       cleanDto.dailyPrice = undefined;
@@ -128,7 +188,7 @@ export class EquipmentListingsService {
           make: trimEquipmentMake(cleanDto.make),
           model: cleanDto.model,
           year: cleanDto.year,
-          condition: (cleanDto.condition as ItemCondition) ?? 'USED',
+          ...(cleanDto.condition !== undefined && { condition: cleanDto.condition }),
           capacity: cleanDto.capacity,
           power: cleanDto.power,
           weight: cleanDto.weight,
@@ -507,6 +567,40 @@ export class EquipmentListingsService {
       }
     }
 
+    const effectivePrice =
+      dto.price !== undefined
+        ? dto.price
+        : item.price != null
+          ? Number(item.price)
+          : null;
+    const effectiveDailyPrice =
+      dto.dailyPrice !== undefined
+        ? dto.dailyPrice
+        : item.dailyPrice != null
+          ? Number(item.dailyPrice)
+          : null;
+    const effectiveMonthlyPrice =
+      dto.monthlyPrice !== undefined
+        ? dto.monthlyPrice
+        : item.monthlyPrice != null
+          ? Number(item.monthlyPrice)
+          : null;
+    const effectiveMake = dto.make !== undefined ? dto.make : item.make;
+    const effectiveModel = dto.model !== undefined ? dto.model : item.model;
+    const effectiveYear = dto.year !== undefined ? dto.year : item.year;
+    const effectiveCondition = dto.condition !== undefined ? dto.condition : item.condition;
+
+    this.validateEquipmentBusinessRules({
+      dealType: effectiveDealType,
+      price: effectivePrice,
+      dailyPrice: effectiveDailyPrice,
+      monthlyPrice: effectiveMonthlyPrice,
+      make: effectiveMake,
+      model: effectiveModel,
+      year: effectiveYear,
+      condition: effectiveCondition,
+    });
+
     const data: Record<string, unknown> = {};
     
     if (effectiveDealType === 'WANTED') {
@@ -531,7 +625,7 @@ export class EquipmentListingsService {
     if (dto.make !== undefined) data.make = trimEquipmentMake(dto.make) ?? null;
     if (dto.model !== undefined) data.model = dto.model;
     if (dto.year !== undefined) data.year = dto.year;
-    if (dto.condition !== undefined) data.condition = dto.condition as ItemCondition;
+    if (dto.condition !== undefined) data.condition = dto.condition;
     if (dto.capacity !== undefined) data.capacity = dto.capacity;
     if (dto.power !== undefined) data.power = dto.power;
     if (dto.weight !== undefined) data.weight = dto.weight;

@@ -101,15 +101,19 @@ describe('Parts Validation fieldErrors (F7)', () => {
 
       expect(status).toBe(HttpStatus.BAD_REQUEST);
       expect(body.statusCode).toBe(400);
-      expect(body.message).toBe('البيانات المدخلة غير صحيحة');
+      expect(body.message).toBe('نوع الإعلان غير صالح لهذا القسم');
       expect(typeof body.timestamp).toBe('string');
       expect(body.fieldErrors).toEqual([
         { field: 'title', code: 'REQUIRED' },
         { field: 'description', code: 'REQUIRED' },
         { field: 'partCategory', code: 'REQUIRED' },
+        { field: 'dealType', code: 'REQUIRED' },
+        { field: 'condition', code: 'REQUIRED' },
+        { field: 'isOriginal', code: 'REQUIRED' },
         { field: 'price', code: 'REQUIRED' },
         { field: 'governorateId', code: 'REQUIRED' },
         { field: 'wilayaId', code: 'REQUIRED' },
+        { field: 'images', code: 'REQUIRED' },
       ]);
     });
 
@@ -120,6 +124,7 @@ describe('Parts Validation fieldErrors (F7)', () => {
           title: secretTitle,
           description: 'tiny',
           partCategory: 'SECRET_BAD_CHOICE',
+          dealType: 'SALE',
           condition: 'NOT_A_CONDITION',
           price: -50,
           yearFrom: 1850,
@@ -137,7 +142,7 @@ describe('Parts Validation fieldErrors (F7)', () => {
 
       const { status, body } = runThroughFilter(exc);
       expect(status).toBe(400);
-      expect(body.message).toBe('البيانات المدخلة غير صحيحة');
+      expect(body.message).toBe('حالة القطعة غير صالحة');
 
       const fieldErrors = body.fieldErrors as Array<{ field: string; code: string }>;
       expect(fieldErrors).toEqual([
@@ -175,9 +180,13 @@ describe('Parts Validation fieldErrors (F7)', () => {
           title: 12345,
           description: 999,
           partCategory: 'ENGINE',
+          dealType: 'SALE',
+          condition: 'NEW',
+          isOriginal: true,
           price: 'not-a-number',
           governorateId: 'bad-int',
           wilayaId: 1,
+          images: ['https://example.com/p.jpg'],
         },
         CreatePartDto,
       );
@@ -222,9 +231,13 @@ describe('Parts Validation fieldErrors (F7)', () => {
           title: 'Valid Part Title',
           description: 'Valid long enough part description text',
           partCategory: 'ENGINE',
+          dealType: 'SALE',
+          condition: 'NEW',
+          isOriginal: true,
           price: 15,
           governorateId: 1,
           wilayaId: 1,
+          images: ['https://example.com/p.jpg'],
         },
         CreatePartDto,
       );
@@ -398,15 +411,19 @@ describe('Parts Validation fieldErrors (F7)', () => {
           title: 'ab',
           description: 'short',
           partCategory: 'INVALID_ENUM_VAL',
+          dealType: 'SALE',
+          condition: 'NEW',
+          isOriginal: true,
           price: -10,
           governorateId: 1,
           wilayaId: 0,
+          images: ['https://example.com/p.jpg'],
         })
         .expect(400);
 
       expect(mockPartsService.create).not.toHaveBeenCalled();
       expect(res.body.statusCode).toBe(400);
-      expect(res.body.message).toBe('البيانات المدخلة غير صحيحة');
+      expect(res.body.message).toBe('السعر يجب أن يكون أكبر من صفر');
       expect(typeof res.body.timestamp).toBe('string');
       expect(res.body.fieldErrors).toEqual([
         { field: 'title', code: 'TOO_SHORT' },
@@ -445,9 +462,13 @@ describe('Parts Validation fieldErrors (F7)', () => {
           title: 'Valid Part Title',
           description: 'Valid description with more than ten chars',
           partCategory: 'ENGINE',
+          dealType: 'SALE',
+          condition: 'NEW',
+          isOriginal: true,
           price: 25,
           governorateId: 1,
           wilayaId: 1,
+          images: ['https://example.com/p.jpg'],
           maliciousExtra: 'SENSITIVE_PAYLOAD',
         })
         .expect(400);

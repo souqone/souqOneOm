@@ -27,6 +27,11 @@ describe('EquipmentListingsService - Optimistic Concurrency (version)', () => {
     title: 'Bulldozer CAT D6',
     dealType: 'SALE',
     equipmentType: 'BULLDOZER',
+    price: 20000,
+    make: 'CAT',
+    model: 'D6',
+    year: 2022,
+    condition: 'USED',
     governorateId: null,
     wilayaId: null,
   };

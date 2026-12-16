@@ -37,6 +37,7 @@ import { ActiveListingsLimitService } from '../common/services/active-listings-l
 import { stripDeprecatedContactFields } from '../common/utils/contact.utils';
 import { UserBlocksService } from '../moderation/user-blocks.service';
 import { ContentFilterService } from '../moderation/content-filter.service';
+import { throwFieldValidationError } from '../common/validation/field-error.helper';
 
 
 @Injectable()
@@ -54,6 +55,78 @@ export class ListingsService {
     @Optional() private readonly userBlocks?: UserBlocksService,
     @Optional() private readonly contentFilter?: ContentFilterService,
   ) {}
+
+  private validateCarBusinessRules(fields: {
+    dealType: string;
+    price?: number | null;
+    dailyPrice?: number | null;
+    monthlyPrice?: number | null;
+    isPriceNegotiable?: boolean | null;
+    condition?: string | null;
+    fuelType?: string | null;
+    bodyType?: string | null;
+    driveType?: string | null;
+    transmission?: string | null;
+    exteriorColor?: string | null;
+    mileage?: number | null;
+  }): void {
+    const { dealType } = fields;
+    if (dealType === 'SALE') {
+      if (!fields.price || fields.price <= 0) {
+        throwFieldValidationError(
+          'price',
+          'OUT_OF_RANGE',
+          'السعر مطلوب ويجب أن يكون أكبر من صفر لإعلانات البيع',
+        );
+      }
+    } else if (dealType === 'RENTAL') {
+      const hasDaily = Boolean(fields.dailyPrice && fields.dailyPrice > 0);
+      const hasMonthly = Boolean(fields.monthlyPrice && fields.monthlyPrice > 0);
+      if (!hasDaily && !hasMonthly) {
+        throwFieldValidationError(
+          'dailyPrice',
+          'REQUIRED',
+          'سعر الإيجار اليومي أو الشهري مطلوب لإعلانات الإيجار',
+        );
+      }
+    } else if (dealType === 'WANTED') {
+      const hasPrice = Boolean(fields.price && fields.price > 0);
+      if (!hasPrice && !fields.isPriceNegotiable) {
+        throwFieldValidationError(
+          'price',
+          'REQUIRED',
+          'السعر مطلوب أو يجب تحديد قابلية التفاوض لإعلانات المطلوب',
+        );
+      }
+    }
+
+    if (dealType !== 'WANTED') {
+      if (!fields.condition) {
+        throwFieldValidationError('condition', 'REQUIRED', 'حالة السيارة مطلوبة');
+      }
+      if (!fields.fuelType) {
+        throwFieldValidationError('fuelType', 'REQUIRED', 'نوع الوقود مطلوب');
+      }
+      if (!fields.bodyType) {
+        throwFieldValidationError('bodyType', 'REQUIRED', 'نوع الهيكل مطلوب');
+      }
+      if (!fields.driveType) {
+        throwFieldValidationError('driveType', 'REQUIRED', 'نظام الدفع مطلوب');
+      }
+      if (!fields.transmission) {
+        throwFieldValidationError('transmission', 'REQUIRED', 'ناقل الحركة مطلوب');
+      }
+      if (!fields.exteriorColor || fields.exteriorColor.trim().length === 0) {
+        throwFieldValidationError('exteriorColor', 'REQUIRED', 'اللون الخارجي مطلوب');
+      }
+    }
+
+    if (dealType !== 'WANTED' && fields.condition !== 'NEW') {
+      if (fields.mileage === undefined || fields.mileage === null) {
+        throwFieldValidationError('mileage', 'REQUIRED', 'الممشى مطلوب للسيارات غير الجديدة');
+      }
+    }
+  }
 
   private generateSlug(title: string): string {
     const base = title
@@ -162,6 +235,9 @@ export class ListingsService {
     if (cleanDto.images && cleanDto.images.length > 20) {
       throw new BadRequestException('لا يمكن تجاوز 20 صورة');
     }
+    if (cleanDto.dealType !== 'WANTED' && (!cleanDto.images || cleanDto.images.length === 0)) {
+      throwFieldValidationError('images', 'REQUIRED', 'يجب إضافة صورة واحدة على الأقل');
+    }
 
     // ── Duplicate Detection (Business Rule Judgment Call) ──
     // A 5-minute block on exact same title/description could legitimately hit a seller posting two similar parts.
@@ -204,12 +280,23 @@ export class ListingsService {
       trimName = carTrim.name;
     }
 
-    // Rental / Sale Validation
-    if (cleanDto.dealType === 'RENTAL') {
-      if (!cleanDto.dailyPrice || cleanDto.dailyPrice <= 0) {
-        throw new BadRequestException('سعر الإيجار اليومي مطلوب لإعلانات الإيجار');
-      }
-    } else {
+    // Business rules parity with app wizard
+    this.validateCarBusinessRules({
+      dealType: cleanDto.dealType,
+      price: cleanDto.price,
+      dailyPrice: cleanDto.dailyPrice,
+      monthlyPrice: cleanDto.monthlyPrice,
+      isPriceNegotiable: cleanDto.isPriceNegotiable,
+      condition: cleanDto.condition,
+      fuelType: cleanDto.fuelType,
+      bodyType: cleanDto.bodyType,
+      driveType: cleanDto.driveType,
+      transmission: cleanDto.transmission,
+      exteriorColor: cleanDto.exteriorColor,
+      mileage: cleanDto.mileage,
+    });
+
+    if (cleanDto.dealType !== 'RENTAL') {
       cleanDto.dailyPrice = undefined;
       cleanDto.monthlyPrice = undefined;
       cleanDto.withDriver = undefined;
@@ -243,7 +330,7 @@ export class ListingsService {
           model: carModel.name,
           trim: trimName,
           year: cleanDto.year,
-          price: new Prisma.Decimal(cleanDto.price),
+          price: new Prisma.Decimal(cleanDto.price ?? 0),
           mileage: cleanDto.mileage,
           fuelType: cleanDto.fuelType,
           transmission: cleanDto.transmission,
@@ -258,8 +345,8 @@ export class ListingsService {
           features: cleanDto.features ?? [],
           currency: cleanDto.currency ?? 'OMR',
           isPriceNegotiable: cleanDto.isPriceNegotiable ?? false,
-          condition: cleanDto.condition ?? 'USED',
-          dealType: cleanDto.dealType ?? 'SALE',
+          ...(cleanDto.condition !== undefined && { condition: cleanDto.condition }),
+          dealType: cleanDto.dealType,
           dailyPrice: cleanDto.dailyPrice ? new Prisma.Decimal(cleanDto.dailyPrice) : undefined,
           monthlyPrice: cleanDto.monthlyPrice ? new Prisma.Decimal(cleanDto.monthlyPrice) : undefined,
           withDriver: cleanDto.withDriver ?? false,
@@ -625,32 +712,55 @@ export class ListingsService {
 
     const data: Prisma.ListingUpdateInput = {};
 
-    // Merged state validation
-    const hasRentalFieldChange =
-      dto.dealType !== undefined ||
-      dto.dailyPrice !== undefined ||
-      dto.monthlyPrice !== undefined ||
-      dto.withDriver !== undefined ||
-      dto.depositAmount !== undefined ||
-      dto.minRentalDays !== undefined ||
-      dto.kmLimitPerDay !== undefined;
+    // Merged state validation (effective stored + sent values)
+    const effectiveDealType = dto.dealType !== undefined ? dto.dealType : listing.dealType;
+    const effectivePrice = dto.price !== undefined ? dto.price : Number(listing.price);
+    const effectiveDailyPrice =
+      dto.dailyPrice !== undefined
+        ? dto.dailyPrice
+        : listing.dailyPrice != null
+          ? Number(listing.dailyPrice)
+          : null;
+    const effectiveMonthlyPrice =
+      dto.monthlyPrice !== undefined
+        ? dto.monthlyPrice
+        : listing.monthlyPrice != null
+          ? Number(listing.monthlyPrice)
+          : null;
+    const effectiveIsPriceNegotiable =
+      dto.isPriceNegotiable !== undefined ? dto.isPriceNegotiable : listing.isPriceNegotiable;
+    const effectiveCondition = dto.condition !== undefined ? dto.condition : listing.condition;
+    const effectiveFuelType = dto.fuelType !== undefined ? dto.fuelType : listing.fuelType;
+    const effectiveBodyType = dto.bodyType !== undefined ? dto.bodyType : listing.bodyType;
+    const effectiveDriveType = dto.driveType !== undefined ? dto.driveType : listing.driveType;
+    const effectiveTransmission =
+      dto.transmission !== undefined ? dto.transmission : listing.transmission;
+    const effectiveExteriorColor =
+      dto.exteriorColor !== undefined ? dto.exteriorColor : listing.exteriorColor;
+    const effectiveMileage = dto.mileage !== undefined ? dto.mileage : listing.mileage;
 
-    if (hasRentalFieldChange) {
-      const effectiveDealType = dto.dealType !== undefined ? dto.dealType : listing.dealType;
-      const effectiveDailyPrice = dto.dailyPrice !== undefined ? dto.dailyPrice : Number(listing.dailyPrice);
+    this.validateCarBusinessRules({
+      dealType: effectiveDealType,
+      price: effectivePrice,
+      dailyPrice: effectiveDailyPrice,
+      monthlyPrice: effectiveMonthlyPrice,
+      isPriceNegotiable: effectiveIsPriceNegotiable,
+      condition: effectiveCondition,
+      fuelType: effectiveFuelType,
+      bodyType: effectiveBodyType,
+      driveType: effectiveDriveType,
+      transmission: effectiveTransmission,
+      exteriorColor: effectiveExteriorColor,
+      mileage: effectiveMileage,
+    });
 
-      if (effectiveDealType === 'RENTAL') {
-        if (!effectiveDailyPrice || effectiveDailyPrice <= 0) {
-          throw new BadRequestException('سعر الإيجار اليومي مطلوب لإعلانات الإيجار');
-        }
-      } else {
-        data.dailyPrice = null;
-        data.monthlyPrice = null;
-        data.withDriver = false;
-        data.depositAmount = null;
-        data.minRentalDays = null;
-        data.kmLimitPerDay = null;
-      }
+    if (effectiveDealType !== 'RENTAL') {
+      data.dailyPrice = null;
+      data.monthlyPrice = null;
+      data.withDriver = false;
+      data.depositAmount = null;
+      data.minRentalDays = null;
+      data.kmLimitPerDay = null;
     }
 
     // Canonical Identity Update

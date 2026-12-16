@@ -28,6 +28,19 @@ import {
   SERVICE_SPECIALIZATION_LABELS,
   SERVICE_SPECIALIZATIONS,
 } from './service-specializations.options';
+import {
+  COMPATIBLE_VEHICLE_TYPE_LABELS,
+  COMPATIBLE_VEHICLE_TYPES,
+  CompatibleVehicleTypeOption,
+  PART_QUANTITY_LABELS,
+  PART_QUANTITIES,
+  PartQuantityOption,
+  WARRANTY_DURATION_LABELS,
+  WARRANTY_DURATIONS,
+  WarrantyDurationOption,
+  WORKING_DAYS,
+  WorkingDayOption,
+} from './part-service.options';
 
 const BUS_TYPE_LABELS: Record<BusType, string> = {
   MINI_BUS: 'ميني باص',
@@ -132,6 +145,7 @@ export interface OptionsContractLabels {
   bodyType: Record<BodyType, string>;
   busType: Record<BusType, string>;
   cancellationPolicy: Record<CancellationPolicy, string>;
+  compatibleVehicleTypes: Record<CompatibleVehicleTypeOption, string>;
   dealType: Record<ListingType, string>;
   driveType: Record<DriveType, string>;
   equipmentMake: Record<EquipmentMakeKey, string>;
@@ -141,16 +155,19 @@ export interface OptionsContractLabels {
   operatorType: Record<OperatorType, string>;
   partCategory: Record<PartCategory, string>;
   partCondition: Record<PartCondition, string>;
+  partQuantity: Record<PartQuantityOption, string>;
   providerType: Record<ProviderType, string>;
   serviceSpecializations: Record<string, string>;
   serviceType: Record<ServiceType, string>;
   transmission: Record<Transmission, string>;
+  warrantyDuration: Record<WarrantyDurationOption, string>;
 }
 
 export interface OptionsContract {
   bodyType: BodyType[];
   busType: BusType[];
   cancellationPolicy: CancellationPolicy[];
+  compatibleVehicleTypes: CompatibleVehicleTypeOption[];
   dealType: ListingType[];
   dealTypeBySection: Record<DealTypeSection, ListingType[]>;
   driveType: DriveType[];
@@ -162,11 +179,14 @@ export interface OptionsContract {
   operatorType: OperatorType[];
   partCategory: PartCategory[];
   partCondition: PartCondition[];
+  partQuantity: PartQuantityOption[];
   providerType: ProviderType[];
   serviceSpecializations: Record<ServiceType, string[]>;
   serviceType: ServiceType[];
   transmission: Transmission[];
   version: 2;
+  warrantyDuration: WarrantyDurationOption[];
+  workingDays: WorkingDayOption[];
 }
 
 function sortRecordKeys<V>(record: Record<string, readonly V[]>): Record<string, V[]> {
@@ -194,6 +214,7 @@ export function buildOptionsContract(): OptionsContract {
     bodyType: [...BODY_TYPES],
     busType: Object.values(BusType),
     cancellationPolicy: [...CANCELLATION_POLICIES],
+    compatibleVehicleTypes: [...COMPATIBLE_VEHICLE_TYPES],
     dealType: Object.values(ListingType),
     dealTypeBySection: sortRecordKeys(DEAL_TYPE_BY_SECTION) as Record<
       DealTypeSection,
@@ -208,6 +229,7 @@ export function buildOptionsContract(): OptionsContract {
       bodyType: sortStringRecord(BODY_TYPE_LABELS),
       busType: sortStringRecord(BUS_TYPE_LABELS),
       cancellationPolicy: sortStringRecord(CANCELLATION_POLICY_LABELS),
+      compatibleVehicleTypes: sortStringRecord(COMPATIBLE_VEHICLE_TYPE_LABELS),
       dealType: sortStringRecord(DEAL_TYPE_LABELS),
       driveType: sortStringRecord(DRIVE_TYPE_LABELS),
       equipmentMake: sortStringRecord(EQUIPMENT_MAKE_LABELS),
@@ -217,14 +239,17 @@ export function buildOptionsContract(): OptionsContract {
       operatorType: sortStringRecord(OPERATOR_TYPE_LABELS),
       partCategory: sortStringRecord(PART_CATEGORY_LABELS),
       partCondition: sortStringRecord(PART_CONDITION_LABELS),
+      partQuantity: sortStringRecord(PART_QUANTITY_LABELS),
       providerType: sortStringRecord(PROVIDER_TYPE_LABELS),
       serviceSpecializations: sortStringRecord(SERVICE_SPECIALIZATION_LABELS),
       serviceType: sortStringRecord(SERVICE_TYPE_LABELS),
       transmission: sortStringRecord(TRANSMISSION_LABELS),
+      warrantyDuration: sortStringRecord(WARRANTY_DURATION_LABELS),
     },
     operatorType: Object.values(OperatorType),
     partCategory: Object.values(PartCategory),
     partCondition: Object.values(PartCondition),
+    partQuantity: [...PART_QUANTITIES],
     providerType: Object.values(ProviderType),
     serviceSpecializations: sortRecordKeys(SERVICE_SPECIALIZATIONS) as Record<
       ServiceType,
@@ -233,5 +258,7 @@ export function buildOptionsContract(): OptionsContract {
     serviceType: Object.values(ServiceType),
     transmission: Object.values(Transmission),
     version: 2,
+    warrantyDuration: [...WARRANTY_DURATIONS],
+    workingDays: [...WORKING_DAYS],
   };
 }

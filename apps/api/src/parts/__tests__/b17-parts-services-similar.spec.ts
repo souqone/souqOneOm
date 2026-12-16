@@ -162,7 +162,7 @@ describe('D-B17 Requirement 2: PartsService.findSimilar & ServicesService.findSi
     });
 
     it('invalidates sparePart:similar:* cache on create, update, and remove', async () => {
-      await service.create(partialDto<Parameters<PartsService['create']>[0]>({ title: 'T', description: 'D', partCategory: 'ENGINE', price: 10, governorateId: 1, wilayaId: 1 }), 'seller-1');
+      await service.create(partialDto<Parameters<PartsService['create']>[0]>({ title: 'T', description: 'D', partCategory: 'ENGINE', dealType: 'SALE', condition: 'NEW', isOriginal: true, price: 10, governorateId: 1, wilayaId: 1, images: ['https://example.com/p.jpg'] }), 'seller-1');
       expect(redisMock.delPattern).toHaveBeenCalledWith('sparePart:similar:*');
 
       redisMock.delPattern.mockClear();

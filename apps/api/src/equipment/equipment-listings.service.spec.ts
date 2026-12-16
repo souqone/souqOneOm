@@ -262,9 +262,14 @@ describe('EquipmentListingsService - Image Handling', () => {
         description: 'حفارة بحالة ممتازة',
         equipmentType: 'EXCAVATOR',
         dealType: 'SALE',
+        make: 'CAT',
+        model: '320',
+        year: 2022,
+        condition: 'USED',
         price: 15000,
         governorateId: 1,
         wilayaId: 101,
+        images: ['https://example.com/eq.jpg'],
       });
 
       await expect(service.create(dto, 'user-123')).rejects.toThrow(

@@ -65,7 +65,7 @@ describe('PartsService', () => {
   describe('cross-validation for locations', () => {
     it('should fail on create if wilaya mismatch', async () => {
       mockGeoService.validateLocationPair.mockRejectedValueOnce(new Error('Mismatch'));
-      const dto = partialDto<Parameters<PartsService['create']>[0]>({ title: 'Part', price: 100, governorateId: 1, wilayaId: 10 });
+      const dto = partialDto<Parameters<PartsService['create']>[0]>({ title: 'Part', dealType: 'SALE', condition: 'NEW', isOriginal: true, price: 100, governorateId: 1, wilayaId: 10, images: ['https://example.com/p.jpg'] });
       await expect(service.create(dto, 'seller-1')).rejects.toThrow('Mismatch');
     });
 
@@ -83,9 +83,13 @@ describe('PartsService', () => {
         title: 'فلتر هواء أصلي',
         description: 'فلتر هواء جديد',
         partCategory: 'ENGINE',
+        dealType: 'SALE',
+        condition: 'NEW',
+        isOriginal: true,
         price: 25,
         governorateId: 1,
         wilayaId: 101,
+        images: ['https://example.com/p.jpg'],
       });
 
       await expect(service.create(dto, 'seller-1')).rejects.toThrow(
@@ -111,9 +115,13 @@ describe('PartsService', () => {
         title: 'فلتر هواء أصلي',
         description: 'فلتر هواء جديد',
         partCategory: 'ENGINE',
+        dealType: 'SALE',
+        condition: 'NEW',
+        isOriginal: true,
         price: 30,
         governorateId: 1,
         wilayaId: 101,
+        images: ['https://example.com/p.jpg'],
       });
 
       await expect(service.create(dto, 'seller-1')).resolves.toBeDefined();
@@ -176,10 +184,14 @@ describe('PartsService', () => {
         title: 'فحمات فرامل',
         description: 'أصلية وكالة',
         partCategory: 'BRAKES',
+        dealType: 'SALE',
+        condition: 'NEW',
+        isOriginal: true,
         price: 45,
         governorateId: 1,
         wilayaId: 101,
         compatibleMakes: ['cbrand_toyota_01', 'نيسان'],
+        images: ['https://example.com/p.jpg'],
       });
 
       await service.create(dtoWithMakes, 'seller-1');
@@ -196,10 +208,14 @@ describe('PartsService', () => {
         title: 'فحمات فرامل 2',
         description: 'أصلية وكالة',
         partCategory: 'BRAKES',
+        dealType: 'SALE',
+        condition: 'NEW',
+        isOriginal: true,
         price: 45,
         governorateId: 1,
         wilayaId: 101,
         compatibleMakes: [],
+        images: ['https://example.com/p.jpg'],
       });
 
       await service.create(dtoEmpty, 'seller-1');

@@ -9,6 +9,7 @@ import {
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { LISTING_EVENTS, ListingEventPayload } from '../common/events/listing.events';
 import { Prisma, ReportTargetType } from '@prisma/client';
+import { throwFieldValidationError } from '../common/validation/field-error.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { CreatePartDto } from './dto/create-part.dto';
@@ -81,6 +82,17 @@ export class PartsService {
     });
     await this.sellerContactGate.assertCanPublish(sellerId);
     const cleanDto = stripDeprecatedContactFields(dto);
+    assertSectionDealType('parts', cleanDto.dealType);
+    if (cleanDto.yearFrom != null && cleanDto.yearTo != null && cleanDto.yearTo < cleanDto.yearFrom) {
+      throwFieldValidationError(
+        'yearTo',
+        'OUT_OF_RANGE',
+        'سنة النهاية يجب أن تكون أكبر من أو تساوي سنة البداية',
+      );
+    }
+    if (!cleanDto.images || cleanDto.images.length === 0) {
+      throwFieldValidationError('images', 'REQUIRED', 'يجب إضافة صورة واحدة على الأقل');
+    }
     await this.geoService.validateLocationPair(cleanDto.governorateId, cleanDto.wilayaId);
 
     const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
@@ -100,8 +112,6 @@ export class PartsService {
     }
 
     const slug = this.generateSlug(cleanDto.title);
-    const dealType = dto.dealType ?? 'SALE';
-    assertSectionDealType('parts', dealType);
     const normalizedMakes = await this.partMakesNormalizer.normalize(dto.compatibleMakes ?? []);
 
     const part = await this.prisma.$transaction(async (tx) => {
@@ -112,14 +122,14 @@ export class PartsService {
           slug,
           description: dto.description,
           partCategory: dto.partCategory,
-          dealType: dto.dealType ?? 'SALE',
-          condition: dto.condition ?? 'USED',
+          dealType: cleanDto.dealType,
+          condition: cleanDto.condition,
           partNumber: dto.partNumber,
           compatibleMakes: normalizedMakes,
           compatibleModels: dto.compatibleModels ?? [],
           yearFrom: dto.yearFrom,
           yearTo: dto.yearTo,
-          isOriginal: dto.isOriginal ?? false,
+          isOriginal: cleanDto.isOriginal,
           price: new Prisma.Decimal(dto.price),
           currency: dto.currency ?? 'OMR',
           isPriceNegotiable: dto.isPriceNegotiable ?? false,
@@ -390,6 +400,16 @@ export class PartsService {
       data.compatibleMakes = await this.partMakesNormalizer.normalize(dto.compatibleMakes);
     }
     if (dto.compatibleModels !== undefined) data.compatibleModels = dto.compatibleModels;
+    const effectiveYearFrom = dto.yearFrom !== undefined ? dto.yearFrom : part.yearFrom;
+    const effectiveYearTo = dto.yearTo !== undefined ? dto.yearTo : part.yearTo;
+    if (effectiveYearFrom != null && effectiveYearTo != null && effectiveYearTo < effectiveYearFrom) {
+      throwFieldValidationError(
+        'yearTo',
+        'OUT_OF_RANGE',
+        'سنة النهاية يجب أن تكون أكبر من أو تساوي سنة البداية',
+      );
+    }
+
     if (dto.yearFrom !== undefined) data.yearFrom = dto.yearFrom;
     if (dto.yearTo !== undefined) data.yearTo = dto.yearTo;
     if (dto.isOriginal !== undefined) data.isOriginal = dto.isOriginal;

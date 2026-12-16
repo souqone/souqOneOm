@@ -87,6 +87,9 @@ const mockBus = {
   description: 'حافلة ممتازة للنقل',
   dealType: 'SALE',
   hasContract: false,
+  price: 10000,
+  condition: 'USED',
+  mileage: 1000,
   busType: 'COASTER',
   make: 'Toyota',
   model: 'Coaster',
@@ -537,6 +540,9 @@ describe('BusesService', () => {
         title: 'حافلة جديدة',
         description: 'وصف',
         dealType: 'SALE',
+        price: 10000,
+        condition: 'USED',
+        mileage: 1000,
         busType: 'COASTER',
         governorate: 'مسقط',
       }, 'legacy governorate field in test'), 'user-1');
@@ -573,7 +579,15 @@ describe('BusesService', () => {
   describe('cross-validation for locations (RED)', () => {
     it('should fail on create if wilaya mismatch', async () => {
       mockGeoService.validateLocationPair.mockRejectedValueOnce(new Error('Mismatch'));
-      const dto = partialDto<CreateBusListingDto>({ title: 'Bus', governorateId: 1, wilayaId: 10 });
+      const dto = partialDto<CreateBusListingDto>({
+        title: 'Bus',
+        dealType: 'SALE',
+        price: 10000,
+        condition: 'USED',
+        mileage: 1000,
+        governorateId: 1,
+        wilayaId: 10,
+      });
       await expect(service.create(dto, 'user-1')).rejects.toThrow('Mismatch');
     });
 
@@ -593,6 +607,9 @@ describe('BusesService', () => {
         title: 'حافلة للإيجار',
         description: 'حافلة 30 راكب مع سائق',
         dealType: 'RENTAL',
+        dailyPrice: 80,
+        condition: 'USED',
+        mileage: 1000,
         busType: 'COASTER',
         make: 'Toyota',
         model: 'Coaster',
@@ -627,6 +644,8 @@ describe('BusesService', () => {
         title: 'حافلة للبيع',
         description: 'حافلة نظيفة جداً',
         dealType: 'SALE',
+        condition: 'USED',
+        mileage: 1000,
         busType: 'COASTER',
         make: 'Toyota',
         model: 'Coaster',

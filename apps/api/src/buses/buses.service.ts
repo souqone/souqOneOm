@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { assertBusContractAllowed, assertSectionDealType } from '../common/options';
+import { throwFieldValidationError } from '../common/validation/field-error.helper';
 import { LISTING_EVENTS, ListingEventPayload } from '../common/events/listing.events';
 import { ListingStatus, Prisma, ReportTargetType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -113,6 +114,88 @@ export class BusesService {
 
 
 
+  private validateBusBusinessRules(fields: {
+    dealType: string;
+    hasContract: boolean;
+    price?: number | null;
+    dailyPrice?: number | null;
+    monthlyPrice?: number | null;
+    condition?: string | null;
+    mileage?: number | null;
+    contractType?: string | null;
+    contractClient?: string | null;
+    contractMonthly?: number | null;
+    contractDuration?: number | string | null;
+  }): void {
+    assertSectionDealType('buses', fields.dealType);
+    assertBusContractAllowed(fields.dealType, fields.hasContract);
+
+    if (fields.dealType === 'SALE') {
+      if (!fields.price || fields.price <= 0) {
+        throwFieldValidationError(
+          'price',
+          'OUT_OF_RANGE',
+          'السعر مطلوب ويجب أن يكون أكبر من صفر لإعلانات البيع',
+        );
+      }
+      if (!fields.condition) {
+        throwFieldValidationError('condition', 'REQUIRED', 'حالة الحافلة مطلوبة لإعلانات البيع');
+      }
+    } else if (fields.dealType === 'RENTAL') {
+      const hasDaily = Boolean(fields.dailyPrice && fields.dailyPrice > 0);
+      const hasMonthly = Boolean(fields.monthlyPrice && fields.monthlyPrice > 0);
+      if (!hasDaily && !hasMonthly) {
+        throwFieldValidationError(
+          'dailyPrice',
+          'REQUIRED',
+          'سعر الإيجار اليومي أو الشهري مطلوب لإعلانات الإيجار',
+        );
+      }
+    }
+
+    if (fields.condition !== 'NEW') {
+      if (fields.mileage === undefined || fields.mileage === null) {
+        throwFieldValidationError('mileage', 'REQUIRED', 'الممشى مطلوب للحافلات غير الجديدة');
+      }
+    }
+
+    if (fields.hasContract) {
+      if (!fields.contractType) {
+        throwFieldValidationError(
+          'contractType',
+          'REQUIRED',
+          'نوع العقد مطلوب عند اختيار بيع مع عقد تشغيل',
+        );
+      }
+      if (!fields.contractClient || fields.contractClient.trim().length === 0) {
+        throwFieldValidationError(
+          'contractClient',
+          'REQUIRED',
+          'جهة العقد مطلوبة عند اختيار بيع مع عقد تشغيل',
+        );
+      }
+      if (!fields.contractMonthly || fields.contractMonthly <= 0) {
+        throwFieldValidationError(
+          'contractMonthly',
+          'REQUIRED',
+          'القيمة الشهرية للعقد مطلوبة عند اختيار بيع مع عقد تشغيل',
+        );
+      }
+      if (
+        fields.contractDuration === undefined ||
+        fields.contractDuration === null ||
+        String(fields.contractDuration).trim().length === 0 ||
+        (typeof fields.contractDuration === 'number' && fields.contractDuration <= 0)
+      ) {
+        throwFieldValidationError(
+          'contractDuration',
+          'REQUIRED',
+          'المدة المتبقية للعقد مطلوبة عند اختيار بيع مع عقد تشغيل',
+        );
+      }
+    }
+  }
+
   async create(dto: CreateBusListingDto, userId: string) {
     const filterCheck = await this.contentFilter?.assertFieldsAllowed({
       title: dto.title,
@@ -125,8 +208,19 @@ export class BusesService {
     });
     await this.sellerContactGate.assertCanPublish(userId);
     const cleanDto = stripDeprecatedContactFields(dto);
-    assertSectionDealType('buses', cleanDto.dealType);
-    assertBusContractAllowed(cleanDto.dealType, cleanDto.hasContract);
+    this.validateBusBusinessRules({
+      dealType: cleanDto.dealType,
+      hasContract: cleanDto.hasContract ?? false,
+      price: cleanDto.price,
+      dailyPrice: cleanDto.dailyPrice,
+      monthlyPrice: cleanDto.monthlyPrice,
+      condition: cleanDto.condition,
+      mileage: cleanDto.mileage,
+      contractType: cleanDto.contractType,
+      contractClient: cleanDto.contractClient,
+      contractMonthly: cleanDto.contractMonthly,
+      contractDuration: cleanDto.contractDuration,
+    });
     await this.geoService.validateLocationPair(cleanDto.governorateId, cleanDto.wilayaId);
 
     const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
@@ -166,7 +260,7 @@ export class BusesService {
           mileage: cleanDto.mileage,
           fuelType: cleanDto.fuelType,
           transmission: cleanDto.transmission,
-          condition: cleanDto.condition ?? 'USED',
+          ...(cleanDto.condition !== undefined && { condition: cleanDto.condition }),
           features: cleanDto.features ?? [],
           plateNumber: cleanDto.plateNumber,
           price: cleanDto.price != null ? new Prisma.Decimal(cleanDto.price) : null,
@@ -562,8 +656,54 @@ export class BusesService {
     const effectiveDealType = cleanDto.dealType ?? bus.dealType;
     const effectiveHasContract =
       cleanDto.hasContract !== undefined ? cleanDto.hasContract : bus.hasContract;
-    assertSectionDealType('buses', effectiveDealType);
-    assertBusContractAllowed(effectiveDealType, effectiveHasContract);
+    const effectivePrice =
+      cleanDto.price !== undefined
+        ? cleanDto.price
+        : bus.price != null
+          ? Number(bus.price)
+          : null;
+    const effectiveDailyPrice =
+      cleanDto.dailyPrice !== undefined
+        ? cleanDto.dailyPrice
+        : bus.dailyPrice != null
+          ? Number(bus.dailyPrice)
+          : null;
+    const effectiveMonthlyPrice =
+      cleanDto.monthlyPrice !== undefined
+        ? cleanDto.monthlyPrice
+        : bus.monthlyPrice != null
+          ? Number(bus.monthlyPrice)
+          : null;
+    const effectiveCondition =
+      cleanDto.condition !== undefined ? cleanDto.condition : bus.condition;
+    const effectiveMileage =
+      cleanDto.mileage !== undefined ? cleanDto.mileage : bus.mileage;
+    const effectiveContractType =
+      cleanDto.contractType !== undefined ? cleanDto.contractType : bus.contractType;
+    const effectiveContractClient =
+      cleanDto.contractClient !== undefined ? cleanDto.contractClient : bus.contractClient;
+    const effectiveContractMonthly =
+      cleanDto.contractMonthly !== undefined
+        ? cleanDto.contractMonthly
+        : bus.contractMonthly != null
+          ? Number(bus.contractMonthly)
+          : null;
+    const effectiveContractDuration =
+      cleanDto.contractDuration !== undefined ? cleanDto.contractDuration : bus.contractDuration;
+
+    this.validateBusBusinessRules({
+      dealType: effectiveDealType,
+      hasContract: effectiveHasContract,
+      price: effectivePrice,
+      dailyPrice: effectiveDailyPrice,
+      monthlyPrice: effectiveMonthlyPrice,
+      condition: effectiveCondition,
+      mileage: effectiveMileage,
+      contractType: effectiveContractType,
+      contractClient: effectiveContractClient,
+      contractMonthly: effectiveContractMonthly,
+      contractDuration: effectiveContractDuration,
+    });
 
     const DECIMAL_FIELDS = ['price', 'contractMonthly', 'dailyPrice', 'monthlyPrice'];
     const DATE_FIELDS = ['contractExpiry'];

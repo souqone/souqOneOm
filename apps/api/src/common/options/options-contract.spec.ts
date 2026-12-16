@@ -18,10 +18,14 @@ import {
   ALL_SERVICE_SPECIALIZATION_KEYS,
   BODY_TYPES,
   CANCELLATION_POLICIES,
+  COMPATIBLE_VEHICLE_TYPES,
   DEAL_TYPE_BY_SECTION,
   DRIVE_TYPES,
   EQUIPMENT_MAKE_KEYS,
+  PART_QUANTITIES,
   SERVICE_SPECIALIZATIONS,
+  WARRANTY_DURATIONS,
+  WORKING_DAYS,
   isValidServiceSpecialization,
   matchContractOption,
 } from './index';
@@ -102,6 +106,10 @@ describe('options-contract (v2) & CI contract check', () => {
     expect(committed.providerType).toEqual(Object.values(ProviderType));
     expect(committed.serviceType).toEqual(Object.values(ServiceType));
     expect(committed.transmission).toEqual(Object.values(Transmission));
+    expect(committed.warrantyDuration).toEqual([...WARRANTY_DURATIONS]);
+    expect(committed.partQuantity).toEqual([...PART_QUANTITIES]);
+    expect(committed.compatibleVehicleTypes).toEqual([...COMPATIBLE_VEHICLE_TYPES]);
+    expect(committed.workingDays).toEqual([...WORKING_DAYS]);
 
     // Service specializations match validator list
     const flatSpecs = Object.values(committed.serviceSpecializations).flat();
@@ -132,6 +140,34 @@ describe('options-contract (v2) & CI contract check', () => {
     );
     expect(INDEX_CONFIGS.services.filterableAttributes).toEqual(
       expect.arrayContaining(['serviceType', 'providerType']),
+    );
+
+    expect(committed.warrantyDuration).toEqual([
+      'ONE_MONTH',
+      'THREE_MONTHS',
+      'SIX_MONTHS',
+      'ONE_YEAR',
+      'TWO_YEARS',
+    ]);
+    expect(committed.partQuantity).toEqual([
+      'ONE',
+      'TWO_TO_FIVE',
+      'SIX_TO_TEN',
+      'ELEVEN_TO_TWENTY',
+      'TWENTY_TO_FIFTY',
+      'FIFTY_TO_HUNDRED',
+      'OVER_HUNDRED',
+    ]);
+    expect(committed.compatibleVehicleTypes).toEqual(['CAR', 'BUS', 'EQUIPMENT']);
+    expect(committed.workingDays).toHaveLength(7);
+    expect(Object.keys(committed.labels.warrantyDuration).sort()).toEqual(
+      [...committed.warrantyDuration].sort(),
+    );
+    expect(Object.keys(committed.labels.partQuantity).sort()).toEqual(
+      [...committed.partQuantity].sort(),
+    );
+    expect(Object.keys(committed.labels.compatibleVehicleTypes).sort()).toEqual(
+      [...committed.compatibleVehicleTypes].sort(),
     );
   });
 

@@ -24,7 +24,15 @@ const mockListing = {
   make: 'Toyota',
   model: 'Camry',
   year: 2024,
-  price: { toNumber: () => 12000 },
+  dealType: 'SALE',
+  condition: 'USED',
+  fuelType: 'PETROL',
+  bodyType: 'SEDAN',
+  driveType: 'FWD',
+  transmission: 'AUTOMATIC',
+  exteriorColor: 'أبيض',
+  mileage: 10000,
+  price: { toNumber: () => 12000, valueOf: () => 12000 },
   status: 'ACTIVE',
   currency: 'OMR',
   images: [],
@@ -118,10 +126,19 @@ describe('ListingsService', () => {
         partialDto<CreateListingDto>({
           title: 'تويوتا كامري 2024',
           description: 'سيارة ممتازة',
+          dealType: 'SALE',
+          condition: 'USED',
+          fuelType: 'PETROL',
+          bodyType: 'SEDAN',
+          driveType: 'FWD',
+          transmission: 'AUTOMATIC',
+          exteriorColor: 'أبيض',
+          mileage: 10000,
           brandId: 'brand-1',
           carModelId: 'model-1',
           year: 2024,
           price: 12000,
+          images: ['https://example.com/car.jpg'],
         }),
         'seller-1',
       );
@@ -140,6 +157,13 @@ describe('ListingsService', () => {
         year: 2024,
         price: 50,
         dealType: 'RENTAL',
+        condition: 'USED',
+        fuelType: 'PETROL',
+        bodyType: 'SEDAN',
+        driveType: 'FWD',
+        transmission: 'AUTOMATIC',
+        exteriorColor: 'أبيض',
+        mileage: 10000,
         dailyPrice: 50,
         monthlyPrice: 1200,
         depositAmount: 0,
@@ -150,6 +174,7 @@ describe('ListingsService', () => {
         insuranceIncluded: true,
         governorateId: 1,
         wilayaId: 1,
+        images: ['https://example.com/car.jpg'],
       });
 
       await service.create(dto, 'seller-1');
@@ -173,6 +198,13 @@ describe('ListingsService', () => {
         year: 2024,
         price: 12000,
         dealType: 'SALE',
+        condition: 'USED',
+        fuelType: 'PETROL',
+        bodyType: 'SEDAN',
+        driveType: 'FWD',
+        transmission: 'AUTOMATIC',
+        exteriorColor: 'أبيض',
+        mileage: 10000,
         dailyPrice: 50,
         depositAmount: 100,
         minRentalDays: 3,
@@ -182,6 +214,7 @@ describe('ListingsService', () => {
         insuranceIncluded: true,
         governorateId: 1,
         wilayaId: 1,
+        images: ['https://example.com/car.jpg'],
       });
 
       await service.create(dto, 'seller-1');
@@ -197,7 +230,7 @@ describe('ListingsService', () => {
       expect(createArg.insuranceIncluded).toBe(false);
     });
 
-    it('should throw BadRequestException on RENTAL create without positive dailyPrice', async () => {
+    it('should throw BadRequestException on RENTAL create without positive dailyPrice or monthlyPrice', async () => {
       const dto = partialDto<CreateListingDto>({
         title: 'تويوتا كامري إيجار',
         brandId: 'brand-1',
@@ -205,10 +238,18 @@ describe('ListingsService', () => {
         year: 2024,
         price: 0,
         dealType: 'RENTAL',
+        condition: 'USED',
+        fuelType: 'PETROL',
+        bodyType: 'SEDAN',
+        driveType: 'FWD',
+        transmission: 'AUTOMATIC',
+        exteriorColor: 'أبيض',
+        mileage: 10000,
         dailyPrice: 0,
+        images: ['https://example.com/car.jpg'],
       });
 
-      await expect(service.create(dto, 'seller-1')).rejects.toThrow('سعر الإيجار اليومي مطلوب لإعلانات الإيجار');
+      await expect(service.create(dto, 'seller-1')).rejects.toThrow('سعر الإيجار اليومي أو الشهري مطلوب لإعلانات الإيجار');
     });
 
     it('should persist whatsappEnabled: true when specified on create', async () => {
@@ -218,9 +259,18 @@ describe('ListingsService', () => {
         carModelId: 'model-1',
         year: 2024,
         price: 12000,
+        dealType: 'SALE',
+        condition: 'USED',
+        fuelType: 'PETROL',
+        bodyType: 'SEDAN',
+        driveType: 'FWD',
+        transmission: 'AUTOMATIC',
+        exteriorColor: 'أبيض',
+        mileage: 10000,
         whatsappEnabled: true,
         governorateId: 1,
         wilayaId: 1,
+        images: ['https://example.com/car.jpg'],
       });
 
       await service.create(dto, 'seller-1');
@@ -236,8 +286,17 @@ describe('ListingsService', () => {
         carModelId: 'model-1',
         year: 2024,
         price: 12000,
+        dealType: 'SALE',
+        condition: 'USED',
+        fuelType: 'PETROL',
+        bodyType: 'SEDAN',
+        driveType: 'FWD',
+        transmission: 'AUTOMATIC',
+        exteriorColor: 'أبيض',
+        mileage: 10000,
         governorateId: 1,
         wilayaId: 1,
+        images: ['https://example.com/car.jpg'],
       });
 
       await service.create(dto, 'seller-1');
@@ -256,6 +315,7 @@ describe('ListingsService', () => {
 
       const dto = partialDto<CreateListingDto>({
         title: 'سيارة',
+        dealType: 'WANTED',
         price: 12000,
         governorateId: 1, // Muscat
         wilayaId: 10, // Salalah (Mismatch!)
