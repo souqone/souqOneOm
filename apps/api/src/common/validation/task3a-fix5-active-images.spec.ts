@@ -289,5 +289,76 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
       await service.toggleStatus('srv-1', 'u1');
       expect(callOrder).toEqual(['lock', 'count', 'update']);
     });
+
+    it('acquires the row lock ($executeRaw FOR UPDATE) inside update() before the tx status read and before any write', async () => {
+      const callOrder: string[] = [];
+      const existingRow = {
+        id: 'srv-1',
+        userId: 'u1',
+        title: 'Workshop',
+        status: 'ACTIVE',
+        version: 1,
+        deletedAt: null,
+        hiddenByOwnerStatus: false,
+        priceFrom: 10,
+        priceTo: 20,
+        serviceType: 'MAINTENANCE',
+        specializations: ['GENERAL_MAINTENANCE'],
+        governorateId: null,
+        wilayaId: null,
+      };
+      const txPrisma: Record<string, unknown> = {
+        carService: {
+          findUnique: jest.fn(async () => {
+            callOrder.push('txFindUnique');
+            return existingRow;
+          }),
+          update: jest.fn(async () => {
+            callOrder.push('txUpdate');
+            return { ...existingRow, title: 'Updated', version: 2 };
+          }),
+        },
+        carServiceImage: {
+          deleteMany: jest.fn(async () => {
+            callOrder.push('txDeleteImages');
+            return { count: 1 };
+          }),
+          createMany: jest.fn(async () => {
+            callOrder.push('txCreateImages');
+            return { count: 1 };
+          }),
+        },
+        $executeRaw: jest.fn(async () => {
+          callOrder.push('lock');
+          return 1;
+        }),
+        outboxEvent: {
+          create: jest.fn(async () => {
+            callOrder.push('outbox');
+            return {};
+          }),
+        },
+      };
+      const prisma: Record<string, unknown> = {
+        carService: {
+          findUnique: jest.fn().mockResolvedValue(existingRow),
+        },
+        $transaction: jest.fn(async (cb: (tx: typeof txPrisma) => Promise<unknown>) => cb(txPrisma)),
+      };
+      const service = new ServicesService(
+        { validateLocationPair: jest.fn() } as never,
+        prisma as never,
+        { del: jest.fn(), delPattern: jest.fn() } as never,
+        { emit: jest.fn() } as never,
+        { assertCanPublish: jest.fn().mockResolvedValue(undefined) } as never,
+        { assertWithinLimit: jest.fn().mockResolvedValue(undefined) } as never,
+      );
+
+      await service.update('srv-1', 'u1', {
+        title: 'Updated',
+        images: ['/uploads/s1.jpg'],
+      });
+      expect(callOrder).toEqual(['lock', 'txFindUnique', 'txUpdate', 'txDeleteImages', 'txCreateImages', 'outbox']);
+    });
   });
 });

@@ -80,6 +80,17 @@ export abstract class BaseListingService {
   protected abstract buildCreateData(dto: any, slug: string, userId: string): any;
   protected abstract buildMeiliDoc(item: any): Record<string, any>;
   protected abstract buildWhereFilter(query: any): any;
+  protected abstract findUniqueInTx(
+    tx: Prisma.TransactionClient,
+    id: string,
+  ): Promise<{
+    id: string;
+    userId: string;
+    status: string;
+    version: number;
+    deletedAt: Date | null;
+    hiddenByOwnerStatus?: boolean;
+  } | null>;
 
   // ──────────────────────────────────
   // Prisma model accessor (dynamic)
@@ -308,24 +319,23 @@ export abstract class BaseListingService {
   // ══════════════════════════════════
   // UPDATE (safe field mapping)
   // ══════════════════════════════════
-  async update(id: string, userId: string, dto: Record<string, any>) {
-    const existing = await this.model.findUnique({ where: { id } });
-    if (!existing || existing.deletedAt) throw new NotFoundException(this.config.notFoundMsg);
-    if (existing.userId !== userId)
-      throw new ForbiddenException('غير مصرح لك بتعديل هذا الإعلان');
-
+  async update(
+    id: string,
+    userId: string,
+    dto: Record<string, any>,
+    hooks?: {
+      beforeWrite?: (
+        tx: Prisma.TransactionClient,
+        existing: { id: string; userId: string; status: string; version: number; deletedAt: Date | null; hiddenByOwnerStatus?: boolean },
+      ) => Promise<void>;
+      afterWrite?: (tx: Prisma.TransactionClient) => Promise<void>;
+    },
+  ) {
     const data: Record<string, unknown> = {};
     const decimals = new Set(this.config.decimalFields ?? []);
     const dates = new Set(this.config.dateFields ?? []);
 
     const cleanDto = stripDeprecatedContactFields(dto);
-    const becomesPublicActive =
-      cleanDto.status === 'ACTIVE' &&
-      (existing.status !== 'ACTIVE' || existing.hiddenByOwnerStatus === true);
-
-    if (cleanDto.status === 'ACTIVE' && this.sellerContactGate) {
-      await this.sellerContactGate.assertCanPublish(userId);
-    }
     for (const [key, val] of Object.entries(cleanDto)) {
       if (val === undefined || key === 'version') continue;
       if (decimals.has(key)) {
@@ -338,9 +348,6 @@ export abstract class BaseListingService {
       }
     }
 
-    if (cleanDto.version != null && existing.version !== cleanDto.version) {
-      throw new ConflictException('تم تعديل الإعلان من قبل مستخدم آخر أو أن النسخة غير متطابقة.');
-    }
     data.version = { increment: 1 };
 
     const guardVersion = cleanDto.version != null ? cleanDto.version : undefined;
@@ -351,6 +358,29 @@ export abstract class BaseListingService {
     let updated;
     try {
       updated = await this.prisma.$transaction(async (tx) => {
+        await this.lockRowInTx(tx, id);
+
+        const existing = await this.findUniqueInTx(tx, id);
+        if (!existing || existing.deletedAt) throw new NotFoundException(this.config.notFoundMsg);
+        if (existing.userId !== userId)
+          throw new ForbiddenException('غير مصرح لك بتعديل هذا الإعلان');
+
+        const becomesPublicActive =
+          cleanDto.status === 'ACTIVE' &&
+          (existing.status !== 'ACTIVE' || existing.hiddenByOwnerStatus === true);
+
+        if (cleanDto.status === 'ACTIVE' && this.sellerContactGate) {
+          await this.sellerContactGate.assertCanPublish(userId);
+        }
+
+        if (cleanDto.version != null && existing.version !== cleanDto.version) {
+          throw new ConflictException('تم تعديل الإعلان من قبل مستخدم آخر أو أن النسخة غير متطابقة.');
+        }
+
+        if (hooks?.beforeWrite) {
+          await hooks.beforeWrite(tx, existing);
+        }
+
         if (becomesPublicActive && this.activeListingsLimitService) {
           await this.activeListingsLimitService.assertWithinLimit(userId, tx, this.config.vertical ?? 'services');
         }
@@ -359,6 +389,10 @@ export abstract class BaseListingService {
           data,
           include: this.getListInclude(),
         });
+
+        if (hooks?.afterWrite) {
+          await hooks.afterWrite(tx);
+        }
 
         await tx.outboxEvent.create({
           data: {

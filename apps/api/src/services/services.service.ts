@@ -7,7 +7,6 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { INDEXES } from '../search/search.service';
-import { searchSyncOutboxData } from '../search/search-documents';
 import { BaseListingService, ListingConfig } from '../common/services/base-listing.service';
 import { CreateServiceDto, SERVICE_PRICE_RANGE_MESSAGE } from './dto/create-service.dto';
 import { UpdateServiceDto } from './dto/update-service.dto';
@@ -65,6 +64,20 @@ export class ServicesService extends BaseListingService {
 
   protected lockRowInTx(tx: Prisma.TransactionClient, id: string): Promise<void> {
     return lockListingRow(tx, 'services', id);
+  }
+
+  protected findUniqueInTx(tx: Prisma.TransactionClient, id: string) {
+    return tx.carService.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        userId: true,
+        status: true,
+        version: true,
+        deletedAt: true,
+        hiddenByOwnerStatus: true,
+      },
+    });
   }
 
   protected countImagesInTx(tx: Prisma.TransactionClient, id: string): Promise<number> {
@@ -239,35 +252,33 @@ export class ServicesService extends BaseListingService {
       }
     }
 
-    const item = await super.update(id, userId, dto);
-    if (nextImages !== undefined) {
-      await this.prisma.$transaction(async (tx) => {
-        await lockListingRow(tx, 'services', id);
-        const current = await tx.carService.findUnique({
-          where: { id },
-          select: { status: true },
-        });
-        if (nextImages.length === 0 && current?.status === 'ACTIVE') {
-          throwFieldValidationError('images', 'REQUIRED', 'لا يمكن حذف آخر صورة لإعلان نشط');
-        }
-        await tx.carServiceImage.deleteMany({ where: { carServiceId: id } });
-        if (nextImages.length > 0) {
-          await tx.carServiceImage.createMany({
-            data: nextImages.map((url, index) => ({
-              carServiceId: id,
-              url,
-              order: index,
-              isPrimary: index === 0,
-            })),
-          });
-        }
-        // super.update() queued its UPSERT before the images changed: queue one after (same transaction).
-        await tx.outboxEvent.create(searchSyncOutboxData(ENTITY_TYPES.CAR_SERVICE, id));
-      });
-      await this.redis.del(`carService:detail:${id}`);
-      await this.redis.delPattern('carService:list:*');
-      await this.redis.delPattern('carService:similar:*');
-    }
+    const item = await super.update(
+      id,
+      userId,
+      dto,
+      nextImages !== undefined
+        ? {
+            beforeWrite: async (_tx, current) => {
+              if (nextImages.length === 0 && current.status === 'ACTIVE') {
+                throwFieldValidationError('images', 'REQUIRED', 'لا يمكن حذف آخر صورة لإعلان نشط');
+              }
+            },
+            afterWrite: async (tx) => {
+              await tx.carServiceImage.deleteMany({ where: { carServiceId: id } });
+              if (nextImages.length > 0) {
+                await tx.carServiceImage.createMany({
+                  data: nextImages.map((url, index) => ({
+                    carServiceId: id,
+                    url,
+                    order: index,
+                    isPrimary: index === 0,
+                  })),
+                });
+              }
+            },
+          }
+        : undefined,
+    );
 
     if (dto.latitude !== undefined && dto.longitude !== undefined) {
       if (dto.latitude && dto.longitude) {

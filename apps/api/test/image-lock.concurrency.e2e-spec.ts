@@ -310,4 +310,98 @@ describeOrSkip('Image Row-Lock Concurrency (Real PostgreSQL on localhost)', () =
       expect(finalSvc.images.length).toBeGreaterThanOrEqual(1);
     }
   });
+
+  it('Services.update: PATCH { title, images: [] } on ACTIVE service throws 400 images REQUIRED and leaves title, version and image unchanged', async () => {
+    const svc = await prisma.carService.create({
+      data: {
+        title: 'Original Active Title',
+        slug: `svc-patch-rollback-${Date.now()}`,
+        description: 'Testing atomic rollback on empty images',
+        serviceType: 'MAINTENANCE',
+        providerType: 'WORKSHOP',
+        providerName: 'Al Noor',
+        priceFrom: 15,
+        status: 'ACTIVE',
+        governorateId,
+        wilayaId,
+        userId,
+        images: {
+          create: [{ url: '/uploads/s-keep.jpg', order: 0, isPrimary: true }],
+        },
+      },
+      include: { images: true },
+    });
+
+    let caught: unknown;
+    try {
+      await servicesService.update(svc.id, userId, {
+        title: 'Should Not Be Saved',
+        images: [],
+      });
+    } catch (err) {
+      caught = err;
+    }
+
+    expect(caught).toBeInstanceOf(BadRequestException);
+    const resp = (caught as BadRequestException).getResponse() as {
+      fieldErrors?: Array<{ field: string; code: string }>;
+    };
+    expect(resp.fieldErrors).toEqual([{ field: 'images', code: 'REQUIRED' }]);
+
+    const after = await prisma.carService.findUnique({
+      where: { id: svc.id },
+      include: { images: { orderBy: { order: 'asc' } } },
+    });
+    expect(after?.title).toBe('Original Active Title');
+    expect(after?.version).toBe(svc.version);
+    expect(after?.images).toHaveLength(1);
+    expect(after?.images[0].url).toBe('/uploads/s-keep.jpg');
+  });
+
+  it('Services.update: PATCH { title, images: [2 urls] } on ACTIVE service updates title & images, increments version once, and writes 1 outbox row', async () => {
+    const svc = await prisma.carService.create({
+      data: {
+        title: 'Before Atomic Update',
+        slug: `svc-patch-atomic-${Date.now()}`,
+        description: 'Testing single-transaction update',
+        serviceType: 'MAINTENANCE',
+        providerType: 'WORKSHOP',
+        providerName: 'Al Noor',
+        priceFrom: 20,
+        status: 'ACTIVE',
+        governorateId,
+        wilayaId,
+        userId,
+        images: {
+          create: [{ url: '/uploads/old.jpg', order: 0, isPrimary: true }],
+        },
+      },
+    });
+    const outboxBefore = await prisma.outboxEvent.count({
+      where: { entityType: 'CAR_SERVICE', entityId: svc.id },
+    });
+
+    const updated = await servicesService.update(svc.id, userId, {
+      title: 'After Atomic Update',
+      images: ['/uploads/new-1.jpg', '/uploads/new-2.jpg'],
+    });
+
+    expect(updated.title).toBe('After Atomic Update');
+    const after = await prisma.carService.findUnique({
+      where: { id: svc.id },
+      include: { images: { orderBy: { order: 'asc' } } },
+    });
+    expect(after?.title).toBe('After Atomic Update');
+    expect(after?.version).toBe(svc.version + 1);
+    expect(after?.images.map((i) => i.url)).toEqual([
+      '/uploads/new-1.jpg',
+      '/uploads/new-2.jpg',
+    ]);
+
+    const outboxAfter = await prisma.outboxEvent.findMany({
+      where: { entityType: 'CAR_SERVICE', entityId: svc.id },
+    });
+    expect(outboxAfter).toHaveLength(outboxBefore + 1);
+    expect(outboxAfter[outboxAfter.length - 1].action).toBe('UPSERT');
+  });
 });

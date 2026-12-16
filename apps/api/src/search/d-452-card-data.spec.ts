@@ -9,7 +9,6 @@ import { INDEX_TO_DELEGATE, INDEX_TO_ENTITY_TYPE, SEARCHABLE_INDEXES, Searchable
 import { buildSearchDocument, searchSyncOutboxData, stripServerOnlyFields } from './search-documents';
 import { UploadImageManagerService } from '../uploads/upload-image-manager.service';
 import { ServicesService } from '../services/services.service';
-import { BaseListingService } from '../common/services/base-listing.service';
 import { PaymentsCronService } from '../payments/payments-cron.service';
 import { PaymentActivationService } from '../payments/payment-activation.service';
 
@@ -302,9 +301,19 @@ describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
     });
 
     it('service image replace writes an UPSERT inside the image transaction', async () => {
-      jest.spyOn(BaseListingService.prototype, 'update').mockResolvedValue({ id: 's1' } as never);
+      const existingService = {
+        id: 's1',
+        userId: 'u1',
+        status: 'DRAFT',
+        version: 1,
+        deletedAt: null,
+        hiddenByOwnerStatus: false,
+      };
       const tx = {
-        carService: { findUnique: jest.fn().mockResolvedValue({ status: 'DRAFT' }) },
+        carService: {
+          findUnique: jest.fn().mockResolvedValue(existingService),
+          update: jest.fn().mockResolvedValue({ ...existingService, version: 2 }),
+        },
         carServiceImage: { deleteMany: jest.fn(), createMany: jest.fn() },
         outboxEvent: { create: jest.fn().mockResolvedValue({}) },
         $executeRaw: jest.fn().mockResolvedValue(1),
@@ -314,9 +323,10 @@ describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
         $transaction: jest.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
       };
       const svc = new ServicesService(
-        {} as never, prisma as never, { del: jest.fn(), delPattern: jest.fn() } as never, {} as never, {} as never, {} as never,
+        {} as never, prisma as never, { del: jest.fn(), delPattern: jest.fn() } as never, { emit: jest.fn() } as never, {} as never, {} as never,
       );
       await svc.update('s1', 'u1', { images: ['/uploads/s.jpg'] } as never);
+      expect(tx.outboxEvent.create).toHaveBeenCalledTimes(1);
       expect(tx.outboxEvent.create).toHaveBeenCalledWith(upsert(ENTITY_TYPES.CAR_SERVICE, 's1'));
     });
 
