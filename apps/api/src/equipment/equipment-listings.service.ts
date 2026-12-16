@@ -35,7 +35,7 @@ import {
 import { EquipmentViewCounterService } from './equipment-view-counter.service';
 import { trimEquipmentMake } from '../common/options';
 import { throwFieldValidationError } from '../common/validation/field-error.helper';
-import { assertListingHasImagesForActive } from '../common/validation/listing-images.guard';
+import { assertListingHasImagesForActive, lockListingRow } from '../common/validation/listing-images.guard';
 import { UserBlocksService } from '../moderation/user-blocks.service';
 import { ContentFilterService } from '../moderation/content-filter.service';
 
@@ -660,6 +660,7 @@ export class EquipmentListingsService {
     try {
       updated = await this.prisma.$transaction(async (tx) => {
         if (statusChanged && dto.status === 'ACTIVE') {
+          await lockListingRow(tx, 'equipment', id);
           const imageCount = await tx.equipmentListingImage.count({ where: { equipmentListingId: id } });
           assertListingHasImagesForActive('equipment', imageCount, effectiveDealType);
           await this.activeListingsLimitService.assertWithinLimit(userId, tx, 'equipment');
@@ -792,36 +793,46 @@ export class EquipmentListingsService {
   }
 
   async removeImage(imageId: string, userId: string) {
-    const img = await this.prisma.equipmentListingImage.findUnique({
+    const initial = await this.prisma.equipmentListingImage.findUnique({
       where: { id: imageId },
-      include: { equipmentListing: true },
+      select: { id: true, equipmentListingId: true },
     });
-    if (!img || img.equipmentListing.deletedAt != null) throw new NotFoundException('الصورة غير موجودة');
-    if (img.equipmentListing.userId !== userId) throw new ForbiddenException('لا يمكنك حذف صورة غيرك');
+    if (!initial) throw new NotFoundException('الصورة غير موجودة');
 
-    if (img.equipmentListing.status === 'ACTIVE' && img.equipmentListing.dealType !== 'WANTED') {
-      const count = await this.prisma.equipmentListingImage.count({
-        where: { equipmentListingId: img.equipmentListingId },
+    await this.prisma.$transaction(async (tx) => {
+      await lockListingRow(tx, 'equipment', initial.equipmentListingId);
+
+      const img = await tx.equipmentListingImage.findUnique({
+        where: { id: imageId },
+        include: { equipmentListing: true },
       });
-      if (count <= 1) {
-        throwFieldValidationError('images', 'REQUIRED', 'لا يمكن حذف آخر صورة لإعلان نشط');
-      }
-    }
+      if (!img || img.equipmentListing.deletedAt != null) throw new NotFoundException('الصورة غير موجودة');
+      if (img.equipmentListing.userId !== userId) throw new ForbiddenException('لا يمكنك حذف صورة غيرك');
 
-    await this.prisma.equipmentListingImage.delete({ where: { id: imageId } });
-
-    if (img.isPrimary) {
-      const nextImage = await this.prisma.equipmentListingImage.findFirst({
-        where: { equipmentListingId: img.equipmentListingId },
-        orderBy: { order: 'asc' },
-      });
-      if (nextImage) {
-        await this.prisma.equipmentListingImage.update({
-          where: { id: nextImage.id },
-          data: { isPrimary: true },
+      if (img.equipmentListing.status === 'ACTIVE' && img.equipmentListing.dealType !== 'WANTED') {
+        const count = await tx.equipmentListingImage.count({
+          where: { equipmentListingId: img.equipmentListingId },
         });
+        if (count <= 1) {
+          throwFieldValidationError('images', 'REQUIRED', 'لا يمكن حذف آخر صورة لإعلان نشط');
+        }
       }
-    }
+
+      await tx.equipmentListingImage.delete({ where: { id: imageId } });
+
+      if (img.isPrimary) {
+        const nextImage = await tx.equipmentListingImage.findFirst({
+          where: { equipmentListingId: img.equipmentListingId },
+          orderBy: { order: 'asc' },
+        });
+        if (nextImage) {
+          await tx.equipmentListingImage.update({
+            where: { id: nextImage.id },
+            data: { isPrimary: true },
+          });
+        }
+      }
+    });
 
     return { deleted: true };
   }

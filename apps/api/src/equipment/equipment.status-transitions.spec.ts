@@ -51,6 +51,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
       outboxEvent: {
         create: jest.fn(),
       },
+      $executeRaw: jest.fn().mockResolvedValue(1),
       $transaction: jest.fn(async (cb: any) => cb(prismaMock)),
     };
 

@@ -437,57 +437,23 @@ export abstract class BaseListingService {
     return { message: 'تم حذف الإعلان بنجاح' };
   }
 
-  private toImageGuardSection(vertical?: ListingVertical): ImageGuardSection {
-    if (
-      vertical === 'cars' ||
-      vertical === 'buses' ||
-      vertical === 'equipment' ||
-      vertical === 'parts' ||
-      vertical === 'services'
-    ) {
-      return vertical;
-    }
-    return 'services';
-  }
+  protected abstract readonly imageSection: ImageGuardSection;
 
-  protected async countImagesInTx(
+  protected abstract lockRowInTx(
     tx: Prisma.TransactionClient,
     id: string,
-  ): Promise<number> {
-    if (this.config.modelName === 'carService') {
-      return tx.carServiceImage.count({ where: { carServiceId: id } });
-    }
-    if (this.config.modelName === 'sparePart') {
-      return tx.sparePartImage.count({ where: { sparePartId: id } });
-    }
-    if (this.config.modelName === 'busListing') {
-      return tx.busListingImage.count({ where: { busListingId: id } });
-    }
-    if (this.config.modelName === 'equipmentListing') {
-      return tx.equipmentListingImage.count({ where: { equipmentListingId: id } });
-    }
-    return tx.listingImage.count({ where: { listingId: id } });
-  }
+  ): Promise<void>;
 
-  protected async updateStatusInTx(
+  protected abstract countImagesInTx(
+    tx: Prisma.TransactionClient,
+    id: string,
+  ): Promise<number>;
+
+  protected abstract updateStatusInTx(
     tx: Prisma.TransactionClient,
     id: string,
     status: ListingStatus,
-  ): Promise<{ id: string; title: string; userId?: string; sellerId?: string }> {
-    if (this.config.modelName === 'carService') {
-      return tx.carService.update({ where: { id }, data: { status } });
-    }
-    if (this.config.modelName === 'sparePart') {
-      return tx.sparePart.update({ where: { id }, data: { status } });
-    }
-    if (this.config.modelName === 'busListing') {
-      return tx.busListing.update({ where: { id }, data: { status } });
-    }
-    if (this.config.modelName === 'equipmentListing') {
-      return tx.equipmentListing.update({ where: { id }, data: { status } });
-    }
-    return tx.listing.update({ where: { id }, data: { status } });
-  }
+  ): Promise<{ id: string; title: string; userId?: string; sellerId?: string }>;
 
   // ══════════════════════════════════
   // TOGGLE STATUS (ACTIVE ↔ ARCHIVED)
@@ -502,11 +468,11 @@ export abstract class BaseListingService {
     if (newStatus === 'ACTIVE' && this.sellerContactGate) {
       await this.sellerContactGate.assertCanPublish(userId);
     }
-    const section = this.toImageGuardSection(this.config.vertical);
     const updated = await this.prisma.$transaction(async (tx) => {
+      await this.lockRowInTx(tx, id);
       if (newStatus === 'ACTIVE') {
         const imageCount = await this.countImagesInTx(tx, id);
-        assertListingHasImagesForActive(section, imageCount, existing.dealType);
+        assertListingHasImagesForActive(this.imageSection, imageCount, existing.dealType);
       }
       if (newStatus === 'ACTIVE' && this.activeListingsLimitService) {
         await this.activeListingsLimitService.assertWithinLimit(userId, tx, this.config.vertical ?? 'services');

@@ -26,6 +26,7 @@ describe('D-B14: ServicesService.update Image Handling', () => {
     },
     carServiceImage: mockCarServiceImage,
     outboxEvent: { create: jest.fn() },
+    $executeRaw: jest.fn().mockResolvedValue(1),
     $transaction: jest.fn().mockImplementation(async (cb: any) => cb(mockPrisma)),
   };
 

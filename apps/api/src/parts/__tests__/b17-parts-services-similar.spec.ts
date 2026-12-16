@@ -47,7 +47,9 @@ describe('D-B17 Requirement 2: PartsService.findSimilar & ServicesService.findSi
           update: jest.fn().mockResolvedValue({ id: 'part-1' }),
         },
         outboxEvent: { create: jest.fn().mockResolvedValue({}) },
+        carServiceImage: { count: jest.fn().mockResolvedValue(1) },
         cleanupPolymorphicOrphans: jest.fn().mockResolvedValue(undefined),
+        $executeRaw: jest.fn().mockResolvedValue(1),
         $transaction: jest.fn(async (cb: any) => cb(prismaMock)),
       };
       redisMock = {
@@ -204,7 +206,9 @@ describe('D-B17 Requirement 2: PartsService.findSimilar & ServicesService.findSi
           update: jest.fn().mockResolvedValue({ id: 'svc-1' }),
         },
         outboxEvent: { create: jest.fn().mockResolvedValue({}) },
+        carServiceImage: { count: jest.fn().mockResolvedValue(1) },
         cleanupPolymorphicOrphans: jest.fn().mockResolvedValue(undefined),
+        $executeRaw: jest.fn().mockResolvedValue(1),
         $transaction: jest.fn(async (cb: any) => cb(prismaMock)),
       };
       redisMock = {

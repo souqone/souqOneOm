@@ -279,7 +279,7 @@ describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
       const prisma = uploadsPrisma();
       const svc = uploads(prisma);
       await svc.addImageToListing('l1', 'u1', '/uploads/a.jpg', false);
-      prisma.listingImage.findUnique.mockResolvedValue({ id: 'img-1', url: '/uploads/a.jpg', isPrimary: true, listing: { sellerId: 'u1', id: 'l1' } });
+      prisma.listingImage.findUnique.mockResolvedValue({ id: 'img-1', listingId: 'l1', url: '/uploads/a.jpg', isPrimary: true, listing: { sellerId: 'u1', id: 'l1' } });
       await svc.removeImageFromListing('img-1', 'u1');
       prisma.listingImage.findMany.mockResolvedValue([{ id: 'i1', listingId: 'l1' }]);
       await svc.reorderImages('l1', 'u1', ['i1']);
@@ -294,7 +294,7 @@ describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
       const svc = uploads(prisma);
       await svc.addImageToBus('b1', 'u1', '/uploads/b.jpg', false);
       prisma.busListingImage.findUnique.mockResolvedValue({
-        id: 'bi', url: '/uploads/b.jpg', isPrimary: false, busListing: { userId: 'u1', id: 'b1', deletedAt: null },
+        id: 'bi', busListingId: 'b1', url: '/uploads/b.jpg', isPrimary: false, busListing: { userId: 'u1', id: 'b1', deletedAt: null },
       });
       await svc.removeImageFromBus('bi', 'u1');
       expect(prisma.outboxEvent.create).toHaveBeenCalledTimes(2);
@@ -304,8 +304,10 @@ describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
     it('service image replace writes an UPSERT inside the image transaction', async () => {
       jest.spyOn(BaseListingService.prototype, 'update').mockResolvedValue({ id: 's1' } as never);
       const tx = {
+        carService: { findUnique: jest.fn().mockResolvedValue({ status: 'DRAFT' }) },
         carServiceImage: { deleteMany: jest.fn(), createMany: jest.fn() },
         outboxEvent: { create: jest.fn().mockResolvedValue({}) },
+        $executeRaw: jest.fn().mockResolvedValue(1),
       };
       const prisma = {
         carService: { findUnique: jest.fn().mockResolvedValue(null) },

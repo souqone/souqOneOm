@@ -86,6 +86,7 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
         create: jest.fn().mockResolvedValue({ id: 'outbox-1' }),
       },
       cleanupPolymorphicOrphans: jest.fn().mockResolvedValue(undefined),
+      $executeRaw: jest.fn().mockResolvedValue(1),
       $transaction: jest.fn().mockImplementation(async (callback: any) => {
         if (typeof callback === 'function') {
           return callback(prismaMock);
@@ -354,11 +355,15 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
     });
 
     it('UploadImageManagerService.removeImageFromPart throws NotFoundException for soft-deleted part', async () => {
-      prismaMock.sparePartImage.findUnique.mockResolvedValueOnce({
+      const deletedPartImage = {
         id: 'img-part-1',
+        partId: mockPart.id,
         url: 'https://cdn.example.com/part1.jpg',
-        sparePart: { id: mockPart.id, sellerId: mockPart.sellerId, deletedAt: new Date() },
-      });
+        sparePart: { id: mockPart.id, sellerId: mockPart.sellerId, deletedAt: new Date(), status: 'ACTIVE' },
+      };
+      prismaMock.sparePartImage.findUnique
+        .mockResolvedValueOnce(deletedPartImage)
+        .mockResolvedValueOnce(deletedPartImage);
 
       const uploadService = new UploadImageManagerService(
         createTypedMock<PrismaService>(prismaMock),

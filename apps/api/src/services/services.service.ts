@@ -1,7 +1,8 @@
 import { BadRequestException, ConflictException, HttpStatus, Injectable, Optional } from '@nestjs/common';
-import { Prisma, ReportTargetType, ServiceType } from '@prisma/client';
+import { ListingStatus, Prisma, ReportTargetType, ServiceType } from '@prisma/client';
 import { isValidServiceSpecialization, MAX_IMAGES_BY_SECTION } from '../common/options';
 import { throwFieldValidationError } from '../common/validation/field-error.helper';
+import { lockListingRow } from '../common/validation/listing-images.guard';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
@@ -51,6 +52,8 @@ function assertServicePriceRange(
 
 @Injectable()
 export class ServicesService extends BaseListingService {
+  protected readonly imageSection = 'services' as const;
+
   protected readonly config: ListingConfig = {
     modelName: 'carService',
     meiliIndex: INDEXES.SERVICES,
@@ -59,6 +62,22 @@ export class ServicesService extends BaseListingService {
     decimalFields: ['priceFrom', 'priceTo'],
     vertical: 'services',
   };
+
+  protected lockRowInTx(tx: Prisma.TransactionClient, id: string): Promise<void> {
+    return lockListingRow(tx, 'services', id);
+  }
+
+  protected countImagesInTx(tx: Prisma.TransactionClient, id: string): Promise<number> {
+    return tx.carServiceImage.count({ where: { carServiceId: id } });
+  }
+
+  protected updateStatusInTx(
+    tx: Prisma.TransactionClient,
+    id: string,
+    status: ListingStatus,
+  ) {
+    return tx.carService.update({ where: { id }, data: { status } });
+  }
 
   constructor(
     private readonly geoService: GeoService,
@@ -200,9 +219,6 @@ export class ServicesService extends BaseListingService {
 
     const existing = await this.prisma.carService.findUnique({ where: { id } });
     if (existing && existing.userId === userId) {
-      if (nextImages !== undefined && nextImages.length === 0 && existing.status === 'ACTIVE') {
-        throwFieldValidationError('images', 'REQUIRED', 'لا يمكن حذف آخر صورة لإعلان نشط');
-      }
       // The DTO compares the two prices only when both are sent; an edit that sends one is
       // checked against the stored other one. A stranger gets the 403 from super.update instead.
       assertServicePriceRange(
@@ -226,6 +242,14 @@ export class ServicesService extends BaseListingService {
     const item = await super.update(id, userId, dto);
     if (nextImages !== undefined) {
       await this.prisma.$transaction(async (tx) => {
+        await lockListingRow(tx, 'services', id);
+        const current = await tx.carService.findUnique({
+          where: { id },
+          select: { status: true },
+        });
+        if (nextImages.length === 0 && current?.status === 'ACTIVE') {
+          throwFieldValidationError('images', 'REQUIRED', 'لا يمكن حذف آخر صورة لإعلان نشط');
+        }
         await tx.carServiceImage.deleteMany({ where: { carServiceId: id } });
         if (nextImages.length > 0) {
           await tx.carServiceImage.createMany({

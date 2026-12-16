@@ -32,6 +32,7 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
       };
       const txPrisma = {
         listingImage: { count: jest.fn().mockResolvedValue(imageCount) },
+        $executeRaw: jest.fn().mockResolvedValue(1),
       };
       const prisma = {
         $transaction: jest.fn(async (cb: (tx: typeof txPrisma) => Promise<unknown>) => cb(txPrisma)),
@@ -103,6 +104,7 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
         busListingImage: { count: jest.fn().mockResolvedValue(imageCount) },
         busListingStatusLog: { create: jest.fn() },
         outboxEvent: { create: jest.fn() },
+        $executeRaw: jest.fn().mockResolvedValue(1),
       };
       prisma.$transaction = jest.fn(async (cb: (tx: typeof prisma) => Promise<unknown>) => cb(prisma));
       const service = new BusesService(
@@ -158,6 +160,7 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
         equipmentListingImage: { count: jest.fn().mockResolvedValue(imageCount) },
         equipmentListingStatusLog: { create: jest.fn() },
         outboxEvent: { create: jest.fn() },
+        $executeRaw: jest.fn().mockResolvedValue(1),
       };
       prisma.$transaction = jest.fn(async (cb: (tx: typeof prisma) => Promise<unknown>) => cb(prisma));
       const service = new EquipmentListingsService(
@@ -212,6 +215,7 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
         },
         carServiceImage: { count: jest.fn().mockResolvedValue(imageCount) },
         outboxEvent: { create: jest.fn() },
+        $executeRaw: jest.fn().mockResolvedValue(1),
       };
       prisma.$transaction = jest.fn(async (cb: (tx: typeof prisma) => Promise<unknown>) => cb(prisma));
       const service = new ServicesService(
@@ -241,6 +245,49 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
         expect(extractFields(err)).toEqual([{ field: 'images', code: 'REQUIRED' }]);
       }
       expect(archivedZero.svcUpdate).not.toHaveBeenCalled();
+    });
+
+    it('acquires the row lock ($executeRaw FOR UPDATE) before counting images in toggleStatus', async () => {
+      const callOrder: string[] = [];
+      const svcUpdate = jest.fn(async () => {
+        callOrder.push('update');
+        return { id: 'srv-1', userId: 'u1', title: 'Workshop', status: 'ACTIVE' };
+      });
+      const prisma: Record<string, unknown> = {
+        carService: {
+          findUnique: jest.fn().mockResolvedValue({
+            id: 'srv-1',
+            userId: 'u1',
+            title: 'Workshop',
+            status: 'ARCHIVED',
+            deletedAt: null,
+          }),
+          update: svcUpdate,
+        },
+        carServiceImage: {
+          count: jest.fn(async () => {
+            callOrder.push('count');
+            return 1;
+          }),
+        },
+        $executeRaw: jest.fn(async () => {
+          callOrder.push('lock');
+          return 1;
+        }),
+        outboxEvent: { create: jest.fn() },
+      };
+      prisma.$transaction = jest.fn(async (cb: (tx: typeof prisma) => Promise<unknown>) => cb(prisma));
+      const service = new ServicesService(
+        { validateLocationPair: jest.fn() } as never,
+        prisma as never,
+        { del: jest.fn(), delPattern: jest.fn() } as never,
+        { emit: jest.fn() } as never,
+        { assertCanPublish: jest.fn().mockResolvedValue(undefined) } as never,
+        { assertWithinLimit: jest.fn().mockResolvedValue(undefined) } as never,
+      );
+
+      await service.toggleStatus('srv-1', 'u1');
+      expect(callOrder).toEqual(['lock', 'count', 'update']);
     });
   });
 });

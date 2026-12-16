@@ -33,6 +33,7 @@ const mockPrisma = {
     create: jest.fn(),
   },
   cleanupPolymorphicOrphans: jest.fn(),
+  $executeRaw: jest.fn().mockResolvedValue(1),
   $transaction: jest.fn().mockImplementation(async (callback) => {
     return await callback(mockPrisma);
   }),

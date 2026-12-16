@@ -121,6 +121,7 @@ describe('TASK 3a FIX 3: Bus create images, maxImages per section, and active la
           count: jest.fn().mockResolvedValue(MAX_IMAGES_BY_SECTION.buses),
           findUnique: jest.fn(),
         },
+        $executeRaw: jest.fn().mockResolvedValue(1),
         outboxEvent: { create: jest.fn() },
       };
       prisma.$transaction = jest.fn(async (cb: (tx: typeof prisma) => Promise<unknown>) => {
@@ -203,10 +204,11 @@ describe('TASK 3a FIX 3: Bus create images, maxImages per section, and active la
 
   describe('UploadImageManagerService & EquipmentListingsService attach/delete guards', () => {
     it('rejects deleting last image of ACTIVE listing across cars, buses, equipment, parts, services', async () => {
-      const prisma = {
+      const prisma: Record<string, unknown> = {
         listingImage: {
           findUnique: jest.fn().mockResolvedValue({
             id: 'i1',
+            listingId: 'l1',
             url: '/uploads/c.jpg',
             isPrimary: true,
             listing: { id: 'l1', sellerId: 'u1', status: 'ACTIVE', dealType: 'SALE' },
@@ -216,6 +218,7 @@ describe('TASK 3a FIX 3: Bus create images, maxImages per section, and active la
         sparePartImage: {
           findUnique: jest.fn().mockResolvedValue({
             id: 'i2',
+            sparePartId: 'p1',
             url: '/uploads/p.jpg',
             isPrimary: true,
             sparePart: { id: 'p1', sellerId: 'u1', deletedAt: null, status: 'ACTIVE' },
@@ -225,6 +228,7 @@ describe('TASK 3a FIX 3: Bus create images, maxImages per section, and active la
         carServiceImage: {
           findUnique: jest.fn().mockResolvedValue({
             id: 'i3',
+            carServiceId: 's1',
             url: '/uploads/s.jpg',
             isPrimary: true,
             carService: { id: 's1', userId: 'u1', deletedAt: null, status: 'ACTIVE' },
@@ -234,6 +238,7 @@ describe('TASK 3a FIX 3: Bus create images, maxImages per section, and active la
         busListingImage: {
           findUnique: jest.fn().mockResolvedValue({
             id: 'i4',
+            busListingId: 'b1',
             url: '/uploads/b.jpg',
             isPrimary: true,
             busListing: { id: 'b1', userId: 'u1', deletedAt: null, status: 'ACTIVE' },
@@ -243,6 +248,7 @@ describe('TASK 3a FIX 3: Bus create images, maxImages per section, and active la
         equipmentListingImage: {
           findUnique: jest.fn().mockResolvedValue({
             id: 'i5',
+            equipmentListingId: 'e1',
             url: '/uploads/e.jpg',
             isPrimary: true,
             equipmentListing: {
@@ -255,7 +261,9 @@ describe('TASK 3a FIX 3: Bus create images, maxImages per section, and active la
           }),
           count: jest.fn().mockResolvedValue(1),
         },
+        $executeRaw: jest.fn().mockResolvedValue(1),
       };
+      prisma.$transaction = jest.fn(async (cb: (tx: typeof prisma) => Promise<unknown>) => cb(prisma));
 
       const mgr = new UploadImageManagerService(
         prisma as never,
@@ -280,9 +288,7 @@ describe('TASK 3a FIX 3: Bus create images, maxImages per section, and active la
 
       const eqSvc = new EquipmentListingsService(
         { validateLocationPair: jest.fn(), syncLocation: jest.fn() } as never,
-        {
-          equipmentListingImage: prisma.equipmentListingImage,
-        } as never,
+        prisma as never,
         { emit: jest.fn() } as never,
         { assertCanPublish: jest.fn() } as never,
         { assertWithinLimit: jest.fn() } as never,

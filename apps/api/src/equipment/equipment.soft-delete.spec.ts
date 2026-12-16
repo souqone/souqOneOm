@@ -90,6 +90,7 @@ describe('EquipmentListingsService - Soft Delete (Task EB3)', () => {
         count: jest.fn().mockResolvedValue(3),
       },
       cleanupPolymorphicOrphans: jest.fn().mockResolvedValue(undefined),
+      $executeRaw: jest.fn().mockResolvedValue(1),
       $transaction: jest.fn(async (arg: any) => {
         if (typeof arg === 'function') {
           return arg(prismaMock);
@@ -255,14 +256,17 @@ describe('EquipmentListingsService - Soft Delete (Task EB3)', () => {
     });
 
     it('removeImage() throws 404 when parent listing is soft-deleted', async () => {
-      prismaMock.equipmentListingImage.findUnique.mockResolvedValueOnce({
+      const deletedEquipmentImage = {
         id: 'img-1',
         equipmentListingId: mockListing.id,
         equipmentListing: {
           ...mockListing,
           deletedAt: new Date('2026-10-21T18:00:00.000Z'),
         },
-      });
+      };
+      prismaMock.equipmentListingImage.findUnique
+        .mockResolvedValueOnce(deletedEquipmentImage)
+        .mockResolvedValueOnce(deletedEquipmentImage);
 
       await expect(service.removeImage('img-1', mockListing.userId)).rejects.toThrow(
         NotFoundException,

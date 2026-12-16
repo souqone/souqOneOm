@@ -33,7 +33,12 @@ describe('EquipmentListingsService - Image Handling', () => {
         findFirst: jest.fn(),
         update: jest.fn(),
       },
-      $transaction: jest.fn(),
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      $transaction: jest.fn(async (arg: unknown): Promise<unknown> => {
+        if (typeof arg === 'function') return (arg as (tx: unknown) => Promise<unknown>)(prismaMock);
+        if (Array.isArray(arg)) return Promise.all(arg);
+        return undefined;
+      }),
     };
 
     const module: TestingModule = await Test.createTestingModule({

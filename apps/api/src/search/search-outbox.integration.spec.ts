@@ -44,6 +44,7 @@ describe('Outbox Integration', () => {
 
   beforeEach(async () => {
     mockPrisma = {
+      $executeRaw: jest.fn().mockResolvedValue(1),
       $transaction: jest.fn().mockImplementation(async (cb) => {
         if (typeof cb === 'function') return cb(mockPrisma);
         if (Array.isArray(cb)) return Promise.all(cb);

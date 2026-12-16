@@ -10,7 +10,7 @@ import {
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { assertBusContractAllowed, assertSectionDealType, MAX_IMAGES_BY_SECTION } from '../common/options';
 import { throwFieldValidationError } from '../common/validation/field-error.helper';
-import { assertListingHasImagesForActive } from '../common/validation/listing-images.guard';
+import { assertListingHasImagesForActive, lockListingRow } from '../common/validation/listing-images.guard';
 import { LISTING_EVENTS, ListingEventPayload } from '../common/events/listing.events';
 import { ListingStatus, Prisma, ReportTargetType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -742,6 +742,7 @@ export class BusesService {
     try {
       updated = await this.prisma.$transaction(async (tx) => {
         if (dto.status === 'ACTIVE') {
+          await lockListingRow(tx, 'buses', id);
           const imageCount = await tx.busListingImage.count({ where: { busListingId: id } });
           assertListingHasImagesForActive('buses', imageCount, effectiveDealType);
           await this.activeListingsLimitService.assertWithinLimit(userId, tx, 'buses');
@@ -883,39 +884,45 @@ export class BusesService {
   }
 
   async removeImage(imageId: string, userId: string) {
-    const image = await this.prisma.busListingImage.findUnique({
+    const initial = await this.prisma.busListingImage.findUnique({
       where: { id: imageId },
-      include: { busListing: { select: { userId: true, status: true } } },
+      select: { id: true, busListingId: true },
     });
-    if (!image) throw new NotFoundException('الصورة غير موجودة');
-    if (image.busListing.userId !== userId) throw new ForbiddenException('غير مصرح');
+    if (!initial) throw new NotFoundException('الصورة غير موجودة');
 
-    if (image.busListing.status === 'ACTIVE') {
-      const remainingCount = await this.prisma.busListingImage.count({
-        where: { busListingId: image.busListingId },
+    await this.prisma.$transaction(async (tx) => {
+      await lockListingRow(tx, 'buses', initial.busListingId);
+
+      const image = await tx.busListingImage.findUnique({
+        where: { id: imageId },
+        include: { busListing: { select: { userId: true, status: true } } },
       });
-      if (remainingCount <= 1) {
-        throwFieldValidationError('images', 'REQUIRED', 'لا يمكن حذف آخر صورة لإعلان نشط');
+      if (!image) throw new NotFoundException('الصورة غير موجودة');
+      if (image.busListing.userId !== userId) throw new ForbiddenException('غير مصرح');
+
+      if (image.busListing.status === 'ACTIVE') {
+        const remainingCount = await tx.busListingImage.count({
+          where: { busListingId: image.busListingId },
+        });
+        if (remainingCount <= 1) {
+          throwFieldValidationError('images', 'REQUIRED', 'لا يمكن حذف آخر صورة لإعلان نشط');
+        }
       }
-    }
 
-    await this.prisma.busListingImage.delete({ where: { id: imageId } });
+      await tx.busListingImage.delete({ where: { id: imageId } });
 
-    // Reindex remaining image orders
-    const remaining = await this.prisma.busListingImage.findMany({
-      where: { busListingId: image.busListingId },
-      orderBy: { order: 'asc' },
+      // Reindex remaining image orders inside the same locked transaction
+      const remaining = await tx.busListingImage.findMany({
+        where: { busListingId: image.busListingId },
+        orderBy: { order: 'asc' },
+      });
+      for (let i = 0; i < remaining.length; i += 1) {
+        await tx.busListingImage.update({
+          where: { id: remaining[i].id },
+          data: { order: i, isPrimary: i === 0 },
+        });
+      }
     });
-    if (remaining.length > 0) {
-      await this.prisma.$transaction(
-        remaining.map((img, i) =>
-          this.prisma.busListingImage.update({
-            where: { id: img.id },
-            data: { order: i, isPrimary: i === 0 },
-          }),
-        ),
-      );
-    }
 
     return { message: 'تم حذف الصورة' };
   }

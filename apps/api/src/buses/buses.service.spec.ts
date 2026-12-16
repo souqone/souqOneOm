@@ -45,6 +45,7 @@ const mockPrisma = {
     create: jest.fn(),
   },
   outboxEvent: { create: jest.fn() },
+  $executeRaw: jest.fn().mockResolvedValue(1),
   $transaction: jest.fn(),
   cleanupPolymorphicOrphans: jest.fn(),
 };
@@ -363,12 +364,12 @@ describe('BusesService', () => {
   describe('removeImage — reindex', () => {
     it('should reindex remaining images after deletion', async () => {
       mockPrisma.busListingImage.findUnique.mockResolvedValue(mockImage);
+      mockPrisma.busListingImage.count.mockResolvedValue(3);
       mockPrisma.busListingImage.delete.mockResolvedValue(mockImage);
       mockPrisma.busListingImage.findMany.mockResolvedValue([
         { id: 'img-2', order: 2, busListingId: 'bus-1' },
         { id: 'img-3', order: 3, busListingId: 'bus-1' },
       ]);
-      mockPrisma.$transaction.mockResolvedValueOnce([]);
 
       await service.removeImage('img-1', 'user-1');
 
@@ -376,18 +377,29 @@ describe('BusesService', () => {
       expect(mockPrisma.$transaction).toHaveBeenCalled();
 
       // Verify reindex: first remaining becomes order=0/isPrimary=true
-      const txArg = mockPrisma.$transaction.mock.calls[0][0];
-      expect(txArg).toHaveLength(2);
+      expect(mockPrisma.busListingImage.update).toHaveBeenNthCalledWith(1, {
+        where: { id: 'img-2' },
+        data: { order: 0, isPrimary: true },
+      });
+      expect(mockPrisma.busListingImage.update).toHaveBeenNthCalledWith(2, {
+        where: { id: 'img-3' },
+        data: { order: 1, isPrimary: false },
+      });
     });
 
     it('should skip reindex when no remaining images', async () => {
-      mockPrisma.busListingImage.findUnique.mockResolvedValue(mockImage);
+      mockPrisma.busListingImage.findUnique.mockResolvedValue({
+        ...mockImage,
+        busListing: { ...mockImage.busListing, status: 'ARCHIVED' },
+      });
+      mockPrisma.busListingImage.count.mockResolvedValue(1);
       mockPrisma.busListingImage.delete.mockResolvedValue(mockImage);
       mockPrisma.busListingImage.findMany.mockResolvedValue([]);
 
       await service.removeImage('img-1', 'user-1');
 
-      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+      expect(mockPrisma.$transaction).toHaveBeenCalled();
+      expect(mockPrisma.busListingImage.update).not.toHaveBeenCalled();
     });
 
     it('should reject removeImage by non-owner', async () => {

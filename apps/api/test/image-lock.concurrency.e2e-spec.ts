@@ -1,0 +1,313 @@
+import { execSync } from 'child_process';
+import * as path from 'path';
+import { BadRequestException } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { PrismaClient } from '@prisma/client';
+import { PrismaService } from '../src/prisma/prisma.service';
+import { BusesService } from '../src/buses/buses.service';
+import { ServicesService } from '../src/services/services.service';
+import { UploadImageManagerService } from '../src/uploads/upload-image-manager.service';
+import { ActiveListingsLimitService } from '../src/common/services/active-listings-limit.service';
+import { SellerContactGate } from '../src/common/services/seller-contact-gate.service';
+import { GeoService } from '../src/locations/geo.service';
+import { RedisService } from '../src/redis/redis.service';
+import { UploadFileStorageService } from '../src/uploads/upload-file-storage.service';
+
+function getLocalDbUrls() {
+  const rawUrl = process.env.DATABASE_URL;
+  if (!rawUrl) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return null;
+  }
+  if (parsed.hostname !== 'localhost' && parsed.hostname !== '127.0.0.1') {
+    return null;
+  }
+
+  const testDbName = 'concurrency_image_lock_test_db';
+  const baseUrlObj = new URL(parsed.toString());
+  baseUrlObj.pathname = '/postgres';
+
+  const testDbUrlObj = new URL(parsed.toString());
+  testDbUrlObj.pathname = `/${testDbName}`;
+
+  return {
+    testDbName,
+    baseUrl: baseUrlObj.toString(),
+    testDbUrl: testDbUrlObj.toString(),
+  };
+}
+
+const dbConfig = getLocalDbUrls();
+const describeOrSkip = dbConfig ? describe : describe.skip;
+
+describeOrSkip('Image Row-Lock Concurrency (Real PostgreSQL on localhost)', () => {
+  const { testDbName, baseUrl, testDbUrl } = dbConfig ?? {
+    testDbName: 'concurrency_image_lock_test_db',
+    baseUrl: '',
+    testDbUrl: '',
+  };
+
+  let prisma: PrismaService;
+  let busesService: BusesService;
+  let servicesService: ServicesService;
+  let uploadImageManager: UploadImageManagerService;
+  const originalDbUrl = process.env.DATABASE_URL;
+  const userId = 'img-lock-user-1';
+  let governorateId: number;
+  let wilayaId: number;
+
+  beforeAll(async () => {
+    const bootstrap = new PrismaClient({ datasources: { db: { url: baseUrl } } });
+    await bootstrap.$executeRawUnsafe(`DROP DATABASE IF EXISTS "${testDbName}" WITH (FORCE);`);
+    await bootstrap.$executeRawUnsafe(`CREATE DATABASE "${testDbName}";`);
+    await bootstrap.$disconnect();
+
+    execSync('npx prisma db push --skip-generate --accept-data-loss', {
+      cwd: path.resolve(__dirname, '..'),
+      env: { ...process.env, DATABASE_URL: testDbUrl },
+      stdio: 'pipe',
+    });
+
+    process.env.DATABASE_URL = testDbUrl;
+    prisma = new PrismaService();
+    await prisma.$connect();
+
+    const geoMock = {
+      validateLocationPair: jest.fn().mockResolvedValue(undefined),
+      syncLocation: jest.fn().mockResolvedValue(undefined),
+      clearLocation: jest.fn().mockResolvedValue(undefined),
+    } as unknown as GeoService;
+    const redisMock = {
+      del: jest.fn().mockResolvedValue(undefined),
+      delPattern: jest.fn().mockResolvedValue(undefined),
+      get: jest.fn().mockResolvedValue(null),
+      set: jest.fn().mockResolvedValue(undefined),
+      setNX: jest.fn().mockResolvedValue(true),
+    } as unknown as RedisService;
+    const emitterMock = { emit: jest.fn() } as unknown as EventEmitter2;
+    const gateMock = {
+      assertCanPublish: jest.fn().mockResolvedValue(undefined),
+    } as unknown as SellerContactGate;
+    const limitMock = new ActiveListingsLimitService();
+    const storageMock = {
+      deleteFile: jest.fn().mockResolvedValue(undefined),
+    } as unknown as UploadFileStorageService;
+
+    busesService = new BusesService(
+      geoMock,
+      prisma,
+      redisMock,
+      emitterMock,
+      gateMock,
+      limitMock,
+    );
+    servicesService = new ServicesService(
+      geoMock,
+      prisma,
+      redisMock,
+      emitterMock,
+      gateMock,
+      limitMock,
+    );
+    uploadImageManager = new UploadImageManagerService(prisma, storageMock, redisMock);
+
+    await prisma.user.create({
+      data: {
+        id: userId,
+        username: 'img-lock-user-1',
+        email: 'img-lock@example.com',
+        phoneE164: '+96891239991',
+        passwordHash: 'hash',
+        displayName: 'Lock Tester',
+        isVerified: true,
+      },
+    });
+    const gov = await prisma.governorate.create({
+      data: { nameAr: 'مسقط', nameEn: 'Muscat' },
+    });
+    governorateId = gov.id;
+    const wilaya = await prisma.wilaya.create({
+      data: { nameAr: 'السيب', nameEn: 'Seeb', governorateId },
+    });
+    wilayaId = wilaya.id;
+  }, 60000);
+
+  afterAll(async () => {
+    if (prisma) await prisma.$disconnect();
+    process.env.DATABASE_URL = originalDbUrl;
+    const bootstrap = new PrismaClient({ datasources: { db: { url: baseUrl } } });
+    await bootstrap.$executeRawUnsafe(`DROP DATABASE IF EXISTS "${testDbName}" WITH (FORCE);`);
+    await bootstrap.$disconnect();
+  });
+
+  it('Buses: two concurrent deletes of last 2 images of an ACTIVE bus -> 1 succeeds, 1 gets 400 images REQUIRED, 1 image remains', async () => {
+    const bus = await prisma.busListing.create({
+      data: {
+        title: 'Concurrent Bus Test',
+        slug: `concurrent-bus-${Date.now()}`,
+        description: 'Testing concurrent delete lock',
+        dealType: 'SALE',
+        busType: 'COASTER',
+        make: 'Toyota',
+        model: 'Coaster',
+        year: 2024,
+        capacity: 30,
+        mileage: 1000,
+        price: 15000,
+        condition: 'USED',
+        status: 'ACTIVE',
+        governorateId,
+        wilayaId,
+        userId,
+        images: {
+          create: [
+            { url: '/uploads/b-1.jpg', order: 0, isPrimary: true },
+            { url: '/uploads/b-2.jpg', order: 1, isPrimary: false },
+          ],
+        },
+      },
+      include: { images: true },
+    });
+
+    const results = await Promise.allSettled([
+      busesService.removeImage(bus.images[0].id, userId),
+      busesService.removeImage(bus.images[1].id, userId),
+    ]);
+
+    const fulfilled = results.filter((r) => r.status === 'fulfilled');
+    const rejected = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
+    expect(fulfilled).toHaveLength(1);
+    expect(rejected).toHaveLength(1);
+    expect(rejected[0].reason).toBeInstanceOf(BadRequestException);
+    const resp = (rejected[0].reason as BadRequestException).getResponse() as {
+      fieldErrors?: Array<{ field: string; code: string }>;
+    };
+    expect(resp.fieldErrors).toEqual([{ field: 'images', code: 'REQUIRED' }]);
+
+    const remaining = await prisma.busListingImage.count({ where: { busListingId: bus.id } });
+    expect(remaining).toBe(1);
+  });
+
+  it('Buses: concurrent delete and ARCHIVED->ACTIVE transition on 1-image bus never leaves ACTIVE with 0 images', async () => {
+    const bus = await prisma.busListing.create({
+      data: {
+        title: 'Concurrent Bus Restore Test',
+        slug: `concurrent-bus-restore-${Date.now()}`,
+        description: 'Testing concurrent delete vs restore',
+        dealType: 'SALE',
+        busType: 'COASTER',
+        make: 'Toyota',
+        model: 'Coaster',
+        year: 2024,
+        capacity: 30,
+        mileage: 1000,
+        price: 15000,
+        condition: 'USED',
+        status: 'ARCHIVED',
+        governorateId,
+        wilayaId,
+        userId,
+        images: {
+          create: [{ url: '/uploads/b-only.jpg', order: 0, isPrimary: true }],
+        },
+      },
+      include: { images: true },
+    });
+
+    await Promise.allSettled([
+      busesService.removeImage(bus.images[0].id, userId),
+      busesService.update(bus.id, userId, { version: bus.version, status: 'ACTIVE' }),
+    ]);
+
+    const finalBus = await prisma.busListing.findUnique({
+      where: { id: bus.id },
+      include: { images: true },
+    });
+    expect(finalBus).toBeDefined();
+    if (finalBus?.status === 'ACTIVE') {
+      expect(finalBus.images.length).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  it('UploadImageManager (Services): two concurrent deletes of last 2 images of an ACTIVE service -> 1 succeeds, 1 gets 400 images REQUIRED, 1 image remains', async () => {
+    const svc = await prisma.carService.create({
+      data: {
+        title: 'Concurrent Service Test',
+        slug: `concurrent-svc-${Date.now()}`,
+        description: 'Testing concurrent delete lock on service',
+        serviceType: 'MAINTENANCE',
+        providerType: 'WORKSHOP',
+        providerName: 'Al Noor',
+        priceFrom: 15,
+        status: 'ACTIVE',
+        governorateId,
+        wilayaId,
+        userId,
+        images: {
+          create: [
+            { url: '/uploads/s-1.jpg', order: 0, isPrimary: true },
+            { url: '/uploads/s-2.jpg', order: 1, isPrimary: false },
+          ],
+        },
+      },
+      include: { images: true },
+    });
+
+    const results = await Promise.allSettled([
+      uploadImageManager.removeImageFromService(svc.images[0].id, userId),
+      uploadImageManager.removeImageFromService(svc.images[1].id, userId),
+    ]);
+
+    const fulfilled = results.filter((r) => r.status === 'fulfilled');
+    const rejected = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
+    expect(fulfilled).toHaveLength(1);
+    expect(rejected).toHaveLength(1);
+    expect(rejected[0].reason).toBeInstanceOf(BadRequestException);
+    const resp = (rejected[0].reason as BadRequestException).getResponse() as {
+      fieldErrors?: Array<{ field: string; code: string }>;
+    };
+    expect(resp.fieldErrors).toEqual([{ field: 'images', code: 'REQUIRED' }]);
+
+    const remaining = await prisma.carServiceImage.count({ where: { carServiceId: svc.id } });
+    expect(remaining).toBe(1);
+  });
+
+  it('UploadImageManager + Services: concurrent delete and ARCHIVED->ACTIVE toggle on 1-image service never leaves ACTIVE with 0 images', async () => {
+    const svc = await prisma.carService.create({
+      data: {
+        title: 'Concurrent Service Toggle Test',
+        slug: `concurrent-svc-toggle-${Date.now()}`,
+        description: 'Testing concurrent delete vs toggleStatus',
+        serviceType: 'MAINTENANCE',
+        providerType: 'WORKSHOP',
+        providerName: 'Al Noor',
+        priceFrom: 15,
+        status: 'ARCHIVED',
+        governorateId,
+        wilayaId,
+        userId,
+        images: {
+          create: [{ url: '/uploads/s-only.jpg', order: 0, isPrimary: true }],
+        },
+      },
+      include: { images: true },
+    });
+
+    await Promise.allSettled([
+      uploadImageManager.removeImageFromService(svc.images[0].id, userId),
+      servicesService.toggleStatus(svc.id, userId),
+    ]);
+
+    const finalSvc = await prisma.carService.findUnique({
+      where: { id: svc.id },
+      include: { images: true },
+    });
+    expect(finalSvc).toBeDefined();
+    if (finalSvc?.status === 'ACTIVE') {
+      expect(finalSvc.images.length).toBeGreaterThanOrEqual(1);
+    }
+  });
+});

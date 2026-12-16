@@ -73,6 +73,7 @@ describe('TASK 3a FIX 4: Services PATCH images & Parts PATCH forbid images', () 
           }),
         },
         carServiceImage: txMock.carServiceImage,
+        $executeRaw: jest.fn().mockResolvedValue(1),
         outboxEvent: txMock.outboxEvent,
       };
       prismaMock.$transaction = jest.fn(async (cb: (tx: typeof prismaMock) => Promise<unknown>) =>
