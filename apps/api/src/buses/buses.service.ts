@@ -10,6 +10,7 @@ import {
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { assertBusContractAllowed, assertSectionDealType, MAX_IMAGES_BY_SECTION } from '../common/options';
 import { throwFieldValidationError } from '../common/validation/field-error.helper';
+import { assertListingHasImagesForActive } from '../common/validation/listing-images.guard';
 import { LISTING_EVENTS, ListingEventPayload } from '../common/events/listing.events';
 import { ListingStatus, Prisma, ReportTargetType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -741,6 +742,8 @@ export class BusesService {
     try {
       updated = await this.prisma.$transaction(async (tx) => {
         if (dto.status === 'ACTIVE') {
+          const imageCount = await tx.busListingImage.count({ where: { busListingId: id } });
+          assertListingHasImagesForActive('buses', imageCount, effectiveDealType);
           await this.activeListingsLimitService.assertWithinLimit(userId, tx, 'buses');
         }
         // `version` in the unique filter makes a stale write fail with P2025 (-> 409 below)

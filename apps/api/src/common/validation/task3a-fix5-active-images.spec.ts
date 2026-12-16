@@ -1,0 +1,246 @@
+import 'reflect-metadata';
+import { BadRequestException } from '@nestjs/common';
+import { ListingsService } from '../../listings/listings.service';
+import { BusesService } from '../../buses/buses.service';
+import { EquipmentListingsService } from '../../equipment/equipment-listings.service';
+import { ServicesService } from '../../services/services.service';
+
+function extractFields(err: unknown): Array<{ field: string; code: string }> {
+  if (!(err instanceof BadRequestException)) return [];
+  const body = err.getResponse() as { fieldErrors?: Array<{ field: string; code: string }> };
+  return Array.isArray(body.fieldErrors) ? body.fieldErrors : [];
+}
+
+describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except WANTED cars & equipment)', () => {
+  describe('Cars (ListingsService.submit & restore)', () => {
+    const setupCars = (status: 'DRAFT' | 'ARCHIVED', dealType: 'SALE' | 'WANTED', imageCount: number) => {
+      const repo = {
+        findById: jest.fn().mockResolvedValue({
+          id: 'car-1',
+          sellerId: 'u1',
+          status,
+          dealType,
+          version: 1,
+        }),
+        update: jest.fn().mockResolvedValue({
+          id: 'car-1',
+          sellerId: 'u1',
+          status: 'ACTIVE',
+          version: 2,
+          title: 'Camry',
+        }),
+      };
+      const txPrisma = {
+        listingImage: { count: jest.fn().mockResolvedValue(imageCount) },
+      };
+      const prisma = {
+        $transaction: jest.fn(async (cb: (tx: typeof txPrisma) => Promise<unknown>) => cb(txPrisma)),
+      };
+      const service = new ListingsService(
+        prisma as never,
+        { del: jest.fn(), delPattern: jest.fn() } as never,
+        { validateLocationPair: jest.fn() } as never,
+        repo as never,
+        { emit: jest.fn() } as never,
+        { assertCanPublish: jest.fn().mockResolvedValue(undefined) } as never,
+        { assertWithinLimit: jest.fn().mockResolvedValue(undefined) } as never,
+      );
+      return { service, repo };
+    };
+
+    it('rejects DRAFT->ACTIVE (submit) and ARCHIVED->ACTIVE (restore) with 0 images for SALE car', async () => {
+      for (const [status, call] of [
+        ['DRAFT', (s: ListingsService) => s.submitListing('car-1', 'u1', 1)],
+        ['ARCHIVED', (s: ListingsService) => s.restoreListing('car-1', 'u1', 1)],
+      ] as const) {
+        const { service, repo } = setupCars(status, 'SALE', 0);
+        try {
+          await call(service);
+          fail('Expected BadRequestException');
+        } catch (err) {
+          expect(extractFields(err)).toEqual([{ field: 'images', code: 'REQUIRED' }]);
+        }
+        expect(repo.update).not.toHaveBeenCalled();
+      }
+    });
+
+    it('allows submit/restore with >= 1 image and allows WANTED car with 0 images', async () => {
+      const withImg = setupCars('ARCHIVED', 'SALE', 1);
+      await expect(withImg.service.restoreListing('car-1', 'u1', 1)).resolves.toBeDefined();
+      expect(withImg.repo.update).toHaveBeenCalledWith(
+        'car-1',
+        { status: 'ACTIVE' },
+        1,
+        expect.anything(),
+      );
+
+      const wantedZero = setupCars('DRAFT', 'WANTED', 0);
+      await expect(wantedZero.service.submitListing('car-1', 'u1', 1)).resolves.toBeDefined();
+      expect(wantedZero.repo.update).toHaveBeenCalled();
+    });
+  });
+
+  describe('Buses (BusesService.update status -> ACTIVE)', () => {
+    const setupBuses = (imageCount: number) => {
+      const busUpdate = jest.fn().mockResolvedValue({ id: 'bus-1', status: 'ACTIVE', version: 2 });
+      const prisma: Record<string, unknown> = {
+        busListing: {
+          findUnique: jest.fn().mockResolvedValue({
+            id: 'bus-1',
+            userId: 'u1',
+            status: 'ARCHIVED',
+            dealType: 'SALE',
+            hasContract: false,
+            price: 15000,
+            condition: 'USED',
+            mileage: 10000,
+            version: 1,
+            governorateId: 1,
+            wilayaId: 1,
+          }),
+          update: busUpdate,
+        },
+        busListingImage: { count: jest.fn().mockResolvedValue(imageCount) },
+        busListingStatusLog: { create: jest.fn() },
+        outboxEvent: { create: jest.fn() },
+      };
+      prisma.$transaction = jest.fn(async (cb: (tx: typeof prisma) => Promise<unknown>) => cb(prisma));
+      const service = new BusesService(
+        { validateLocationPair: jest.fn(), syncLocation: jest.fn() } as never,
+        prisma as never,
+        { del: jest.fn(), delPattern: jest.fn() } as never,
+        { emit: jest.fn() } as never,
+        { assertCanPublish: jest.fn().mockResolvedValue(undefined) } as never,
+        { assertWithinLimit: jest.fn().mockResolvedValue(undefined) } as never,
+      );
+      return { service, busUpdate };
+    };
+
+    it('rejects ARCHIVED -> ACTIVE with 0 images (400 images REQUIRED) and leaves status unchanged', async () => {
+      const { service, busUpdate } = setupBuses(0);
+      try {
+        await service.update('bus-1', 'u1', { version: 1, status: 'ACTIVE' });
+        fail('Expected BadRequestException');
+      } catch (err) {
+        expect(extractFields(err)).toEqual([{ field: 'images', code: 'REQUIRED' }]);
+      }
+      expect(busUpdate).not.toHaveBeenCalled();
+    });
+
+    it('allows ARCHIVED -> ACTIVE when >= 1 image exists', async () => {
+      const { service, busUpdate } = setupBuses(2);
+      await expect(service.update('bus-1', 'u1', { version: 1, status: 'ACTIVE' })).resolves.toBeDefined();
+      expect(busUpdate).toHaveBeenCalled();
+    });
+  });
+
+  describe('Equipment (EquipmentListingsService.update status -> ACTIVE)', () => {
+    const setupEquipment = (dealType: 'SALE' | 'WANTED', imageCount: number) => {
+      const eqUpdate = jest.fn().mockResolvedValue({ id: 'eq-1', status: 'ACTIVE', version: 2 });
+      const prisma: Record<string, unknown> = {
+        equipmentListing: {
+          findUnique: jest.fn().mockResolvedValue({
+            id: 'eq-1',
+            userId: 'u1',
+            status: 'ARCHIVED',
+            dealType,
+            price: dealType === 'SALE' ? 20000 : null,
+            make: dealType === 'SALE' ? 'CAT' : null,
+            model: dealType === 'SALE' ? '320' : null,
+            year: dealType === 'SALE' ? 2022 : null,
+            condition: dealType === 'SALE' ? 'USED' : null,
+            version: 1,
+            governorateId: 1,
+            wilayaId: 1,
+          }),
+          update: eqUpdate,
+        },
+        equipmentListingImage: { count: jest.fn().mockResolvedValue(imageCount) },
+        equipmentListingStatusLog: { create: jest.fn() },
+        outboxEvent: { create: jest.fn() },
+      };
+      prisma.$transaction = jest.fn(async (cb: (tx: typeof prisma) => Promise<unknown>) => cb(prisma));
+      const service = new EquipmentListingsService(
+        { validateLocationPair: jest.fn(), syncLocation: jest.fn() } as never,
+        prisma as never,
+        { emit: jest.fn() } as never,
+        { assertCanPublish: jest.fn().mockResolvedValue(undefined) } as never,
+        { assertWithinLimit: jest.fn().mockResolvedValue(undefined) } as never,
+        { recordView: jest.fn() } as never,
+      );
+      return { service, eqUpdate };
+    };
+
+    it('rejects ARCHIVED -> ACTIVE with 0 images for SALE equipment, allows >= 1 image and WANTED with 0', async () => {
+      const saleZero = setupEquipment('SALE', 0);
+      try {
+        await saleZero.service.update('eq-1', 'u1', { version: 1, status: 'ACTIVE' });
+        fail('Expected BadRequestException');
+      } catch (err) {
+        expect(extractFields(err)).toEqual([{ field: 'images', code: 'REQUIRED' }]);
+      }
+      expect(saleZero.eqUpdate).not.toHaveBeenCalled();
+
+      const saleOne = setupEquipment('SALE', 1);
+      await expect(saleOne.service.update('eq-1', 'u1', { version: 1, status: 'ACTIVE' })).resolves.toBeDefined();
+      expect(saleOne.eqUpdate).toHaveBeenCalled();
+
+      const wantedZero = setupEquipment('WANTED', 0);
+      await expect(wantedZero.service.update('eq-1', 'u1', { version: 1, status: 'ACTIVE' })).resolves.toBeDefined();
+      expect(wantedZero.eqUpdate).toHaveBeenCalled();
+    });
+  });
+
+  describe('Services (ServicesService.toggleStatus ACTIVE <-> ARCHIVED)', () => {
+    const setupServices = (status: 'ACTIVE' | 'ARCHIVED', imageCount: number) => {
+      const svcUpdate = jest.fn().mockResolvedValue({
+        id: 'srv-1',
+        userId: 'u1',
+        title: 'Workshop',
+        status: status === 'ACTIVE' ? 'ARCHIVED' : 'ACTIVE',
+      });
+      const prisma: Record<string, unknown> = {
+        carService: {
+          findUnique: jest.fn().mockResolvedValue({
+            id: 'srv-1',
+            userId: 'u1',
+            title: 'Workshop',
+            status,
+            deletedAt: null,
+          }),
+          update: svcUpdate,
+        },
+        carServiceImage: { count: jest.fn().mockResolvedValue(imageCount) },
+        outboxEvent: { create: jest.fn() },
+      };
+      prisma.$transaction = jest.fn(async (cb: (tx: typeof prisma) => Promise<unknown>) => cb(prisma));
+      const service = new ServicesService(
+        { validateLocationPair: jest.fn() } as never,
+        prisma as never,
+        { del: jest.fn(), delPattern: jest.fn() } as never,
+        { emit: jest.fn() } as never,
+        { assertCanPublish: jest.fn().mockResolvedValue(undefined) } as never,
+        { assertWithinLimit: jest.fn().mockResolvedValue(undefined) } as never,
+      );
+      return { service, svcUpdate };
+    };
+
+    it('toggles ACTIVE -> ARCHIVED, ARCHIVED with images -> ACTIVE, and rejects ARCHIVED with 0 images', async () => {
+      const active = setupServices('ACTIVE', 0);
+      await expect(active.service.toggleStatus('srv-1', 'u1')).resolves.toMatchObject({ status: 'ARCHIVED' });
+      expect(active.svcUpdate).toHaveBeenCalledWith({ where: { id: 'srv-1' }, data: { status: 'ARCHIVED' } });
+
+      const archivedWithImg = setupServices('ARCHIVED', 1);
+      await expect(archivedWithImg.service.toggleStatus('srv-1', 'u1')).resolves.toMatchObject({ status: 'ACTIVE' });
+
+      const archivedZero = setupServices('ARCHIVED', 0);
+      try {
+        await archivedZero.service.toggleStatus('srv-1', 'u1');
+        fail('Expected BadRequestException');
+      } catch (err) {
+        expect(extractFields(err)).toEqual([{ field: 'images', code: 'REQUIRED' }]);
+      }
+      expect(archivedZero.svcUpdate).not.toHaveBeenCalled();
+    });
+  });
+});

@@ -35,6 +35,7 @@ import {
 import { EquipmentViewCounterService } from './equipment-view-counter.service';
 import { trimEquipmentMake } from '../common/options';
 import { throwFieldValidationError } from '../common/validation/field-error.helper';
+import { assertListingHasImagesForActive } from '../common/validation/listing-images.guard';
 import { UserBlocksService } from '../moderation/user-blocks.service';
 import { ContentFilterService } from '../moderation/content-filter.service';
 
@@ -659,6 +660,8 @@ export class EquipmentListingsService {
     try {
       updated = await this.prisma.$transaction(async (tx) => {
         if (statusChanged && dto.status === 'ACTIVE') {
+          const imageCount = await tx.equipmentListingImage.count({ where: { equipmentListingId: id } });
+          assertListingHasImagesForActive('equipment', imageCount, effectiveDealType);
           await this.activeListingsLimitService.assertWithinLimit(userId, tx, 'equipment');
         }
 

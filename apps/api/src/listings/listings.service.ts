@@ -39,6 +39,7 @@ import { stripDeprecatedContactFields } from '../common/utils/contact.utils';
 import { UserBlocksService } from '../moderation/user-blocks.service';
 import { ContentFilterService } from '../moderation/content-filter.service';
 import { throwFieldValidationError } from '../common/validation/field-error.helper';
+import { assertListingHasImagesForActive } from '../common/validation/listing-images.guard';
 
 
 @Injectable()
@@ -911,6 +912,8 @@ export class ListingsService {
       if (targetStatus === 'ACTIVE') {
         updated = await this.prisma.$transaction(
           async (tx) => {
+            const imageCount = await tx.listingImage.count({ where: { listingId: id } });
+            assertListingHasImagesForActive('cars', imageCount, listing.dealType);
             await this.activeListingsLimitService.assertWithinLimit(userId, tx, 'cars');
             return this.repo.update(id, { status: targetStatus }, expectedVersion, tx);
           },

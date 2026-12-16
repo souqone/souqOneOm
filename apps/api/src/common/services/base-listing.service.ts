@@ -4,7 +4,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { ListingStatus, Prisma } from '@prisma/client';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../../redis/redis.service';
@@ -23,6 +23,10 @@ import {
   VisibilityViewer,
 } from '../public-visibility';
 import { UserBlocksService } from '../../moderation/user-blocks.service';
+import {
+  assertListingHasImagesForActive,
+  ImageGuardSection,
+} from '../validation/listing-images.guard';
 
 export interface ListingConfig {
   /** Prisma model accessor name, e.g. 'carService' */
@@ -433,8 +437,60 @@ export abstract class BaseListingService {
     return { message: 'تم حذف الإعلان بنجاح' };
   }
 
+  private toImageGuardSection(vertical?: ListingVertical): ImageGuardSection {
+    if (
+      vertical === 'cars' ||
+      vertical === 'buses' ||
+      vertical === 'equipment' ||
+      vertical === 'parts' ||
+      vertical === 'services'
+    ) {
+      return vertical;
+    }
+    return 'services';
+  }
+
+  protected async countImagesInTx(
+    tx: Prisma.TransactionClient,
+    id: string,
+  ): Promise<number> {
+    if (this.config.modelName === 'carService') {
+      return tx.carServiceImage.count({ where: { carServiceId: id } });
+    }
+    if (this.config.modelName === 'sparePart') {
+      return tx.sparePartImage.count({ where: { sparePartId: id } });
+    }
+    if (this.config.modelName === 'busListing') {
+      return tx.busListingImage.count({ where: { busListingId: id } });
+    }
+    if (this.config.modelName === 'equipmentListing') {
+      return tx.equipmentListingImage.count({ where: { equipmentListingId: id } });
+    }
+    return tx.listingImage.count({ where: { listingId: id } });
+  }
+
+  protected async updateStatusInTx(
+    tx: Prisma.TransactionClient,
+    id: string,
+    status: ListingStatus,
+  ): Promise<{ id: string; title: string; userId?: string; sellerId?: string }> {
+    if (this.config.modelName === 'carService') {
+      return tx.carService.update({ where: { id }, data: { status } });
+    }
+    if (this.config.modelName === 'sparePart') {
+      return tx.sparePart.update({ where: { id }, data: { status } });
+    }
+    if (this.config.modelName === 'busListing') {
+      return tx.busListing.update({ where: { id }, data: { status } });
+    }
+    if (this.config.modelName === 'equipmentListing') {
+      return tx.equipmentListing.update({ where: { id }, data: { status } });
+    }
+    return tx.listing.update({ where: { id }, data: { status } });
+  }
+
   // ══════════════════════════════════
-  // TOGGLE STATUS (ACTIVE ↔ INACTIVE)
+  // TOGGLE STATUS (ACTIVE ↔ ARCHIVED)
   // ══════════════════════════════════
   async toggleStatus(id: string, userId: string) {
     const existing = await this.model.findUnique({ where: { id } });
@@ -442,18 +498,20 @@ export abstract class BaseListingService {
     if (existing.userId !== userId)
       throw new ForbiddenException('غير مصرح لك بتعديل حالة هذا الإعلان');
 
-    const newStatus = existing.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
+    const newStatus: ListingStatus = existing.status === 'ACTIVE' ? 'ARCHIVED' : 'ACTIVE';
     if (newStatus === 'ACTIVE' && this.sellerContactGate) {
       await this.sellerContactGate.assertCanPublish(userId);
     }
+    const section = this.toImageGuardSection(this.config.vertical);
     const updated = await this.prisma.$transaction(async (tx) => {
+      if (newStatus === 'ACTIVE') {
+        const imageCount = await this.countImagesInTx(tx, id);
+        assertListingHasImagesForActive(section, imageCount, existing.dealType);
+      }
       if (newStatus === 'ACTIVE' && this.activeListingsLimitService) {
         await this.activeListingsLimitService.assertWithinLimit(userId, tx, this.config.vertical ?? 'services');
       }
-      const res = await (tx as any)[this.config.modelName].update({
-        where: { id },
-        data: { status: newStatus },
-      });
+      const res = await this.updateStatusInTx(tx, id, newStatus);
 
       await tx.outboxEvent.create({
         data: {

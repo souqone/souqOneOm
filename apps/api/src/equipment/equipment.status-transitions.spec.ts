@@ -41,6 +41,9 @@ describe('EquipmentListingsService - Status Transitions', () => {
         findUnique: jest.fn(),
         update: jest.fn(),
       },
+      equipmentListingImage: {
+        count: jest.fn().mockResolvedValue(1),
+      },
       equipmentListingStatusLog: {
         create: jest.fn(),
         findMany: jest.fn(),
