@@ -49,6 +49,7 @@ describe('Chain Test — Equipment (Real Meilisearch + Contract Gate)', () => {
         year: 2022,
         condition: 'USED',
         price: 25000,
+        images: ['https://example.com/eq.jpg'],
         governorateId,
         wilayaId,
       })
@@ -69,6 +70,7 @@ describe('Chain Test — Equipment (Real Meilisearch + Contract Gate)', () => {
         year: 2022,
         condition: 'USED',
         price: 25000,
+        images: ['https://example.com/eq.jpg'],
         governorateId,
         wilayaId,
       })

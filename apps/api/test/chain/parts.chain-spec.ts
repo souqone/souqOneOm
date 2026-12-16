@@ -68,8 +68,10 @@ describe('Chain Test — Parts (Real Meilisearch + Contract Gate)', () => {
         partCategory: 'BRAKES',
         dealType: 'SALE',
         condition: 'NEW',
+        isOriginal: true,
         price: 45,
         compatibleMakes: ['Toyota'],
+        images: ['https://example.com/part.jpg'],
         governorateId,
         wilayaId,
       })
