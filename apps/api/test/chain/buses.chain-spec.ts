@@ -216,6 +216,7 @@ describe('Chain Test — Buses (Real Meilisearch + Contract Gate)', () => {
         model: 'Coaster',
         year: 2023,
         capacity: 30,
+        mileage: 15000,
         dailyPrice: 55,
         governorateId,
         wilayaId,
