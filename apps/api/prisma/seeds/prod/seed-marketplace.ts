@@ -87,7 +87,7 @@ async function main() {
         price: c.price, condition: c.cond,
         isPriceNegotiable: c.neg ?? false,
         governorate: c.gov, city: c.city,
-        status: 'ACTIVE', listingType: 'SALE',
+        status: 'ACTIVE', dealType: 'SALE',
         sellerId: uid,
       },
     });
@@ -116,7 +116,7 @@ async function main() {
         exteriorColor: r.color, interior: r.interior, engineSize: r.engine,
         horsepower: r.hp, doors: r.doors, seats: r.seats, driveType: r.drive,
         price: 0, condition: 'USED',
-        listingType: 'RENTAL',
+        dealType: 'RENTAL',
         dailyPrice: r.daily, weeklyPrice: r.weekly, monthlyPrice: r.monthly,
         depositAmount: r.deposit, kmLimitPerDay: r.kmLimit,
         withDriver: r.withDriver, deliveryAvailable: r.delivery,

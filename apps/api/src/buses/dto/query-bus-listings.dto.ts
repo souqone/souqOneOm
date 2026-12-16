@@ -1,5 +1,6 @@
-import { IsOptional, IsString, IsEnum, IsNumberString, IsIn } from 'class-validator';
-import { BusListingType, BusType, ItemCondition, Transmission } from '@prisma/client';
+import { IsOptional, IsString, IsEnum, IsNumberString, IsIn, IsBooleanString } from 'class-validator';
+import { BusType, ItemCondition, ListingType, Transmission } from '@prisma/client';
+import { DEAL_TYPE_BY_SECTION, DEAL_TYPE_INVALID_MESSAGE } from '../../common/options';
 
 export class QueryBusListingsDto {
   @IsOptional()
@@ -7,8 +8,12 @@ export class QueryBusListingsDto {
   search?: string;
 
   @IsOptional()
-  @IsEnum(BusListingType)
-  busListingType?: BusListingType;
+  @IsIn(DEAL_TYPE_BY_SECTION.buses, { message: DEAL_TYPE_INVALID_MESSAGE })
+  dealType?: ListingType;
+
+  @IsOptional()
+  @IsBooleanString()
+  hasContract?: string;
 
   @IsOptional()
   @IsEnum(BusType)

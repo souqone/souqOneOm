@@ -506,7 +506,7 @@ export async function createRentalListing(accessToken: string): Promise<string> 
       description: 'Test rental listing for booking E2E tests',
       year: 2023,
       price: 5000,
-      listingType: 'RENTAL',
+      dealType: 'RENTAL',
       dailyPrice: 15,
       monthlyPrice: 350,
       minRentalDays: 1,

@@ -386,7 +386,7 @@ model Listing {
   features      String[]
 
   // نوع الإعلان
-  listingType ListingType @default(SALE)
+  dealType    ListingType   @default(SALE) @map("listingType")
 
   // السعر (بيع)
   price             Decimal @db.Decimal(12, 2)
@@ -467,7 +467,7 @@ model Listing {
   @@index([price])
   @@index([createdAt])
   @@index([slug])
-  @@index([listingType])
+  @@index([dealType])
   @@map("listings")
 }
 
@@ -1165,6 +1165,7 @@ model SparePart {
   slug              String        @unique
   description       String
   partCategory      PartCategory
+  dealType          ListingType   @default(SALE)
   condition         PartCondition @default(USED)
   partNumber        String?
   compatibleMakes   String[]
@@ -1217,6 +1218,7 @@ model SparePart {
 
   @@index([sellerId])
   @@index([partCategory])
+  @@index([dealType])
   @@index([status])
   @@index([createdAt])
   @@index([slug])
@@ -1316,12 +1318,6 @@ model CarServiceImage {
 // قسم الحافلات — Bus Marketplace
 // ══════════════════════════════════════════════════
 
-enum BusListingType {
-  BUS_SALE
-  BUS_SALE_WITH_CONTRACT
-  BUS_RENT
-}
-
 enum BusType {
   MINI_BUS
   MEDIUM_BUS
@@ -1370,7 +1366,8 @@ model BusListing {
   slug        String @unique
   description String
 
-  busListingType BusListingType
+  dealType       ListingType @default(SALE)
+  hasContract    Boolean     @default(false)
   busType        BusType
 
   make  String
@@ -1442,7 +1439,7 @@ model BusListing {
   // location Unsupported("geography(Point, 4326)")?
 
   @@index([userId])
-  @@index([busListingType])
+  @@index([dealType])
   @@index([busType])
   @@index([status])
   @@index([createdAt])
@@ -1514,12 +1511,6 @@ enum EquipmentType {
   OTHER_EQUIPMENT
 }
 
-enum EquipmentListingType {
-  EQUIPMENT_SALE
-  EQUIPMENT_RENT
-  EQUIPMENT_WANTED
-}
-
 enum OperatorType {
   DRIVER
   OPERATOR
@@ -1537,7 +1528,7 @@ model EquipmentListing {
   description String
 
   equipmentType EquipmentType
-  listingType   EquipmentListingType
+  dealType      ListingType @default(SALE)
 
   make      String?
   model     String?
@@ -1558,7 +1549,7 @@ model EquipmentListing {
   withOperator      Boolean  @default(false)
   deliveryAvailable Boolean  @default(false)
 
-  // حقول EQUIPMENT_WANTED
+  // حقول WANTED
   budgetMin      Decimal?  @db.Decimal(12, 2)
   budgetMax      Decimal?  @db.Decimal(12, 2)
   rentalDuration String?
@@ -1609,12 +1600,12 @@ model EquipmentListing {
 
   @@index([userId])
   @@index([equipmentType])
-  @@index([listingType])
+  @@index([dealType])
   @@index([status])
   @@index([createdAt])
   @@index([slug])
   @@index([deletedAt])
-  @@index([equipmentType, listingType, status, createdAt(sort: Desc)])
+  @@index([equipmentType, dealType, status, createdAt(sort: Desc)])
   @@map("equipment_listings")
 }
 

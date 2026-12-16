@@ -58,9 +58,15 @@ describe('Chain Test — Cars (Real Meilisearch + Contract Gate)', () => {
       title: `${uniqueToken} Sedan`,
       bodyType: 'SEDAN',
       driveType: 'FWD',
-      listingType: 'RENTAL',
+      dealType: 'RENTAL',
+      condition: 'USED',
+      fuelType: 'PETROL',
+      transmission: 'AUTOMATIC',
+      exteriorColor: 'أبيض',
+      mileage: 25000,
       dailyPrice: 20,
       cancellationPolicy: 'FLEXIBLE',
+      images: ['https://example.com/car.jpg'],
       governorateId,
       wilayaId,
     });
@@ -77,7 +83,7 @@ describe('Chain Test — Cars (Real Meilisearch + Contract Gate)', () => {
 
     // List filter
     const listed = await request(app.getHttpServer())
-      .get('/api/listings?bodyType=SEDAN&driveType=FWD&fuelType=PETROL')
+      .get('/api/listings?bodyType=SEDAN&driveType=FWD&fuelType=PETROL&dealType=RENTAL')
       .set(CONTRACT_HEADERS)
       .expect(200);
     expect(listed.body.items.some((x: { id: string }) => x.id === id)).toBe(true);
@@ -85,7 +91,7 @@ describe('Chain Test — Cars (Real Meilisearch + Contract Gate)', () => {
     // Real outbox -> Bull -> Meilisearch + Home feed sync
     await relayOutboxAndWaitForSync(app, prisma, ENTITY_TYPES.LISTING, id);
     const searched = await request(app.getHttpServer())
-      .get(`/api/search?q=${uniqueToken}&entityType=listings`)
+      .get(`/api/search?q=${uniqueToken}&entityType=listings&dealType=RENTAL`)
       .set(CONTRACT_HEADERS)
       .expect(200);
     expect(searched.body.items.some((h: { id: string }) => h.id === id)).toBe(true);

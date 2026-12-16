@@ -304,12 +304,16 @@ describe('SearchService - Owner Relation & Visibility Filters', () => {
     });
   });
 
-  describe('F6 (D-547): parts & equipment make filters and buses listingType skipped', () => {
-    it('supportsRequestedFilters skips buses for listingType as before, and keeps parts/equipment for make', () => {
-      expect(supportsRequestedFilters('buses', { listingType: 'SALE' })).toBe(false);
-      expect(supportsRequestedFilters('buses', { listingType: 'RENTAL' })).toBe(false);
-      expect(supportsRequestedFilters('buses', { listingType: 'WANTED' })).toBe(false);
-      expect(supportsRequestedFilters('listings', { listingType: 'WANTED' })).toBe(true);
+  describe('TASK 3a & F6: dealType across sections and parts/equipment make filters', () => {
+    it('supportsRequestedFilters includes buses, listings, equipment, and parts for dealType, and skips services/operators', () => {
+      expect(supportsRequestedFilters('buses', { dealType: 'SALE' })).toBe(true);
+      expect(supportsRequestedFilters('buses', { dealType: 'RENTAL' })).toBe(true);
+      expect(supportsRequestedFilters('buses', { dealType: 'WANTED' })).toBe(true);
+      expect(supportsRequestedFilters('equipment', { dealType: 'WANTED' })).toBe(true);
+      expect(supportsRequestedFilters('parts', { dealType: 'SALE' })).toBe(true);
+      expect(supportsRequestedFilters('listings', { dealType: 'WANTED' })).toBe(true);
+      expect(supportsRequestedFilters('services', { dealType: 'SALE' })).toBe(false);
+      expect(supportsRequestedFilters('operators', { dealType: 'SALE' })).toBe(false);
       expect(supportsRequestedFilters('parts', { make: 'Toyota' })).toBe(true);
       expect(supportsRequestedFilters('equipment', { make: 'Caterpillar' })).toBe(true);
       expect(supportsRequestedFilters('buses', { make: 'Yutong' })).toBe(true);

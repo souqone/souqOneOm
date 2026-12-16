@@ -33,7 +33,12 @@ describe('EquipmentListingsService - Image Handling', () => {
         findFirst: jest.fn(),
         update: jest.fn(),
       },
-      $transaction: jest.fn(),
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      $transaction: jest.fn(async (arg: unknown): Promise<unknown> => {
+        if (typeof arg === 'function') return (arg as (tx: unknown) => Promise<unknown>)(prismaMock);
+        if (Array.isArray(arg)) return Promise.all(arg);
+        return undefined;
+      }),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -261,10 +266,15 @@ describe('EquipmentListingsService - Image Handling', () => {
         title: 'حفارة كاتربيلر 320',
         description: 'حفارة بحالة ممتازة',
         equipmentType: 'EXCAVATOR',
-        listingType: 'EQUIPMENT_SALE',
+        dealType: 'SALE',
+        make: 'CAT',
+        model: '320',
+        year: 2022,
+        condition: 'USED',
         price: 15000,
         governorateId: 1,
         wilayaId: 101,
+        images: ['https://example.com/eq.jpg'],
       });
 
       await expect(service.create(dto, 'user-123')).rejects.toThrow(
@@ -276,7 +286,7 @@ describe('EquipmentListingsService - Image Handling', () => {
           title: 'حفارة كاتربيلر 320',
           description: 'حفارة بحالة ممتازة',
           equipmentType: 'EXCAVATOR',
-          listingType: 'EQUIPMENT_SALE',
+          dealType: 'SALE',
           price: new Prisma.Decimal(15000),
           deletedAt: null,
           createdAt: { gte: expect.any(Date) },
@@ -297,7 +307,7 @@ describe('EquipmentListingsService - Image Handling', () => {
         title: 'مطلوب رافعة شوكية',
         description: 'مطلوب رافعة شوكية للإيجار',
         equipmentType: 'FORKLIFT',
-        listingType: 'EQUIPMENT_WANTED',
+        dealType: 'WANTED',
         governorateId: 1,
         wilayaId: 101,
       });

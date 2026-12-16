@@ -1,6 +1,15 @@
-import { IsString, IsNumber, IsOptional, IsEnum, IsBoolean, IsArray, Min, MaxLength, MinLength, IsInt, IsPositive, IsIn } from 'class-validator';
+import { IsString, IsNumber, IsOptional, IsEnum, IsBoolean, IsArray, Min, MaxLength, MinLength, IsInt, IsPositive, IsIn, ArrayMinSize, ArrayMaxSize } from 'class-validator';
 import { Type } from 'class-transformer';
-import { PartCategory, PartCondition } from '@prisma/client';
+import { ListingType, PartCategory, PartCondition } from '@prisma/client';
+import {
+  COMPATIBLE_VEHICLE_TYPES,
+  DEAL_TYPE_BY_SECTION,
+  DEAL_TYPE_INVALID_MESSAGE,
+  MAX_IMAGES_BY_SECTION,
+  PART_QUANTITIES,
+  WARRANTY_DURATIONS,
+} from '../../common/options';
+import { IsListingYear } from '../../common/validation/listing-year';
 
 export class CreatePartDto {
   @IsString()
@@ -15,9 +24,11 @@ export class CreatePartDto {
   @IsEnum(PartCategory)
   partCategory!: PartCategory;
 
-  @IsOptional()
-  @IsEnum(PartCondition)
-  condition?: PartCondition;
+  @IsIn(DEAL_TYPE_BY_SECTION.parts, { message: DEAL_TYPE_INVALID_MESSAGE })
+  dealType!: ListingType;
+
+  @IsEnum(PartCondition, { message: 'حالة القطعة غير صالحة' })
+  condition!: PartCondition;
 
   @IsOptional()
   @IsString()
@@ -34,23 +45,25 @@ export class CreatePartDto {
   compatibleModels?: string[];
 
   @IsOptional()
-  @IsNumber()
+  @IsInt()
   @Type(() => Number)
   @Min(1900)
+  @IsListingYear()
   yearFrom?: number;
 
   @IsOptional()
-  @IsNumber()
+  @IsInt()
   @Type(() => Number)
+  @Min(1900)
+  @IsListingYear()
   yearTo?: number;
 
-  @IsOptional()
-  @IsBoolean()
-  isOriginal?: boolean;
+  @IsBoolean({ message: 'حقل أصلي/تجاري مطلوب' })
+  isOriginal!: boolean;
 
   @IsNumber()
   @Type(() => Number)
-  @Min(0)
+  @IsPositive({ message: 'السعر يجب أن يكون أكبر من صفر' })
   price!: number;
 
   @IsOptional()
@@ -93,26 +106,27 @@ export class CreatePartDto {
   @IsBoolean()
   whatsappEnabled?: boolean;
 
-  @IsOptional()
-  @IsArray()
+  @IsArray({ message: 'الصور يجب أن تكون قائمة' })
+  @ArrayMinSize(1, { message: 'يجب إضافة صورة واحدة على الأقل' })
+  @ArrayMaxSize(MAX_IMAGES_BY_SECTION.parts, { message: `لا يمكن تجاوز ${MAX_IMAGES_BY_SECTION.parts} صور` })
   @IsString({ each: true })
-  images?: string[];
+  images!: string[];
 
   @IsOptional()
   @IsBoolean()
   hasWarranty?: boolean;
 
   @IsOptional()
-  @IsIn(['ONE_MONTH', 'THREE_MONTHS', 'SIX_MONTHS', 'ONE_YEAR', 'TWO_YEARS'])
+  @IsIn(WARRANTY_DURATIONS)
   warrantyDuration?: string;
 
   @IsOptional()
-  @IsIn(['ONE', 'TWO_TO_FIVE', 'SIX_TO_TEN', 'ELEVEN_TO_TWENTY', 'TWENTY_TO_FIFTY', 'FIFTY_TO_HUNDRED', 'OVER_HUNDRED'])
+  @IsIn(PART_QUANTITIES)
   quantity?: string;
 
   @IsOptional()
   @IsArray()
   @IsString({ each: true })
-  @IsIn(['CAR', 'BUS', 'EQUIPMENT'], { each: true })
+  @IsIn(COMPATIBLE_VEHICLE_TYPES, { each: true })
   compatibleVehicleTypes?: string[];
 }

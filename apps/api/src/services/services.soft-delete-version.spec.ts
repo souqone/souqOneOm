@@ -101,6 +101,7 @@ describe('CarServices - Soft Delete, Versioning & Image Cache (Task D-105 / PB-1
         create: jest.fn().mockResolvedValue({ id: 'outbox-srv-1' }),
       },
       cleanupPolymorphicOrphans: jest.fn().mockResolvedValue(undefined),
+      $executeRaw: jest.fn().mockResolvedValue(1),
       $transaction: jest.fn().mockImplementation(async (callback: any) => {
         if (typeof callback === 'function') {
           return callback(prismaMock);
@@ -392,6 +393,7 @@ describe('CarServices - Soft Delete, Versioning & Image Cache (Task D-105 / PB-1
     });
 
     it('removeImageFromService invalidates carService:detail:<id> and carService:list:* cache', async () => {
+      prismaMock.carServiceImage.count.mockResolvedValueOnce(2);
       const uploadService = new UploadImageManagerService(
         createTypedMock<PrismaService>(prismaMock),
         createTypedMock<ConstructorParameters<typeof UploadImageManagerService>[1]>({ deleteFile: jest.fn() }),
@@ -422,11 +424,15 @@ describe('CarServices - Soft Delete, Versioning & Image Cache (Task D-105 / PB-1
     });
 
     it('removeImageFromService throws NotFoundException for soft-deleted service', async () => {
-      prismaMock.carServiceImage.findUnique.mockResolvedValueOnce({
+      const deletedServiceImage = {
         id: 'img-srv-1',
+        carServiceId: mockService.id,
         url: 'https://cdn.example.com/srv1.jpg',
-        carService: { id: mockService.id, userId: mockService.userId, deletedAt: new Date() },
-      });
+        carService: { id: mockService.id, userId: mockService.userId, deletedAt: new Date(), status: 'ACTIVE' },
+      };
+      prismaMock.carServiceImage.findUnique
+        .mockResolvedValueOnce(deletedServiceImage)
+        .mockResolvedValueOnce(deletedServiceImage);
 
       const uploadService = new UploadImageManagerService(
         createTypedMock<PrismaService>(prismaMock),

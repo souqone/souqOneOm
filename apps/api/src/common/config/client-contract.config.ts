@@ -1,4 +1,4 @@
-export const DEFAULT_MIN_CLIENT_CONTRACT = 2;
+export const DEFAULT_MIN_CLIENT_CONTRACT = 3;
 
 export const HTTP_STATUS_UPGRADE_REQUIRED = 426;
 

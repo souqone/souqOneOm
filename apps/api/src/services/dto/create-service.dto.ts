@@ -8,9 +8,12 @@ import {
   IsArray,
   IsBoolean,
   Min,
+  MinLength,
   MaxLength,
+  Matches,
   IsPositive,
   ArrayMinSize,
+  ArrayMaxSize,
   registerDecorator,
   ValidationOptions,
   ValidationArguments,
@@ -19,7 +22,7 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ServiceType, ProviderType } from '@prisma/client';
-import { ALL_SERVICE_SPECIALIZATION_KEYS } from '../../common/options';
+import { ALL_SERVICE_SPECIALIZATION_KEYS, MAX_IMAGES_BY_SECTION, WORKING_DAYS } from '../../common/options';
 
 @ValidatorConstraint({ name: 'isGreaterThanOrEqualTo', async: false })
 export class IsGreaterThanOrEqualToConstraint implements ValidatorConstraintInterface {
@@ -59,10 +62,12 @@ export const SERVICE_PRICE_RANGE_MESSAGE =
 
 export class CreateServiceDto {
   @IsString()
+  @MinLength(3, { message: 'العنوان يجب أن يكون 3 أحرف على الأقل' })
   @MaxLength(200)
   title!: string;
 
   @IsString()
+  @MinLength(10, { message: 'الوصف يجب أن يكون 10 أحرف على الأقل' })
   description!: string;
 
   @IsEnum(ServiceType)
@@ -72,6 +77,7 @@ export class CreateServiceDto {
   providerType!: ProviderType;
 
   @IsString()
+  @MinLength(3, { message: 'اسم المزود يجب أن يكون 3 أحرف على الأقل' })
   @MaxLength(100)
   providerName!: string;
 
@@ -82,7 +88,7 @@ export class CreateServiceDto {
 
   @IsNumber({}, { message: 'السعر الأدنى يجب أن يكون رقمًا' })
   @Type(() => Number)
-  @Min(0, { message: 'السعر الأدنى يجب أن يكون 0 أو أكثر' })
+  @IsPositive({ message: 'السعر الأدنى يجب أن يكون أكبر من صفر' })
   priceFrom!: number;
 
   @IsOptional()
@@ -103,15 +109,18 @@ export class CreateServiceDto {
 
   @IsOptional()
   @IsString()
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, { message: 'صيغة وقت الفتح يجب أن تكون HH:mm' })
   workingHoursOpen?: string;
 
   @IsOptional()
   @IsString()
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, { message: 'صيغة وقت الإغلاق يجب أن تكون HH:mm' })
   workingHoursClose?: string;
 
   @IsOptional()
   @IsArray()
   @IsString({ each: true })
+  @IsIn(WORKING_DAYS, { each: true, message: 'يوم العمل غير صالح' })
   workingDays?: string[];
 
   @IsInt()
@@ -156,6 +165,7 @@ export class CreateServiceDto {
 
   @IsArray({ message: 'الصور يجب أن تكون مصفوفة' })
   @ArrayMinSize(1, { message: 'يجب إضافة صورة واحدة على الأقل' })
+  @ArrayMaxSize(MAX_IMAGES_BY_SECTION.services, { message: `لا يمكن تجاوز ${MAX_IMAGES_BY_SECTION.services} صور` })
   @IsString({ each: true, message: 'كل صورة يجب أن تكون رابط نصي صحيح' })
   images!: string[];
 }

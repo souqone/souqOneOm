@@ -43,12 +43,13 @@ describe('Chain Test — Equipment (Real Meilisearch + Contract Gate)', () => {
         title: `${uniqueToken} Bad`,
         description: 'Invalid equipment type payload for test',
         equipmentType: 'INVALID_EQUIP',
-        listingType: 'EQUIPMENT_SALE',
+        dealType: 'SALE',
         make: 'Caterpillar',
         model: '320D',
         year: 2022,
         condition: 'USED',
         price: 25000,
+        images: ['https://example.com/eq.jpg'],
         governorateId,
         wilayaId,
       })
@@ -63,12 +64,13 @@ describe('Chain Test — Equipment (Real Meilisearch + Contract Gate)', () => {
         title: `${uniqueToken} Excavator`,
         description: 'Heavy duty excavator in clean working state',
         equipmentType: 'EXCAVATOR',
-        listingType: 'EQUIPMENT_SALE',
+        dealType: 'SALE',
         make: 'Caterpillar',
         model: '320D',
         year: 2022,
         condition: 'USED',
         price: 25000,
+        images: ['https://example.com/eq.jpg'],
         governorateId,
         wilayaId,
       })
@@ -79,7 +81,7 @@ describe('Chain Test — Equipment (Real Meilisearch + Contract Gate)', () => {
 
     // List filter
     const listed = await request(app.getHttpServer())
-      .get('/api/equipment?equipmentType=EXCAVATOR&make=Caterpillar&conditions=USED,LIKE_NEW')
+      .get('/api/equipment?equipmentType=EXCAVATOR&dealType=SALE&make=Caterpillar&conditions=USED,LIKE_NEW')
       .set(CONTRACT_HEADERS)
       .expect(200);
     expect(listed.body.items.some((x: { id: string }) => x.id === id)).toBe(true);
@@ -87,7 +89,7 @@ describe('Chain Test — Equipment (Real Meilisearch + Contract Gate)', () => {
     // Real outbox -> Bull -> Meilisearch + Home feed sync
     await relayOutboxAndWaitForSync(app, prisma, ENTITY_TYPES.EQUIPMENT_LISTING, id);
     const searched = await request(app.getHttpServer())
-      .get(`/api/search?q=${uniqueToken}&entityType=equipment&make=Caterpillar`)
+      .get(`/api/search?q=${uniqueToken}&entityType=equipment&dealType=SALE&make=Caterpillar`)
       .set(CONTRACT_HEADERS)
       .expect(200);
     expect(searched.body.items.some((h: { id: string }) => h.id === id)).toBe(true);

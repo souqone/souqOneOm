@@ -8,7 +8,7 @@ const validEquipment = {
   title: 'CAT 320 Excavator for rent',
   description: 'Caterpillar 320 excavator in excellent condition, available for daily or monthly rental',
   equipmentType: 'EXCAVATOR',
-  listingType: 'EQUIPMENT_RENT',
+  dealType: 'RENTAL',
   make: 'CAT',
   model: '320',
   year: 2021,
@@ -33,7 +33,7 @@ describe('Equipment Listings API (e2e)', () => {
 
       expect(res.body.id).toBeDefined();
       expect(res.body.equipmentType).toBe('EXCAVATOR');
-      expect(res.body.listingType).toBe('EQUIPMENT_RENT');
+      expect(res.body.dealType).toBe('RENTAL');
     });
 
     it('should reject without auth', async () => {
@@ -52,12 +52,12 @@ describe('Equipment Listings API (e2e)', () => {
         .expect(400);
     });
 
-    it('should reject invalid listingType', async () => {
+    it('should reject invalid dealType', async () => {
       const { accessToken } = await registerUser();
       await request(getApp().getHttpServer())
         .post('/api/equipment')
         .set('Authorization', `Bearer ${accessToken}`)
-        .send({ ...validEquipment, listingType: 'INVALID' })
+        .send({ ...validEquipment, dealType: 'INVALID' })
         .expect(400);
     });
 
@@ -108,7 +108,7 @@ describe('Equipment Listings API (e2e)', () => {
       res.body.items.forEach((e: any) => expect(e.equipmentType).toBe('EXCAVATOR'));
     });
 
-    it('should filter by listingType', async () => {
+    it('should filter by dealType', async () => {
       const { accessToken } = await registerUser();
       await request(getApp().getHttpServer())
         .post('/api/equipment')
@@ -116,10 +116,10 @@ describe('Equipment Listings API (e2e)', () => {
         .send(validEquipment);
 
       const res = await request(getApp().getHttpServer())
-        .get('/api/equipment?listingType=EQUIPMENT_RENT')
+        .get('/api/equipment?dealType=RENTAL')
         .expect(200);
 
-      res.body.items.forEach((e: any) => expect(e.listingType).toBe('EQUIPMENT_RENT'));
+      res.body.items.forEach((e: any) => expect(e.dealType).toBe('RENTAL'));
     });
 
     it('should support search', async () => {

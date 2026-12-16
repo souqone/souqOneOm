@@ -18,7 +18,7 @@ const dec = (v: string) => new Prisma.Decimal(v);
 function rentalRow(withOperator: boolean) {
   return {
     id: 'equipment-rent-1', title: 'حفار للإيجار', slug: 'slug', description: 'وصف',
-    equipmentType: 'EXCAVATOR', listingType: 'EQUIPMENT_RENT', make: 'CAT', model: '320', year: 2019,
+    equipmentType: 'EXCAVATOR', dealType: 'RENTAL', make: 'CAT', model: '320', year: 2019,
     condition: 'USED', hoursUsed: 3000, price: null, dailyPrice: dec('80'), monthlyPrice: dec('1800'),
     budgetMin: null, budgetMax: null, currency: 'OMR', isPriceNegotiable: false, withOperator,
     isPremium: false, status: 'ACTIVE', viewCount: 3, createdAt: new Date('2026-12-01T10:00:00Z'),

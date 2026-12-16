@@ -1,10 +1,12 @@
 import { IsInt, IsString, IsEnum, IsOptional, IsNumber, IsArray,
-  IsBoolean, Min, MaxLength, MinLength, IsDateString, IsPositive } from 'class-validator';
+  IsBoolean, IsIn, Min, MaxLength, MinLength, IsDateString, IsPositive, ArrayMinSize, ArrayMaxSize } from 'class-validator';
 import { Type } from 'class-transformer';
 import {
-  BusListingType, BusType, ContractType,
-  FuelType, Transmission, ItemCondition,
+  BusType, ContractType,
+  FuelType, ItemCondition, ListingType, Transmission,
 } from '@prisma/client';
+import { DEAL_TYPE_BY_SECTION, DEAL_TYPE_INVALID_MESSAGE, MAX_IMAGES_BY_SECTION } from '../../common/options';
+import { IsListingYear } from '../../common/validation/listing-year';
 
 export class CreateBusListingDto {
   @IsString()
@@ -16,8 +18,12 @@ export class CreateBusListingDto {
   @MinLength(10)
   description!: string;
 
-  @IsEnum(BusListingType)
-  busListingType!: BusListingType;
+  @IsIn(DEAL_TYPE_BY_SECTION.buses, { message: DEAL_TYPE_INVALID_MESSAGE })
+  dealType!: ListingType;
+
+  @IsOptional()
+  @IsBoolean()
+  hasContract?: boolean;
 
   @IsEnum(BusType)
   busType!: BusType;
@@ -39,6 +45,7 @@ export class CreateBusListingDto {
   @IsNumber()
   @Type(() => Number)
   @Min(1970)
+  @IsListingYear()
   year!: number;
 
   @IsNumber()
@@ -88,7 +95,7 @@ export class CreateBusListingDto {
   @IsBoolean()
   isPriceNegotiable?: boolean;
 
-  // ── Contract (BUS_SALE_WITH_CONTRACT) ──
+  // ── Contract (hasContract = true) ──
   @IsOptional()
   @IsEnum(ContractType)
   contractType?: ContractType;
@@ -162,4 +169,10 @@ export class CreateBusListingDto {
   @IsOptional()
   @IsString()
   whatsapp?: string;
+
+  @IsArray({ message: 'الصور يجب أن تكون قائمة' })
+  @ArrayMinSize(1, { message: 'يجب إضافة صورة واحدة على الأقل' })
+  @ArrayMaxSize(MAX_IMAGES_BY_SECTION.buses, { message: `لا يمكن تجاوز ${MAX_IMAGES_BY_SECTION.buses} صور` })
+  @IsString({ each: true, message: 'رابط الصورة يجب أن يكون نصاً' })
+  images!: string[];
 }

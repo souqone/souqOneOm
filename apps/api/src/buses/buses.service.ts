@@ -8,6 +8,9 @@ import {
   Optional,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { assertBusContractAllowed, assertSectionDealType, MAX_IMAGES_BY_SECTION } from '../common/options';
+import { throwFieldValidationError } from '../common/validation/field-error.helper';
+import { assertListingHasImagesForActive, lockListingRow } from '../common/validation/listing-images.guard';
 import { LISTING_EVENTS, ListingEventPayload } from '../common/events/listing.events';
 import { ListingStatus, Prisma, ReportTargetType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -112,6 +115,88 @@ export class BusesService {
 
 
 
+  private validateBusBusinessRules(fields: {
+    dealType: string;
+    hasContract: boolean;
+    price?: number | null;
+    dailyPrice?: number | null;
+    monthlyPrice?: number | null;
+    condition?: string | null;
+    mileage?: number | null;
+    contractType?: string | null;
+    contractClient?: string | null;
+    contractMonthly?: number | null;
+    contractDuration?: number | string | null;
+  }): void {
+    assertSectionDealType('buses', fields.dealType);
+    assertBusContractAllowed(fields.dealType, fields.hasContract);
+
+    if (fields.dealType === 'SALE') {
+      if (!fields.price || fields.price <= 0) {
+        throwFieldValidationError(
+          'price',
+          'OUT_OF_RANGE',
+          'السعر مطلوب ويجب أن يكون أكبر من صفر لإعلانات البيع',
+        );
+      }
+      if (!fields.condition) {
+        throwFieldValidationError('condition', 'REQUIRED', 'حالة الحافلة مطلوبة لإعلانات البيع');
+      }
+    } else if (fields.dealType === 'RENTAL') {
+      const hasDaily = Boolean(fields.dailyPrice && fields.dailyPrice > 0);
+      const hasMonthly = Boolean(fields.monthlyPrice && fields.monthlyPrice > 0);
+      if (!hasDaily && !hasMonthly) {
+        throwFieldValidationError(
+          'dailyPrice',
+          'REQUIRED',
+          'سعر الإيجار اليومي أو الشهري مطلوب لإعلانات الإيجار',
+        );
+      }
+    }
+
+    if (fields.condition !== 'NEW') {
+      if (fields.mileage === undefined || fields.mileage === null) {
+        throwFieldValidationError('mileage', 'REQUIRED', 'الممشى مطلوب للحافلات غير الجديدة');
+      }
+    }
+
+    if (fields.hasContract) {
+      if (!fields.contractType) {
+        throwFieldValidationError(
+          'contractType',
+          'REQUIRED',
+          'نوع العقد مطلوب عند اختيار بيع مع عقد تشغيل',
+        );
+      }
+      if (!fields.contractClient || fields.contractClient.trim().length === 0) {
+        throwFieldValidationError(
+          'contractClient',
+          'REQUIRED',
+          'جهة العقد مطلوبة عند اختيار بيع مع عقد تشغيل',
+        );
+      }
+      if (!fields.contractMonthly || fields.contractMonthly <= 0) {
+        throwFieldValidationError(
+          'contractMonthly',
+          'REQUIRED',
+          'القيمة الشهرية للعقد مطلوبة عند اختيار بيع مع عقد تشغيل',
+        );
+      }
+      if (
+        fields.contractDuration === undefined ||
+        fields.contractDuration === null ||
+        String(fields.contractDuration).trim().length === 0 ||
+        (typeof fields.contractDuration === 'number' && fields.contractDuration <= 0)
+      ) {
+        throwFieldValidationError(
+          'contractDuration',
+          'REQUIRED',
+          'المدة المتبقية للعقد مطلوبة عند اختيار بيع مع عقد تشغيل',
+        );
+      }
+    }
+  }
+
   async create(dto: CreateBusListingDto, userId: string) {
     const filterCheck = await this.contentFilter?.assertFieldsAllowed({
       title: dto.title,
@@ -124,6 +209,29 @@ export class BusesService {
     });
     await this.sellerContactGate.assertCanPublish(userId);
     const cleanDto = stripDeprecatedContactFields(dto);
+    this.validateBusBusinessRules({
+      dealType: cleanDto.dealType,
+      hasContract: cleanDto.hasContract ?? false,
+      price: cleanDto.price,
+      dailyPrice: cleanDto.dailyPrice,
+      monthlyPrice: cleanDto.monthlyPrice,
+      condition: cleanDto.condition,
+      mileage: cleanDto.mileage,
+      contractType: cleanDto.contractType,
+      contractClient: cleanDto.contractClient,
+      contractMonthly: cleanDto.contractMonthly,
+      contractDuration: cleanDto.contractDuration,
+    });
+    if (!cleanDto.images || cleanDto.images.length === 0) {
+      throwFieldValidationError('images', 'REQUIRED', 'يجب إضافة صورة واحدة على الأقل');
+    }
+    if (cleanDto.images.length > MAX_IMAGES_BY_SECTION.buses) {
+      throwFieldValidationError(
+        'images',
+        'OUT_OF_RANGE',
+        `لا يمكن تجاوز ${MAX_IMAGES_BY_SECTION.buses} صور`,
+      );
+    }
     await this.geoService.validateLocationPair(cleanDto.governorateId, cleanDto.wilayaId);
 
     const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
@@ -132,7 +240,7 @@ export class BusesService {
         userId,
         title: cleanDto.title,
         description: cleanDto.description,
-        busListingType: cleanDto.busListingType,
+        dealType: cleanDto.dealType,
         price: cleanDto.price != null ? new Prisma.Decimal(cleanDto.price) : null,
         deletedAt: null,
         createdAt: { gte: fiveMinutesAgo },
@@ -151,7 +259,8 @@ export class BusesService {
           title: cleanDto.title,
           slug,
           description: cleanDto.description,
-          busListingType: cleanDto.busListingType,
+          dealType: cleanDto.dealType,
+          hasContract: cleanDto.hasContract ?? false,
           busType: cleanDto.busType,
           make: cleanDto.make,
           model: cleanDto.model,
@@ -162,7 +271,7 @@ export class BusesService {
           mileage: cleanDto.mileage,
           fuelType: cleanDto.fuelType,
           transmission: cleanDto.transmission,
-          condition: cleanDto.condition ?? 'USED',
+          ...(cleanDto.condition !== undefined && { condition: cleanDto.condition }),
           features: cleanDto.features ?? [],
           plateNumber: cleanDto.plateNumber,
           price: cleanDto.price != null ? new Prisma.Decimal(cleanDto.price) : null,
@@ -182,6 +291,13 @@ export class BusesService {
           longitude: cleanDto.longitude,
           whatsappEnabled: cleanDto.whatsappEnabled ?? false,
           userId,
+          images: {
+            create: cleanDto.images.map((url, i) => ({
+              url,
+              order: i,
+              isPrimary: i === 0,
+            })),
+          },
         },
         include: {
           user: { select: USER_SELECT },
@@ -268,7 +384,11 @@ export class BusesService {
         ],
       });
     }
-    if (query.busListingType) where.busListingType = query.busListingType;
+    if (query.dealType) {
+      assertSectionDealType('buses', query.dealType);
+      where.dealType = query.dealType;
+    }
+    if (query.hasContract !== undefined) where.hasContract = query.hasContract === 'true';
     if (query.busType) where.busType = query.busType;
     if (query.make) where.make = { contains: query.make, mode: 'insensitive' };
     if (query.governorateId) where.governorateId = parseInt(query.governorateId);
@@ -426,11 +546,11 @@ export class BusesService {
       cacheTtlSeconds: LIST_CACHE_TTL,
       originalSelect: {
         id: true, status: true, userId: true, hiddenByOwnerStatus: true, hiddenByModeration: true, deletedAt: true,
-        busListingType: true, busType: true, make: true, year: true,
+        dealType: true, hasContract: true, busType: true, make: true, year: true,
         price: true, dailyPrice: true,
       },
       buildSearch: (original) => {
-        const isRent = original.busListingType === 'BUS_RENT';
+        const isRent = original.dealType === 'RENTAL';
         const priceField = isRent ? 'dailyPrice' : 'price';
         const reference = isRent ? original.dailyPrice : original.price;
         const priceWindow = buildSimilarPriceWindow(priceField, reference);
@@ -441,7 +561,7 @@ export class BusesService {
             deletedAt: null,
             hiddenByOwnerStatus: false,
             hiddenByModeration: false,
-            busListingType: original.busListingType,
+            dealType: original.dealType,
             busType: original.busType,
           },
           narrowWhere: {
@@ -551,6 +671,58 @@ export class BusesService {
 
     const cleanDto = stripDeprecatedContactFields(dto);
 
+    const effectiveDealType = cleanDto.dealType ?? bus.dealType;
+    const effectiveHasContract =
+      cleanDto.hasContract !== undefined ? cleanDto.hasContract : bus.hasContract;
+    const effectivePrice =
+      cleanDto.price !== undefined
+        ? cleanDto.price
+        : bus.price != null
+          ? Number(bus.price)
+          : null;
+    const effectiveDailyPrice =
+      cleanDto.dailyPrice !== undefined
+        ? cleanDto.dailyPrice
+        : bus.dailyPrice != null
+          ? Number(bus.dailyPrice)
+          : null;
+    const effectiveMonthlyPrice =
+      cleanDto.monthlyPrice !== undefined
+        ? cleanDto.monthlyPrice
+        : bus.monthlyPrice != null
+          ? Number(bus.monthlyPrice)
+          : null;
+    const effectiveCondition =
+      cleanDto.condition !== undefined ? cleanDto.condition : bus.condition;
+    const effectiveMileage =
+      cleanDto.mileage !== undefined ? cleanDto.mileage : bus.mileage;
+    const effectiveContractType =
+      cleanDto.contractType !== undefined ? cleanDto.contractType : bus.contractType;
+    const effectiveContractClient =
+      cleanDto.contractClient !== undefined ? cleanDto.contractClient : bus.contractClient;
+    const effectiveContractMonthly =
+      cleanDto.contractMonthly !== undefined
+        ? cleanDto.contractMonthly
+        : bus.contractMonthly != null
+          ? Number(bus.contractMonthly)
+          : null;
+    const effectiveContractDuration =
+      cleanDto.contractDuration !== undefined ? cleanDto.contractDuration : bus.contractDuration;
+
+    this.validateBusBusinessRules({
+      dealType: effectiveDealType,
+      hasContract: effectiveHasContract,
+      price: effectivePrice,
+      dailyPrice: effectiveDailyPrice,
+      monthlyPrice: effectiveMonthlyPrice,
+      condition: effectiveCondition,
+      mileage: effectiveMileage,
+      contractType: effectiveContractType,
+      contractClient: effectiveContractClient,
+      contractMonthly: effectiveContractMonthly,
+      contractDuration: effectiveContractDuration,
+    });
+
     const DECIMAL_FIELDS = ['price', 'contractMonthly', 'dailyPrice', 'monthlyPrice'];
     const DATE_FIELDS = ['contractExpiry'];
 
@@ -570,6 +742,9 @@ export class BusesService {
     try {
       updated = await this.prisma.$transaction(async (tx) => {
         if (dto.status === 'ACTIVE') {
+          await lockListingRow(tx, 'buses', id);
+          const imageCount = await tx.busListingImage.count({ where: { busListingId: id } });
+          assertListingHasImagesForActive('buses', imageCount, effectiveDealType);
           await this.activeListingsLimitService.assertWithinLimit(userId, tx, 'buses');
         }
         // `version` in the unique filter makes a stale write fail with P2025 (-> 409 below)
@@ -684,6 +859,13 @@ export class BusesService {
     if (bus.userId !== userId) throw new ForbiddenException('غير مصرح');
 
     const existing = await this.prisma.busListingImage.count({ where: { busListingId: id } });
+    if (existing + urls.length > MAX_IMAGES_BY_SECTION.buses) {
+      throwFieldValidationError(
+        'images',
+        'OUT_OF_RANGE',
+        `الحد الأقصى ${MAX_IMAGES_BY_SECTION.buses} صور لكل إعلان — لديك ${existing} حالياً`,
+      );
+    }
 
     const images = await this.prisma.$transaction(
       urls.map((url, i) =>
@@ -702,30 +884,45 @@ export class BusesService {
   }
 
   async removeImage(imageId: string, userId: string) {
-    const image = await this.prisma.busListingImage.findUnique({
+    const initial = await this.prisma.busListingImage.findUnique({
       where: { id: imageId },
-      include: { busListing: { select: { userId: true } } },
+      select: { id: true, busListingId: true },
     });
-    if (!image) throw new NotFoundException('الصورة غير موجودة');
-    if (image.busListing.userId !== userId) throw new ForbiddenException('غير مصرح');
+    if (!initial) throw new NotFoundException('الصورة غير موجودة');
 
-    await this.prisma.busListingImage.delete({ where: { id: imageId } });
+    await this.prisma.$transaction(async (tx) => {
+      await lockListingRow(tx, 'buses', initial.busListingId);
 
-    // Reindex remaining image orders
-    const remaining = await this.prisma.busListingImage.findMany({
-      where: { busListingId: image.busListingId },
-      orderBy: { order: 'asc' },
+      const image = await tx.busListingImage.findUnique({
+        where: { id: imageId },
+        include: { busListing: { select: { userId: true, status: true } } },
+      });
+      if (!image) throw new NotFoundException('الصورة غير موجودة');
+      if (image.busListing.userId !== userId) throw new ForbiddenException('غير مصرح');
+
+      if (image.busListing.status === 'ACTIVE') {
+        const remainingCount = await tx.busListingImage.count({
+          where: { busListingId: image.busListingId },
+        });
+        if (remainingCount <= 1) {
+          throwFieldValidationError('images', 'REQUIRED', 'لا يمكن حذف آخر صورة لإعلان نشط');
+        }
+      }
+
+      await tx.busListingImage.delete({ where: { id: imageId } });
+
+      // Reindex remaining image orders inside the same locked transaction
+      const remaining = await tx.busListingImage.findMany({
+        where: { busListingId: image.busListingId },
+        orderBy: { order: 'asc' },
+      });
+      for (let i = 0; i < remaining.length; i += 1) {
+        await tx.busListingImage.update({
+          where: { id: remaining[i].id },
+          data: { order: i, isPrimary: i === 0 },
+        });
+      }
     });
-    if (remaining.length > 0) {
-      await this.prisma.$transaction(
-        remaining.map((img, i) =>
-          this.prisma.busListingImage.update({
-            where: { id: img.id },
-            data: { order: i, isPrimary: i === 0 },
-          }),
-        ),
-      );
-    }
 
     return { message: 'تم حذف الصورة' };
   }

@@ -1,10 +1,12 @@
 import { IsInt, IsString, IsEnum, IsOptional, IsNumber, IsArray,
-  IsBoolean, Min, MaxLength, MinLength, IsDateString, IsPositive } from 'class-validator';
+  IsBoolean, IsIn, Min, MaxLength, MinLength, IsDateString, IsPositive } from 'class-validator';
 import { Type } from 'class-transformer';
 import {
-  BusListingType, BusType, ContractType,
-  FuelType, Transmission, ItemCondition, ListingStatus,
+  BusType, ContractType,
+  FuelType, ItemCondition, ListingStatus, ListingType, Transmission,
 } from '@prisma/client';
+import { DEAL_TYPE_BY_SECTION, DEAL_TYPE_INVALID_MESSAGE } from '../../common/options';
+import { IsListingYear } from '../../common/validation/listing-year';
 
 export class UpdateBusListingDto {
   /** Optimistic-concurrency token: the `version` the client last read. Mismatch -> 409. */
@@ -25,8 +27,12 @@ export class UpdateBusListingDto {
   description?: string;
 
   @IsOptional()
-  @IsEnum(BusListingType)
-  busListingType?: BusListingType;
+  @IsIn(DEAL_TYPE_BY_SECTION.buses, { message: DEAL_TYPE_INVALID_MESSAGE })
+  dealType?: ListingType;
+
+  @IsOptional()
+  @IsBoolean()
+  hasContract?: boolean;
 
   @IsOptional()
   @IsEnum(BusType)
@@ -52,6 +58,7 @@ export class UpdateBusListingDto {
   @IsNumber()
   @Type(() => Number)
   @Min(1970)
+  @IsListingYear()
   year?: number;
 
   @IsOptional()
@@ -102,7 +109,7 @@ export class UpdateBusListingDto {
   @IsBoolean()
   isPriceNegotiable?: boolean;
 
-  // ── Contract (BUS_SALE_WITH_CONTRACT) ──
+  // ── Contract (hasContract = true) ──
   @IsOptional()
   @IsEnum(ContractType)
   contractType?: ContractType;

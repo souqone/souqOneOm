@@ -1,7 +1,7 @@
 import { IsOptional, IsString, IsEnum, IsIn, IsInt, Min, Max, IsPositive, IsArray } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 import { FuelType, Transmission, ItemCondition, ListingStatus, ListingType } from '@prisma/client';
-import { BODY_TYPES, DRIVE_TYPES } from '../../common/options';
+import { BODY_TYPES, DEAL_TYPE_BY_SECTION, DRIVE_TYPES } from '../../common/options';
 
 export class QueryListingsDto {
   @IsOptional()
@@ -118,8 +118,8 @@ export class QueryListingsDto {
   status?: ListingStatus;
 
   @IsOptional()
-  @IsEnum(ListingType, { message: 'نوع الإعلان غير صالح' })
-  listingType?: ListingType;
+  @IsIn(DEAL_TYPE_BY_SECTION.cars, { message: 'نوع الإعلان غير صالح' })
+  dealType?: ListingType;
 
   @IsOptional()
   @IsIn(['createdAt', 'price', 'year', 'mileage', 'viewCount'], { message: 'حقل الترتيب غير صالح' })
