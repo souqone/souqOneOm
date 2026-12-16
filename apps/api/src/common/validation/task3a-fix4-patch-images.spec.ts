@@ -5,13 +5,10 @@ import { createAppValidationPipe } from '../pipes/validation-field-errors';
 import { UpdatePartDto } from '../../parts/dto/update-part.dto';
 import { UpdateServiceDto } from '../../services/dto/update-service.dto';
 import { ServicesService } from '../../services/services.service';
+import { PrismaService } from '../../prisma/prisma.service';
 import { partialDto } from '../../../test/helpers/dto-builders';
-
-function extractFields(err: unknown): Array<{ field: string; code: string }> {
-  if (!(err instanceof BadRequestException)) return [];
-  const body = err.getResponse() as { fieldErrors?: Array<{ field: string; code: string }> };
-  return Array.isArray(body.fieldErrors) ? body.fieldErrors : [];
-}
+import { createMockPrisma, createTypedMock } from '../../../test/helpers/mock-factory';
+import { expectFieldErrors } from '../../../test/helpers/expect-field-errors';
 
 function makeUrls(count: number): string[] {
   return Array.from({ length: count }, (_, i) => `/uploads/s-${i}.jpg`);
@@ -80,12 +77,19 @@ describe('TASK 3a FIX 4: Services PATCH images & Parts PATCH forbid images', () 
         cb(prismaMock),
       );
       const service = new ServicesService(
-        { validateLocationPair: jest.fn(), syncLocation: jest.fn(), clearLocation: jest.fn() } as never,
-        prismaMock as never,
-        { del: jest.fn(), delPattern: jest.fn() } as never,
-        { emit: jest.fn() } as never,
-        { assertCanPublish: jest.fn() } as never,
-        { assertWithinLimit: jest.fn() } as never,
+        createTypedMock<ConstructorParameters<typeof ServicesService>[0]>({
+          validateLocationPair: jest.fn(),
+          syncLocation: jest.fn(),
+          clearLocation: jest.fn(),
+        }),
+        createMockPrisma<PrismaService>(prismaMock),
+        createTypedMock<ConstructorParameters<typeof ServicesService>[2]>({
+          del: jest.fn(),
+          delPattern: jest.fn(),
+        }),
+        createTypedMock<ConstructorParameters<typeof ServicesService>[3]>({ emit: jest.fn() }),
+        createTypedMock<ConstructorParameters<typeof ServicesService>[4]>({ assertCanPublish: jest.fn() }),
+        createTypedMock<ConstructorParameters<typeof ServicesService>[5]>({ assertWithinLimit: jest.fn() }),
       );
       return { service, txMock };
     };
@@ -96,7 +100,7 @@ describe('TASK 3a FIX 4: Services PATCH images & Parts PATCH forbid images', () 
         await service.update('srv-1', 'u1', partialDto<UpdateServiceDto>({ images: [] }));
         fail('Expected BadRequestException');
       } catch (err) {
-        expect(extractFields(err)).toEqual([{ field: 'images', code: 'REQUIRED' }]);
+        expectFieldErrors(err, [{ field: 'images', code: 'REQUIRED' }]);
       }
       expect(txMock.carServiceImage.deleteMany).not.toHaveBeenCalled();
     });
@@ -126,7 +130,7 @@ describe('TASK 3a FIX 4: Services PATCH images & Parts PATCH forbid images', () 
         await service.update('srv-1', 'u1', partialDto<UpdateServiceDto>({ images: tooMany }));
         fail('Expected BadRequestException');
       } catch (err) {
-        expect(extractFields(err)).toEqual([{ field: 'images', code: 'OUT_OF_RANGE' }]);
+        expectFieldErrors(err, [{ field: 'images', code: 'OUT_OF_RANGE' }]);
       }
       expect(txMock.carServiceImage.deleteMany).not.toHaveBeenCalled();
     });

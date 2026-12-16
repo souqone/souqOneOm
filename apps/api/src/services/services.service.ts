@@ -7,7 +7,12 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { INDEXES } from '../search/search.service';
-import { BaseListingService, ListingConfig } from '../common/services/base-listing.service';
+import {
+  BaseListingRow,
+  BaseListingService,
+  BaseListingUpdateHooks,
+  ListingConfig,
+} from '../common/services/base-listing.service';
 import { CreateServiceDto, SERVICE_PRICE_RANGE_MESSAGE } from './dto/create-service.dto';
 import { UpdateServiceDto } from './dto/update-service.dto';
 import { QueryServicesDto } from './dto/query-services.dto';
@@ -66,7 +71,7 @@ export class ServicesService extends BaseListingService {
     return lockListingRow(tx, 'services', id);
   }
 
-  protected findUniqueInTx(tx: Prisma.TransactionClient, id: string) {
+  protected findUniqueInTx(tx: Prisma.TransactionClient, id: string): Promise<BaseListingRow | null> {
     return tx.carService.findUnique({
       where: { id },
       select: {
@@ -77,6 +82,13 @@ export class ServicesService extends BaseListingService {
         deletedAt: true,
         hiddenByOwnerStatus: true,
       },
+    });
+  }
+
+  protected findWithListIncludeInTx(tx: Prisma.TransactionClient, id: string) {
+    return tx.carService.findUnique({
+      where: { id },
+      include: this.getListInclude(),
     });
   }
 
@@ -252,10 +264,7 @@ export class ServicesService extends BaseListingService {
       }
     }
 
-    const item = await super.update(
-      id,
-      userId,
-      dto,
+    const updateHooks: BaseListingUpdateHooks | undefined =
       nextImages !== undefined
         ? {
             beforeWrite: async (_tx, current) => {
@@ -277,8 +286,9 @@ export class ServicesService extends BaseListingService {
               }
             },
           }
-        : undefined,
-    );
+        : undefined;
+
+    const item = await super.update(id, userId, dto, updateHooks);
 
     if (dto.latitude !== undefined && dto.longitude !== undefined) {
       if (dto.latitude && dto.longitude) {

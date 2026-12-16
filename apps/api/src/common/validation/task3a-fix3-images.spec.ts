@@ -1,5 +1,4 @@
 import 'reflect-metadata';
-import { BadRequestException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { MAX_IMAGES_BY_SECTION } from '../options';
@@ -11,13 +10,10 @@ import { CreateServiceDto } from '../../services/dto/create-service.dto';
 import { BusesService } from '../../buses/buses.service';
 import { EquipmentListingsService } from '../../equipment/equipment-listings.service';
 import { UploadImageManagerService } from '../../uploads/upload-image-manager.service';
+import { PrismaService } from '../../prisma/prisma.service';
 import { partialDto } from '../../../test/helpers/dto-builders';
-
-function extractFields(err: unknown): Array<{ field: string; code: string }> {
-  if (!(err instanceof BadRequestException)) return [];
-  const body = err.getResponse() as { fieldErrors?: Array<{ field: string; code: string }> };
-  return Array.isArray(body.fieldErrors) ? body.fieldErrors : [];
-}
+import { createMockPrisma, createTypedMock } from '../../../test/helpers/mock-factory';
+import { expectFieldErrors } from '../../../test/helpers/expect-field-errors';
 
 function urls(count: number): string[] {
   return Array.from({ length: count }, (_, i) => `https://example.com/img-${i}.jpg`);
@@ -124,17 +120,24 @@ describe('TASK 3a FIX 3: Bus create images, maxImages per section, and active la
         $executeRaw: jest.fn().mockResolvedValue(1),
         outboxEvent: { create: jest.fn() },
       };
-      prisma.$transaction = jest.fn(async (cb: (tx: typeof prisma) => Promise<unknown>) => {
+      prisma.$transaction = jest.fn(async (cb: unknown) => {
         if (typeof cb === 'function') return cb(prisma);
-        return Promise.all(cb as unknown as Array<Promise<unknown>>);
+        if (Array.isArray(cb)) return Promise.all(cb);
+        return undefined;
       });
       const service = new BusesService(
-        { validateLocationPair: jest.fn(), syncLocation: jest.fn() } as never,
-        prisma as never,
-        { delPattern: jest.fn(), del: jest.fn() } as never,
-        { emit: jest.fn() } as never,
-        { assertCanPublish: jest.fn() } as never,
-        { assertWithinLimit: jest.fn() } as never,
+        createTypedMock<ConstructorParameters<typeof BusesService>[0]>({
+          validateLocationPair: jest.fn(),
+          syncLocation: jest.fn(),
+        }),
+        createMockPrisma<PrismaService>(prisma),
+        createTypedMock<ConstructorParameters<typeof BusesService>[2]>({
+          delPattern: jest.fn(),
+          del: jest.fn(),
+        }),
+        createTypedMock<ConstructorParameters<typeof BusesService>[3]>({ emit: jest.fn() }),
+        createTypedMock<ConstructorParameters<typeof BusesService>[4]>({ assertCanPublish: jest.fn() }),
+        createTypedMock<ConstructorParameters<typeof BusesService>[5]>({ assertWithinLimit: jest.fn() }),
       );
       return { service, prisma, txBusCreate, busRows };
     };
@@ -180,7 +183,7 @@ describe('TASK 3a FIX 3: Bus create images, maxImages per section, and active la
         await service.addImages('bus-1', 'u1', ['https://example.com/extra.jpg']);
         fail('Expected BadRequestException');
       } catch (e) {
-        expect(extractFields(e)).toEqual([{ field: 'images', code: 'OUT_OF_RANGE' }]);
+        expectFieldErrors(e, [{ field: 'images', code: 'OUT_OF_RANGE' }]);
       }
     });
 
@@ -197,7 +200,7 @@ describe('TASK 3a FIX 3: Bus create images, maxImages per section, and active la
         await service.removeImage('img-1', 'u1');
         fail('Expected BadRequestException');
       } catch (e) {
-        expect(extractFields(e)).toEqual([{ field: 'images', code: 'REQUIRED' }]);
+        expectFieldErrors(e, [{ field: 'images', code: 'REQUIRED' }]);
       }
     });
   });
@@ -266,9 +269,12 @@ describe('TASK 3a FIX 3: Bus create images, maxImages per section, and active la
       prisma.$transaction = jest.fn(async (cb: (tx: typeof prisma) => Promise<unknown>) => cb(prisma));
 
       const mgr = new UploadImageManagerService(
-        prisma as never,
-        { deleteFile: jest.fn() } as never,
-        { del: jest.fn(), delPattern: jest.fn() } as never,
+        createMockPrisma<PrismaService>(prisma),
+        createTypedMock<ConstructorParameters<typeof UploadImageManagerService>[1]>({ deleteFile: jest.fn() }),
+        createTypedMock<ConstructorParameters<typeof UploadImageManagerService>[2]>({
+          del: jest.fn(),
+          delPattern: jest.fn(),
+        }),
       );
 
       for (const call of [
@@ -282,23 +288,32 @@ describe('TASK 3a FIX 3: Bus create images, maxImages per section, and active la
           await call();
           fail('Expected BadRequestException');
         } catch (e) {
-          expect(extractFields(e)).toEqual([{ field: 'images', code: 'REQUIRED' }]);
+          expectFieldErrors(e, [{ field: 'images', code: 'REQUIRED' }]);
         }
       }
 
       const eqSvc = new EquipmentListingsService(
-        { validateLocationPair: jest.fn(), syncLocation: jest.fn() } as never,
-        prisma as never,
-        { emit: jest.fn() } as never,
-        { assertCanPublish: jest.fn() } as never,
-        { assertWithinLimit: jest.fn() } as never,
-        { recordView: jest.fn() } as never,
+        createTypedMock<ConstructorParameters<typeof EquipmentListingsService>[0]>({
+          validateLocationPair: jest.fn(),
+          syncLocation: jest.fn(),
+        }),
+        createMockPrisma<PrismaService>(prisma),
+        createTypedMock<ConstructorParameters<typeof EquipmentListingsService>[2]>({ emit: jest.fn() }),
+        createTypedMock<ConstructorParameters<typeof EquipmentListingsService>[3]>({
+          assertCanPublish: jest.fn(),
+        }),
+        createTypedMock<ConstructorParameters<typeof EquipmentListingsService>[4]>({
+          assertWithinLimit: jest.fn(),
+        }),
+        createTypedMock<ConstructorParameters<typeof EquipmentListingsService>[5]>({
+          recordView: jest.fn(),
+        }),
       );
       try {
         await eqSvc.removeImage('i5', 'u1');
         fail('Expected BadRequestException');
       } catch (e) {
-        expect(extractFields(e)).toEqual([{ field: 'images', code: 'REQUIRED' }]);
+        expectFieldErrors(e, [{ field: 'images', code: 'REQUIRED' }]);
       }
     });
 
@@ -312,16 +327,19 @@ describe('TASK 3a FIX 3: Bus create images, maxImages per section, and active la
         },
       };
       const mgr = new UploadImageManagerService(
-        prisma as never,
-        { deleteFile: jest.fn() } as never,
-        { del: jest.fn(), delPattern: jest.fn() } as never,
+        createMockPrisma<PrismaService>(prisma),
+        createTypedMock<ConstructorParameters<typeof UploadImageManagerService>[1]>({ deleteFile: jest.fn() }),
+        createTypedMock<ConstructorParameters<typeof UploadImageManagerService>[2]>({
+          del: jest.fn(),
+          delPattern: jest.fn(),
+        }),
       );
 
       try {
         await mgr.addImageToPart('p1', 'u1', 'https://example.com/p.jpg', false);
         fail('Expected BadRequestException');
       } catch (e) {
-        expect(extractFields(e)).toEqual([{ field: 'images', code: 'OUT_OF_RANGE' }]);
+        expectFieldErrors(e, [{ field: 'images', code: 'OUT_OF_RANGE' }]);
       }
     });
   });

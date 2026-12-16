@@ -9,6 +9,10 @@ import { INDEX_TO_DELEGATE, INDEX_TO_ENTITY_TYPE, SEARCHABLE_INDEXES, Searchable
 import { buildSearchDocument, searchSyncOutboxData, stripServerOnlyFields } from './search-documents';
 import { UploadImageManagerService } from '../uploads/upload-image-manager.service';
 import { ServicesService } from '../services/services.service';
+import { UpdateServiceDto } from '../services/dto/update-service.dto';
+import { PrismaService } from '../prisma/prisma.service';
+import { partialDto } from '../../test/helpers/dto-builders';
+import { createMockPrisma, createTypedMock } from '../../test/helpers/mock-factory';
 import { PaymentsCronService } from '../payments/payments-cron.service';
 import { PaymentActivationService } from '../payments/payment-activation.service';
 
@@ -323,9 +327,17 @@ describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
         $transaction: jest.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
       };
       const svc = new ServicesService(
-        {} as never, prisma as never, { del: jest.fn(), delPattern: jest.fn() } as never, { emit: jest.fn() } as never, {} as never, {} as never,
+        createTypedMock<ConstructorParameters<typeof ServicesService>[0]>({}),
+        createMockPrisma<PrismaService>(prisma),
+        createTypedMock<ConstructorParameters<typeof ServicesService>[2]>({
+          del: jest.fn(),
+          delPattern: jest.fn(),
+        }),
+        createTypedMock<ConstructorParameters<typeof ServicesService>[3]>({ emit: jest.fn() }),
+        createTypedMock<ConstructorParameters<typeof ServicesService>[4]>({}),
+        createTypedMock<ConstructorParameters<typeof ServicesService>[5]>({}),
       );
-      await svc.update('s1', 'u1', { images: ['/uploads/s.jpg'] } as never);
+      await svc.update('s1', 'u1', partialDto<UpdateServiceDto>({ images: ['/uploads/s.jpg'] }));
       expect(tx.outboxEvent.create).toHaveBeenCalledTimes(1);
       expect(tx.outboxEvent.create).toHaveBeenCalledWith(upsert(ENTITY_TYPES.CAR_SERVICE, 's1'));
     });

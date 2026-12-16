@@ -1,15 +1,11 @@
 import 'reflect-metadata';
-import { BadRequestException } from '@nestjs/common';
 import { ListingsService } from '../../listings/listings.service';
 import { BusesService } from '../../buses/buses.service';
 import { EquipmentListingsService } from '../../equipment/equipment-listings.service';
 import { ServicesService } from '../../services/services.service';
-
-function extractFields(err: unknown): Array<{ field: string; code: string }> {
-  if (!(err instanceof BadRequestException)) return [];
-  const body = err.getResponse() as { fieldErrors?: Array<{ field: string; code: string }> };
-  return Array.isArray(body.fieldErrors) ? body.fieldErrors : [];
-}
+import { PrismaService } from '../../prisma/prisma.service';
+import { createMockPrisma, createTypedMock } from '../../../test/helpers/mock-factory';
+import { expectFieldErrors } from '../../../test/helpers/expect-field-errors';
 
 describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except WANTED cars & equipment)', () => {
   describe('Cars (ListingsService.submit & restore)', () => {
@@ -38,13 +34,22 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
         $transaction: jest.fn(async (cb: (tx: typeof txPrisma) => Promise<unknown>) => cb(txPrisma)),
       };
       const service = new ListingsService(
-        prisma as never,
-        { del: jest.fn(), delPattern: jest.fn() } as never,
-        { validateLocationPair: jest.fn() } as never,
-        repo as never,
-        { emit: jest.fn() } as never,
-        { assertCanPublish: jest.fn().mockResolvedValue(undefined) } as never,
-        { assertWithinLimit: jest.fn().mockResolvedValue(undefined) } as never,
+        createMockPrisma<PrismaService>(prisma),
+        createTypedMock<ConstructorParameters<typeof ListingsService>[1]>({
+          del: jest.fn(),
+          delPattern: jest.fn(),
+        }),
+        createTypedMock<ConstructorParameters<typeof ListingsService>[2]>({
+          validateLocationPair: jest.fn(),
+        }),
+        createTypedMock<ConstructorParameters<typeof ListingsService>[3]>(repo),
+        createTypedMock<ConstructorParameters<typeof ListingsService>[4]>({ emit: jest.fn() }),
+        createTypedMock<ConstructorParameters<typeof ListingsService>[5]>({
+          assertCanPublish: jest.fn().mockResolvedValue(undefined),
+        }),
+        createTypedMock<ConstructorParameters<typeof ListingsService>[6]>({
+          assertWithinLimit: jest.fn().mockResolvedValue(undefined),
+        }),
       );
       return { service, repo };
     };
@@ -59,7 +64,7 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
           await call(service);
           fail('Expected BadRequestException');
         } catch (err) {
-          expect(extractFields(err)).toEqual([{ field: 'images', code: 'REQUIRED' }]);
+          expectFieldErrors(err, [{ field: 'images', code: 'REQUIRED' }]);
         }
         expect(repo.update).not.toHaveBeenCalled();
       }
@@ -108,12 +113,22 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
       };
       prisma.$transaction = jest.fn(async (cb: (tx: typeof prisma) => Promise<unknown>) => cb(prisma));
       const service = new BusesService(
-        { validateLocationPair: jest.fn(), syncLocation: jest.fn() } as never,
-        prisma as never,
-        { del: jest.fn(), delPattern: jest.fn() } as never,
-        { emit: jest.fn() } as never,
-        { assertCanPublish: jest.fn().mockResolvedValue(undefined) } as never,
-        { assertWithinLimit: jest.fn().mockResolvedValue(undefined) } as never,
+        createTypedMock<ConstructorParameters<typeof BusesService>[0]>({
+          validateLocationPair: jest.fn(),
+          syncLocation: jest.fn(),
+        }),
+        createMockPrisma<PrismaService>(prisma),
+        createTypedMock<ConstructorParameters<typeof BusesService>[2]>({
+          del: jest.fn(),
+          delPattern: jest.fn(),
+        }),
+        createTypedMock<ConstructorParameters<typeof BusesService>[3]>({ emit: jest.fn() }),
+        createTypedMock<ConstructorParameters<typeof BusesService>[4]>({
+          assertCanPublish: jest.fn().mockResolvedValue(undefined),
+        }),
+        createTypedMock<ConstructorParameters<typeof BusesService>[5]>({
+          assertWithinLimit: jest.fn().mockResolvedValue(undefined),
+        }),
       );
       return { service, busUpdate };
     };
@@ -124,7 +139,7 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
         await service.update('bus-1', 'u1', { version: 1, status: 'ACTIVE' });
         fail('Expected BadRequestException');
       } catch (err) {
-        expect(extractFields(err)).toEqual([{ field: 'images', code: 'REQUIRED' }]);
+        expectFieldErrors(err, [{ field: 'images', code: 'REQUIRED' }]);
       }
       expect(busUpdate).not.toHaveBeenCalled();
     });
@@ -164,12 +179,21 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
       };
       prisma.$transaction = jest.fn(async (cb: (tx: typeof prisma) => Promise<unknown>) => cb(prisma));
       const service = new EquipmentListingsService(
-        { validateLocationPair: jest.fn(), syncLocation: jest.fn() } as never,
-        prisma as never,
-        { emit: jest.fn() } as never,
-        { assertCanPublish: jest.fn().mockResolvedValue(undefined) } as never,
-        { assertWithinLimit: jest.fn().mockResolvedValue(undefined) } as never,
-        { recordView: jest.fn() } as never,
+        createTypedMock<ConstructorParameters<typeof EquipmentListingsService>[0]>({
+          validateLocationPair: jest.fn(),
+          syncLocation: jest.fn(),
+        }),
+        createMockPrisma<PrismaService>(prisma),
+        createTypedMock<ConstructorParameters<typeof EquipmentListingsService>[2]>({ emit: jest.fn() }),
+        createTypedMock<ConstructorParameters<typeof EquipmentListingsService>[3]>({
+          assertCanPublish: jest.fn().mockResolvedValue(undefined),
+        }),
+        createTypedMock<ConstructorParameters<typeof EquipmentListingsService>[4]>({
+          assertWithinLimit: jest.fn().mockResolvedValue(undefined),
+        }),
+        createTypedMock<ConstructorParameters<typeof EquipmentListingsService>[5]>({
+          recordView: jest.fn(),
+        }),
       );
       return { service, eqUpdate };
     };
@@ -180,7 +204,7 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
         await saleZero.service.update('eq-1', 'u1', { version: 1, status: 'ACTIVE' });
         fail('Expected BadRequestException');
       } catch (err) {
-        expect(extractFields(err)).toEqual([{ field: 'images', code: 'REQUIRED' }]);
+        expectFieldErrors(err, [{ field: 'images', code: 'REQUIRED' }]);
       }
       expect(saleZero.eqUpdate).not.toHaveBeenCalled();
 
@@ -219,12 +243,19 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
       };
       prisma.$transaction = jest.fn(async (cb: (tx: typeof prisma) => Promise<unknown>) => cb(prisma));
       const service = new ServicesService(
-        { validateLocationPair: jest.fn() } as never,
-        prisma as never,
-        { del: jest.fn(), delPattern: jest.fn() } as never,
-        { emit: jest.fn() } as never,
-        { assertCanPublish: jest.fn().mockResolvedValue(undefined) } as never,
-        { assertWithinLimit: jest.fn().mockResolvedValue(undefined) } as never,
+        createTypedMock<ConstructorParameters<typeof ServicesService>[0]>({ validateLocationPair: jest.fn() }),
+        createMockPrisma<PrismaService>(prisma),
+        createTypedMock<ConstructorParameters<typeof ServicesService>[2]>({
+          del: jest.fn(),
+          delPattern: jest.fn(),
+        }),
+        createTypedMock<ConstructorParameters<typeof ServicesService>[3]>({ emit: jest.fn() }),
+        createTypedMock<ConstructorParameters<typeof ServicesService>[4]>({
+          assertCanPublish: jest.fn().mockResolvedValue(undefined),
+        }),
+        createTypedMock<ConstructorParameters<typeof ServicesService>[5]>({
+          assertWithinLimit: jest.fn().mockResolvedValue(undefined),
+        }),
       );
       return { service, svcUpdate };
     };
@@ -242,7 +273,7 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
         await archivedZero.service.toggleStatus('srv-1', 'u1');
         fail('Expected BadRequestException');
       } catch (err) {
-        expect(extractFields(err)).toEqual([{ field: 'images', code: 'REQUIRED' }]);
+        expectFieldErrors(err, [{ field: 'images', code: 'REQUIRED' }]);
       }
       expect(archivedZero.svcUpdate).not.toHaveBeenCalled();
     });
@@ -278,19 +309,26 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
       };
       prisma.$transaction = jest.fn(async (cb: (tx: typeof prisma) => Promise<unknown>) => cb(prisma));
       const service = new ServicesService(
-        { validateLocationPair: jest.fn() } as never,
-        prisma as never,
-        { del: jest.fn(), delPattern: jest.fn() } as never,
-        { emit: jest.fn() } as never,
-        { assertCanPublish: jest.fn().mockResolvedValue(undefined) } as never,
-        { assertWithinLimit: jest.fn().mockResolvedValue(undefined) } as never,
+        createTypedMock<ConstructorParameters<typeof ServicesService>[0]>({ validateLocationPair: jest.fn() }),
+        createMockPrisma<PrismaService>(prisma),
+        createTypedMock<ConstructorParameters<typeof ServicesService>[2]>({
+          del: jest.fn(),
+          delPattern: jest.fn(),
+        }),
+        createTypedMock<ConstructorParameters<typeof ServicesService>[3]>({ emit: jest.fn() }),
+        createTypedMock<ConstructorParameters<typeof ServicesService>[4]>({
+          assertCanPublish: jest.fn().mockResolvedValue(undefined),
+        }),
+        createTypedMock<ConstructorParameters<typeof ServicesService>[5]>({
+          assertWithinLimit: jest.fn().mockResolvedValue(undefined),
+        }),
       );
 
       await service.toggleStatus('srv-1', 'u1');
       expect(callOrder).toEqual(['lock', 'count', 'update']);
     });
 
-    it('acquires the row lock ($executeRaw FOR UPDATE) inside update() before the tx status read and before any write', async () => {
+    it('acquires the row lock inside update(), writes fields + images, and reads the returned row after afterWrite', async () => {
       const callOrder: string[] = [];
       const existingRow = {
         id: 'srv-1',
@@ -307,9 +345,20 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
         governorateId: null,
         wilayaId: null,
       };
+      const updatedWithNewImages = {
+        ...existingRow,
+        title: 'Updated',
+        version: 2,
+        images: [{ url: '/uploads/new-first.jpg' }],
+        _count: { images: 2 },
+      };
       const txPrisma: Record<string, unknown> = {
         carService: {
-          findUnique: jest.fn(async () => {
+          findUnique: jest.fn(async (args: { include?: unknown }) => {
+            if (args.include) {
+              callOrder.push('txReadWithInclude');
+              return updatedWithNewImages;
+            }
             callOrder.push('txFindUnique');
             return existingRow;
           }),
@@ -325,7 +374,7 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
           }),
           createMany: jest.fn(async () => {
             callOrder.push('txCreateImages');
-            return { count: 1 };
+            return { count: 2 };
           }),
         },
         $executeRaw: jest.fn(async () => {
@@ -346,19 +395,36 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
         $transaction: jest.fn(async (cb: (tx: typeof txPrisma) => Promise<unknown>) => cb(txPrisma)),
       };
       const service = new ServicesService(
-        { validateLocationPair: jest.fn() } as never,
-        prisma as never,
-        { del: jest.fn(), delPattern: jest.fn() } as never,
-        { emit: jest.fn() } as never,
-        { assertCanPublish: jest.fn().mockResolvedValue(undefined) } as never,
-        { assertWithinLimit: jest.fn().mockResolvedValue(undefined) } as never,
+        createTypedMock<ConstructorParameters<typeof ServicesService>[0]>({ validateLocationPair: jest.fn() }),
+        createMockPrisma<PrismaService>(prisma),
+        createTypedMock<ConstructorParameters<typeof ServicesService>[2]>({
+          del: jest.fn(),
+          delPattern: jest.fn(),
+        }),
+        createTypedMock<ConstructorParameters<typeof ServicesService>[3]>({ emit: jest.fn() }),
+        createTypedMock<ConstructorParameters<typeof ServicesService>[4]>({
+          assertCanPublish: jest.fn().mockResolvedValue(undefined),
+        }),
+        createTypedMock<ConstructorParameters<typeof ServicesService>[5]>({
+          assertWithinLimit: jest.fn().mockResolvedValue(undefined),
+        }),
       );
 
-      await service.update('srv-1', 'u1', {
+      const result = await service.update('srv-1', 'u1', {
         title: 'Updated',
-        images: ['/uploads/s1.jpg'],
+        images: ['/uploads/new-first.jpg', '/uploads/new-second.jpg'],
       });
-      expect(callOrder).toEqual(['lock', 'txFindUnique', 'txUpdate', 'txDeleteImages', 'txCreateImages', 'outbox']);
+      expect(callOrder).toEqual([
+        'lock',
+        'txFindUnique',
+        'txUpdate',
+        'txDeleteImages',
+        'txCreateImages',
+        'txReadWithInclude',
+        'outbox',
+      ]);
+      expect(result.images).toEqual([{ url: '/uploads/new-first.jpg' }]);
+      expect(result._count).toEqual({ images: 2 });
     });
   });
 });

@@ -1,6 +1,5 @@
 import { execSync } from 'child_process';
 import * as path from 'path';
-import { BadRequestException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaClient } from '@prisma/client';
 import { PrismaService } from '../src/prisma/prisma.service';
@@ -12,6 +11,8 @@ import { SellerContactGate } from '../src/common/services/seller-contact-gate.se
 import { GeoService } from '../src/locations/geo.service';
 import { RedisService } from '../src/redis/redis.service';
 import { UploadFileStorageService } from '../src/uploads/upload-file-storage.service';
+import { createTypedMock } from './helpers/mock-factory';
+import { expectFieldErrors } from './helpers/expect-field-errors';
 
 function getLocalDbUrls() {
   const rawUrl = process.env.DATABASE_URL;
@@ -75,26 +76,26 @@ describeOrSkip('Image Row-Lock Concurrency (Real PostgreSQL on localhost)', () =
     prisma = new PrismaService();
     await prisma.$connect();
 
-    const geoMock = {
+    const geoMock = createTypedMock<GeoService>({
       validateLocationPair: jest.fn().mockResolvedValue(undefined),
       syncLocation: jest.fn().mockResolvedValue(undefined),
       clearLocation: jest.fn().mockResolvedValue(undefined),
-    } as unknown as GeoService;
-    const redisMock = {
+    });
+    const redisMock = createTypedMock<RedisService>({
       del: jest.fn().mockResolvedValue(undefined),
       delPattern: jest.fn().mockResolvedValue(undefined),
       get: jest.fn().mockResolvedValue(null),
       set: jest.fn().mockResolvedValue(undefined),
       setNX: jest.fn().mockResolvedValue(true),
-    } as unknown as RedisService;
-    const emitterMock = { emit: jest.fn() } as unknown as EventEmitter2;
-    const gateMock = {
+    });
+    const emitterMock = createTypedMock<EventEmitter2>({ emit: jest.fn() });
+    const gateMock = createTypedMock<SellerContactGate>({
       assertCanPublish: jest.fn().mockResolvedValue(undefined),
-    } as unknown as SellerContactGate;
+    });
     const limitMock = new ActiveListingsLimitService();
-    const storageMock = {
+    const storageMock = createTypedMock<UploadFileStorageService>({
       deleteFile: jest.fn().mockResolvedValue(undefined),
-    } as unknown as UploadFileStorageService;
+    });
 
     busesService = new BusesService(
       geoMock,
@@ -181,11 +182,7 @@ describeOrSkip('Image Row-Lock Concurrency (Real PostgreSQL on localhost)', () =
     const rejected = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
     expect(fulfilled).toHaveLength(1);
     expect(rejected).toHaveLength(1);
-    expect(rejected[0].reason).toBeInstanceOf(BadRequestException);
-    const resp = (rejected[0].reason as BadRequestException).getResponse() as {
-      fieldErrors?: Array<{ field: string; code: string }>;
-    };
-    expect(resp.fieldErrors).toEqual([{ field: 'images', code: 'REQUIRED' }]);
+    expectFieldErrors(rejected[0].reason, [{ field: 'images', code: 'REQUIRED' }]);
 
     const remaining = await prisma.busListingImage.count({ where: { busListingId: bus.id } });
     expect(remaining).toBe(1);
@@ -265,11 +262,7 @@ describeOrSkip('Image Row-Lock Concurrency (Real PostgreSQL on localhost)', () =
     const rejected = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
     expect(fulfilled).toHaveLength(1);
     expect(rejected).toHaveLength(1);
-    expect(rejected[0].reason).toBeInstanceOf(BadRequestException);
-    const resp = (rejected[0].reason as BadRequestException).getResponse() as {
-      fieldErrors?: Array<{ field: string; code: string }>;
-    };
-    expect(resp.fieldErrors).toEqual([{ field: 'images', code: 'REQUIRED' }]);
+    expectFieldErrors(rejected[0].reason, [{ field: 'images', code: 'REQUIRED' }]);
 
     const remaining = await prisma.carServiceImage.count({ where: { carServiceId: svc.id } });
     expect(remaining).toBe(1);
@@ -342,11 +335,7 @@ describeOrSkip('Image Row-Lock Concurrency (Real PostgreSQL on localhost)', () =
       caught = err;
     }
 
-    expect(caught).toBeInstanceOf(BadRequestException);
-    const resp = (caught as BadRequestException).getResponse() as {
-      fieldErrors?: Array<{ field: string; code: string }>;
-    };
-    expect(resp.fieldErrors).toEqual([{ field: 'images', code: 'REQUIRED' }]);
+    expectFieldErrors(caught, [{ field: 'images', code: 'REQUIRED' }]);
 
     const after = await prisma.carService.findUnique({
       where: { id: svc.id },
@@ -387,6 +376,9 @@ describeOrSkip('Image Row-Lock Concurrency (Real PostgreSQL on localhost)', () =
     });
 
     expect(updated.title).toBe('After Atomic Update');
+    expect(updated._count).toEqual({ images: 2 });
+    expect(updated.images).toHaveLength(1);
+    expect(updated.images[0].url).toBe('/uploads/new-1.jpg');
     const after = await prisma.carService.findUnique({
       where: { id: svc.id },
       include: { images: { orderBy: { order: 'asc' } } },

@@ -61,6 +61,20 @@ const DETAIL_CACHE_TTL = 600;  // 10 minutes
  *  4. Implement `buildWhereFilter(query)` — maps query DTO → Prisma where clause
  *  5. Optionally implement `getListInclude()` / `getDetailInclude()` for custom includes
  */
+export type BaseListingRow = {
+  id: string;
+  userId: string;
+  status: string;
+  version: number;
+  deletedAt: Date | null;
+  hiddenByOwnerStatus?: boolean;
+};
+
+export type BaseListingUpdateHooks = {
+  beforeWrite?: (tx: Prisma.TransactionClient, existing: BaseListingRow) => Promise<void>;
+  afterWrite?: (tx: Prisma.TransactionClient) => Promise<void>;
+};
+
 export abstract class BaseListingService {
   protected readonly logger: Logger;
 
@@ -83,14 +97,11 @@ export abstract class BaseListingService {
   protected abstract findUniqueInTx(
     tx: Prisma.TransactionClient,
     id: string,
-  ): Promise<{
-    id: string;
-    userId: string;
-    status: string;
-    version: number;
-    deletedAt: Date | null;
-    hiddenByOwnerStatus?: boolean;
-  } | null>;
+  ): Promise<BaseListingRow | null>;
+  protected abstract findWithListIncludeInTx(
+    tx: Prisma.TransactionClient,
+    id: string,
+  ): Promise<Record<string, unknown> | null>;
 
   // ──────────────────────────────────
   // Prisma model accessor (dynamic)
@@ -323,13 +334,7 @@ export abstract class BaseListingService {
     id: string,
     userId: string,
     dto: Record<string, any>,
-    hooks?: {
-      beforeWrite?: (
-        tx: Prisma.TransactionClient,
-        existing: { id: string; userId: string; status: string; version: number; deletedAt: Date | null; hiddenByOwnerStatus?: boolean },
-      ) => Promise<void>;
-      afterWrite?: (tx: Prisma.TransactionClient) => Promise<void>;
-    },
+    hooks?: BaseListingUpdateHooks,
   ) {
     const data: Record<string, unknown> = {};
     const decimals = new Set(this.config.decimalFields ?? []);
@@ -384,14 +389,20 @@ export abstract class BaseListingService {
         if (becomesPublicActive && this.activeListingsLimitService) {
           await this.activeListingsLimitService.assertWithinLimit(userId, tx, this.config.vertical ?? 'services');
         }
-        const res = await (tx as any)[this.config.modelName].update({
-          where: whereClause,
-          data,
-          include: this.getListInclude(),
-        });
-
+        let res;
         if (hooks?.afterWrite) {
+          await (tx as any)[this.config.modelName].update({
+            where: whereClause,
+            data,
+          });
           await hooks.afterWrite(tx);
+          res = await this.findWithListIncludeInTx(tx, id);
+        } else {
+          res = await (tx as any)[this.config.modelName].update({
+            where: whereClause,
+            data,
+            include: this.getListInclude(),
+          });
         }
 
         await tx.outboxEvent.create({
