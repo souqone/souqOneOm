@@ -585,11 +585,18 @@ export function createAppValidationPipe(
   dtoSpecs: ReadonlyArray<DtoConstructor | DtoAllowlistEntry> = ALL_STRUCTURED_VALIDATION_DTOS,
   overrides?: ValidationPipeOptions,
 ): ValidationPipe {
+  const { validationError, ...restOverrides } = overrides ?? {};
   return new ValidationPipe({
     whitelist: true,
     transform: true,
     forbidNonWhitelisted: true,
+    // NestJS 11 defaults validationError.target to false; our factory reads target.constructor
+    // internally to match the DTO allowlist and never echoes target in the HTTP response.
+    validationError: {
+      target: true,
+      ...validationError,
+    },
     exceptionFactory: createStructuredValidationExceptionFactory(dtoSpecs),
-    ...overrides,
+    ...restOverrides,
   });
 }
