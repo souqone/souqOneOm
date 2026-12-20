@@ -3,18 +3,18 @@ import {
   IsNumber, IsArray, Min, MinLength, MaxLength, IsDateString, IsPositive, ValidateIf, ArrayMaxSize
 } from 'class-validator';
 import { EquipmentType, ItemCondition, ListingType } from '@prisma/client';
-import { DEAL_TYPE_BY_SECTION, DEAL_TYPE_INVALID_MESSAGE, MAX_IMAGES_BY_SECTION } from '../../common/options';
+import { DEAL_TYPE_BY_SECTION, DEAL_TYPE_INVALID_MESSAGE, MAX_IMAGES_BY_SECTION, MIN_LISTING_YEAR_BY_SECTION, minListingYearMessage } from '../../common/options';
 import { IsListingYear } from '../../common/validation/listing-year';
 
 export class CreateEquipmentListingDto {
   @IsString() 
-  @MinLength(5, { message: 'العنوان يجب أن يكون 5 أحرف على الأقل' })
   @MaxLength(100, { message: 'العنوان يجب ألا يتجاوز 100 حرف' })
+  @MinLength(5, { message: 'العنوان يجب أن يكون 5 أحرف على الأقل' })
   title!: string;
 
   @IsString() 
-  @MinLength(10, { message: 'الوصف يجب أن يكون 10 أحرف على الأقل' })
   @MaxLength(2000, { message: 'الوصف يجب ألا يتجاوز 2000 حرف' })
+  @MinLength(10, { message: 'الوصف يجب أن يكون 10 أحرف على الأقل' })
   description!: string;
 
   @IsEnum(EquipmentType, { message: 'نوع المعدة غير صالح' })
@@ -37,7 +37,7 @@ export class CreateEquipmentListingDto {
 
   @ValidateIf((o: CreateEquipmentListingDto) => o.dealType !== 'WANTED')
   @IsInt() 
-  @Min(1970) 
+  @Min(MIN_LISTING_YEAR_BY_SECTION.equipment, { message: minListingYearMessage('equipment') })
   @IsListingYear()
   year?: number;
 

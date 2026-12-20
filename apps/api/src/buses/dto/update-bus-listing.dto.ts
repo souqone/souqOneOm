@@ -5,7 +5,7 @@ import {
   BusType, ContractType,
   FuelType, ItemCondition, ListingStatus, ListingType, Transmission,
 } from '@prisma/client';
-import { DEAL_TYPE_BY_SECTION, DEAL_TYPE_INVALID_MESSAGE } from '../../common/options';
+import { DEAL_TYPE_BY_SECTION, DEAL_TYPE_INVALID_MESSAGE, MIN_LISTING_YEAR_BY_SECTION, minListingYearMessage } from '../../common/options';
 import { IsListingYear } from '../../common/validation/listing-year';
 
 export class UpdateBusListingDto {
@@ -17,13 +17,14 @@ export class UpdateBusListingDto {
 
   @IsOptional()
   @IsString()
-  @MinLength(3)
-  @MaxLength(200)
+  @MaxLength(200, { message: 'العنوان يجب ألا يتجاوز 200 حرف' })
+  @MinLength(3, { message: 'العنوان يجب أن يكون 3 أحرف على الأقل' })
   title?: string;
 
   @IsOptional()
   @IsString()
-  @MinLength(10)
+  @MaxLength(2000, { message: 'الوصف يجب ألا يتجاوز 2000 حرف' })
+  @MinLength(10, { message: 'الوصف يجب أن يكون 10 أحرف على الأقل' })
   description?: string;
 
   @IsOptional()
@@ -57,7 +58,7 @@ export class UpdateBusListingDto {
   @IsOptional()
   @IsNumber()
   @Type(() => Number)
-  @Min(1970)
+  @Min(MIN_LISTING_YEAR_BY_SECTION.buses, { message: minListingYearMessage('buses') })
   @IsListingYear()
   year?: number;
 

@@ -45,6 +45,7 @@ import {
   ImageLimitsSection,
   MAX_IMAGES_BY_SECTION,
 } from './image-limits.options';
+import { ListingYearSection, MIN_LISTING_YEAR_BY_SECTION } from './listing-year.options';
 
 const BUS_TYPE_LABELS: Record<BusType, string> = {
   MINI_BUS: 'ميني باص',
@@ -181,6 +182,7 @@ export interface OptionsContract {
   itemCondition: ItemCondition[];
   labels: OptionsContractLabels;
   maxImages: Record<ImageLimitsSection, number>;
+  minListingYear: Record<ListingYearSection, number>;
   operatorType: OperatorType[];
   partCategory: PartCategory[];
   partCondition: PartCondition[];
@@ -252,6 +254,7 @@ export function buildOptionsContract(): OptionsContract {
       warrantyDuration: sortStringRecord(WARRANTY_DURATION_LABELS),
     },
     maxImages: { ...MAX_IMAGES_BY_SECTION },
+    minListingYear: { ...MIN_LISTING_YEAR_BY_SECTION },
     operatorType: Object.values(OperatorType),
     partCategory: Object.values(PartCategory),
     partCondition: Object.values(PartCondition),

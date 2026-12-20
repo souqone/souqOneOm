@@ -292,6 +292,12 @@
     "parts": 10,
     "services": 10
   },
+  "minListingYear": {
+    "buses": 1970,
+    "cars": 1900,
+    "equipment": 1970,
+    "parts": 1900
+  },
   "operatorType": [
     "DRIVER",
     "OPERATOR",

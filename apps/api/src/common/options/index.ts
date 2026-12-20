@@ -6,6 +6,7 @@ export * from './service-specializations.options';
 export * from './equipment-make.options';
 export * from './part-service.options';
 export * from './image-limits.options';
+export * from './listing-year.options';
 
 /**
  * Strictly validates a raw option value against an allowed contract list.

@@ -1,21 +1,21 @@
 import { IsString, IsInt, IsNumber, IsOptional, IsEnum, IsBoolean, IsArray, IsIn, Min, MinLength, MaxLength, IsPositive, ArrayMaxSize, IsNotEmpty, IsLatitude, IsLongitude } from 'class-validator';
 import { FuelType, Transmission, ItemCondition, ListingType } from '@prisma/client';
-import { BODY_TYPES, CANCELLATION_POLICIES, DEAL_TYPE_BY_SECTION, DRIVE_TYPES, MAX_IMAGES_BY_SECTION } from '../../common/options';
+import { BODY_TYPES, CANCELLATION_POLICIES, DEAL_TYPE_BY_SECTION, DRIVE_TYPES, MAX_IMAGES_BY_SECTION, MIN_LISTING_YEAR_BY_SECTION, minListingYearMessage } from '../../common/options';
 import { IsListingYear } from '../../common/validation/listing-year';
 
 export class CreateListingDto {
   @IsString({ message: 'العنوان يجب أن يكون نصاً' })
-  @MinLength(5, { message: 'العنوان يجب أن يكون 5 أحرف على الأقل' })
   @MaxLength(200, { message: 'العنوان يجب ألا يتجاوز 200 حرف' })
+  @MinLength(5, { message: 'العنوان يجب أن يكون 5 أحرف على الأقل' })
   title!: string;
 
   @IsString({ message: 'الوصف يجب أن يكون نصاً' })
-  @MinLength(10, { message: 'الوصف يجب أن يكون 10 أحرف على الأقل' })
   @MaxLength(2000, { message: 'الوصف يجب ألا يتجاوز 2000 حرف' })
+  @MinLength(10, { message: 'الوصف يجب أن يكون 10 أحرف على الأقل' })
   description!: string;
 
   @IsInt({ message: 'سنة الصنع يجب أن تكون رقماً صحيحاً' })
-  @Min(1900, { message: 'سنة الصنع يجب أن تكون 1900 أو أحدث' })
+  @Min(MIN_LISTING_YEAR_BY_SECTION.cars, { message: minListingYearMessage('cars') })
   @IsListingYear()
   year!: number;
 

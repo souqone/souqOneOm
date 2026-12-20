@@ -62,11 +62,12 @@ export const SERVICE_PRICE_RANGE_MESSAGE =
 
 export class CreateServiceDto {
   @IsString()
+  @MaxLength(200, { message: 'العنوان يجب ألا يتجاوز 200 حرف' })
   @MinLength(3, { message: 'العنوان يجب أن يكون 3 أحرف على الأقل' })
-  @MaxLength(200)
   title!: string;
 
   @IsString()
+  @MaxLength(2000, { message: 'الوصف يجب ألا يتجاوز 2000 حرف' })
   @MinLength(10, { message: 'الوصف يجب أن يكون 10 أحرف على الأقل' })
   description!: string;
 

@@ -6,6 +6,8 @@ import {
   DEAL_TYPE_BY_SECTION,
   DEAL_TYPE_INVALID_MESSAGE,
   MAX_IMAGES_BY_SECTION,
+  MIN_LISTING_YEAR_BY_SECTION,
+  minListingYearMessage,
   PART_QUANTITIES,
   WARRANTY_DURATIONS,
 } from '../../common/options';
@@ -13,12 +15,13 @@ import { IsListingYear } from '../../common/validation/listing-year';
 
 export class CreatePartDto {
   @IsString()
-  @MinLength(3)
-  @MaxLength(200)
+  @MaxLength(200, { message: 'العنوان يجب ألا يتجاوز 200 حرف' })
+  @MinLength(3, { message: 'العنوان يجب أن يكون 3 أحرف على الأقل' })
   title!: string;
 
   @IsString()
-  @MinLength(10)
+  @MaxLength(2000, { message: 'الوصف يجب ألا يتجاوز 2000 حرف' })
+  @MinLength(10, { message: 'الوصف يجب أن يكون 10 أحرف على الأقل' })
   description!: string;
 
   @IsEnum(PartCategory)
@@ -47,14 +50,14 @@ export class CreatePartDto {
   @IsOptional()
   @IsInt()
   @Type(() => Number)
-  @Min(1900)
+  @Min(MIN_LISTING_YEAR_BY_SECTION.parts, { message: minListingYearMessage('parts') })
   @IsListingYear()
   yearFrom?: number;
 
   @IsOptional()
   @IsInt()
   @Type(() => Number)
-  @Min(1900)
+  @Min(MIN_LISTING_YEAR_BY_SECTION.parts, { message: minListingYearMessage('parts') })
   @IsListingYear()
   yearTo?: number;
 

@@ -101,7 +101,8 @@ describe('Parts Validation fieldErrors (F7)', () => {
 
       expect(status).toBe(HttpStatus.BAD_REQUEST);
       expect(body.statusCode).toBe(400);
-      expect(body.message).toBe('نوع الإعلان غير صالح لهذا القسم');
+      // The top message is the first invalid field's Arabic message (title now has Arabic messages like cars).
+      expect(body.message).toBe('العنوان يجب أن يكون 3 أحرف على الأقل');
       expect(typeof body.timestamp).toBe('string');
       expect(body.fieldErrors).toEqual([
         { field: 'title', code: 'REQUIRED' },
@@ -141,7 +142,8 @@ describe('Parts Validation fieldErrors (F7)', () => {
 
       const { status, body } = runThroughFilter(exc);
       expect(status).toBe(400);
-      expect(body.message).toBe('حالة القطعة غير صالحة');
+      // The top message is the first invalid field's Arabic message (title now has Arabic messages like cars).
+      expect(body.message).toBe('العنوان يجب ألا يتجاوز 200 حرف');
 
       const fieldErrors = body.fieldErrors as Array<{ field: string; code: string }>;
       expect(fieldErrors).toEqual([
@@ -422,7 +424,8 @@ describe('Parts Validation fieldErrors (F7)', () => {
 
       expect(mockPartsService.create).not.toHaveBeenCalled();
       expect(res.body.statusCode).toBe(400);
-      expect(res.body.message).toBe('السعر يجب أن يكون أكبر من صفر');
+      // The top message is the first invalid field's Arabic message (title now has Arabic messages like cars).
+      expect(res.body.message).toBe('العنوان يجب أن يكون 3 أحرف على الأقل');
       expect(typeof res.body.timestamp).toBe('string');
       expect(res.body.fieldErrors).toEqual([
         { field: 'title', code: 'TOO_SHORT' },
