@@ -40,6 +40,8 @@ describe('NestJS 11 + Express 5 Parity (E2E)', () => {
           title: `D2 Query Match Car ${suffix}`,
           slug: `d2-match-car-${suffix}`,
           description: 'Seeded car matching USED and PETROL filters',
+          make: 'Toyota',
+          model: 'Camry',
           dealType: 'SALE',
           condition: 'USED',
           fuelType: 'PETROL',
@@ -62,6 +64,8 @@ describe('NestJS 11 + Express 5 Parity (E2E)', () => {
           title: `D2 Query Other Car ${suffix}`,
           slug: `d2-other-car-${suffix}`,
           description: 'Seeded car not matching USED/LIKE_NEW or PETROL/DIESEL',
+          make: 'Toyota',
+          model: 'Corolla',
           dealType: 'SALE',
           condition: 'NEW',
           fuelType: 'ELECTRIC',
@@ -216,7 +220,7 @@ describe('NestJS 11 + Express 5 Parity (E2E)', () => {
 
   describe('Body parser 2mb limit preserved', () => {
     const TWO_MB = 2 * 1024 * 1024;
-    const prefix = '{"email":"limit@example.com","password":"';
+    const prefix = '{"email":"not-an-email","password":"';
     const suffix = '"}';
     const overhead = Buffer.byteLength(prefix + suffix);
 
