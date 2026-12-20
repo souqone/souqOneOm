@@ -28,7 +28,11 @@
     "node": ">=20.0.0"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.92.0"
+    "@anthropic-ai/sdk": "^0.92.0",
+    "@nestjs/platform-express": "^11.2.14",
+    "@nestjs/platform-socket.io": "^11.2.14",
+    "@nestjs/swagger": "^11.4.8",
+    "@nestjs/websockets": "^11.2.14"
   },
   "overrides": {
     "socket.io": "4.8.3"

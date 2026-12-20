@@ -267,6 +267,36 @@ jobs:
         run: node scripts/assert-no-skipped-tests.js jest-e2e.json
         working-directory: apps/api
 
+      - name: API boot smoke (dist/main)
+        working-directory: apps/api
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/carone_e2e
+          REDIS_URL: redis://localhost:6379
+          JWT_SECRET: ci-jwt-secret-do-not-use-in-prod
+          JWT_REFRESH_SECRET: ci-jwt-refresh-secret-do-not-use-in-prod
+          NODE_ENV: test
+          PORT: 4000
+        run: |
+          npm run build
+          node dist/main > /tmp/api-boot.log 2>&1 &
+          API_PID=$!
+          trap 'kill $API_PID 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if ! kill -0 $API_PID 2>/dev/null; then
+              echo "API process exited prematurely"
+              cat /tmp/api-boot.log
+              exit 1
+            fi
+            if curl -fsS http://127.0.0.1:4000/api/v1/health/live; then
+              echo ""
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "API health check did not return 200 within 60s"
+          cat /tmp/api-boot.log
+          exit 1
+
   # ════════════════════════════════════════
   # 5. Chain Tests (Real Meilisearch)
   # ════════════════════════════════════════

@@ -328,7 +328,7 @@ export async function createTestApp(options?: {
   }
 
   app.setGlobalPrefix('api', {
-    exclude: ['health/(.*)', ''],
+    exclude: ['health/{*path}', ''],
   });
 
   await app.init();
