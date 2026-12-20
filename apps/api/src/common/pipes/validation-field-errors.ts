@@ -180,6 +180,7 @@ export const BUSES_ALLOWED_FIELDS: ReadonlySet<string> = new Set<string>([
   'latitude',
   'longitude',
   'whatsappEnabled',
+  'images',
   'status',
   'version',
 ]);

@@ -491,6 +491,11 @@ export async function getValidListingPayload(overrides?: any) {
     wilayaId: 1,
     brandId,
     carModelId,
+    dealType: 'SALE',
+    bodyType: 'SEDAN',
+    driveType: 'FWD',
+    exteriorColor: 'WHITE',
+    images: ['https://example.com/car.jpg'],
     ...overrides,
   };
 }

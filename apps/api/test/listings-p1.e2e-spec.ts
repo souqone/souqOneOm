@@ -266,30 +266,38 @@ describe('P1 Specification E2E Test Suite', () => {
       expect(updated.body.withDriver).toBe(false);
     });
 
-    it('should allow editing non-rental fields on a legacy RENTAL listing missing dailyPrice', async () => {
+    it('requires a rental price before a RENTAL listing saved without one can be edited (wizard parity)', async () => {
       const user = await registerUser();
-      const payload = await getValidListingPayload({ dealType: 'RENTAL' });
-      
-      const legacyListing = await prisma.listing.create({
+      // images is an API field (uploaded URLs); a row written straight to the DB has none.
+      const { images: _apiImages, ...payload } = await getValidListingPayload({ dealType: 'RENTAL' });
+
+      const listingWithoutRentalPrice = await prisma.listing.create({
         data: {
           ...payload,
           dealType: 'RENTAL',
           dailyPrice: null,
           sellerId: user.user.id,
-          slug: `legacy-rental-${Date.now()}`,
+          slug: `rental-no-price-${Date.now()}`,
           make: 'Toyota',
           model: 'Camry'
         },
       });
 
-      await request(getApp().getHttpServer())
-        .patch(`/api/listings/${legacyListing.id}`)
+      const rejected = await request(getApp().getHttpServer())
+        .patch(`/api/listings/${listingWithoutRentalPrice.id}`)
         .set('Authorization', `Bearer ${user.accessToken}`)
-        .send({ title: 'Updated Title', version: legacyListing.version })
+        .send({ title: 'Updated Title', version: listingWithoutRentalPrice.version })
+        .expect(400);
+      expect(rejected.body.fieldErrors).toEqual([{ field: 'dailyPrice', code: 'REQUIRED' }]);
+
+      await request(getApp().getHttpServer())
+        .patch(`/api/listings/${listingWithoutRentalPrice.id}`)
+        .set('Authorization', `Bearer ${user.accessToken}`)
+        .send({ title: 'Updated Title', dailyPrice: 25, version: listingWithoutRentalPrice.version })
         .expect(200)
         .expect((res) => {
           expect(res.body.title).toBe('Updated Title');
-          expect(res.body.dailyPrice).toBeNull();
+          expect(Number(res.body.dailyPrice)).toBe(25);
         });
     });
   });

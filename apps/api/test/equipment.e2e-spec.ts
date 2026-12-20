@@ -18,6 +18,7 @@ const validEquipment = {
   governorateId: 1, // Muscat
   wilayaId: 1,      // Seeb
   contactPhone: '+96899223344',
+  images: ['https://example.com/excavator.jpg'],
 };
 
 describe('Equipment Listings API (e2e)', () => {
