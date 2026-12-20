@@ -183,10 +183,6 @@ export class PartsService {
       return createdPart;
     });
 
-    if (dto.latitude && dto.longitude) {
-      await this.geoService.syncLocation('spare_parts', part.id, dto.latitude, dto.longitude);
-    }
-
     await this.invalidateCache();
 
     this.emitListingEvent(LISTING_EVENTS.CREATED, part, undefined, sellerId);
@@ -495,14 +491,6 @@ export class PartsService {
         throw new ConflictException('تم تعديل الإعلان من قبل مستخدم آخر أو أن النسخة غير متطابقة.');
       }
       throw e;
-    }
-
-    if (dto.latitude !== undefined && dto.longitude !== undefined) {
-      if (dto.latitude && dto.longitude) {
-        await this.geoService.syncLocation('spare_parts', updated.id, dto.latitude, dto.longitude);
-      } else if (dto.latitude === null || dto.longitude === null) {
-        await this.geoService.clearLocation('spare_parts', updated.id);
-      }
     }
 
     await this.invalidateCache();

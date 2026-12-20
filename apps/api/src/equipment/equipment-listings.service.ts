@@ -248,10 +248,6 @@ export class EquipmentListingsService {
       return createdItem;
     });
 
-    if (dto.latitude && dto.longitude) {
-      await this.geoService.syncLocation('equipment_listings', item.id, dto.latitude, dto.longitude);
-    }
-
     this.emitListingEvent(LISTING_EVENTS.CREATED, item, undefined, userId);
     if (filterCheck?.flagged) {
       await this.contentFilter?.reportFlaggedContent({
@@ -726,14 +722,6 @@ export class EquipmentListingsService {
         throw new ConflictException('تم تعديل الإعلان من قبل مستخدم آخر أو أن النسخة غير متطابقة.');
       }
       throw e;
-    }
-
-    if (dto.latitude !== undefined && dto.longitude !== undefined) {
-      if (dto.latitude && dto.longitude) {
-        await this.geoService.syncLocation('equipment_listings', updated.id, dto.latitude, dto.longitude);
-      } else if (dto.latitude === null || dto.longitude === null) {
-        await this.geoService.clearLocation('equipment_listings', updated.id);
-      }
     }
 
     this.emitListingEvent(LISTING_EVENTS.UPDATED, updated, undefined, userId);

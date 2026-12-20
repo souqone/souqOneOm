@@ -79,8 +79,6 @@ describe('TASK 3a FIX 4: Services PATCH images & Parts PATCH forbid images', () 
       const service = new ServicesService(
         createTypedMock<ConstructorParameters<typeof ServicesService>[0]>({
           validateLocationPair: jest.fn(),
-          syncLocation: jest.fn(),
-          clearLocation: jest.fn(),
         }),
         createMockPrisma<PrismaService>(prismaMock),
         createTypedMock<ConstructorParameters<typeof ServicesService>[2]>({

@@ -62,8 +62,6 @@ describe('B1: Session Revocation on Password Change and Reset', () => {
 
   const mockGeo = {
     validateLocationPair: jest.fn(),
-    syncLocation: jest.fn(),
-    clearLocation: jest.fn(),
   };
 
   beforeEach(async () => {

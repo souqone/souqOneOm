@@ -28,7 +28,7 @@ describe('D-552: Buses popular sort and DTO validation', () => {
     };
 
     const service = new BusesService(
-      { validateLocationPair: jest.fn(), syncLocation: jest.fn(), clearLocation: jest.fn() } as never,
+      { validateLocationPair: jest.fn() } as never,
       prismaMock as never,
       redisMock as never,
       { emit: jest.fn() } as never,

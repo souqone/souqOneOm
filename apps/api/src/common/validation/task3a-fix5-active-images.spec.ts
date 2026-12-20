@@ -115,7 +115,6 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
       const service = new BusesService(
         createTypedMock<ConstructorParameters<typeof BusesService>[0]>({
           validateLocationPair: jest.fn(),
-          syncLocation: jest.fn(),
         }),
         createMockPrisma<PrismaService>(prisma),
         createTypedMock<ConstructorParameters<typeof BusesService>[2]>({
@@ -181,7 +180,6 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
       const service = new EquipmentListingsService(
         createTypedMock<ConstructorParameters<typeof EquipmentListingsService>[0]>({
           validateLocationPair: jest.fn(),
-          syncLocation: jest.fn(),
         }),
         createMockPrisma<PrismaService>(prisma),
         createTypedMock<ConstructorParameters<typeof EquipmentListingsService>[2]>({ emit: jest.fn() }),

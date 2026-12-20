@@ -390,14 +390,6 @@ export class UsersService {
       },
     });
 
-    if (dto.latitude !== undefined && dto.longitude !== undefined) {
-      if (dto.latitude && dto.longitude) {
-        await this.geoService.syncLocation('users', userId, dto.latitude, dto.longitude);
-      } else if (dto.latitude === null || dto.longitude === null) {
-        await this.geoService.clearLocation('users', userId);
-      }
-    }
-
     if (filterCheck?.flagged) {
       await this.contentFilter?.reportFlaggedContent({
         targetType: ReportTargetType.USER,

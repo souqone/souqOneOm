@@ -140,11 +140,6 @@ export class JobsService {
           return createdJob;
         });
 
-        if (dto.latitude && dto.longitude) {
-          await this.geoService.syncLocation('driver_jobs', job.id, dto.latitude, dto.longitude);
-        }
-
-
         await this.redis.delPattern(this.cacheKey('list:*'));
 
         return job;
@@ -330,14 +325,6 @@ export class JobsService {
 
       return res;
     });
-
-    if (dto.latitude !== undefined && dto.longitude !== undefined) {
-      if (dto.latitude && dto.longitude) {
-        await this.geoService.syncLocation('driver_jobs', updated.id, dto.latitude, dto.longitude);
-      } else if (dto.latitude === null || dto.longitude === null) {
-        await this.geoService.clearLocation('driver_jobs', updated.id);
-      }
-    }
 
     // M-1 + NOTIF-2: on close, reject all PENDING applications and notify applicants
     if (dto.status === 'CLOSED') {

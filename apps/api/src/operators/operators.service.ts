@@ -156,10 +156,6 @@ export class OperatorsService {
       throw err;
     }
 
-    if (dto.latitude && dto.longitude) {
-      await this.geoService.syncLocation('operator_listings', item.id, dto.latitude, dto.longitude);
-    }
-
     if (filterCheck?.flagged) {
       await this.contentFilter?.reportFlaggedContent({
         targetType: ReportTargetType.LISTING,
@@ -374,14 +370,6 @@ export class OperatorsService {
 
       return res;
     });
-
-    if (dto.latitude !== undefined && dto.longitude !== undefined) {
-      if (dto.latitude && dto.longitude) {
-        await this.geoService.syncLocation('operator_listings', updated.id, dto.latitude, dto.longitude);
-      } else if (dto.latitude === null || dto.longitude === null) {
-        await this.geoService.clearLocation('operator_listings', updated.id);
-      }
-    }
 
     if (filterCheck?.flagged) {
       await this.contentFilter?.reportFlaggedContent({
