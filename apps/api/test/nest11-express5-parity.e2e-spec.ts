@@ -55,7 +55,7 @@ describe('NestJS 11 + Express 5 Parity (E2E)', () => {
           wilayaId: 1,
           brandId,
           carModelId,
-          userId: ownerId,
+          sellerId: ownerId,
           status: 'ACTIVE',
         },
       });
@@ -79,7 +79,7 @@ describe('NestJS 11 + Express 5 Parity (E2E)', () => {
           wilayaId: 1,
           brandId,
           carModelId,
-          userId: ownerId,
+          sellerId: ownerId,
           status: 'ACTIVE',
         },
       });
