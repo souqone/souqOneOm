@@ -389,10 +389,6 @@ export class ListingsService {
       );
     }, { maxWait: 15000, timeout: 20000 });
 
-    if (listing.latitude && listing.longitude) {
-      await this.geoService.syncLocation('listings', listing.id, listing.latitude, listing.longitude);
-    }
-
     // Invalidate listings cache
     await this.redis.delPattern('listings:*');
 
@@ -875,12 +871,6 @@ export class ListingsService {
         throw new ConflictException('تم تعديل الإعلان من قبل مستخدم آخر أو أن النسخة غير متطابقة.');
       }
       throw e;
-    }
-
-    if (updated.latitude && updated.longitude) {
-      await this.geoService.syncLocation('listings', updated.id, updated.latitude, updated.longitude);
-    } else if (dto.latitude === null || dto.longitude === null) {
-      await this.geoService.clearLocation('listings', updated.id);
     }
 
     // Invalidate cache

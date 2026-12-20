@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { createTestApp, closeTestApp, getApp, registerUser } from './setup';
+import { testImageUrl } from './helpers/test-images';
 
 beforeAll(async () => { await createTestApp(); });
 afterAll(async () => { await closeTestApp(); });
@@ -20,7 +21,7 @@ const validBus = {
   price: 12000,
   governorateId: 1,
   wilayaId: 1,
-  images: ['https://example.com/bus.jpg'],
+  images: [testImageUrl('bus')],
 };
 
 describe('Buses API (e2e)', () => {
@@ -56,7 +57,7 @@ describe('Buses API (e2e)', () => {
 
     it('should reject bus create with more than maxImages (11) -> 400', async () => {
       const { accessToken } = await registerUser();
-      const tooMany = Array.from({ length: 11 }, (_, i) => `https://example.com/bus-${i}.jpg`);
+      const tooMany = Array.from({ length: 11 }, (_, i) => testImageUrl(`bus-${i}`));
       await request(getApp().getHttpServer())
         .post('/api/buses')
         .set('Authorization', `Bearer ${accessToken}`)

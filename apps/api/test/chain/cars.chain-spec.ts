@@ -13,9 +13,10 @@ import {
   assertInHomeFeed,
   assertVersionGate,
   createChainUser,
-  ensureLocationSeed,
+  getSeededLocation,
   relayOutboxAndWaitForSync,
 } from './chain-helpers';
+import { testImageUrl } from '../helpers/test-images';
 
 describe('Chain Test — Cars (Real Meilisearch + Contract Gate)', () => {
   let app: INestApplication;
@@ -33,7 +34,7 @@ describe('Chain Test — Cars (Real Meilisearch + Contract Gate)', () => {
 
   it('full chain: gate -> old value 400 -> create -> list -> Meili search -> feed -> detail -> edit -> filter -> my -> favorites', async () => {
     const prisma = getPrisma();
-    const { governorateId, wilayaId } = await ensureLocationSeed(prisma);
+    const { governorateId, wilayaId } = await getSeededLocation(prisma);
     const seller = await createChainUser(prisma);
     const uniqueToken = 'ChainCarAlpha99';
 
@@ -66,7 +67,7 @@ describe('Chain Test — Cars (Real Meilisearch + Contract Gate)', () => {
       mileage: 25000,
       dailyPrice: 20,
       cancellationPolicy: 'FLEXIBLE',
-      images: ['https://example.com/car.jpg'],
+      images: [testImageUrl('car')],
       governorateId,
       wilayaId,
     });

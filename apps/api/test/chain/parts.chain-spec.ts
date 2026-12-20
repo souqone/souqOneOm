@@ -13,9 +13,10 @@ import {
   assertInHomeFeed,
   assertVersionGate,
   createChainUser,
-  ensureLocationSeed,
+  getSeededLocation,
   relayOutboxAndWaitForSync,
 } from './chain-helpers';
+import { testImageUrl } from '../helpers/test-images';
 
 describe('Chain Test — Parts (Real Meilisearch + Contract Gate)', () => {
   let app: INestApplication;
@@ -33,7 +34,7 @@ describe('Chain Test — Parts (Real Meilisearch + Contract Gate)', () => {
 
   it('full chain: gate -> old value 400 -> create -> list -> Meili search -> feed -> detail -> edit -> filter -> my -> favorites', async () => {
     const prisma = getPrisma();
-    const { governorateId, wilayaId } = await ensureLocationSeed(prisma);
+    const { governorateId, wilayaId } = await getSeededLocation(prisma);
     await getTestBrandAndModel();
     const seller = await createChainUser(prisma);
     const uniqueToken = 'ChainPartBrake55';
@@ -71,7 +72,7 @@ describe('Chain Test — Parts (Real Meilisearch + Contract Gate)', () => {
         isOriginal: true,
         price: 45,
         compatibleMakes: ['Toyota'],
-        images: ['https://example.com/part.jpg'],
+        images: [testImageUrl('part')],
         governorateId,
         wilayaId,
       })

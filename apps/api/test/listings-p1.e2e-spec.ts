@@ -1,6 +1,8 @@
 import request from 'supertest';
 import { createTestApp, closeTestApp, getApp, getPrisma, registerUser, getTestBrandAndModel, getValidListingPayload } from './setup';
 import { PrismaClient } from '@prisma/client';
+import { testImageUrl } from './helpers/test-images';
+import { MAX_IMAGES_BY_SECTION } from '../src/common/options';
 
 describe('P1 Specification E2E Test Suite', () => {
   let prisma: PrismaClient;
@@ -565,20 +567,20 @@ describe('P1 Specification E2E Test Suite', () => {
       
       const listingId = created.body.id;
 
-      // Add 20 images
-      for (let i = 0; i < 20; i++) {
+      // Fill the listing up to the cars limit (it was created with the payload's images)
+      for (let i = payload.images.length; i < MAX_IMAGES_BY_SECTION.cars; i++) {
         await request(getApp().getHttpServer())
           .post(`/api/uploads/listings/${listingId}/images/url`)
           .set('Authorization', `Bearer ${user.accessToken}`)
-          .send({ url: `https://res.cloudinary.com/test/image${i}.jpg` })
+          .send({ url: testImageUrl(`image${i}`) })
           .expect(201);
       }
 
-      // 21st image should be rejected
+      // One more than the limit is refused
       await request(getApp().getHttpServer())
         .post(`/api/uploads/listings/${listingId}/images/url`)
         .set('Authorization', `Bearer ${user.accessToken}`)
-        .send({ url: 'https://res.cloudinary.com/test/image21.jpg' })
+        .send({ url: testImageUrl('image21') })
         .expect(400);
 
       // Verify another user cannot add/delete images to this listing
@@ -587,7 +589,7 @@ describe('P1 Specification E2E Test Suite', () => {
       await request(getApp().getHttpServer())
         .post(`/api/uploads/listings/${listingId}/images/url`)
         .set('Authorization', `Bearer ${user2.accessToken}`)
-        .send({ url: 'https://res.cloudinary.com/test/image_unauth.jpg' })
+        .send({ url: testImageUrl('image_unauth') })
         .expect(403);
 
       // Fetch images to get an ID to delete

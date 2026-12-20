@@ -3,6 +3,7 @@ import {
   IsNumber, IsArray, Min, MinLength, MaxLength, IsPositive, ArrayMinSize
 } from 'class-validator';
 import { EquipmentType, OperatorType } from '@prisma/client';
+import { IsTrustedImageUrl } from '../../common/validators/trusted-image-url.validator';
 
 export class UpdateOperatorListingDto {
   @IsOptional()
@@ -72,6 +73,7 @@ export class UpdateOperatorListingDto {
 
   @IsOptional()
   @IsString()
+  @IsTrustedImageUrl()
   profileImageUrl?: string;
 
   /** @deprecated Read from user profile phone instead */

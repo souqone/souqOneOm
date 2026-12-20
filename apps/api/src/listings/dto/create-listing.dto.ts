@@ -2,6 +2,7 @@ import { IsString, IsInt, IsNumber, IsOptional, IsEnum, IsBoolean, IsArray, IsIn
 import { FuelType, Transmission, ItemCondition, ListingType } from '@prisma/client';
 import { BODY_TYPES, CANCELLATION_POLICIES, DEAL_TYPE_BY_SECTION, DRIVE_TYPES, MAX_IMAGES_BY_SECTION, MIN_LISTING_YEAR_BY_SECTION, minListingYearMessage } from '../../common/options';
 import { IsListingYear } from '../../common/validation/listing-year';
+import { IsTrustedImageUrl } from '../../common/validators/trusted-image-url.validator';
 
 export class CreateListingDto {
   @IsString({ message: 'العنوان يجب أن يكون نصاً' })
@@ -177,5 +178,6 @@ export class CreateListingDto {
   @IsArray({ message: 'الصور يجب أن تكون قائمة' })
   @IsString({ each: true, message: 'رابط الصورة يجب أن يكون نصاً' })
   @ArrayMaxSize(MAX_IMAGES_BY_SECTION.cars, { message: `لا يمكن تجاوز ${MAX_IMAGES_BY_SECTION.cars} صورة` })
+  @IsTrustedImageUrl({ each: true })
   images?: string[];
 }

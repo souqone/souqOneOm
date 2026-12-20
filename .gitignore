@@ -86,3 +86,6 @@ vapid-keys.txt
 # Private moderation word lists (never commit)
 apps/api/private/
 
+
+# Jest result files written by CI (--json --outputFile)
+apps/api/jest-*.json

@@ -1,6 +1,6 @@
 /**
  * Real PostgreSQL check of the one-time home feed fill.
- * Runs only with RUN_DB_CONCURRENCY_TESTS=1 or a local DATABASE_URL on port 5433,
+ * Runs with npm run test:db against a local PostgreSQL,
  * like the other *.db.spec.ts files. It creates and drops its own database.
  */
 import { execSync } from 'child_process';
@@ -8,6 +8,7 @@ import * as path from 'path';
 import { PrismaClient } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { runFeedBackfill, parseBackfillArgs } from './feed-backfill.standalone';
+import { requireLocalDb } from '../test-support/real-services';
 
 const TEST_DB_NAME = 'home_feed_backfill_test_db';
 
@@ -28,11 +29,7 @@ function getLocalDbUrls() {
   return { baseUrl: base.toString(), testDbUrl: test.toString() };
 }
 
-const dbConfig = getLocalDbUrls();
-const shouldRun =
-  (process.env.RUN_DB_CONCURRENCY_TESTS === '1' || process.env.DATABASE_URL?.includes('5433')) &&
-  dbConfig !== null;
-const describeOrSkip = shouldRun ? describe : describe.skip;
+const dbConfig = requireLocalDb(getLocalDbUrls(), 'feed-backfill.db.spec.ts');
 
 describe('parseBackfillArgs', () => {
   it('fills every section by default and reads --dry-run and --type', () => {
@@ -58,7 +55,7 @@ describe('parseBackfillArgs', () => {
   });
 });
 
-describeOrSkip('Home feed backfill on real PostgreSQL', () => {
+describe('Home feed backfill on real PostgreSQL', () => {
   let prisma: PrismaClient;
   const log = { log: jest.fn(), warn: jest.fn() };
 

@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { createTypedMock } from '../../test/helpers/mock-factory';
 import { partialDto } from '../../test/helpers/dto-builders';
 import { invalidInput } from '../../test/helpers/invalid-input';
+import { requireLocalDb } from '../test-support/real-services';
 
 function getLocalDbUrls() {
   const rawUrl = process.env.DATABASE_URL || 'postgresql://postgres:postgres@127.0.0.1:5433/postgres';
@@ -36,11 +37,9 @@ function getLocalDbUrls() {
   };
 }
 
-const dbConfig = getLocalDbUrls();
-const shouldRun = (process.env.RUN_DB_CONCURRENCY_TESTS === '1' || process.env.DATABASE_URL?.includes('5433')) && dbConfig !== null;
-const describeOrSkip = shouldRun ? describe : describe.skip;
+const dbConfig = requireLocalDb(getLocalDbUrls(), 'operator-unique.concurrency.db.spec.ts');
 
-describeOrSkip('Operator Profile Uniqueness Real PostgreSQL Concurrency (D-222)', () => {
+describe('Operator Profile Uniqueness Real PostgreSQL Concurrency (D-222)', () => {
   const { testDbName: TEST_DB_NAME, baseUrl: BASE_URL, testDbUrl: TEST_DB_URL } = dbConfig || {
     testDbName: 'concurrency_operator_unique_test_db',
     baseUrl: '',

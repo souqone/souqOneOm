@@ -187,7 +187,7 @@ describe('Parts Validation fieldErrors (F7)', () => {
           price: 'not-a-number',
           governorateId: 'bad-int',
           wilayaId: 1,
-          images: ['https://example.com/p.jpg'],
+          images: ['/uploads/p.jpg'],
         },
         CreatePartDto,
       );
@@ -238,7 +238,7 @@ describe('Parts Validation fieldErrors (F7)', () => {
           price: 15,
           governorateId: 1,
           wilayaId: 1,
-          images: ['https://example.com/p.jpg'],
+          images: ['/uploads/p.jpg'],
         },
         CreatePartDto,
       );
@@ -418,7 +418,7 @@ describe('Parts Validation fieldErrors (F7)', () => {
           price: -10,
           governorateId: 1,
           wilayaId: 0,
-          images: ['https://example.com/p.jpg'],
+          images: ['/uploads/p.jpg'],
         })
         .expect(400);
 
@@ -470,7 +470,7 @@ describe('Parts Validation fieldErrors (F7)', () => {
           price: 25,
           governorateId: 1,
           wilayaId: 1,
-          images: ['https://example.com/p.jpg'],
+          images: ['/uploads/p.jpg'],
           maliciousExtra: 'SENSITIVE_PAYLOAD',
         })
         .expect(400);

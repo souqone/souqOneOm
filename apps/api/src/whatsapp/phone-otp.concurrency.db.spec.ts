@@ -6,6 +6,7 @@ import { OtpService } from '../auth/otp.service';
 import { WhatsappLimitsService } from './whatsapp-limits.service';
 import { PhoneOtpService } from './phone-otp.service';
 import { MockWhatsappOtpSender } from './senders/mock-whatsapp-sender.service';
+import { requireLocalDb } from '../test-support/real-services';
 
 function getLocalDbUrls() {
   const rawUrl = process.env.DATABASE_URL;
@@ -38,11 +39,9 @@ function getLocalDbUrls() {
   };
 }
 
-const dbConfig = getLocalDbUrls();
-const shouldRun = process.env.RUN_DB_CONCURRENCY_TESTS === '1' && dbConfig !== null;
-const describeOrSkip = shouldRun ? describe : describe.skip;
+const dbConfig = requireLocalDb(getLocalDbUrls(), 'phone-otp.concurrency.db.spec.ts');
 
-describeOrSkip('PhoneOtpService Real PostgreSQL Concurrency (127.0.0.1)', () => {
+describe('PhoneOtpService Real PostgreSQL Concurrency (127.0.0.1)', () => {
   const { testDbName: TEST_DB_NAME, baseUrl: BASE_URL, testDbUrl: TEST_DB_URL } = dbConfig || {
     testDbName: 'concurrency_otp_test_db',
     baseUrl: '',

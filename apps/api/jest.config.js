@@ -3,6 +3,8 @@ module.exports = {
   moduleFileExtensions: ['js', 'json', 'ts'],
   rootDir: 'src',
   testRegex: '.*\\.spec\\.ts$',
+  // Suites on a real PostgreSQL or Redis run with npm run test:db (jest-db.config.js).
+  testPathIgnorePatterns: ['/node_modules/', '\\.(db|redis)\\.spec\\.ts$'],
   transform: { '^.+\\.(t|j)s$': 'ts-jest' },
   // expo-server-sdk uses import.meta.url (pure ESM) which cannot run inside
   // Jest's CommonJS environment. Stub it out — it's an external API client

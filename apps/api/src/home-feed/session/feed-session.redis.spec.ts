@@ -1,14 +1,13 @@
 import Redis from 'ioredis';
 import { FEED_SESSION_MAX_ENTRIES, FEED_SESSION_TTL_SECONDS } from './feed-session.constants';
 import { FeedSessionEntry, FeedSessionStore, NewFeedSession } from './feed-session.store';
+import { requireRedisTestUrl } from '../../test-support/real-services';
 
 /**
- * Runs against a real Redis when REDIS_TEST_URL is set, for example
- * REDIS_TEST_URL=redis://localhost:6390/15. Skipped otherwise, like the
- * database specs. Uses its own db index and flushes it.
+ * Runs with npm run test:db against the real Redis in REDIS_TEST_URL, for
+ * example redis://localhost:6379/15, like the database specs. Uses its own db index and flushes it.
  */
-const url = process.env.REDIS_TEST_URL;
-const maybe = url ? describe : describe.skip;
+const url = requireRedisTestUrl('feed-session.redis.spec.ts');
 
 function entries(n: number, from = 0): FeedSessionEntry[] {
   return Array.from({ length: n }, (_, i) => ({
@@ -17,7 +16,7 @@ function entries(n: number, from = 0): FeedSessionEntry[] {
   }));
 }
 
-maybe('feed session store on real Redis', () => {
+describe('feed session store on real Redis', () => {
   let client: Redis;
   let store: FeedSessionStore;
 

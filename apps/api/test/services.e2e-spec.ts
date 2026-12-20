@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { createTestApp, closeTestApp, getApp, registerUser } from './setup';
+import { testImageUrl } from './helpers/test-images';
 
 beforeAll(async () => { await createTestApp(); });
 afterAll(async () => { await closeTestApp(); });
@@ -15,7 +16,7 @@ const validService = {
   governorateId: 1,
   wilayaId: 1,
   contactPhone: '+96899112233',
-  images: ['https://example.com/wash.jpg'],
+  images: [testImageUrl('wash')],
 };
 
 describe('Services API (e2e)', () => {

@@ -95,6 +95,9 @@ jobs:
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
+      # Known high and critical advisories are fixed in the dependency upgrade
+      # task that follows TASK T (owner's decision, Dec 20 2026); these two steps
+      # become blocking in that task.
       - name: Audit (high + critical)
         run: npm audit --audit-level=high --omit=dev
         continue-on-error: true
@@ -165,7 +168,7 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/carone_test
 
       - name: Run unit tests
-        run: npm test
+        run: npm test -- --json --outputFile=jest-unit.json
         working-directory: apps/api
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/carone_test
@@ -173,6 +176,21 @@ jobs:
           JWT_SECRET: ci-jwt-secret-do-not-use-in-prod
           JWT_REFRESH_SECRET: ci-jwt-refresh-secret-do-not-use-in-prod
           NODE_ENV: test
+
+      - name: Run real PostgreSQL and Redis suites
+        run: npm run test:db -- --json --outputFile=jest-db.json
+        working-directory: apps/api
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/carone_test
+          REDIS_URL: redis://localhost:6379
+          REDIS_TEST_URL: redis://localhost:6379/15
+          JWT_SECRET: ci-jwt-secret-do-not-use-in-prod
+          JWT_REFRESH_SECRET: ci-jwt-refresh-secret-do-not-use-in-prod
+          NODE_ENV: test
+
+      - name: Fail on skipped tests
+        run: node scripts/assert-no-skipped-tests.js jest-unit.json jest-db.json
+        working-directory: apps/api
 
   # ════════════════════════════════════════
   # 4. API E2E Tests
@@ -236,7 +254,7 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/carone_e2e
 
       - name: Run E2E tests
-        run: npm run test:e2e
+        run: npm run test:e2e -- --json --outputFile=jest-e2e.json
         working-directory: apps/api
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/carone_e2e
@@ -244,7 +262,10 @@ jobs:
           JWT_SECRET: ci-jwt-secret-do-not-use-in-prod
           JWT_REFRESH_SECRET: ci-jwt-refresh-secret-do-not-use-in-prod
           NODE_ENV: test
-        continue-on-error: true
+
+      - name: Fail on skipped tests
+        run: node scripts/assert-no-skipped-tests.js jest-e2e.json
+        working-directory: apps/api
 
   # ════════════════════════════════════════
   # 5. Chain Tests (Real Meilisearch)
@@ -348,7 +369,6 @@ jobs:
         with:
           fail-on-severity: high
           comment-summary-in-pr: on-failure
-        continue-on-error: true  # Prevents blocking CI while feature initializes
 
   # ════════════════════════════════════════
   # 7. Gate — single required status check
@@ -357,7 +377,7 @@ jobs:
     name: CI ✓
     runs-on: ubuntu-latest
     if: always()
-    needs: [quality, security, test-api, test-api-e2e, chain-test]
+    needs: [quality, security, test-api, test-api-e2e, chain-test, dependency-review]
     steps:
       - name: Check results
         run: |
@@ -366,6 +386,7 @@ jobs:
           echo "Unit Tests:     ${{ needs.test-api.result }}"
           echo "API E2E:        ${{ needs.test-api-e2e.result }}"
           echo "Chain Tests:    ${{ needs.chain-test.result }}"
+          echo "Dependencies:   ${{ needs.dependency-review.result }}"
 
           if [[ "${{ needs.quality.result }}" != "success" ]]; then
             echo "❌ CI failed — quality checks did not pass"
@@ -377,17 +398,24 @@ jobs:
             exit 1
           fi
 
+          if [[ "${{ needs.test-api-e2e.result }}" != "success" ]]; then
+            echo "❌ CI failed — API E2E tests did not pass"
+            exit 1
+          fi
+
           if [[ "${{ needs.chain-test.result }}" != "success" ]]; then
             echo "❌ CI failed — chain tests did not pass"
             exit 1
           fi
 
-          if [[ "${{ needs.security.result }}" != "success" ]]; then
-            echo "⚠️  Security audit had warnings — review recommended"
+          # Dependency Review runs on pull requests only (skipped on push).
+          if [[ "${{ needs.dependency-review.result }}" == "failure" ]]; then
+            echo "❌ CI failed — a pull request adds a dependency with a high or critical vulnerability"
+            exit 1
           fi
 
-          if [[ "${{ needs.test-api-e2e.result }}" != "success" ]]; then
-            echo "⚠️  API E2E tests had failures — review recommended"
+          if [[ "${{ needs.security.result }}" != "success" ]]; then
+            echo "⚠️  Security audit had warnings — review recommended"
           fi
 
           echo "✅ All required checks passed"
