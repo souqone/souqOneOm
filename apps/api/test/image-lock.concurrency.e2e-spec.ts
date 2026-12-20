@@ -6,7 +6,11 @@ import { PrismaClient } from '@prisma/client';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { BusesService } from '../src/buses/buses.service';
 import { ServicesService } from '../src/services/services.service';
+import { PartsService } from '../src/parts/parts.service';
+import { EquipmentListingsService } from '../src/equipment/equipment-listings.service';
 import { UploadImageManagerService } from '../src/uploads/upload-image-manager.service';
+import { PartMakesNormalizer } from '../src/parts/part-makes.normalizer';
+import { ViewRecorderService } from '../src/common/services/view-recorder.service';
 import { ActiveListingsLimitService } from '../src/common/services/active-listings-limit.service';
 import { SellerContactGate } from '../src/common/services/seller-contact-gate.service';
 import { GeoService } from '../src/locations/geo.service';
@@ -55,6 +59,8 @@ describeOrSkip('Image Row-Lock Concurrency (Real PostgreSQL on localhost)', () =
   let prisma: PrismaService;
   let busesService: BusesService;
   let servicesService: ServicesService;
+  let partsService: PartsService;
+  let equipmentService: EquipmentListingsService;
   let uploadImageManager: UploadImageManagerService;
   const originalDbUrl = process.env.DATABASE_URL;
   const userId = 'img-lock-user-1';
@@ -113,6 +119,29 @@ describeOrSkip('Image Row-Lock Concurrency (Real PostgreSQL on localhost)', () =
       emitterMock,
       gateMock,
       limitMock,
+    );
+    const normalizerMock = createTypedMock<PartMakesNormalizer>({
+      normalize: jest.fn().mockImplementation(async (makes: string[]) => makes),
+    });
+    const viewRecorderMock = createTypedMock<ViewRecorderService>({
+      recordView: jest.fn().mockResolvedValue(undefined),
+    });
+    partsService = new PartsService(
+      geoMock,
+      prisma,
+      emitterMock,
+      gateMock,
+      limitMock,
+      normalizerMock,
+      redisMock,
+    );
+    equipmentService = new EquipmentListingsService(
+      geoMock,
+      prisma,
+      emitterMock,
+      gateMock,
+      limitMock,
+      viewRecorderMock,
     );
     uploadImageManager = new UploadImageManagerService(prisma, storageMock, redisMock);
 
@@ -434,5 +463,75 @@ describeOrSkip('Image Row-Lock Concurrency (Real PostgreSQL on localhost)', () =
     expect(after?.title).toBe('Before Stale Version');
     expect(after?.version).toBe(svc.version);
     expect(after?.images.map((i) => i.url)).toEqual(['/uploads/keep-me.jpg']);
+  });
+
+  it('Parts.update: ACTIVE WANTED with 0 images, PATCH dealType SALE -> 400 images REQUIRED and nothing changed', async () => {
+    const part = await prisma.sparePart.create({
+      data: {
+        title: 'Wanted Part Zero Images',
+        slug: `part-wanted-zero-${Date.now()}`,
+        description: 'Testing N2 dealType WANTED -> SALE guard',
+        partCategory: 'ENGINE',
+        dealType: 'WANTED',
+        condition: 'USED',
+        isOriginal: true,
+        price: 50,
+        status: 'ACTIVE',
+        governorateId,
+        wilayaId,
+        sellerId: userId,
+      },
+    });
+
+    let caught: unknown;
+    try {
+      await partsService.update(part.id, userId, {
+        dealType: 'SALE',
+        version: part.version,
+      });
+    } catch (err) {
+      caught = err;
+    }
+    expectFieldErrors(caught, [{ field: 'images', code: 'REQUIRED' }]);
+
+    const after = await prisma.sparePart.findUnique({ where: { id: part.id } });
+    expect(after?.dealType).toBe('WANTED');
+    expect(after?.version).toBe(part.version);
+  });
+
+  it('Equipment.update: ACTIVE WANTED with 0 images, PATCH dealType SALE -> 400 images REQUIRED and nothing changed', async () => {
+    const eq = await prisma.equipmentListing.create({
+      data: {
+        title: 'Wanted Equipment Zero Images',
+        slug: `eq-wanted-zero-${Date.now()}`,
+        description: 'Testing N2 dealType WANTED -> SALE guard',
+        equipmentType: 'EXCAVATOR',
+        dealType: 'WANTED',
+        make: 'Caterpillar',
+        model: '320',
+        year: 2022,
+        condition: 'USED',
+        price: 15000,
+        status: 'ACTIVE',
+        governorateId,
+        wilayaId,
+        userId,
+      },
+    });
+
+    let caught: unknown;
+    try {
+      await equipmentService.update(eq.id, userId, {
+        dealType: 'SALE',
+        version: eq.version,
+      });
+    } catch (err) {
+      caught = err;
+    }
+    expectFieldErrors(caught, [{ field: 'images', code: 'REQUIRED' }]);
+
+    const after = await prisma.equipmentListing.findUnique({ where: { id: eq.id } });
+    expect(after?.dealType).toBe('WANTED');
+    expect(after?.version).toBe(eq.version);
   });
 });

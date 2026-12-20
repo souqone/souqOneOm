@@ -1,4 +1,4 @@
-import { IsString, IsNumber, IsOptional, IsEnum, IsBoolean, IsArray, Min, MaxLength, MinLength, IsInt, IsPositive, IsIn, ArrayMinSize, ArrayMaxSize } from 'class-validator';
+import { IsString, IsNumber, IsOptional, IsEnum, IsBoolean, IsArray, Min, MaxLength, MinLength, IsInt, IsPositive, IsIn, ArrayMinSize, ArrayMaxSize, ValidateIf } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ListingType, PartCategory, PartCondition } from '@prisma/client';
 import {
@@ -106,11 +106,14 @@ export class CreatePartDto {
   @IsBoolean()
   whatsappEnabled?: boolean;
 
+  @ValidateIf((o: CreatePartDto) => o.dealType !== 'WANTED' || o.images !== undefined)
   @IsArray({ message: 'الصور يجب أن تكون قائمة' })
+  @ValidateIf((o: CreatePartDto) => o.dealType !== 'WANTED')
   @ArrayMinSize(1, { message: 'يجب إضافة صورة واحدة على الأقل' })
+  @ValidateIf((o: CreatePartDto) => o.dealType !== 'WANTED' || o.images !== undefined)
   @ArrayMaxSize(MAX_IMAGES_BY_SECTION.parts, { message: `لا يمكن تجاوز ${MAX_IMAGES_BY_SECTION.parts} صور` })
   @IsString({ each: true })
-  images!: string[];
+  images?: string[];
 
   @IsOptional()
   @IsBoolean()

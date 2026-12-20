@@ -8,7 +8,11 @@ import { searchSyncOutboxData } from '../search/search-documents';
 import { assertPublicOrOwner, VisibilityViewer } from '../common/public-visibility';
 import { MAX_IMAGES_BY_SECTION } from '../common/options';
 import { throwFieldValidationError } from '../common/validation/field-error.helper';
-import { lockListingRow } from '../common/validation/listing-images.guard';
+import {
+  areImagesOptional,
+  assertCanDeleteActiveImage,
+  lockListingRow,
+} from '../common/validation/listing-images.guard';
 
 type OutboxClient = { outboxEvent: Prisma.TransactionClient['outboxEvent'] };
 
@@ -141,11 +145,9 @@ export class UploadImageManagerService {
 
       const listingId = image.listing.id;
 
-      if (image.listing.status === 'ACTIVE' && image.listing.dealType !== 'WANTED') {
+      if (image.listing.status === 'ACTIVE' && !areImagesOptional('cars', image.listing.dealType)) {
         const count = await tx.listingImage.count({ where: { listingId } });
-        if (count <= 1) {
-          throwFieldValidationError('images', 'REQUIRED', 'لا يمكن حذف آخر صورة لإعلان نشط');
-        }
+        assertCanDeleteActiveImage('cars', image.listing.status, count, image.listing.dealType);
       }
 
       await tx.listingImage.delete({ where: { id: imageId } });
@@ -426,18 +428,16 @@ export class UploadImageManagerService {
 
       const image = await tx.sparePartImage.findUnique({
         where: { id: imageId },
-        include: { sparePart: { select: { sellerId: true, id: true, deletedAt: true, status: true } } },
+        include: { sparePart: { select: { sellerId: true, id: true, deletedAt: true, status: true, dealType: true } } },
       });
       if (!image || image.sparePart.deletedAt != null) throw new NotFoundException('الصورة غير موجودة');
       if (image.sparePart.sellerId !== userId) throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
 
-      if (image.sparePart.status === 'ACTIVE') {
+      if (image.sparePart.status === 'ACTIVE' && !areImagesOptional('parts', image.sparePart.dealType)) {
         const count = await tx.sparePartImage.count({
           where: { sparePartId: image.sparePart.id },
         });
-        if (count <= 1) {
-          throwFieldValidationError('images', 'REQUIRED', 'لا يمكن حذف آخر صورة لإعلان نشط');
-        }
+        assertCanDeleteActiveImage('parts', image.sparePart.status, count, image.sparePart.dealType);
       }
 
       await tx.sparePartImage.delete({ where: { id: imageId } });
@@ -621,11 +621,9 @@ export class UploadImageManagerService {
         throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
       }
 
-      if (image.parent.status === 'ACTIVE' && image.parent.dealType !== 'WANTED') {
+      if (image.parent.status === 'ACTIVE' && !areImagesOptional(params.section, image.parent.dealType)) {
         const count = await params.countImagesInTx(tx, image.parent.id);
-        if (count <= 1) {
-          throwFieldValidationError('images', 'REQUIRED', 'لا يمكن حذف آخر صورة لإعلان نشط');
-        }
+        assertCanDeleteActiveImage(params.section, image.parent.status, count, image.parent.dealType);
       }
 
       await params.deleteImageInTx(tx);

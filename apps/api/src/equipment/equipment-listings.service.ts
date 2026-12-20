@@ -35,7 +35,13 @@ import {
 import { EquipmentViewCounterService } from './equipment-view-counter.service';
 import { trimEquipmentMake } from '../common/options';
 import { throwFieldValidationError } from '../common/validation/field-error.helper';
-import { assertListingHasImagesForActive, lockListingRow } from '../common/validation/listing-images.guard';
+import {
+  areImagesOptional,
+  assertCanDeleteActiveImage,
+  assertListingHasImagesForActive,
+  assertListingHasImagesForCreate,
+  lockListingRow,
+} from '../common/validation/listing-images.guard';
 import { UserBlocksService } from '../moderation/user-blocks.service';
 import { ContentFilterService } from '../moderation/content-filter.service';
 
@@ -134,9 +140,7 @@ export class EquipmentListingsService {
       year: cleanDto.year,
       condition: cleanDto.condition,
     });
-    if (cleanDto.dealType !== 'WANTED' && (!cleanDto.images || cleanDto.images.length === 0)) {
-      throwFieldValidationError('images', 'REQUIRED', 'يجب إضافة صورة واحدة على الأقل');
-    }
+    assertListingHasImagesForCreate('equipment', cleanDto.images, cleanDto.dealType);
     if (cleanDto.dealType === 'WANTED') {
       cleanDto.price = undefined;
       cleanDto.dailyPrice = undefined;
@@ -659,11 +663,20 @@ export class EquipmentListingsService {
     let updated;
     try {
       updated = await this.prisma.$transaction(async (tx) => {
-        if (statusChanged && dto.status === 'ACTIVE') {
+        const effectiveStatus = dto.status ?? item.status;
+        const needsActiveImageCheck =
+          effectiveStatus === 'ACTIVE' &&
+          (statusChanged || dto.dealType !== undefined) &&
+          !areImagesOptional('equipment', effectiveDealType);
+        if (needsActiveImageCheck || (statusChanged && dto.status === 'ACTIVE')) {
           await lockListingRow(tx, 'equipment', id);
-          const imageCount = await tx.equipmentListingImage.count({ where: { equipmentListingId: id } });
-          assertListingHasImagesForActive('equipment', imageCount, effectiveDealType);
-          await this.activeListingsLimitService.assertWithinLimit(userId, tx, 'equipment');
+          if (needsActiveImageCheck) {
+            const imageCount = await tx.equipmentListingImage.count({ where: { equipmentListingId: id } });
+            assertListingHasImagesForActive('equipment', imageCount, effectiveDealType);
+          }
+          if (statusChanged && dto.status === 'ACTIVE') {
+            await this.activeListingsLimitService.assertWithinLimit(userId, tx, 'equipment');
+          }
         }
 
         const guardVersion =
@@ -809,13 +822,11 @@ export class EquipmentListingsService {
       if (!img || img.equipmentListing.deletedAt != null) throw new NotFoundException('الصورة غير موجودة');
       if (img.equipmentListing.userId !== userId) throw new ForbiddenException('لا يمكنك حذف صورة غيرك');
 
-      if (img.equipmentListing.status === 'ACTIVE' && img.equipmentListing.dealType !== 'WANTED') {
+      if (img.equipmentListing.status === 'ACTIVE' && !areImagesOptional('equipment', img.equipmentListing.dealType)) {
         const count = await tx.equipmentListingImage.count({
           where: { equipmentListingId: img.equipmentListingId },
         });
-        if (count <= 1) {
-          throwFieldValidationError('images', 'REQUIRED', 'لا يمكن حذف آخر صورة لإعلان نشط');
-        }
+        assertCanDeleteActiveImage('equipment', img.equipmentListing.status, count, img.equipmentListing.dealType);
       }
 
       await tx.equipmentListingImage.delete({ where: { id: imageId } });

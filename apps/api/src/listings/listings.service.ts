@@ -39,7 +39,12 @@ import { stripDeprecatedContactFields } from '../common/utils/contact.utils';
 import { UserBlocksService } from '../moderation/user-blocks.service';
 import { ContentFilterService } from '../moderation/content-filter.service';
 import { throwFieldValidationError } from '../common/validation/field-error.helper';
-import { assertListingHasImagesForActive, lockListingRow } from '../common/validation/listing-images.guard';
+import {
+  areImagesOptional,
+  assertListingHasImagesForActive,
+  assertListingHasImagesForCreate,
+  lockListingRow,
+} from '../common/validation/listing-images.guard';
 
 
 @Injectable()
@@ -241,9 +246,7 @@ export class ListingsService {
         `لا يمكن تجاوز ${MAX_IMAGES_BY_SECTION.cars} صورة`,
       );
     }
-    if (cleanDto.dealType !== 'WANTED' && (!cleanDto.images || cleanDto.images.length === 0)) {
-      throwFieldValidationError('images', 'REQUIRED', 'يجب إضافة صورة واحدة على الأقل');
-    }
+    assertListingHasImagesForCreate('cars', cleanDto.images, cleanDto.dealType);
 
     // ── Duplicate Detection (Business Rule Judgment Call) ──
     // A 5-minute block on exact same title/description could legitimately hit a seller posting two similar parts.
@@ -844,7 +847,19 @@ export class ListingsService {
 
     let updated;
     try {
-      updated = await this.repo.update(id, data, dto.version);
+      if (listing.status === 'ACTIVE' && dto.dealType !== undefined && !areImagesOptional('cars', effectiveDealType)) {
+        updated = await this.prisma.$transaction(
+          async (tx) => {
+            await lockListingRow(tx, 'cars', id);
+            const imageCount = await tx.listingImage.count({ where: { listingId: id } });
+            assertListingHasImagesForActive('cars', imageCount, effectiveDealType);
+            return this.repo.update(id, data, dto.version, tx);
+          },
+          { maxWait: 15000, timeout: 20000 },
+        );
+      } else {
+        updated = await this.repo.update(id, data, dto.version);
+      }
     } catch (e: any) {
       if (e?.code === 'P2025' || (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025')) {
         throw new ConflictException('تم تعديل الإعلان من قبل مستخدم آخر أو أن النسخة غير متطابقة.');

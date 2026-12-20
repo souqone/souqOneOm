@@ -10,6 +10,12 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { LISTING_EVENTS, ListingEventPayload } from '../common/events/listing.events';
 import { Prisma, ReportTargetType } from '@prisma/client';
 import { throwFieldValidationError } from '../common/validation/field-error.helper';
+import {
+  areImagesOptional,
+  assertListingHasImagesForActive,
+  assertListingHasImagesForCreate,
+  lockListingRow,
+} from '../common/validation/listing-images.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { CreatePartDto } from './dto/create-part.dto';
@@ -90,10 +96,8 @@ export class PartsService {
         'سنة النهاية يجب أن تكون أكبر من أو تساوي سنة البداية',
       );
     }
-    if (!cleanDto.images || cleanDto.images.length === 0) {
-      throwFieldValidationError('images', 'REQUIRED', 'يجب إضافة صورة واحدة على الأقل');
-    }
-    if (cleanDto.images.length > MAX_IMAGES_BY_SECTION.parts) {
+    assertListingHasImagesForCreate('parts', cleanDto.images, cleanDto.dealType);
+    if (cleanDto.images && cleanDto.images.length > MAX_IMAGES_BY_SECTION.parts) {
       throwFieldValidationError(
         'images',
         'OUT_OF_RANGE',
@@ -447,6 +451,11 @@ export class PartsService {
     let updated;
     try {
       updated = await this.prisma.$transaction(async (tx) => {
+        if (part.status === 'ACTIVE' && dto.dealType !== undefined && !areImagesOptional('parts', effectiveDealType)) {
+          await lockListingRow(tx, 'parts', id);
+          const imageCount = await tx.sparePartImage.count({ where: { sparePartId: id } });
+          assertListingHasImagesForActive('parts', imageCount, effectiveDealType);
+        }
         const res = await tx.sparePart.update({
           where: whereClause,
           data,
