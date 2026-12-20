@@ -152,7 +152,7 @@ describe('NestJS 11 + Express 5 Parity (E2E)', () => {
           slug: `d2-other-srv-${suffix}`,
           description: 'Seeded service not matching OIL_AND_FILTERS/GENERAL_MECHANICS',
           serviceType: 'CLEANING',
-          providerType: 'CENTER',
+          providerType: 'COMPANY',
           providerName: 'D2 Other Detailing',
           specializations: ['NANO_CERAMIC'],
           workingDays: ['SUNDAY'],
