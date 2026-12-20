@@ -14,39 +14,27 @@ import {
 } from '../../src/common/config/client-contract.config';
 import { registerUser } from '../setup';
 import type { EntityType } from '../../src/common/constants/entity-types.constants';
+import type { PrismaClient } from '@prisma/client';
 
 export const CONTRACT_HEADERS = {
   'x-client-contract': String(DEFAULT_MIN_CLIENT_CONTRACT),
 };
 
-export async function ensureLocationSeed(prisma: PrismaService): Promise<{
+/**
+ * The real location seed (prisma/seed-locations.ts) runs in test/global-setup.ts,
+ * so chain specs use its Muscat / Al Seeb rows instead of creating their own.
+ */
+export async function getSeededLocation(prisma: PrismaClient): Promise<{
   governorateId: number;
   wilayaId: number;
 }> {
-  let gov = await prisma.governorate.findFirst({ where: { nameEn: 'Muscat' } });
-  if (!gov) {
-    gov = await prisma.governorate.create({
-      data: {
-        nameAr: 'مسقط',
-        nameEn: 'Muscat',
-      },
-    });
-  }
-
-  let wilaya = await prisma.wilaya.findFirst({
-    where: { nameEn: 'Seeb', governorateId: gov.id },
+  const wilaya = await prisma.wilaya.findFirst({
+    where: { nameAr: 'السيب', governorate: { nameEn: 'Muscat' } },
   });
   if (!wilaya) {
-    wilaya = await prisma.wilaya.create({
-      data: {
-        nameAr: 'السيب',
-        nameEn: 'Seeb',
-        governorateId: gov.id,
-      },
-    });
+    throw new Error('Location seed missing: test/global-setup.ts runs prisma/seed-locations.ts');
   }
-
-  return { governorateId: gov.id, wilayaId: wilaya.id };
+  return { governorateId: wilaya.governorateId, wilayaId: wilaya.id };
 }
 
 export async function createChainUser(prisma: PrismaService) {

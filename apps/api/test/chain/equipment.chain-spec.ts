@@ -8,7 +8,7 @@ import {
   assertInHomeFeed,
   assertVersionGate,
   createChainUser,
-  ensureLocationSeed,
+  getSeededLocation,
   relayOutboxAndWaitForSync,
 } from './chain-helpers';
 import { testImageUrl } from '../helpers/test-images';
@@ -29,7 +29,7 @@ describe('Chain Test — Equipment (Real Meilisearch + Contract Gate)', () => {
 
   it('full chain: gate -> old value 400 -> create -> list -> Meili search -> feed -> detail -> edit -> filter -> my -> favorites', async () => {
     const prisma = getPrisma();
-    const { governorateId, wilayaId } = await ensureLocationSeed(prisma);
+    const { governorateId, wilayaId } = await getSeededLocation(prisma);
     const seller = await createChainUser(prisma);
     const uniqueToken = 'ChainEquipCat88';
 

@@ -1,6 +1,7 @@
 import * as path from 'path';
 import { execFileSync } from 'child_process';
 import { PrismaClient } from '@prisma/client';
+import { getSeededLocation } from './chain-helpers';
 
 const API_ROOT = path.resolve(__dirname, '../..');
 const MIGRATION_FILE = path.join(
@@ -48,20 +49,7 @@ describe('Chain Test — Data Cleanup Migration (prisma db execute)', () => {
   it('cleans CONVERTIBLE -> NULL, PICKUP -> TRUCK, FREE -> NULL, and maps Arabic specializations to English keys while dropping unknown values', async () => {
     const suffix = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 
-    let gov = await prisma.governorate.findFirst({ where: { nameEn: 'Muscat' } });
-    if (!gov) {
-      gov = await prisma.governorate.create({
-        data: { nameAr: 'مسقط', nameEn: 'Muscat' },
-      });
-    }
-    let wilaya = await prisma.wilaya.findFirst({
-      where: { nameEn: 'Seeb', governorateId: gov.id },
-    });
-    if (!wilaya) {
-      wilaya = await prisma.wilaya.create({
-        data: { nameAr: 'السيب', nameEn: 'Seeb', governorateId: gov.id },
-      });
-    }
+    const { governorateId, wilayaId } = await getSeededLocation(prisma);
 
     const user = await prisma.user.create({
       data: {
@@ -89,8 +77,8 @@ describe('Chain Test — Data Cleanup Migration (prisma db execute)', () => {
         dealType: 'RENTAL',
         bodyType: 'CONVERTIBLE',
         cancellationPolicy: 'FREE',
-        governorateId: gov.id,
-        wilayaId: wilaya.id,
+        governorateId,
+        wilayaId,
         sellerId: user.id,
       },
     });
@@ -112,8 +100,8 @@ describe('Chain Test — Data Cleanup Migration (prisma db execute)', () => {
         dealType: 'SALE',
         bodyType: 'PICKUP',
         cancellationPolicy: 'FLEXIBLE',
-        governorateId: gov.id,
-        wilayaId: wilaya.id,
+        governorateId,
+        wilayaId,
         sellerId: user.id,
       },
     });
@@ -128,8 +116,8 @@ describe('Chain Test — Data Cleanup Migration (prisma db execute)', () => {
         providerType: 'WORKSHOP',
         providerName: 'Migration Garage',
         specializations: ['تغيير زيت وفلاتر', 'إصلاح تكييف', 'UNKNOWN_LEGACY_VALUE'],
-        governorateId: gov.id,
-        wilayaId: wilaya.id,
+        governorateId,
+        wilayaId,
         userId: user.id,
       },
     });
