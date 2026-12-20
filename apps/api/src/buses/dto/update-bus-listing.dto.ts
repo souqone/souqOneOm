@@ -1,10 +1,12 @@
 import { IsInt, IsString, IsEnum, IsOptional, IsNumber, IsArray,
-  IsBoolean, Min, MaxLength, MinLength, IsDateString, IsPositive } from 'class-validator';
+  IsBoolean, IsIn, Min, MaxLength, MinLength, IsDateString, IsPositive } from 'class-validator';
 import { Type } from 'class-transformer';
 import {
-  BusListingType, BusType, ContractType,
-  FuelType, Transmission, ItemCondition, ListingStatus,
+  BusType, ContractType,
+  FuelType, ItemCondition, ListingStatus, ListingType, Transmission,
 } from '@prisma/client';
+import { DEAL_TYPE_BY_SECTION, DEAL_TYPE_INVALID_MESSAGE, MIN_LISTING_YEAR_BY_SECTION, minListingYearMessage } from '../../common/options';
+import { IsListingYear } from '../../common/validation/listing-year';
 
 export class UpdateBusListingDto {
   /** Optimistic-concurrency token: the `version` the client last read. Mismatch -> 409. */
@@ -15,18 +17,23 @@ export class UpdateBusListingDto {
 
   @IsOptional()
   @IsString()
-  @MinLength(3)
-  @MaxLength(200)
+  @MaxLength(200, { message: 'العنوان يجب ألا يتجاوز 200 حرف' })
+  @MinLength(3, { message: 'العنوان يجب أن يكون 3 أحرف على الأقل' })
   title?: string;
 
   @IsOptional()
   @IsString()
-  @MinLength(10)
+  @MaxLength(2000, { message: 'الوصف يجب ألا يتجاوز 2000 حرف' })
+  @MinLength(10, { message: 'الوصف يجب أن يكون 10 أحرف على الأقل' })
   description?: string;
 
   @IsOptional()
-  @IsEnum(BusListingType)
-  busListingType?: BusListingType;
+  @IsIn(DEAL_TYPE_BY_SECTION.buses, { message: DEAL_TYPE_INVALID_MESSAGE })
+  dealType?: ListingType;
+
+  @IsOptional()
+  @IsBoolean()
+  hasContract?: boolean;
 
   @IsOptional()
   @IsEnum(BusType)
@@ -51,7 +58,8 @@ export class UpdateBusListingDto {
   @IsOptional()
   @IsNumber()
   @Type(() => Number)
-  @Min(1970)
+  @Min(MIN_LISTING_YEAR_BY_SECTION.buses, { message: minListingYearMessage('buses') })
+  @IsListingYear()
   year?: number;
 
   @IsOptional()
@@ -102,7 +110,7 @@ export class UpdateBusListingDto {
   @IsBoolean()
   isPriceNegotiable?: boolean;
 
-  // ── Contract (BUS_SALE_WITH_CONTRACT) ──
+  // ── Contract (hasContract = true) ──
   @IsOptional()
   @IsEnum(ContractType)
   contractType?: ContractType;

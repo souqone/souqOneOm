@@ -1,5 +1,7 @@
-import { IsString, IsInt, IsNumber, IsOptional, IsEnum, IsBoolean, IsArray, Min, Max, MaxLength, IsPositive, IsLatitude, IsLongitude } from 'class-validator';
+import { IsString, IsInt, IsNumber, IsOptional, IsEnum, IsBoolean, IsArray, IsIn, Min, MinLength, MaxLength, IsPositive, IsLatitude, IsLongitude } from 'class-validator';
 import { FuelType, Transmission, ItemCondition, ListingType } from '@prisma/client';
+import { BODY_TYPES, DEAL_TYPE_BY_SECTION, DRIVE_TYPES, MIN_LISTING_YEAR_BY_SECTION, minListingYearMessage } from '../../common/options';
+import { IsListingYear } from '../../common/validation/listing-year';
 
 export class UpdateListingDto {
   @IsInt({ message: 'رقم النسخة يجب أن يكون رقماً صحيحاً' })
@@ -8,16 +10,19 @@ export class UpdateListingDto {
   @IsOptional()
   @IsString({ message: 'العنوان يجب أن يكون نصاً' })
   @MaxLength(200, { message: 'العنوان يجب ألا يتجاوز 200 حرف' })
+  @MinLength(5, { message: 'العنوان يجب أن يكون 5 أحرف على الأقل' })
   title?: string;
 
   @IsOptional()
   @IsString({ message: 'الوصف يجب أن يكون نصاً' })
+  @MaxLength(2000, { message: 'الوصف يجب ألا يتجاوز 2000 حرف' })
+  @MinLength(10, { message: 'الوصف يجب أن يكون 10 أحرف على الأقل' })
   description?: string;
 
   @IsOptional()
   @IsInt({ message: 'سنة الصنع يجب أن تكون رقماً صحيحاً' })
-  @Min(1900, { message: 'سنة الصنع يجب أن تكون 1900 أو أحدث' })
-  @Max(2030, { message: 'سنة الصنع يجب ألا تتجاوز 2030' })
+  @Min(MIN_LISTING_YEAR_BY_SECTION.cars, { message: minListingYearMessage('cars') })
+  @IsListingYear()
   year?: number;
 
   @IsOptional()
@@ -39,7 +44,7 @@ export class UpdateListingDto {
   transmission?: Transmission;
 
   @IsOptional()
-  @IsString({ message: 'نوع الهيكل يجب أن يكون نصاً' })
+  @IsIn(BODY_TYPES, { message: 'نوع الهيكل غير صالح' })
   bodyType?: string;
 
   @IsOptional()
@@ -67,7 +72,7 @@ export class UpdateListingDto {
   seats?: number;
 
   @IsOptional()
-  @IsString({ message: 'نظام الدفع يجب أن يكون نصاً' })
+  @IsIn(DRIVE_TYPES, { message: 'نظام الدفع غير صالح' })
   driveType?: string;
 
   @IsOptional()
@@ -88,8 +93,8 @@ export class UpdateListingDto {
   condition?: ItemCondition;
 
   @IsOptional()
-  @IsEnum(ListingType, { message: 'نوع الإعلان غير صالح' })
-  listingType?: ListingType;
+  @IsIn(DEAL_TYPE_BY_SECTION.cars, { message: 'نوع الإعلان غير صالح' })
+  dealType?: ListingType;
 
   // سعر الإيجار الاسترشادي
   @IsOptional()

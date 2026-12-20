@@ -8,11 +8,6 @@
     "VAN",
     "WAGON"
   ],
-  "busListingType": [
-    "BUS_SALE",
-    "BUS_SALE_WITH_CONTRACT",
-    "BUS_RENT"
-  ],
   "busType": [
     "MINI_BUS",
     "MEDIUM_BUS",
@@ -25,16 +20,41 @@
     "MODERATE",
     "STRICT"
   ],
+  "compatibleVehicleTypes": [
+    "CAR",
+    "BUS",
+    "EQUIPMENT"
+  ],
+  "dealType": [
+    "SALE",
+    "RENTAL",
+    "WANTED"
+  ],
+  "dealTypeBySection": {
+    "buses": [
+      "SALE",
+      "RENTAL"
+    ],
+    "cars": [
+      "SALE",
+      "RENTAL",
+      "WANTED"
+    ],
+    "equipment": [
+      "SALE",
+      "RENTAL",
+      "WANTED"
+    ],
+    "parts": [
+      "SALE",
+      "WANTED"
+    ]
+  },
   "driveType": [
     "FWD",
     "RWD",
     "AWD",
     "4WD"
-  ],
-  "equipmentListingType": [
-    "EQUIPMENT_SALE",
-    "EQUIPMENT_RENT",
-    "EQUIPMENT_WANTED"
   ],
   "equipmentMake": [
     "Caterpillar",
@@ -87,11 +107,6 @@
       "VAN": "فان",
       "WAGON": "واجون"
     },
-    "busListingType": {
-      "BUS_RENT": "تأجير",
-      "BUS_SALE": "للبيع",
-      "BUS_SALE_WITH_CONTRACT": "بيع مع عقد تشغيل"
-    },
     "busType": {
       "COASTER": "كوستر",
       "LARGE_BUS": "حافلة كبيرة",
@@ -104,16 +119,21 @@
       "MODERATE": "متوسطة",
       "STRICT": "صارمة"
     },
+    "compatibleVehicleTypes": {
+      "BUS": "باصات",
+      "CAR": "سيارات",
+      "EQUIPMENT": "معدات"
+    },
+    "dealType": {
+      "RENTAL": "للإيجار",
+      "SALE": "للبيع",
+      "WANTED": "مطلوب"
+    },
     "driveType": {
       "4WD": "دفع رباعي (4WD)",
       "AWD": "دفع كلي (AWD)",
       "FWD": "دفع أمامي (FWD)",
       "RWD": "دفع خلفي (RWD)"
-    },
-    "equipmentListingType": {
-      "EQUIPMENT_RENT": "معدة للإيجار",
-      "EQUIPMENT_SALE": "معدة للبيع",
-      "EQUIPMENT_WANTED": "مطلوب معدة"
     },
     "equipmentMake": {
       "Bobcat": "بوبكات",
@@ -156,11 +176,6 @@
       "POOR": "للصيانة أو قطع غيار",
       "USED": "مستعمل"
     },
-    "listingType": {
-      "RENTAL": "للإيجار",
-      "SALE": "للبيع",
-      "WANTED": "مطلوب"
-    },
     "operatorType": {
       "DRIVER": "سائق مهني / شاحنات",
       "MAINTENANCE": "فني صيانة وهيدروليك",
@@ -184,6 +199,15 @@
       "NEW": "جديد",
       "REFURBISHED": "مجدد / فحص",
       "USED": "مستعمل"
+    },
+    "partQuantity": {
+      "ELEVEN_TO_TWENTY": "11 - 20",
+      "FIFTY_TO_HUNDRED": "51 - 100",
+      "ONE": "1",
+      "OVER_HUNDRED": "أكثر من 100",
+      "SIX_TO_TEN": "6 - 10",
+      "TWENTY_TO_FIFTY": "21 - 50",
+      "TWO_TO_FIVE": "2 - 5"
     },
     "providerType": {
       "COMPANY": "مركز خدمة معتمد / شركة",
@@ -252,13 +276,28 @@
     "transmission": {
       "AUTOMATIC": "أوتوماتيك",
       "MANUAL": "عادي"
+    },
+    "warrantyDuration": {
+      "ONE_MONTH": "شهر واحد",
+      "ONE_YEAR": "سنة",
+      "SIX_MONTHS": "6 أشهر",
+      "THREE_MONTHS": "3 أشهر",
+      "TWO_YEARS": "سنتين"
     }
   },
-  "listingType": [
-    "SALE",
-    "RENTAL",
-    "WANTED"
-  ],
+  "maxImages": {
+    "buses": 10,
+    "cars": 20,
+    "equipment": 10,
+    "parts": 10,
+    "services": 10
+  },
+  "minListingYear": {
+    "buses": 1970,
+    "cars": 1900,
+    "equipment": 1970,
+    "parts": 1900
+  },
   "operatorType": [
     "DRIVER",
     "OPERATOR",
@@ -282,6 +321,15 @@
     "NEW",
     "USED",
     "REFURBISHED"
+  ],
+  "partQuantity": [
+    "ONE",
+    "TWO_TO_FIVE",
+    "SIX_TO_TEN",
+    "ELEVEN_TO_TWENTY",
+    "TWENTY_TO_FIFTY",
+    "FIFTY_TO_HUNDRED",
+    "OVER_HUNDRED"
   ],
   "providerType": [
     "WORKSHOP",
@@ -369,5 +417,21 @@
     "AUTOMATIC",
     "MANUAL"
   ],
-  "version": 2
+  "version": 2,
+  "warrantyDuration": [
+    "ONE_MONTH",
+    "THREE_MONTHS",
+    "SIX_MONTHS",
+    "ONE_YEAR",
+    "TWO_YEARS"
+  ],
+  "workingDays": [
+    "السبت",
+    "الأحد",
+    "الاثنين",
+    "الثلاثاء",
+    "الأربعاء",
+    "الخميس",
+    "الجمعة"
+  ]
 }

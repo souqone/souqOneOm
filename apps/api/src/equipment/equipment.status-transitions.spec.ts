@@ -23,8 +23,13 @@ describe('EquipmentListingsService - Status Transitions', () => {
     userId: 'owner-1',
     title: 'Excavator CAT 320',
     status: 'ACTIVE' as ListingStatus,
-    listingType: 'EQUIPMENT_SALE',
+    dealType: 'SALE',
     equipmentType: 'EXCAVATOR',
+    price: 25000,
+    make: 'CAT',
+    model: '320',
+    year: 2022,
+    condition: 'USED',
     version: 1,
     governorateId: null,
     wilayaId: null,
@@ -36,6 +41,9 @@ describe('EquipmentListingsService - Status Transitions', () => {
         findUnique: jest.fn(),
         update: jest.fn(),
       },
+      equipmentListingImage: {
+        count: jest.fn().mockResolvedValue(1),
+      },
       equipmentListingStatusLog: {
         create: jest.fn(),
         findMany: jest.fn(),
@@ -43,6 +51,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
       outboxEvent: {
         create: jest.fn(),
       },
+      $executeRaw: jest.fn().mockResolvedValue(1),
       $transaction: jest.fn(async (cb: any) => cb(prismaMock)),
     };
 
@@ -102,7 +111,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
       prismaMock.equipmentListing.findUnique.mockResolvedValue({
         ...baseItem,
         status: 'ACTIVE',
-        listingType: 'EQUIPMENT_SALE',
+        dealType: 'SALE',
       });
       prismaMock.equipmentListing.update.mockResolvedValue({
         ...baseItem,
@@ -134,7 +143,8 @@ describe('EquipmentListingsService - Status Transitions', () => {
       prismaMock.equipmentListing.findUnique.mockResolvedValue({
         ...baseItem,
         status: 'ACTIVE',
-        listingType: 'EQUIPMENT_RENT',
+        dealType: 'RENTAL',
+        dailyPrice: 100,
       });
       prismaMock.equipmentListing.update.mockResolvedValue({
         ...baseItem,
@@ -198,7 +208,8 @@ describe('EquipmentListingsService - Status Transitions', () => {
       prismaMock.equipmentListing.findUnique.mockResolvedValue({
         ...baseItem,
         status: 'RENTED',
-        listingType: 'EQUIPMENT_RENT',
+        dealType: 'RENTAL',
+        dailyPrice: 100,
       });
       prismaMock.equipmentListing.update.mockResolvedValue({
         ...baseItem,
@@ -251,48 +262,49 @@ describe('EquipmentListingsService - Status Transitions', () => {
       prismaMock.equipmentListing.findUnique.mockResolvedValue({
         ...baseItem,
         status: 'ACTIVE',
-        listingType: 'EQUIPMENT_RENT',
+        dealType: 'RENTAL',
+        dailyPrice: 100,
       });
 
       await expect(
         service.update('eq-1', 'owner-1', { status: ListingStatus.SOLD }),
-      ).rejects.toThrow('INVALID_STATUS_TRANSITION: SOLD is only allowed for EQUIPMENT_SALE');
+      ).rejects.toThrow('INVALID_STATUS_TRANSITION: SOLD is only allowed for SALE');
     });
 
     it('rejects RENTED on EQUIPMENT_SALE listing', async () => {
       prismaMock.equipmentListing.findUnique.mockResolvedValue({
         ...baseItem,
         status: 'ACTIVE',
-        listingType: 'EQUIPMENT_SALE',
+        dealType: 'SALE',
       });
 
       await expect(
         service.update('eq-1', 'owner-1', { status: ListingStatus.RENTED }),
-      ).rejects.toThrow('INVALID_STATUS_TRANSITION: RENTED is only allowed for EQUIPMENT_RENT');
+      ).rejects.toThrow('INVALID_STATUS_TRANSITION: RENTED is only allowed for RENTAL');
     });
 
     it('rejects SOLD on EQUIPMENT_WANTED listing', async () => {
       prismaMock.equipmentListing.findUnique.mockResolvedValue({
         ...baseItem,
         status: 'ACTIVE',
-        listingType: 'EQUIPMENT_WANTED',
+        dealType: 'WANTED',
       });
 
       await expect(
         service.update('eq-1', 'owner-1', { status: ListingStatus.SOLD }),
-      ).rejects.toThrow('EQUIPMENT_WANTED listings may only transition between ACTIVE and ARCHIVED');
+      ).rejects.toThrow('WANTED listings may only transition between ACTIVE and ARCHIVED');
     });
 
     it('rejects RENTED on EQUIPMENT_WANTED listing', async () => {
       prismaMock.equipmentListing.findUnique.mockResolvedValue({
         ...baseItem,
         status: 'ACTIVE',
-        listingType: 'EQUIPMENT_WANTED',
+        dealType: 'WANTED',
       });
 
       await expect(
         service.update('eq-1', 'owner-1', { status: ListingStatus.RENTED }),
-      ).rejects.toThrow('EQUIPMENT_WANTED listings may only transition between ACTIVE and ARCHIVED');
+      ).rejects.toThrow('WANTED listings may only transition between ACTIVE and ARCHIVED');
     });
   });
 

@@ -66,9 +66,12 @@ describe('Chain Test — Parts (Real Meilisearch + Contract Gate)', () => {
         title: `${uniqueToken} Genuine`,
         description: 'Original brake pads for Toyota',
         partCategory: 'BRAKES',
+        dealType: 'SALE',
         condition: 'NEW',
+        isOriginal: true,
         price: 45,
         compatibleMakes: ['Toyota'],
+        images: ['https://example.com/part.jpg'],
         governorateId,
         wilayaId,
       })
@@ -79,7 +82,7 @@ describe('Chain Test — Parts (Real Meilisearch + Contract Gate)', () => {
 
     // List filter
     const listed = await request(app.getHttpServer())
-      .get('/api/parts?partCategory=BRAKES&condition=NEW&make=Toyota')
+      .get('/api/parts?partCategory=BRAKES&dealType=SALE&condition=NEW&make=Toyota')
       .set(CONTRACT_HEADERS)
       .expect(200);
     expect(listed.body.items.some((x: { id: string }) => x.id === id)).toBe(true);
@@ -87,7 +90,7 @@ describe('Chain Test — Parts (Real Meilisearch + Contract Gate)', () => {
     // Real outbox -> Bull -> Meilisearch + Home feed sync
     await relayOutboxAndWaitForSync(app, prisma, ENTITY_TYPES.SPARE_PART, id);
     const searched = await request(app.getHttpServer())
-      .get(`/api/search?q=${uniqueToken}&entityType=parts&make=Toyota`)
+      .get(`/api/search?q=${uniqueToken}&entityType=parts&dealType=SALE&make=Toyota`)
       .set(CONTRACT_HEADERS)
       .expect(200);
     expect(searched.body.items.some((h: { id: string }) => h.id === id)).toBe(true);
@@ -106,18 +109,19 @@ describe('Chain Test — Parts (Real Meilisearch + Contract Gate)', () => {
       .patch(`/api/parts/${id}`)
       .set('Authorization', `Bearer ${seller.accessToken}`)
       .set(CONTRACT_HEADERS)
-      .send({ partCategory: 'ENGINE', condition: 'USED' })
+      .send({ partCategory: 'ENGINE', dealType: 'WANTED', condition: 'USED' })
       .expect(200);
 
     // Real outbox -> Bull -> Meilisearch sync after edit
     await relayOutboxAndWaitForSync(app, prisma, ENTITY_TYPES.SPARE_PART, id);
     const searchedAfter = await request(app.getHttpServer())
-      .get(`/api/search?q=${uniqueToken}&entityType=parts&make=Toyota`)
+      .get(`/api/search?q=${uniqueToken}&entityType=parts&dealType=WANTED&make=Toyota`)
       .set(CONTRACT_HEADERS)
       .expect(200);
     const editedHit = searchedAfter.body.items.find((h: { id: string }) => h.id === id);
     expect(editedHit).toBeDefined();
     expect(editedHit.partCategory).toBe('ENGINE');
+    expect(editedHit.dealType).toBe('WANTED');
     expect(editedHit.condition).toBe('USED');
 
     // Filter again

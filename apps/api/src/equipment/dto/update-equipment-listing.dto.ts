@@ -1,15 +1,11 @@
 import {
-  IsString, IsOptional, IsEnum, IsInt, IsBoolean,
-  IsNumber, IsArray, Min, Max, MinLength, MaxLength, IsDateString, IsPositive
+  IsString, IsOptional, IsEnum, IsIn, IsInt, IsBoolean,
+  IsNumber, IsArray, Min, MinLength, MaxLength, IsDateString, IsPositive
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import { ListingStatus } from '@prisma/client';
-
-const EQUIPMENT_TYPES = [
-  'EXCAVATOR','CRANE','LOADER','BULLDOZER','FORKLIFT','CONCRETE_MIXER',
-  'GENERATOR','COMPRESSOR','SCAFFOLDING','WELDING_MACHINE','TRUCK',
-  'DUMP_TRUCK','WATER_TANKER','LIGHT_EQUIPMENT','OTHER_EQUIPMENT',
-];
+import { EquipmentType, ItemCondition, ListingStatus, ListingType } from '@prisma/client';
+import { DEAL_TYPE_BY_SECTION, DEAL_TYPE_INVALID_MESSAGE, MIN_LISTING_YEAR_BY_SECTION, minListingYearMessage } from '../../common/options';
+import { IsListingYear } from '../../common/validation/listing-year';
 
 export class UpdateEquipmentListingDto {
   /** Optimistic-concurrency token: the `version` the client last read. Mismatch -> 409. Optional for backward compatibility with existing mobile clients. */
@@ -21,23 +17,23 @@ export class UpdateEquipmentListingDto {
 
   @IsOptional() 
   @IsString() 
-  @MinLength(5)
-  @MaxLength(100)
+  @MaxLength(100, { message: 'العنوان يجب ألا يتجاوز 100 حرف' })
+  @MinLength(5, { message: 'العنوان يجب أن يكون 5 أحرف على الأقل' })
   title?: string;
 
   @IsOptional() 
   @IsString() 
-  @MinLength(10)
-  @MaxLength(2000)
+  @MaxLength(2000, { message: 'الوصف يجب ألا يتجاوز 2000 حرف' })
+  @MinLength(10, { message: 'الوصف يجب أن يكون 10 أحرف على الأقل' })
   description?: string;
 
   @IsOptional() 
-  @IsEnum(EQUIPMENT_TYPES, { message: 'نوع المعدة غير صالح' })
-  equipmentType?: string;
+  @IsEnum(EquipmentType, { message: 'نوع المعدة غير صالح' })
+  equipmentType?: EquipmentType;
 
   @IsOptional() 
-  @IsEnum(['EQUIPMENT_SALE', 'EQUIPMENT_RENT', 'EQUIPMENT_WANTED'])
-  listingType?: string;
+  @IsIn(DEAL_TYPE_BY_SECTION.equipment, { message: DEAL_TYPE_INVALID_MESSAGE })
+  dealType?: ListingType;
 
   @IsOptional()
   @IsString() 
@@ -53,13 +49,13 @@ export class UpdateEquipmentListingDto {
 
   @IsOptional()
   @IsInt() 
-  @Min(1970) 
-  @Max(new Date().getFullYear() + 1)
+  @Min(MIN_LISTING_YEAR_BY_SECTION.equipment, { message: minListingYearMessage('equipment') })
+  @IsListingYear()
   year?: number;
 
   @IsOptional()
-  @IsEnum(['NEW','USED','LIKE_NEW','GOOD','FAIR','POOR'])
-  condition?: string;
+  @IsEnum(ItemCondition, { message: 'حالة المعدة غير صالحة' })
+  condition?: ItemCondition;
 
   @IsOptional() @IsString() @MaxLength(50)
   capacity?: string;
@@ -103,7 +99,7 @@ export class UpdateEquipmentListingDto {
   @IsOptional() @IsBoolean()
   deliveryAvailable?: boolean;
 
-  // ── حقول EQUIPMENT_WANTED ──
+  // ── حقول WANTED ──
   @IsOptional()
   @IsNumber() 
   @Min(1)

@@ -15,6 +15,8 @@ const validPart = {
   governorateId: 1,
   wilayaId: 1,
   contactPhone: '+96899001122',
+  dealType: 'SALE',
+  images: ['https://example.com/oil-filter.jpg'],
 };
 
 describe('Parts API (e2e)', () => {

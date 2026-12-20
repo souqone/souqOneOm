@@ -7,7 +7,7 @@ afterAll(async () => { await closeTestApp(); });
 const validBus = {
   title: 'Mercedes Sprinter School Bus for sale',
   description: 'Well-maintained school bus, recently serviced with new tires and AC',
-  busListingType: 'BUS_SALE',
+  dealType: 'SALE',
   busType: 'SCHOOL_BUS',
   make: 'Mercedes',
   model: 'Sprinter',
@@ -20,6 +20,7 @@ const validBus = {
   price: 12000,
   governorateId: 1,
   wilayaId: 1,
+  images: ['https://example.com/bus.jpg'],
 };
 
 describe('Buses API (e2e)', () => {
@@ -34,8 +35,33 @@ describe('Buses API (e2e)', () => {
         .expect(201);
 
       expect(res.body.id).toBeDefined();
-      expect(res.body.busListingType).toBe('BUS_SALE');
+      expect(res.body.dealType).toBe('SALE');
       expect(res.body.busType).toBe('SCHOOL_BUS');
+      expect(res.body.images).toHaveLength(1);
+    });
+
+    it('should reject bus create without images with fieldErrors images REQUIRED', async () => {
+      const { accessToken } = await registerUser();
+      const { images: _ignored, ...withoutImages } = validBus;
+      const res = await request(getApp().getHttpServer())
+        .post('/api/buses')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send(withoutImages)
+        .expect(400);
+
+      expect(res.body.fieldErrors).toEqual(
+        expect.arrayContaining([expect.objectContaining({ field: 'images', code: 'REQUIRED' })]),
+      );
+    });
+
+    it('should reject bus create with more than maxImages (11) -> 400', async () => {
+      const { accessToken } = await registerUser();
+      const tooMany = Array.from({ length: 11 }, (_, i) => `https://example.com/bus-${i}.jpg`);
+      await request(getApp().getHttpServer())
+        .post('/api/buses')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send({ ...validBus, images: tooMany })
+        .expect(400);
     });
 
     it('should reject without auth', async () => {
@@ -45,12 +71,12 @@ describe('Buses API (e2e)', () => {
         .expect(401);
     });
 
-    it('should reject invalid busListingType', async () => {
+    it('should reject invalid dealType', async () => {
       const { accessToken } = await registerUser();
       await request(getApp().getHttpServer())
         .post('/api/buses')
         .set('Authorization', `Bearer ${accessToken}`)
-        .send({ ...validBus, busListingType: 'INVALID' })
+        .send({ ...validBus, dealType: 'INVALID' })
         .expect(400);
     });
 
@@ -98,7 +124,7 @@ describe('Buses API (e2e)', () => {
       res.body.items.forEach((b: any) => expect(b.busType).toBe('SCHOOL_BUS'));
     });
 
-    it('should filter by busListingType', async () => {
+    it('should filter by dealType', async () => {
       const { accessToken } = await registerUser();
       await request(getApp().getHttpServer())
         .post('/api/buses')
@@ -106,10 +132,10 @@ describe('Buses API (e2e)', () => {
         .send(validBus);
 
       const res = await request(getApp().getHttpServer())
-        .get('/api/buses?busListingType=BUS_SALE')
+        .get('/api/buses?dealType=SALE')
         .expect(200);
 
-      res.body.items.forEach((b: any) => expect(b.busListingType).toBe('BUS_SALE'));
+      res.body.items.forEach((b: any) => expect(b.dealType).toBe('SALE'));
     });
 
     it('should support search', async () => {
@@ -279,6 +305,25 @@ describe('Buses API (e2e)', () => {
         .delete(`/api/buses/${created.body.id}`)
         .set('Authorization', `Bearer ${accessToken}`)
         .expect(200);
+    });
+
+    it('should reject deleting the last image of an ACTIVE bus -> 400', async () => {
+      const { accessToken } = await registerUser();
+      const created = await request(getApp().getHttpServer())
+        .post('/api/buses')
+        .set('Authorization', `Bearer ${accessToken}`)
+        .send(validBus)
+        .expect(201);
+
+      const imageId = created.body.images[0].id;
+      const res = await request(getApp().getHttpServer())
+        .delete(`/api/buses/images/${imageId}`)
+        .set('Authorization', `Bearer ${accessToken}`)
+        .expect(400);
+
+      expect(res.body.fieldErrors).toEqual(
+        expect.arrayContaining([expect.objectContaining({ field: 'images', code: 'REQUIRED' })]),
+      );
     });
 
     it('should reject delete by different user', async () => {

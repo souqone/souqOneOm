@@ -1,7 +1,5 @@
 import {
-  BusListingType,
   BusType,
-  EquipmentListingType,
   EquipmentType,
   FuelType,
   ItemCondition,
@@ -14,6 +12,7 @@ import {
   Transmission,
 } from '@prisma/client';
 import { BODY_TYPE_LABELS, BODY_TYPES, BodyType } from './body-type.options';
+import { DEAL_TYPE_BY_SECTION, DealTypeSection } from './deal-type.options';
 import {
   CANCELLATION_POLICIES,
   CANCELLATION_POLICY_LABELS,
@@ -29,12 +28,24 @@ import {
   SERVICE_SPECIALIZATION_LABELS,
   SERVICE_SPECIALIZATIONS,
 } from './service-specializations.options';
-
-const BUS_LISTING_TYPE_LABELS: Record<BusListingType, string> = {
-  BUS_SALE: 'للبيع',
-  BUS_SALE_WITH_CONTRACT: 'بيع مع عقد تشغيل',
-  BUS_RENT: 'تأجير',
-};
+import {
+  COMPATIBLE_VEHICLE_TYPE_LABELS,
+  COMPATIBLE_VEHICLE_TYPES,
+  CompatibleVehicleTypeOption,
+  PART_QUANTITY_LABELS,
+  PART_QUANTITIES,
+  PartQuantityOption,
+  WARRANTY_DURATION_LABELS,
+  WARRANTY_DURATIONS,
+  WarrantyDurationOption,
+  WORKING_DAYS,
+  WorkingDayOption,
+} from './part-service.options';
+import {
+  ImageLimitsSection,
+  MAX_IMAGES_BY_SECTION,
+} from './image-limits.options';
+import { ListingYearSection, MIN_LISTING_YEAR_BY_SECTION } from './listing-year.options';
 
 const BUS_TYPE_LABELS: Record<BusType, string> = {
   MINI_BUS: 'ميني باص',
@@ -44,10 +55,10 @@ const BUS_TYPE_LABELS: Record<BusType, string> = {
   SCHOOL_BUS: 'حافلة مدرسية',
 };
 
-const EQUIPMENT_LISTING_TYPE_LABELS: Record<EquipmentListingType, string> = {
-  EQUIPMENT_SALE: 'معدة للبيع',
-  EQUIPMENT_RENT: 'معدة للإيجار',
-  EQUIPMENT_WANTED: 'مطلوب معدة',
+const DEAL_TYPE_LABELS: Record<ListingType, string> = {
+  SALE: 'للبيع',
+  RENTAL: 'للإيجار',
+  WANTED: 'مطلوب',
 };
 
 const EQUIPMENT_TYPE_LABELS: Record<EquipmentType, string> = {
@@ -82,12 +93,6 @@ const ITEM_CONDITION_LABELS: Record<ItemCondition, string> = {
   GOOD: 'جيد',
   FAIR: 'مقبول',
   POOR: 'للصيانة أو قطع غيار',
-};
-
-const LISTING_TYPE_LABELS: Record<ListingType, string> = {
-  SALE: 'للبيع',
-  RENTAL: 'للإيجار',
-  WANTED: 'مطلوب',
 };
 
 const OPERATOR_TYPE_LABELS: Record<OperatorType, string> = {
@@ -143,46 +148,52 @@ const TRANSMISSION_LABELS: Record<Transmission, string> = {
 
 export interface OptionsContractLabels {
   bodyType: Record<BodyType, string>;
-  busListingType: Record<BusListingType, string>;
   busType: Record<BusType, string>;
   cancellationPolicy: Record<CancellationPolicy, string>;
+  compatibleVehicleTypes: Record<CompatibleVehicleTypeOption, string>;
+  dealType: Record<ListingType, string>;
   driveType: Record<DriveType, string>;
-  equipmentListingType: Record<EquipmentListingType, string>;
   equipmentMake: Record<EquipmentMakeKey, string>;
   equipmentType: Record<EquipmentType, string>;
   fuelType: Record<FuelType, string>;
   itemCondition: Record<ItemCondition, string>;
-  listingType: Record<ListingType, string>;
   operatorType: Record<OperatorType, string>;
   partCategory: Record<PartCategory, string>;
   partCondition: Record<PartCondition, string>;
+  partQuantity: Record<PartQuantityOption, string>;
   providerType: Record<ProviderType, string>;
   serviceSpecializations: Record<string, string>;
   serviceType: Record<ServiceType, string>;
   transmission: Record<Transmission, string>;
+  warrantyDuration: Record<WarrantyDurationOption, string>;
 }
 
 export interface OptionsContract {
   bodyType: BodyType[];
-  busListingType: BusListingType[];
   busType: BusType[];
   cancellationPolicy: CancellationPolicy[];
+  compatibleVehicleTypes: CompatibleVehicleTypeOption[];
+  dealType: ListingType[];
+  dealTypeBySection: Record<DealTypeSection, ListingType[]>;
   driveType: DriveType[];
-  equipmentListingType: EquipmentListingType[];
   equipmentMake: EquipmentMakeKey[];
   equipmentType: EquipmentType[];
   fuelType: FuelType[];
   itemCondition: ItemCondition[];
   labels: OptionsContractLabels;
-  listingType: ListingType[];
+  maxImages: Record<ImageLimitsSection, number>;
+  minListingYear: Record<ListingYearSection, number>;
   operatorType: OperatorType[];
   partCategory: PartCategory[];
   partCondition: PartCondition[];
+  partQuantity: PartQuantityOption[];
   providerType: ProviderType[];
   serviceSpecializations: Record<ServiceType, string[]>;
   serviceType: ServiceType[];
   transmission: Transmission[];
   version: 2;
+  warrantyDuration: WarrantyDurationOption[];
+  workingDays: WorkingDayOption[];
 }
 
 function sortRecordKeys<V>(record: Record<string, readonly V[]>): Record<string, V[]> {
@@ -208,39 +219,46 @@ function sortStringRecord<K extends string>(record: Record<K, string>): Record<K
 export function buildOptionsContract(): OptionsContract {
   return {
     bodyType: [...BODY_TYPES],
-    busListingType: Object.values(BusListingType),
     busType: Object.values(BusType),
     cancellationPolicy: [...CANCELLATION_POLICIES],
+    compatibleVehicleTypes: [...COMPATIBLE_VEHICLE_TYPES],
+    dealType: Object.values(ListingType),
+    dealTypeBySection: sortRecordKeys(DEAL_TYPE_BY_SECTION) as Record<
+      DealTypeSection,
+      ListingType[]
+    >,
     driveType: [...DRIVE_TYPES],
-    equipmentListingType: Object.values(EquipmentListingType),
     equipmentMake: [...EQUIPMENT_MAKE_KEYS],
     equipmentType: Object.values(EquipmentType),
     fuelType: Object.values(FuelType),
     itemCondition: Object.values(ItemCondition),
     labels: {
       bodyType: sortStringRecord(BODY_TYPE_LABELS),
-      busListingType: sortStringRecord(BUS_LISTING_TYPE_LABELS),
       busType: sortStringRecord(BUS_TYPE_LABELS),
       cancellationPolicy: sortStringRecord(CANCELLATION_POLICY_LABELS),
+      compatibleVehicleTypes: sortStringRecord(COMPATIBLE_VEHICLE_TYPE_LABELS),
+      dealType: sortStringRecord(DEAL_TYPE_LABELS),
       driveType: sortStringRecord(DRIVE_TYPE_LABELS),
-      equipmentListingType: sortStringRecord(EQUIPMENT_LISTING_TYPE_LABELS),
       equipmentMake: sortStringRecord(EQUIPMENT_MAKE_LABELS),
       equipmentType: sortStringRecord(EQUIPMENT_TYPE_LABELS),
       fuelType: sortStringRecord(FUEL_TYPE_LABELS),
       itemCondition: sortStringRecord(ITEM_CONDITION_LABELS),
-      listingType: sortStringRecord(LISTING_TYPE_LABELS),
       operatorType: sortStringRecord(OPERATOR_TYPE_LABELS),
       partCategory: sortStringRecord(PART_CATEGORY_LABELS),
       partCondition: sortStringRecord(PART_CONDITION_LABELS),
+      partQuantity: sortStringRecord(PART_QUANTITY_LABELS),
       providerType: sortStringRecord(PROVIDER_TYPE_LABELS),
       serviceSpecializations: sortStringRecord(SERVICE_SPECIALIZATION_LABELS),
       serviceType: sortStringRecord(SERVICE_TYPE_LABELS),
       transmission: sortStringRecord(TRANSMISSION_LABELS),
+      warrantyDuration: sortStringRecord(WARRANTY_DURATION_LABELS),
     },
-    listingType: Object.values(ListingType),
+    maxImages: { ...MAX_IMAGES_BY_SECTION },
+    minListingYear: { ...MIN_LISTING_YEAR_BY_SECTION },
     operatorType: Object.values(OperatorType),
     partCategory: Object.values(PartCategory),
     partCondition: Object.values(PartCondition),
+    partQuantity: [...PART_QUANTITIES],
     providerType: Object.values(ProviderType),
     serviceSpecializations: sortRecordKeys(SERVICE_SPECIALIZATIONS) as Record<
       ServiceType,
@@ -249,5 +267,7 @@ export function buildOptionsContract(): OptionsContract {
     serviceType: Object.values(ServiceType),
     transmission: Object.values(Transmission),
     version: 2,
+    warrantyDuration: [...WARRANTY_DURATIONS],
+    workingDays: [...WORKING_DAYS],
   };
 }

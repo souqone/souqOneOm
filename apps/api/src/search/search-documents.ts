@@ -95,7 +95,7 @@ function buildListing(l: ListingRow): SearchDocument {
   return {
     id: l.id, title: l.title, slug: l.slug, description: l.description,
     make: l.make, model: l.model, year: l.year, mileage: l.mileage,
-    fuelType: l.fuelType, transmission: l.transmission, condition: l.condition, listingType: l.listingType,
+    fuelType: l.fuelType, transmission: l.transmission, condition: l.condition, dealType: l.dealType,
     price: l.price, dailyPrice: l.dailyPrice, monthlyPrice: l.monthlyPrice, currency: l.currency,
     isPriceNegotiable: l.isPriceNegotiable, withDriver: l.withDriver,
     isPremium: l.isPremium, status: l.status, viewCount: l.viewCount, createdAt: l.createdAt,
@@ -108,7 +108,7 @@ function buildListing(l: ListingRow): SearchDocument {
 function buildPart(p: PartRow): SearchDocument {
   return {
     id: p.id, title: p.title, slug: p.slug, description: p.description,
-    partCategory: p.partCategory, condition: p.condition, partNumber: p.partNumber,
+    partCategory: p.partCategory, dealType: p.dealType, condition: p.condition, partNumber: p.partNumber,
     compatibleMakes: p.compatibleMakes, compatibleModels: p.compatibleModels ?? [],
     yearFrom: p.yearFrom, yearTo: p.yearTo,
     price: p.price, currency: p.currency, isPriceNegotiable: p.isPriceNegotiable,
@@ -136,7 +136,7 @@ function buildService(s: ServiceRow): SearchDocument {
 function buildBus(b: BusRow): SearchDocument {
   return {
     id: b.id, title: b.title, slug: b.slug, description: b.description,
-    busListingType: b.busListingType, busType: b.busType, make: b.make, model: b.model, year: b.year,
+    dealType: b.dealType, hasContract: b.hasContract, busType: b.busType, make: b.make, model: b.model, year: b.year,
     condition: b.condition, mileage: b.mileage, transmission: b.transmission, capacity: b.capacity,
     price: b.price, dailyPrice: b.dailyPrice, monthlyPrice: b.monthlyPrice, currency: b.currency,
     isPriceNegotiable: b.isPriceNegotiable, withDriver: b.withDriver,
@@ -150,7 +150,7 @@ function buildBus(b: BusRow): SearchDocument {
 function buildEquipment(e: EquipmentRow): SearchDocument {
   return {
     id: e.id, title: e.title, slug: e.slug, description: e.description,
-    equipmentType: e.equipmentType, listingType: e.listingType, make: e.make, model: e.model, year: e.year,
+    equipmentType: e.equipmentType, dealType: e.dealType, make: e.make, model: e.model, year: e.year,
     condition: e.condition, hoursUsed: e.hoursUsed,
     price: e.price, dailyPrice: e.dailyPrice, monthlyPrice: e.monthlyPrice,
     budgetMin: e.budgetMin, budgetMax: e.budgetMax, currency: e.currency, isPriceNegotiable: e.isPriceNegotiable,

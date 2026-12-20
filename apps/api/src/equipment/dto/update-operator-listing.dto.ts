@@ -2,7 +2,7 @@ import {
   IsString, IsOptional, IsEnum, IsInt, IsBoolean,
   IsNumber, IsArray, Min, MinLength, MaxLength, IsPositive, ArrayMinSize
 } from 'class-validator';
-import { EquipmentType } from '@prisma/client';
+import { EquipmentType, OperatorType } from '@prisma/client';
 
 export class UpdateOperatorListingDto {
   @IsOptional()
@@ -18,8 +18,8 @@ export class UpdateOperatorListingDto {
   description?: string;
 
   @IsOptional()
-  @IsEnum(['DRIVER', 'OPERATOR', 'TECHNICIAN', 'MAINTENANCE'])
-  operatorType?: string;
+  @IsEnum(OperatorType, { message: 'نوع الخدمة غير صالح' })
+  operatorType?: OperatorType;
 
   @IsOptional() @IsArray() @IsString({ each: true })
   specializations?: string[];

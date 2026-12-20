@@ -9,6 +9,13 @@ import {
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { LISTING_EVENTS, ListingEventPayload } from '../common/events/listing.events';
 import { Prisma, ReportTargetType } from '@prisma/client';
+import { throwFieldValidationError } from '../common/validation/field-error.helper';
+import {
+  areImagesOptional,
+  assertListingHasImagesForActive,
+  assertListingHasImagesForCreate,
+  lockListingRow,
+} from '../common/validation/listing-images.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { CreatePartDto } from './dto/create-part.dto';
@@ -35,6 +42,7 @@ import {
 } from '../common/utils/similar-listings.util';
 import { incrementViewCount } from '../common/utils/view-count.helper';
 import { PartMakesNormalizer } from './part-makes.normalizer';
+import { assertSectionDealType, MAX_IMAGES_BY_SECTION } from '../common/options';
 
 @Injectable()
 export class PartsService {
@@ -80,6 +88,22 @@ export class PartsService {
     });
     await this.sellerContactGate.assertCanPublish(sellerId);
     const cleanDto = stripDeprecatedContactFields(dto);
+    assertSectionDealType('parts', cleanDto.dealType);
+    if (cleanDto.yearFrom != null && cleanDto.yearTo != null && cleanDto.yearTo < cleanDto.yearFrom) {
+      throwFieldValidationError(
+        'yearTo',
+        'OUT_OF_RANGE',
+        'سنة النهاية يجب أن تكون أكبر من أو تساوي سنة البداية',
+      );
+    }
+    assertListingHasImagesForCreate('parts', cleanDto.images, cleanDto.dealType);
+    if (cleanDto.images && cleanDto.images.length > MAX_IMAGES_BY_SECTION.parts) {
+      throwFieldValidationError(
+        'images',
+        'OUT_OF_RANGE',
+        `لا يمكن تجاوز ${MAX_IMAGES_BY_SECTION.parts} صور`,
+      );
+    }
     await this.geoService.validateLocationPair(cleanDto.governorateId, cleanDto.wilayaId);
 
     const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
@@ -109,13 +133,14 @@ export class PartsService {
           slug,
           description: dto.description,
           partCategory: dto.partCategory,
-          condition: dto.condition ?? 'USED',
+          dealType: cleanDto.dealType,
+          condition: cleanDto.condition,
           partNumber: dto.partNumber,
           compatibleMakes: normalizedMakes,
           compatibleModels: dto.compatibleModels ?? [],
           yearFrom: dto.yearFrom,
           yearTo: dto.yearTo,
-          isOriginal: dto.isOriginal ?? false,
+          isOriginal: cleanDto.isOriginal,
           price: new Prisma.Decimal(dto.price),
           currency: dto.currency ?? 'OMR',
           isPriceNegotiable: dto.isPriceNegotiable ?? false,
@@ -199,6 +224,10 @@ export class PartsService {
       ];
     }
     if (query.partCategory) where.partCategory = query.partCategory;
+    if (query.dealType) {
+      assertSectionDealType('parts', query.dealType);
+      where.dealType = query.dealType;
+    }
     if (query.condition) where.condition = query.condition;
     if (query.make) {
       const normalizedMake = await this.partMakesNormalizer.resolveFilterMake(query.make);
@@ -373,12 +402,25 @@ export class PartsService {
     if (dto.title !== undefined) data.title = dto.title;
     if (dto.description !== undefined) data.description = dto.description;
     if (dto.partCategory !== undefined) data.partCategory = dto.partCategory;
+    const effectiveDealType = dto.dealType ?? part.dealType;
+    assertSectionDealType('parts', effectiveDealType);
+    if (dto.dealType !== undefined) data.dealType = dto.dealType;
     if (dto.condition !== undefined) data.condition = dto.condition;
     if (dto.partNumber !== undefined) data.partNumber = dto.partNumber;
     if (dto.compatibleMakes !== undefined) {
       data.compatibleMakes = await this.partMakesNormalizer.normalize(dto.compatibleMakes);
     }
     if (dto.compatibleModels !== undefined) data.compatibleModels = dto.compatibleModels;
+    const effectiveYearFrom = dto.yearFrom !== undefined ? dto.yearFrom : part.yearFrom;
+    const effectiveYearTo = dto.yearTo !== undefined ? dto.yearTo : part.yearTo;
+    if (effectiveYearFrom != null && effectiveYearTo != null && effectiveYearTo < effectiveYearFrom) {
+      throwFieldValidationError(
+        'yearTo',
+        'OUT_OF_RANGE',
+        'سنة النهاية يجب أن تكون أكبر من أو تساوي سنة البداية',
+      );
+    }
+
     if (dto.yearFrom !== undefined) data.yearFrom = dto.yearFrom;
     if (dto.yearTo !== undefined) data.yearTo = dto.yearTo;
     if (dto.isOriginal !== undefined) data.isOriginal = dto.isOriginal;
@@ -409,6 +451,21 @@ export class PartsService {
     let updated;
     try {
       updated = await this.prisma.$transaction(async (tx) => {
+        if (dto.dealType !== undefined) {
+          await lockListingRow(tx, 'parts', id);
+          const locked = await tx.sparePart.findUnique({
+            where: { id },
+            select: { status: true, dealType: true },
+          });
+          if (!locked) {
+            throw new NotFoundException('قطعة الغيار غير موجودة');
+          }
+          const effectiveLockedDealType = dto.dealType ?? locked.dealType;
+          if (locked.status === 'ACTIVE' && !areImagesOptional('parts', effectiveLockedDealType)) {
+            const imageCount = await tx.sparePartImage.count({ where: { sparePartId: id } });
+            assertListingHasImagesForActive('parts', imageCount, effectiveLockedDealType);
+          }
+        }
         const res = await tx.sparePart.update({
           where: whereClause,
           data,

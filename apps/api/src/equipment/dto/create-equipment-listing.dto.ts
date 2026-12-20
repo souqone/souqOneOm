@@ -1,52 +1,49 @@
 import {
-  IsString, IsOptional, IsEnum, IsInt, IsBoolean,
-  IsNumber, IsArray, Min, Max, MinLength, MaxLength, IsDateString, IsPositive, ValidateIf
+  IsString, IsOptional, IsEnum, IsIn, IsInt, IsBoolean,
+  IsNumber, IsArray, Min, MinLength, MaxLength, IsDateString, IsPositive, ValidateIf, ArrayMaxSize
 } from 'class-validator';
-
-const EQUIPMENT_TYPES = [
-  'EXCAVATOR','CRANE','LOADER','BULLDOZER','FORKLIFT','CONCRETE_MIXER',
-  'GENERATOR','COMPRESSOR','SCAFFOLDING','WELDING_MACHINE','TRUCK',
-  'DUMP_TRUCK','WATER_TANKER','LIGHT_EQUIPMENT','OTHER_EQUIPMENT',
-];
+import { EquipmentType, ItemCondition, ListingType } from '@prisma/client';
+import { DEAL_TYPE_BY_SECTION, DEAL_TYPE_INVALID_MESSAGE, MAX_IMAGES_BY_SECTION, MIN_LISTING_YEAR_BY_SECTION, minListingYearMessage } from '../../common/options';
+import { IsListingYear } from '../../common/validation/listing-year';
 
 export class CreateEquipmentListingDto {
   @IsString() 
-  @MinLength(5, { message: 'العنوان يجب أن يكون 5 أحرف على الأقل' })
   @MaxLength(100, { message: 'العنوان يجب ألا يتجاوز 100 حرف' })
+  @MinLength(5, { message: 'العنوان يجب أن يكون 5 أحرف على الأقل' })
   title!: string;
 
   @IsString() 
-  @MinLength(10, { message: 'الوصف يجب أن يكون 10 أحرف على الأقل' })
   @MaxLength(2000, { message: 'الوصف يجب ألا يتجاوز 2000 حرف' })
+  @MinLength(10, { message: 'الوصف يجب أن يكون 10 أحرف على الأقل' })
   description!: string;
 
-  @IsEnum(EQUIPMENT_TYPES, { message: 'نوع المعدة غير صالح' })
-  equipmentType!: string;
+  @IsEnum(EquipmentType, { message: 'نوع المعدة غير صالح' })
+  equipmentType!: EquipmentType;
 
-  @IsEnum(['EQUIPMENT_SALE', 'EQUIPMENT_RENT', 'EQUIPMENT_WANTED'], { message: 'نوع الإعلان غير صالح' })
-  listingType!: string;
+  @IsIn(DEAL_TYPE_BY_SECTION.equipment, { message: DEAL_TYPE_INVALID_MESSAGE })
+  dealType!: ListingType;
 
-  @ValidateIf((o: any) => o.listingType !== 'EQUIPMENT_WANTED')
+  @ValidateIf((o: CreateEquipmentListingDto) => o.dealType !== 'WANTED')
   @IsString() 
   @MinLength(2) 
   @MaxLength(50)
   make?: string;
 
-  @ValidateIf((o: any) => o.listingType !== 'EQUIPMENT_WANTED')
+  @ValidateIf((o: CreateEquipmentListingDto) => o.dealType !== 'WANTED')
   @IsString() 
   @MinLength(2) 
   @MaxLength(50)
   model?: string;
 
-  @ValidateIf((o: any) => o.listingType !== 'EQUIPMENT_WANTED')
+  @ValidateIf((o: CreateEquipmentListingDto) => o.dealType !== 'WANTED')
   @IsInt() 
-  @Min(1970) 
-  @Max(new Date().getFullYear() + 1)
+  @Min(MIN_LISTING_YEAR_BY_SECTION.equipment, { message: minListingYearMessage('equipment') })
+  @IsListingYear()
   year?: number;
 
-  @ValidateIf((o: any) => o.listingType !== 'EQUIPMENT_WANTED')
-  @IsEnum(['NEW','USED','LIKE_NEW','GOOD','FAIR','POOR'])
-  condition?: string;
+  @ValidateIf((o: CreateEquipmentListingDto) => o.dealType !== 'WANTED')
+  @IsEnum(ItemCondition, { message: 'حالة المعدة غير صالحة' })
+  condition?: ItemCondition;
 
   @IsOptional() @IsString() @MaxLength(50)
   capacity?: string;
@@ -64,19 +61,19 @@ export class CreateEquipmentListingDto {
   features?: string[];
 
   // ── سعر البيع ──
-  @ValidateIf((o: any) => o.listingType === 'EQUIPMENT_SALE')
+  @ValidateIf((o: CreateEquipmentListingDto) => o.dealType === 'SALE')
   @IsNumber() 
   @Min(1)
   price?: number;
 
   // ── سعر الإيجار الاسترشادي ──
-  @ValidateIf((o: any) => o.listingType === 'EQUIPMENT_RENT')
+  @ValidateIf((o: CreateEquipmentListingDto) => o.dealType === 'RENTAL')
   @IsOptional()
   @IsNumber() 
   @Min(1)
   dailyPrice?: number;
 
-  @ValidateIf((o: any) => o.listingType === 'EQUIPMENT_RENT')
+  @ValidateIf((o: CreateEquipmentListingDto) => o.dealType === 'RENTAL')
   @IsOptional()
   @IsNumber() 
   @Min(1)
@@ -94,14 +91,14 @@ export class CreateEquipmentListingDto {
   @IsOptional() @IsBoolean()
   deliveryAvailable?: boolean;
 
-  // ── حقول EQUIPMENT_WANTED ──
-  @ValidateIf((o: any) => o.listingType === 'EQUIPMENT_WANTED')
+  // ── حقول WANTED ──
+  @ValidateIf((o: CreateEquipmentListingDto) => o.dealType === 'WANTED')
   @IsOptional()
   @IsNumber() 
   @Min(1)
   budgetMin?: number;
 
-  @ValidateIf((o: any) => o.listingType === 'EQUIPMENT_WANTED')
+  @ValidateIf((o: CreateEquipmentListingDto) => o.dealType === 'WANTED')
   @IsNumber() 
   @Min(1)
   budgetMax?: number;
@@ -115,7 +112,7 @@ export class CreateEquipmentListingDto {
   @IsOptional() @IsDateString()
   endDate?: string;
 
-  @ValidateIf((o: any) => o.listingType === 'EQUIPMENT_WANTED')
+  @ValidateIf((o: CreateEquipmentListingDto) => o.dealType === 'WANTED')
   @IsInt() 
   @Min(1)
   quantity?: number;
@@ -149,6 +146,6 @@ export class CreateEquipmentListingDto {
   @IsOptional() @IsBoolean()
   whatsappEnabled?: boolean;
 
-  @IsOptional() @IsArray() @IsString({ each: true })
+  @IsOptional() @IsArray() @ArrayMaxSize(MAX_IMAGES_BY_SECTION.equipment, { message: `لا يمكن تجاوز ${MAX_IMAGES_BY_SECTION.equipment} صور` }) @IsString({ each: true })
   images?: string[];
 }

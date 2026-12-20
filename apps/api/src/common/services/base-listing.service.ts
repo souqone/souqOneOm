@@ -4,7 +4,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { ListingStatus, Prisma } from '@prisma/client';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../../redis/redis.service';
@@ -23,6 +23,10 @@ import {
   VisibilityViewer,
 } from '../public-visibility';
 import { UserBlocksService } from '../../moderation/user-blocks.service';
+import {
+  assertListingHasImagesForActive,
+  ImageGuardSection,
+} from '../validation/listing-images.guard';
 
 export interface ListingConfig {
   /** Prisma model accessor name, e.g. 'carService' */
@@ -57,6 +61,20 @@ const DETAIL_CACHE_TTL = 600;  // 10 minutes
  *  4. Implement `buildWhereFilter(query)` — maps query DTO → Prisma where clause
  *  5. Optionally implement `getListInclude()` / `getDetailInclude()` for custom includes
  */
+export type BaseListingRow = {
+  id: string;
+  userId: string;
+  status: string;
+  version: number;
+  deletedAt: Date | null;
+  hiddenByOwnerStatus?: boolean;
+};
+
+export type BaseListingUpdateHooks = {
+  beforeWrite?: (tx: Prisma.TransactionClient, existing: BaseListingRow) => Promise<void>;
+  writeRelatedInTx?: (tx: Prisma.TransactionClient) => Promise<void>;
+};
+
 export abstract class BaseListingService {
   protected readonly logger: Logger;
 
@@ -76,6 +94,10 @@ export abstract class BaseListingService {
   protected abstract buildCreateData(dto: any, slug: string, userId: string): any;
   protected abstract buildMeiliDoc(item: any): Record<string, any>;
   protected abstract buildWhereFilter(query: any): any;
+  protected abstract findUniqueInTx(
+    tx: Prisma.TransactionClient,
+    id: string,
+  ): Promise<BaseListingRow | null>;
 
   // ──────────────────────────────────
   // Prisma model accessor (dynamic)
@@ -304,24 +326,17 @@ export abstract class BaseListingService {
   // ══════════════════════════════════
   // UPDATE (safe field mapping)
   // ══════════════════════════════════
-  async update(id: string, userId: string, dto: Record<string, any>) {
-    const existing = await this.model.findUnique({ where: { id } });
-    if (!existing || existing.deletedAt) throw new NotFoundException(this.config.notFoundMsg);
-    if (existing.userId !== userId)
-      throw new ForbiddenException('غير مصرح لك بتعديل هذا الإعلان');
-
+  async update(
+    id: string,
+    userId: string,
+    dto: Record<string, any>,
+    hooks?: BaseListingUpdateHooks,
+  ) {
     const data: Record<string, unknown> = {};
     const decimals = new Set(this.config.decimalFields ?? []);
     const dates = new Set(this.config.dateFields ?? []);
 
     const cleanDto = stripDeprecatedContactFields(dto);
-    const becomesPublicActive =
-      cleanDto.status === 'ACTIVE' &&
-      (existing.status !== 'ACTIVE' || existing.hiddenByOwnerStatus === true);
-
-    if (cleanDto.status === 'ACTIVE' && this.sellerContactGate) {
-      await this.sellerContactGate.assertCanPublish(userId);
-    }
     for (const [key, val] of Object.entries(cleanDto)) {
       if (val === undefined || key === 'version') continue;
       if (decimals.has(key)) {
@@ -334,9 +349,6 @@ export abstract class BaseListingService {
       }
     }
 
-    if (cleanDto.version != null && existing.version !== cleanDto.version) {
-      throw new ConflictException('تم تعديل الإعلان من قبل مستخدم آخر أو أن النسخة غير متطابقة.');
-    }
     data.version = { increment: 1 };
 
     const guardVersion = cleanDto.version != null ? cleanDto.version : undefined;
@@ -347,8 +359,34 @@ export abstract class BaseListingService {
     let updated;
     try {
       updated = await this.prisma.$transaction(async (tx) => {
+        await this.lockRowInTx(tx, id);
+
+        const existing = await this.findUniqueInTx(tx, id);
+        if (!existing || existing.deletedAt) throw new NotFoundException(this.config.notFoundMsg);
+        if (existing.userId !== userId)
+          throw new ForbiddenException('غير مصرح لك بتعديل هذا الإعلان');
+
+        const becomesPublicActive =
+          cleanDto.status === 'ACTIVE' &&
+          (existing.status !== 'ACTIVE' || existing.hiddenByOwnerStatus === true);
+
+        if (cleanDto.status === 'ACTIVE' && this.sellerContactGate) {
+          await this.sellerContactGate.assertCanPublish(userId);
+        }
+
+        if (cleanDto.version != null && existing.version !== cleanDto.version) {
+          throw new ConflictException('تم تعديل الإعلان من قبل مستخدم آخر أو أن النسخة غير متطابقة.');
+        }
+
+        if (hooks?.beforeWrite) {
+          await hooks.beforeWrite(tx, existing);
+        }
+
         if (becomesPublicActive && this.activeListingsLimitService) {
           await this.activeListingsLimitService.assertWithinLimit(userId, tx, this.config.vertical ?? 'services');
+        }
+        if (hooks?.writeRelatedInTx) {
+          await hooks.writeRelatedInTx(tx);
         }
         const res = await (tx as any)[this.config.modelName].update({
           where: whereClause,
@@ -433,8 +471,26 @@ export abstract class BaseListingService {
     return { message: 'تم حذف الإعلان بنجاح' };
   }
 
+  protected abstract readonly imageSection: ImageGuardSection;
+
+  protected abstract lockRowInTx(
+    tx: Prisma.TransactionClient,
+    id: string,
+  ): Promise<void>;
+
+  protected abstract countImagesInTx(
+    tx: Prisma.TransactionClient,
+    id: string,
+  ): Promise<number>;
+
+  protected abstract updateStatusInTx(
+    tx: Prisma.TransactionClient,
+    id: string,
+    status: ListingStatus,
+  ): Promise<{ id: string; title: string; userId?: string; sellerId?: string }>;
+
   // ══════════════════════════════════
-  // TOGGLE STATUS (ACTIVE ↔ INACTIVE)
+  // TOGGLE STATUS (ACTIVE ↔ ARCHIVED)
   // ══════════════════════════════════
   async toggleStatus(id: string, userId: string) {
     const existing = await this.model.findUnique({ where: { id } });
@@ -442,18 +498,20 @@ export abstract class BaseListingService {
     if (existing.userId !== userId)
       throw new ForbiddenException('غير مصرح لك بتعديل حالة هذا الإعلان');
 
-    const newStatus = existing.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
+    const newStatus: ListingStatus = existing.status === 'ACTIVE' ? 'ARCHIVED' : 'ACTIVE';
     if (newStatus === 'ACTIVE' && this.sellerContactGate) {
       await this.sellerContactGate.assertCanPublish(userId);
     }
     const updated = await this.prisma.$transaction(async (tx) => {
+      await this.lockRowInTx(tx, id);
+      if (newStatus === 'ACTIVE') {
+        const imageCount = await this.countImagesInTx(tx, id);
+        assertListingHasImagesForActive(this.imageSection, imageCount, existing.dealType);
+      }
       if (newStatus === 'ACTIVE' && this.activeListingsLimitService) {
         await this.activeListingsLimitService.assertWithinLimit(userId, tx, this.config.vertical ?? 'services');
       }
-      const res = await (tx as any)[this.config.modelName].update({
-        where: { id },
-        data: { status: newStatus },
-      });
+      const res = await this.updateStatusInTx(tx, id, newStatus);
 
       await tx.outboxEvent.create({
         data: {

@@ -1,12 +1,18 @@
 import { BadRequestException, ConflictException, HttpStatus, Injectable, Optional } from '@nestjs/common';
-import { Prisma, ReportTargetType, ServiceType } from '@prisma/client';
-import { isValidServiceSpecialization } from '../common/options';
+import { ListingStatus, Prisma, ReportTargetType, ServiceType } from '@prisma/client';
+import { isValidServiceSpecialization, MAX_IMAGES_BY_SECTION } from '../common/options';
+import { throwFieldValidationError } from '../common/validation/field-error.helper';
+import { lockListingRow } from '../common/validation/listing-images.guard';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { INDEXES } from '../search/search.service';
-import { searchSyncOutboxData } from '../search/search-documents';
-import { BaseListingService, ListingConfig } from '../common/services/base-listing.service';
+import {
+  BaseListingRow,
+  BaseListingService,
+  BaseListingUpdateHooks,
+  ListingConfig,
+} from '../common/services/base-listing.service';
 import { CreateServiceDto, SERVICE_PRICE_RANGE_MESSAGE } from './dto/create-service.dto';
 import { UpdateServiceDto } from './dto/update-service.dto';
 import { QueryServicesDto } from './dto/query-services.dto';
@@ -50,6 +56,8 @@ function assertServicePriceRange(
 
 @Injectable()
 export class ServicesService extends BaseListingService {
+  protected readonly imageSection = 'services' as const;
+
   protected readonly config: ListingConfig = {
     modelName: 'carService',
     meiliIndex: INDEXES.SERVICES,
@@ -58,6 +66,36 @@ export class ServicesService extends BaseListingService {
     decimalFields: ['priceFrom', 'priceTo'],
     vertical: 'services',
   };
+
+  protected lockRowInTx(tx: Prisma.TransactionClient, id: string): Promise<void> {
+    return lockListingRow(tx, 'services', id);
+  }
+
+  protected findUniqueInTx(tx: Prisma.TransactionClient, id: string): Promise<BaseListingRow | null> {
+    return tx.carService.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        userId: true,
+        status: true,
+        version: true,
+        deletedAt: true,
+        hiddenByOwnerStatus: true,
+      },
+    });
+  }
+
+  protected countImagesInTx(tx: Prisma.TransactionClient, id: string): Promise<number> {
+    return tx.carServiceImage.count({ where: { carServiceId: id } });
+  }
+
+  protected updateStatusInTx(
+    tx: Prisma.TransactionClient,
+    id: string,
+    status: ListingStatus,
+  ) {
+    return tx.carService.update({ where: { id }, data: { status } });
+  }
 
   constructor(
     private readonly geoService: GeoService,
@@ -181,10 +219,14 @@ export class ServicesService extends BaseListingService {
     let nextImages: string[] | undefined;
     if (dto.images !== undefined) {
       if (!Array.isArray(dto.images)) {
-        throw new BadRequestException('قائمة الصور غير صالحة');
+        throwFieldValidationError('images', 'INVALID_FORMAT', 'قائمة الصور غير صالحة');
       }
-      if (dto.images.length > 10) {
-        throw new BadRequestException('لا يمكن إضافة أكثر من 10 صور');
+      if (dto.images.length > MAX_IMAGES_BY_SECTION.services) {
+        throwFieldValidationError(
+          'images',
+          'OUT_OF_RANGE',
+          `لا يمكن إضافة أكثر من ${MAX_IMAGES_BY_SECTION.services} صور`,
+        );
       }
       for (const url of dto.images) {
         validateTrustedImageUrl(url);
@@ -215,27 +257,31 @@ export class ServicesService extends BaseListingService {
       }
     }
 
-    const item = await super.update(id, userId, dto);
-    if (nextImages !== undefined) {
-      await this.prisma.$transaction(async (tx) => {
-        await tx.carServiceImage.deleteMany({ where: { carServiceId: id } });
-        if (nextImages.length > 0) {
-          await tx.carServiceImage.createMany({
-            data: nextImages.map((url, index) => ({
-              carServiceId: id,
-              url,
-              order: index,
-              isPrimary: index === 0,
-            })),
-          });
-        }
-        // super.update() queued its UPSERT before the images changed: queue one after (same transaction).
-        await tx.outboxEvent.create(searchSyncOutboxData(ENTITY_TYPES.CAR_SERVICE, id));
-      });
-      await this.redis.del(`carService:detail:${id}`);
-      await this.redis.delPattern('carService:list:*');
-      await this.redis.delPattern('carService:similar:*');
-    }
+    const updateHooks: BaseListingUpdateHooks | undefined =
+      nextImages !== undefined
+        ? {
+            beforeWrite: async (_tx, current) => {
+              if (nextImages.length === 0 && current.status === 'ACTIVE') {
+                throwFieldValidationError('images', 'REQUIRED', 'لا يمكن حذف آخر صورة لإعلان نشط');
+              }
+            },
+            writeRelatedInTx: async (tx) => {
+              await tx.carServiceImage.deleteMany({ where: { carServiceId: id } });
+              if (nextImages.length > 0) {
+                await tx.carServiceImage.createMany({
+                  data: nextImages.map((url, index) => ({
+                    carServiceId: id,
+                    url,
+                    order: index,
+                    isPrimary: index === 0,
+                  })),
+                });
+              }
+            },
+          }
+        : undefined;
+
+    const item = await super.update(id, userId, dto, updateHooks);
 
     if (dto.latitude !== undefined && dto.longitude !== undefined) {
       if (dto.latitude && dto.longitude) {

@@ -491,6 +491,11 @@ export async function getValidListingPayload(overrides?: any) {
     wilayaId: 1,
     brandId,
     carModelId,
+    dealType: 'SALE',
+    bodyType: 'SEDAN',
+    driveType: 'FWD',
+    exteriorColor: 'WHITE',
+    images: ['https://example.com/car.jpg'],
     ...overrides,
   };
 }
@@ -506,7 +511,7 @@ export async function createRentalListing(accessToken: string): Promise<string> 
       description: 'Test rental listing for booking E2E tests',
       year: 2023,
       price: 5000,
-      listingType: 'RENTAL',
+      dealType: 'RENTAL',
       dailyPrice: 15,
       monthlyPrice: 350,
       minRentalDays: 1,

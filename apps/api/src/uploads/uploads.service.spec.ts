@@ -183,6 +183,7 @@ describe('UploadsService', () => {
       const callOrder: string[] = [];
       mockPrisma.listingImage.findUnique.mockResolvedValue({
         id: 'img-1',
+        listingId: 'listing-1',
         url: 'http://localhost:4000/uploads/test.jpg',
         isPrimary: false,
         listing: { sellerId: 'user-1', id: 'listing-1' },

@@ -2,7 +2,7 @@ import {
   IsString, IsOptional, IsEnum, IsInt, IsBoolean,
   IsNumber, IsArray, Min, MinLength, MaxLength, IsPositive, ArrayMinSize, ValidateIf
 } from 'class-validator';
-import { EquipmentType } from '@prisma/client';
+import { EquipmentType, OperatorType } from '@prisma/client';
 
 export class CreateOperatorListingDto {
   @IsString() 
@@ -15,8 +15,8 @@ export class CreateOperatorListingDto {
   @MaxLength(2000, { message: 'الوصف يجب ألا يتجاوز 2000 حرف' })
   description!: string;
 
-  @IsEnum(['DRIVER', 'OPERATOR', 'TECHNICIAN', 'MAINTENANCE'], { message: 'نوع الخدمة غير صالح' })
-  operatorType!: string;
+  @IsEnum(OperatorType, { message: 'نوع الخدمة غير صالح' })
+  operatorType!: OperatorType;
 
   @IsOptional() @IsArray() @IsString({ each: true })
   specializations?: string[];
