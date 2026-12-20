@@ -13,10 +13,10 @@ describe('NestJS 11 + Express 5 Parity (E2E)', () => {
 
   describe('Express 5 query parser (extended) on all array query DTO params', () => {
     const cases: Array<{ path: string; param: string; values: [string, string] }> = [
-      { path: '/api/v1/listings', param: 'conditions', values: ['USED', 'LIKE_NEW'] },
-      { path: '/api/v1/listings', param: 'fuelType', values: ['PETROL', 'DIESEL'] },
-      { path: '/api/v1/equipment', param: 'conditions', values: ['USED', 'LIKE_NEW'] },
-      { path: '/api/v1/services', param: 'specializations', values: ['OIL_AND_FILTERS', 'GENERAL_MECHANICS'] },
+      { path: '/api/listings', param: 'conditions', values: ['USED', 'LIKE_NEW'] },
+      { path: '/api/listings', param: 'fuelType', values: ['PETROL', 'DIESEL'] },
+      { path: '/api/equipment', param: 'conditions', values: ['USED', 'LIKE_NEW'] },
+      { path: '/api/services', param: 'specializations', values: ['OIL_AND_FILTERS', 'GENERAL_MECHANICS'] },
     ];
 
     it.each(cases)(
@@ -37,7 +37,7 @@ describe('NestJS 11 + Express 5 Parity (E2E)', () => {
 
     it('rejects unknown query params with 400 (forbidNonWhitelisted preserved)', async () => {
       const server = getApp().getHttpServer();
-      const res = await request(server).get('/api/v1/listings?definitelyUnknownParam=1');
+      const res = await request(server).get('/api/listings?definitelyUnknownParam=1');
       expect(res.status).toBe(400);
     });
   });
@@ -52,7 +52,7 @@ describe('NestJS 11 + Express 5 Parity (E2E)', () => {
       const server = getApp().getHttpServer();
       const body = prefix + 'a'.repeat(TWO_MB - 1 - overhead) + suffix;
       const res = await request(server)
-        .post('/api/v1/auth/login')
+        .post('/api/auth/login')
         .set('Content-Type', 'application/json')
         .send(body);
       expect(res.status).not.toBe(413);
@@ -62,7 +62,7 @@ describe('NestJS 11 + Express 5 Parity (E2E)', () => {
       const server = getApp().getHttpServer();
       const body = prefix + 'a'.repeat(TWO_MB + 1 - overhead) + suffix;
       const res = await request(server)
-        .post('/api/v1/auth/login')
+        .post('/api/auth/login')
         .set('Content-Type', 'application/json')
         .send(body);
       expect(res.status).toBe(413);
@@ -70,8 +70,8 @@ describe('NestJS 11 + Express 5 Parity (E2E)', () => {
   });
 
   describe('Terminus 11 health and Swagger 11 document build', () => {
-    it('GET /api/v1/health/live returns 200', async () => {
-      const res = await request(getApp().getHttpServer()).get('/api/v1/health/live');
+    it('GET /health/live returns 200', async () => {
+      const res = await request(getApp().getHttpServer()).get('/health/live');
       expect(res.status).toBe(200);
       expect(res.body.status).toBe('up');
     });
