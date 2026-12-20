@@ -451,10 +451,20 @@ export class PartsService {
     let updated;
     try {
       updated = await this.prisma.$transaction(async (tx) => {
-        if (part.status === 'ACTIVE' && dto.dealType !== undefined && !areImagesOptional('parts', effectiveDealType)) {
+        if (dto.dealType !== undefined) {
           await lockListingRow(tx, 'parts', id);
-          const imageCount = await tx.sparePartImage.count({ where: { sparePartId: id } });
-          assertListingHasImagesForActive('parts', imageCount, effectiveDealType);
+          const locked = await tx.sparePart.findUnique({
+            where: { id },
+            select: { status: true, dealType: true },
+          });
+          if (!locked) {
+            throw new NotFoundException('قطعة الغيار غير موجودة');
+          }
+          const effectiveLockedDealType = dto.dealType ?? locked.dealType;
+          if (locked.status === 'ACTIVE' && !areImagesOptional('parts', effectiveLockedDealType)) {
+            const imageCount = await tx.sparePartImage.count({ where: { sparePartId: id } });
+            assertListingHasImagesForActive('parts', imageCount, effectiveLockedDealType);
+          }
         }
         const res = await tx.sparePart.update({
           where: whereClause,

@@ -847,12 +847,22 @@ export class ListingsService {
 
     let updated;
     try {
-      if (listing.status === 'ACTIVE' && dto.dealType !== undefined && !areImagesOptional('cars', effectiveDealType)) {
+      if (dto.dealType !== undefined) {
         updated = await this.prisma.$transaction(
           async (tx) => {
             await lockListingRow(tx, 'cars', id);
-            const imageCount = await tx.listingImage.count({ where: { listingId: id } });
-            assertListingHasImagesForActive('cars', imageCount, effectiveDealType);
+            const locked = await tx.listing.findUnique({
+              where: { id },
+              select: { status: true, dealType: true },
+            });
+            if (!locked) {
+              throw new NotFoundException('الإعلان غير موجود');
+            }
+            const effectiveLockedDealType = dto.dealType ?? locked.dealType;
+            if (locked.status === 'ACTIVE' && !areImagesOptional('cars', effectiveLockedDealType)) {
+              const imageCount = await tx.listingImage.count({ where: { listingId: id } });
+              assertListingHasImagesForActive('cars', imageCount, effectiveLockedDealType);
+            }
             return this.repo.update(id, data, dto.version, tx);
           },
           { maxWait: 15000, timeout: 20000 },

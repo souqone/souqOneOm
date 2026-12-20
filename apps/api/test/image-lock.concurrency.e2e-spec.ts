@@ -8,6 +8,8 @@ import { BusesService } from '../src/buses/buses.service';
 import { ServicesService } from '../src/services/services.service';
 import { PartsService } from '../src/parts/parts.service';
 import { EquipmentListingsService } from '../src/equipment/equipment-listings.service';
+import { ListingsService } from '../src/listings/listings.service';
+import { ListingsRepository } from '../src/listings/listings.repository';
 import { UploadImageManagerService } from '../src/uploads/upload-image-manager.service';
 import { PartMakesNormalizer } from '../src/parts/part-makes.normalizer';
 import { ViewRecorderService } from '../src/common/services/view-recorder.service';
@@ -61,6 +63,7 @@ describeOrSkip('Image Row-Lock Concurrency (Real PostgreSQL on localhost)', () =
   let servicesService: ServicesService;
   let partsService: PartsService;
   let equipmentService: EquipmentListingsService;
+  let listingsService: ListingsService;
   let uploadImageManager: UploadImageManagerService;
   const originalDbUrl = process.env.DATABASE_URL;
   const userId = 'img-lock-user-1';
@@ -142,6 +145,16 @@ describeOrSkip('Image Row-Lock Concurrency (Real PostgreSQL on localhost)', () =
       gateMock,
       limitMock,
       viewRecorderMock,
+    );
+    const listingsRepo = new ListingsRepository(prisma);
+    listingsService = new ListingsService(
+      prisma,
+      redisMock,
+      geoMock,
+      listingsRepo,
+      emitterMock,
+      gateMock,
+      limitMock,
     );
     uploadImageManager = new UploadImageManagerService(prisma, storageMock, redisMock);
 
@@ -533,5 +546,53 @@ describeOrSkip('Image Row-Lock Concurrency (Real PostgreSQL on localhost)', () =
     const after = await prisma.equipmentListing.findUnique({ where: { id: eq.id } });
     expect(after?.dealType).toBe('WANTED');
     expect(after?.version).toBe(eq.version);
+  });
+
+  it('Cars: ARCHIVED WANTED with 0 images, concurrent PATCH dealType SALE and republish never ends ACTIVE SALE with 0 images', async () => {
+    const brand = await prisma.brand.create({
+      data: { name: `Toyota-${Date.now()}`, slug: `toyota-${Date.now()}` },
+    });
+    const carModel = await prisma.carModel.create({
+      data: { name: 'Camry', slug: `camry-${Date.now()}`, brandId: brand.id },
+    });
+    const car = await prisma.listing.create({
+      data: {
+        title: 'Archived Wanted Car Zero Images',
+        slug: `car-wanted-race-${Date.now()}`,
+        description: 'Testing O2 concurrent dealType SALE vs restoreListing',
+        dealType: 'WANTED',
+        make: brand.name,
+        model: carModel.name,
+        year: 2023,
+        price: 8000,
+        condition: 'USED',
+        fuelType: 'PETROL',
+        bodyType: 'SEDAN',
+        driveType: 'FWD',
+        transmission: 'AUTOMATIC',
+        exteriorColor: 'أبيض',
+        mileage: 10000,
+        status: 'ARCHIVED',
+        governorateId,
+        wilayaId,
+        sellerId: userId,
+        brandId: brand.id,
+        carModelId: carModel.id,
+      },
+    });
+
+    await Promise.allSettled([
+      listingsService.update(car.id, { dealType: 'SALE', version: car.version }, userId),
+      listingsService.restoreListing(car.id, userId, car.version),
+    ]);
+
+    const finalCar = await prisma.listing.findUnique({
+      where: { id: car.id },
+      include: { images: true },
+    });
+    expect(finalCar).toBeDefined();
+    if (finalCar?.status === 'ACTIVE' && finalCar.dealType === 'SALE') {
+      expect(finalCar.images.length).toBeGreaterThanOrEqual(1);
+    }
   });
 });

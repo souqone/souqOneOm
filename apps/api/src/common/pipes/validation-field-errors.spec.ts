@@ -113,7 +113,6 @@ describe('Parts Validation fieldErrors (F7)', () => {
         { field: 'price', code: 'REQUIRED' },
         { field: 'governorateId', code: 'REQUIRED' },
         { field: 'wilayaId', code: 'REQUIRED' },
-        { field: 'images', code: 'REQUIRED' },
       ]);
     });
 

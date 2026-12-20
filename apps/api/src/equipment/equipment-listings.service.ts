@@ -663,18 +663,23 @@ export class EquipmentListingsService {
     let updated;
     try {
       updated = await this.prisma.$transaction(async (tx) => {
-        const effectiveStatus = dto.status ?? item.status;
-        const needsActiveImageCheck =
-          effectiveStatus === 'ACTIVE' &&
-          (statusChanged || dto.dealType !== undefined) &&
-          !areImagesOptional('equipment', effectiveDealType);
-        if (needsActiveImageCheck || (statusChanged && dto.status === 'ACTIVE')) {
+        if (dto.dealType !== undefined || dto.status !== undefined) {
           await lockListingRow(tx, 'equipment', id);
-          if (needsActiveImageCheck) {
-            const imageCount = await tx.equipmentListingImage.count({ where: { equipmentListingId: id } });
-            assertListingHasImagesForActive('equipment', imageCount, effectiveDealType);
+          const locked = await tx.equipmentListing.findUnique({
+            where: { id },
+            select: { status: true, dealType: true },
+          });
+          if (!locked) {
+            throw new NotFoundException('إعلان المعدة غير موجود');
           }
-          if (statusChanged && dto.status === 'ACTIVE') {
+          const effectiveLockedStatus = dto.status ?? locked.status;
+          const effectiveLockedDealType = dto.dealType ?? locked.dealType;
+          const lockedStatusChanged = dto.status !== undefined && dto.status !== locked.status;
+          if (effectiveLockedStatus === 'ACTIVE' && !areImagesOptional('equipment', effectiveLockedDealType)) {
+            const imageCount = await tx.equipmentListingImage.count({ where: { equipmentListingId: id } });
+            assertListingHasImagesForActive('equipment', imageCount, effectiveLockedDealType);
+          }
+          if (lockedStatusChanged && dto.status === 'ACTIVE') {
             await this.activeListingsLimitService.assertWithinLimit(userId, tx, 'equipment');
           }
         }
