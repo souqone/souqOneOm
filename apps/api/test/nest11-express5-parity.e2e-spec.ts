@@ -25,7 +25,7 @@ describe('NestJS 11 + Express 5 Parity (E2E)', () => {
     const seededListingIds: string[] = [];
     const seededEquipmentIds: string[] = [];
     const seededServiceIds: string[] = [];
-    const matchIds: Record<string, string> = {};
+    const matchIds: Record<string, string[]> = {};
     const nonMatchIds: Record<string, string> = {};
 
     beforeAll(async () => {
@@ -59,6 +59,30 @@ describe('NestJS 11 + Express 5 Parity (E2E)', () => {
           status: 'ACTIVE',
         },
       });
+      const listingMatch2 = await prisma.listing.create({
+        data: {
+          title: `D2 Query Match2 Car ${suffix}`,
+          slug: `d2-match2-car-${suffix}`,
+          description: 'Seeded car matching LIKE_NEW and DIESEL filters',
+          make: 'Toyota',
+          model: 'Hilux',
+          dealType: 'SALE',
+          condition: 'LIKE_NEW',
+          fuelType: 'DIESEL',
+          transmission: 'AUTOMATIC',
+          bodyType: 'SEDAN',
+          driveType: 'FWD',
+          year: 2023,
+          price: 11000,
+          mileage: 5000,
+          governorateId: 1,
+          wilayaId: 1,
+          brandId,
+          carModelId,
+          sellerId: ownerId,
+          status: 'ACTIVE',
+        },
+      });
       const listingOther = await prisma.listing.create({
         data: {
           title: `D2 Query Other Car ${suffix}`,
@@ -83,10 +107,10 @@ describe('NestJS 11 + Express 5 Parity (E2E)', () => {
           status: 'ACTIVE',
         },
       });
-      seededListingIds.push(listingMatch.id, listingOther.id);
-      matchIds['/api/listings:conditions'] = listingMatch.id;
+      seededListingIds.push(listingMatch.id, listingMatch2.id, listingOther.id);
+      matchIds['/api/listings:conditions'] = [listingMatch.id, listingMatch2.id];
       nonMatchIds['/api/listings:conditions'] = listingOther.id;
-      matchIds['/api/listings:fuelType'] = listingMatch.id;
+      matchIds['/api/listings:fuelType'] = [listingMatch.id, listingMatch2.id];
       nonMatchIds['/api/listings:fuelType'] = listingOther.id;
 
       const eqMatch = await prisma.equipmentListing.create({
@@ -101,6 +125,24 @@ describe('NestJS 11 + Express 5 Parity (E2E)', () => {
           model: '320D',
           year: 2020,
           price: 20000,
+          governorateId: 1,
+          wilayaId: 1,
+          userId: ownerId,
+          status: 'ACTIVE',
+        },
+      });
+      const eqMatch2 = await prisma.equipmentListing.create({
+        data: {
+          title: `D2 Query Match2 Equip ${suffix}`,
+          slug: `d2-match2-eq-${suffix}`,
+          description: 'Seeded equipment matching LIKE_NEW condition',
+          equipmentType: 'EXCAVATOR',
+          dealType: 'SALE',
+          condition: 'LIKE_NEW',
+          make: 'Volvo',
+          model: 'EC220',
+          year: 2022,
+          price: 25000,
           governorateId: 1,
           wilayaId: 1,
           userId: ownerId,
@@ -125,8 +167,8 @@ describe('NestJS 11 + Express 5 Parity (E2E)', () => {
           status: 'ACTIVE',
         },
       });
-      seededEquipmentIds.push(eqMatch.id, eqOther.id);
-      matchIds['/api/equipment:conditions'] = eqMatch.id;
+      seededEquipmentIds.push(eqMatch.id, eqMatch2.id, eqOther.id);
+      matchIds['/api/equipment:conditions'] = [eqMatch.id, eqMatch2.id];
       nonMatchIds['/api/equipment:conditions'] = eqOther.id;
 
       const srvMatch = await prisma.carService.create({
@@ -140,6 +182,23 @@ describe('NestJS 11 + Express 5 Parity (E2E)', () => {
           specializations: ['OIL_AND_FILTERS'],
           workingDays: ['SUNDAY', 'MONDAY'],
           priceFrom: 15,
+          governorateId: 1,
+          wilayaId: 1,
+          userId: ownerId,
+          status: 'ACTIVE',
+        },
+      });
+      const srvMatch2 = await prisma.carService.create({
+        data: {
+          title: `D2 Query Match2 Service ${suffix}`,
+          slug: `d2-match2-srv-${suffix}`,
+          description: 'Seeded service matching GENERAL_MECHANICS specialization',
+          serviceType: 'MAINTENANCE',
+          providerType: 'WORKSHOP',
+          providerName: 'D2 Match2 Garage',
+          specializations: ['GENERAL_MECHANICS'],
+          workingDays: ['SUNDAY', 'MONDAY'],
+          priceFrom: 20,
           governorateId: 1,
           wilayaId: 1,
           userId: ownerId,
@@ -163,8 +222,8 @@ describe('NestJS 11 + Express 5 Parity (E2E)', () => {
           status: 'ACTIVE',
         },
       });
-      seededServiceIds.push(srvMatch.id, srvOther.id);
-      matchIds['/api/services:specializations'] = srvMatch.id;
+      seededServiceIds.push(srvMatch.id, srvMatch2.id, srvOther.id);
+      matchIds['/api/services:specializations'] = [srvMatch.id, srvMatch2.id];
       nonMatchIds['/api/services:specializations'] = srvOther.id;
     });
 
@@ -192,7 +251,7 @@ describe('NestJS 11 + Express 5 Parity (E2E)', () => {
       async ({ path, param, values: [a, b] }) => {
         const server = getApp().getHttpServer();
         const key = `${path}:${param}`;
-        const expectedId = matchIds[key];
+        const expectedIds = matchIds[key];
         const excludedId = nonMatchIds[key];
 
         const bracketRes = await request(server).get(`${path}?${param}[]=${a}&${param}[]=${b}&limit=50`);
@@ -205,9 +264,13 @@ describe('NestJS 11 + Express 5 Parity (E2E)', () => {
         expect(bracketRes.body).toEqual(repeatedRes.body);
         expect(repeatedRes.body).toEqual(csvRes.body);
 
-        const items: Array<{ id: string }> = bracketRes.body.items;
-        expect(items.some((item) => item.id === expectedId)).toBe(true);
-        expect(items.some((item) => item.id === excludedId)).toBe(false);
+        for (const res of [bracketRes, repeatedRes, csvRes]) {
+          const items: Array<{ id: string }> = res.body.items;
+          for (const expectedId of expectedIds) {
+            expect(items.some((item) => item.id === expectedId)).toBe(true);
+          }
+          expect(items.some((item) => item.id === excludedId)).toBe(false);
+        }
       },
     );
 
