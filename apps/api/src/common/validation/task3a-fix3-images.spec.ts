@@ -129,7 +129,6 @@ describe('TASK 3a FIX 3: Bus create images, maxImages per section, and active la
       const service = new BusesService(
         createTypedMock<ConstructorParameters<typeof BusesService>[0]>({
           validateLocationPair: jest.fn(),
-          syncLocation: jest.fn(),
         }),
         createMockPrisma<PrismaService>(prisma),
         createTypedMock<ConstructorParameters<typeof BusesService>[2]>({
@@ -296,7 +295,6 @@ describe('TASK 3a FIX 3: Bus create images, maxImages per section, and active la
       const eqSvc = new EquipmentListingsService(
         createTypedMock<ConstructorParameters<typeof EquipmentListingsService>[0]>({
           validateLocationPair: jest.fn(),
-          syncLocation: jest.fn(),
         }),
         createMockPrisma<PrismaService>(prisma),
         createTypedMock<ConstructorParameters<typeof EquipmentListingsService>[2]>({ emit: jest.fn() }),

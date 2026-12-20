@@ -100,8 +100,6 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
     };
 
     geoServiceMock = {
-      syncLocation: jest.fn().mockResolvedValue(undefined),
-      clearLocation: jest.fn().mockResolvedValue(undefined),
       validateLocationPair: jest.fn().mockResolvedValue(undefined),
     };
 

@@ -71,7 +71,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
       providers: [
         EquipmentListingsService,
         { provide: PrismaService, useValue: prismaMock },
-        { provide: GeoService, useValue: { validateLocationPair: jest.fn(), syncLocation: jest.fn() } },
+        { provide: GeoService, useValue: { validateLocationPair: jest.fn() } },
         { provide: EventEmitter2, useValue: eventEmitterMock },
         { provide: SellerContactGate, useValue: sellerContactGateMock },
         { provide: ActiveListingsLimitService, useValue: activeListingsLimitServiceMock },
