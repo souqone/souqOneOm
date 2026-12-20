@@ -1,5 +1,6 @@
 import { execSync } from 'child_process';
 import * as path from 'path';
+import { ConflictException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaClient } from '@prisma/client';
 import { PrismaService } from '../src/prisma/prisma.service';
@@ -395,5 +396,43 @@ describeOrSkip('Image Row-Lock Concurrency (Real PostgreSQL on localhost)', () =
     });
     expect(outboxAfter).toHaveLength(outboxBefore + 1);
     expect(outboxAfter[outboxAfter.length - 1].action).toBe('UPSERT');
+  });
+
+  it('Services.update: stale version + images throws 409 ConflictException and leaves title, version and images unchanged', async () => {
+    const svc = await prisma.carService.create({
+      data: {
+        title: 'Before Stale Version',
+        slug: `svc-patch-stale-${Date.now()}`,
+        description: 'Testing stale version rollback with images',
+        serviceType: 'MAINTENANCE',
+        providerType: 'WORKSHOP',
+        providerName: 'Al Noor',
+        priceFrom: 20,
+        status: 'ACTIVE',
+        governorateId,
+        wilayaId,
+        userId,
+        images: {
+          create: [{ url: '/uploads/keep-me.jpg', order: 0, isPrimary: true }],
+        },
+      },
+      include: { images: true },
+    });
+
+    await expect(
+      servicesService.update(svc.id, userId, {
+        title: 'Stale Should Not Persist',
+        version: svc.version + 99,
+        images: ['/uploads/replaced-1.jpg', '/uploads/replaced-2.jpg'],
+      }),
+    ).rejects.toThrow(ConflictException);
+
+    const after = await prisma.carService.findUnique({
+      where: { id: svc.id },
+      include: { images: { orderBy: { order: 'asc' } } },
+    });
+    expect(after?.title).toBe('Before Stale Version');
+    expect(after?.version).toBe(svc.version);
+    expect(after?.images.map((i) => i.url)).toEqual(['/uploads/keep-me.jpg']);
   });
 });

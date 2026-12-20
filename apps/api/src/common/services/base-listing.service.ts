@@ -72,7 +72,7 @@ export type BaseListingRow = {
 
 export type BaseListingUpdateHooks = {
   beforeWrite?: (tx: Prisma.TransactionClient, existing: BaseListingRow) => Promise<void>;
-  afterWrite?: (tx: Prisma.TransactionClient) => Promise<void>;
+  writeRelatedInTx?: (tx: Prisma.TransactionClient) => Promise<void>;
 };
 
 export abstract class BaseListingService {
@@ -98,10 +98,6 @@ export abstract class BaseListingService {
     tx: Prisma.TransactionClient,
     id: string,
   ): Promise<BaseListingRow | null>;
-  protected abstract findWithListIncludeInTx(
-    tx: Prisma.TransactionClient,
-    id: string,
-  ): Promise<Record<string, unknown> | null>;
 
   // ──────────────────────────────────
   // Prisma model accessor (dynamic)
@@ -389,21 +385,14 @@ export abstract class BaseListingService {
         if (becomesPublicActive && this.activeListingsLimitService) {
           await this.activeListingsLimitService.assertWithinLimit(userId, tx, this.config.vertical ?? 'services');
         }
-        let res;
-        if (hooks?.afterWrite) {
-          await (tx as any)[this.config.modelName].update({
-            where: whereClause,
-            data,
-          });
-          await hooks.afterWrite(tx);
-          res = await this.findWithListIncludeInTx(tx, id);
-        } else {
-          res = await (tx as any)[this.config.modelName].update({
-            where: whereClause,
-            data,
-            include: this.getListInclude(),
-          });
+        if (hooks?.writeRelatedInTx) {
+          await hooks.writeRelatedInTx(tx);
         }
+        const res = await (tx as any)[this.config.modelName].update({
+          where: whereClause,
+          data,
+          include: this.getListInclude(),
+        });
 
         await tx.outboxEvent.create({
           data: {

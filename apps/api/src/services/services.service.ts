@@ -85,13 +85,6 @@ export class ServicesService extends BaseListingService {
     });
   }
 
-  protected findWithListIncludeInTx(tx: Prisma.TransactionClient, id: string) {
-    return tx.carService.findUnique({
-      where: { id },
-      include: this.getListInclude(),
-    });
-  }
-
   protected countImagesInTx(tx: Prisma.TransactionClient, id: string): Promise<number> {
     return tx.carServiceImage.count({ where: { carServiceId: id } });
   }
@@ -272,7 +265,7 @@ export class ServicesService extends BaseListingService {
                 throwFieldValidationError('images', 'REQUIRED', 'لا يمكن حذف آخر صورة لإعلان نشط');
               }
             },
-            afterWrite: async (tx) => {
+            writeRelatedInTx: async (tx) => {
               await tx.carServiceImage.deleteMany({ where: { carServiceId: id } });
               if (nextImages.length > 0) {
                 await tx.carServiceImage.createMany({

@@ -328,7 +328,7 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
       expect(callOrder).toEqual(['lock', 'count', 'update']);
     });
 
-    it('acquires the row lock inside update(), writes fields + images, and reads the returned row after afterWrite', async () => {
+    it('acquires the row lock inside update(), writes related images before the single update, and returns the fresh row', async () => {
       const callOrder: string[] = [];
       const existingRow = {
         id: 'srv-1',
@@ -354,17 +354,13 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
       };
       const txPrisma: Record<string, unknown> = {
         carService: {
-          findUnique: jest.fn(async (args: { include?: unknown }) => {
-            if (args.include) {
-              callOrder.push('txReadWithInclude');
-              return updatedWithNewImages;
-            }
+          findUnique: jest.fn(async () => {
             callOrder.push('txFindUnique');
             return existingRow;
           }),
           update: jest.fn(async () => {
             callOrder.push('txUpdate');
-            return { ...existingRow, title: 'Updated', version: 2 };
+            return updatedWithNewImages;
           }),
         },
         carServiceImage: {
@@ -417,10 +413,9 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
       expect(callOrder).toEqual([
         'lock',
         'txFindUnique',
-        'txUpdate',
         'txDeleteImages',
         'txCreateImages',
-        'txReadWithInclude',
+        'txUpdate',
         'outbox',
       ]);
       expect(result.images).toEqual([{ url: '/uploads/new-first.jpg' }]);

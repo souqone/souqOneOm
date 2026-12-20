@@ -107,16 +107,17 @@ describe('TASK 3a FIX 3: Bus create images, maxImages per section, and active la
           busRows.push(args.data);
           return { id: 'bus-1', ...args.data };
         });
+      const busListingImage = {
+        count: jest.fn().mockResolvedValue(MAX_IMAGES_BY_SECTION.buses),
+        findUnique: jest.fn(),
+      };
       const prisma: Record<string, unknown> = {
         busListing: {
           findFirst: jest.fn().mockResolvedValue(null),
           findUnique: jest.fn().mockResolvedValue({ id: 'bus-1', userId: 'u1', status: 'ACTIVE' }),
           create: txBusCreate,
         },
-        busListingImage: {
-          count: jest.fn().mockResolvedValue(MAX_IMAGES_BY_SECTION.buses),
-          findUnique: jest.fn(),
-        },
+        busListingImage,
         $executeRaw: jest.fn().mockResolvedValue(1),
         outboxEvent: { create: jest.fn() },
       };
@@ -139,7 +140,7 @@ describe('TASK 3a FIX 3: Bus create images, maxImages per section, and active la
         createTypedMock<ConstructorParameters<typeof BusesService>[4]>({ assertCanPublish: jest.fn() }),
         createTypedMock<ConstructorParameters<typeof BusesService>[5]>({ assertWithinLimit: jest.fn() }),
       );
-      return { service, prisma, txBusCreate, busRows };
+      return { service, prisma, busListingImage, txBusCreate, busRows };
     };
 
     it('creates bus and BusImage rows in one transaction and rolls back cleanly if image write fails', async () => {
@@ -188,13 +189,13 @@ describe('TASK 3a FIX 3: Bus create images, maxImages per section, and active la
     });
 
     it('rejects deleting the last image of an ACTIVE bus -> 400 images REQUIRED', async () => {
-      const { service, prisma } = makeBusesService();
-      (prisma.busListingImage as { findUnique: jest.Mock }).findUnique.mockResolvedValue({
+      const { service, busListingImage } = makeBusesService();
+      busListingImage.findUnique.mockResolvedValue({
         id: 'img-1',
         busListingId: 'bus-1',
         busListing: { userId: 'u1', status: 'ACTIVE' },
       });
-      (prisma.busListingImage as { count: jest.Mock }).count.mockResolvedValue(1);
+      busListingImage.count.mockResolvedValue(1);
 
       try {
         await service.removeImage('img-1', 'u1');
