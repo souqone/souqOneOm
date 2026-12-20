@@ -16,6 +16,7 @@ import {
   ensureLocationSeed,
   relayOutboxAndWaitForSync,
 } from './chain-helpers';
+import { testImageUrl } from '../helpers/test-images';
 
 describe('Chain Test — Parts (Real Meilisearch + Contract Gate)', () => {
   let app: INestApplication;
@@ -71,7 +72,7 @@ describe('Chain Test — Parts (Real Meilisearch + Contract Gate)', () => {
         isOriginal: true,
         price: 45,
         compatibleMakes: ['Toyota'],
-        images: ['https://example.com/part.jpg'],
+        images: [testImageUrl('part')],
         governorateId,
         wilayaId,
       })

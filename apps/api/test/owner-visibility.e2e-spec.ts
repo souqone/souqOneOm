@@ -736,6 +736,8 @@ describe('Owner Content Visibility & Lifecycle Integration (e2e)', () => {
       // 3. Create conversation and message from buyer to seller on this listing
       const conversation = await prisma.conversation.create({
         data: {
+          entityType: 'LISTING',
+          entityId: car.id,
           listingId: car.id,
           participants: {
             create: [

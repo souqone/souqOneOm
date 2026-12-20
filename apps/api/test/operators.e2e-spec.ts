@@ -15,7 +15,7 @@ const validOperator = {
   dailyRate: 45,
   hourlyRate: 8,
   governorateId: 1, // Muscat
-  wilayaId: 1,      // Seeb
+  wilayaId: 1,      // مسقط (first wilaya of the location seed)
   contactPhone: '+96899445566',
 };
 

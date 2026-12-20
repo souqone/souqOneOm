@@ -16,6 +16,7 @@ import {
   ensureLocationSeed,
   relayOutboxAndWaitForSync,
 } from './chain-helpers';
+import { testImageUrl } from '../helpers/test-images';
 
 describe('Chain Test — Cars (Real Meilisearch + Contract Gate)', () => {
   let app: INestApplication;
@@ -66,7 +67,7 @@ describe('Chain Test — Cars (Real Meilisearch + Contract Gate)', () => {
       mileage: 25000,
       dailyPrice: 20,
       cancellationPolicy: 'FLEXIBLE',
-      images: ['https://example.com/car.jpg'],
+      images: [testImageUrl('car')],
       governorateId,
       wilayaId,
     });

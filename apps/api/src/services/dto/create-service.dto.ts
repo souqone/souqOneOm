@@ -23,6 +23,7 @@ import {
 import { Type } from 'class-transformer';
 import { ServiceType, ProviderType } from '@prisma/client';
 import { ALL_SERVICE_SPECIALIZATION_KEYS, MAX_IMAGES_BY_SECTION, WORKING_DAYS } from '../../common/options';
+import { IsTrustedImageUrl } from '../../common/validators/trusted-image-url.validator';
 
 @ValidatorConstraint({ name: 'isGreaterThanOrEqualTo', async: false })
 export class IsGreaterThanOrEqualToConstraint implements ValidatorConstraintInterface {
@@ -168,5 +169,6 @@ export class CreateServiceDto {
   @ArrayMinSize(1, { message: 'يجب إضافة صورة واحدة على الأقل' })
   @ArrayMaxSize(MAX_IMAGES_BY_SECTION.services, { message: `لا يمكن تجاوز ${MAX_IMAGES_BY_SECTION.services} صور` })
   @IsString({ each: true, message: 'كل صورة يجب أن تكون رابط نصي صحيح' })
+  @IsTrustedImageUrl({ each: true })
   images!: string[];
 }

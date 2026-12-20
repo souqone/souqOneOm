@@ -7,6 +7,7 @@ import {
 } from '@prisma/client';
 import { DEAL_TYPE_BY_SECTION, DEAL_TYPE_INVALID_MESSAGE, MAX_IMAGES_BY_SECTION, MIN_LISTING_YEAR_BY_SECTION, minListingYearMessage } from '../../common/options';
 import { IsListingYear } from '../../common/validation/listing-year';
+import { IsTrustedImageUrl } from '../../common/validators/trusted-image-url.validator';
 
 export class CreateBusListingDto {
   @IsString()
@@ -175,5 +176,6 @@ export class CreateBusListingDto {
   @ArrayMinSize(1, { message: 'يجب إضافة صورة واحدة على الأقل' })
   @ArrayMaxSize(MAX_IMAGES_BY_SECTION.buses, { message: `لا يمكن تجاوز ${MAX_IMAGES_BY_SECTION.buses} صور` })
   @IsString({ each: true, message: 'رابط الصورة يجب أن يكون نصاً' })
+  @IsTrustedImageUrl({ each: true })
   images!: string[];
 }

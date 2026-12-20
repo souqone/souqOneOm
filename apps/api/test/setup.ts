@@ -58,6 +58,7 @@ import {
   createAppValidationPipe,
 } from '../src/common/pipes/validation-field-errors';
 import request from 'supertest';
+import { TEST_CLOUDINARY_CLOUD_NAME, testImageUrl } from './helpers/test-images';
 
 /** Mock RedisService so tests don't need a running Redis instance */
 class MockRedisService {
@@ -111,8 +112,12 @@ class MockRedisService {
   async getOnlineUserIds(_userIds: string[]): Promise<Set<string>> { return new Set(); }
 }
 
-/** Mock MailService — captures codes sent during tests without real external sends */
-export class MockMailService {
+/**
+ * Mock MailService — captures codes sent during tests without real external sends.
+ * Typed against MailService, so a new mail method fails to compile here instead of
+ * turning into a 500 in the E2E run.
+ */
+export class MockMailService implements Pick<MailService, keyof MailService> {
   public lastVerificationEmail?: { to: string; code: string };
   public lastPasswordResetEmail?: { to: string; code: string };
   public lastSocialLinkedEmail?: {
@@ -137,6 +142,26 @@ export class MockMailService {
     this.lastPasswordResetEmail = { to, code };
     this.passwordResetEmails.set(to.toLowerCase(), code);
   }
+
+  async sendDeletionRequestEmail(
+    _to: string,
+    _scheduledAt: Date,
+    _displayName?: string | null,
+  ): Promise<void> {}
+
+  async sendDeletionCancelledEmail(_to: string, _displayName?: string | null): Promise<void> {}
+
+  async sendFinalDeletionEmail(_to: string, _displayName?: string | null): Promise<void> {}
+
+  async sendPasswordChangedEmail(
+    _to: string,
+    _changedAt: Date,
+    _displayName?: string | null,
+  ): Promise<void> {}
+
+  async sendWelcomeEmail(_to: string, _displayName?: string | null): Promise<void> {}
+
+  async sendModerationDigestEmail(_to: string, _openCount: number): Promise<void> {}
 
   async sendAccountSuspendedEmail(
     _to: string,
@@ -200,6 +225,8 @@ export async function createTestApp(options?: {
   useRealMeili?: boolean;
   enforceClientContract?: boolean;
 }): Promise<INestApplication> {
+  // Image URLs are accepted only from our own cloud (isTrustedImageUrl).
+  process.env.CLOUDINARY_CLOUD_NAME = TEST_CLOUDINARY_CLOUD_NAME;
   const providers: Array<
     typeof AppService | { provide: typeof APP_GUARD; useClass: typeof TestThrottlerGuard | typeof ClientContractGuard }
   > = [
@@ -495,34 +522,9 @@ export async function getValidListingPayload(overrides?: any) {
     bodyType: 'SEDAN',
     driveType: 'FWD',
     exteriorColor: 'WHITE',
-    images: ['https://example.com/car.jpg'],
+    images: [testImageUrl('car')],
     ...overrides,
   };
-}
-
-/** Create a rental listing and return its ID (for booking tests) */
-export async function createRentalListing(accessToken: string): Promise<string> {
-  const { brandId, carModelId } = await getTestBrandAndModel();
-  const res = await request(app.getHttpServer())
-    .post('/api/listings')
-    .set('Authorization', `Bearer ${accessToken}`)
-    .send({
-      title: 'Rental Car for E2E Test',
-      description: 'Test rental listing for booking E2E tests',
-      year: 2023,
-      price: 5000,
-      dealType: 'RENTAL',
-      dailyPrice: 15,
-      monthlyPrice: 350,
-      minRentalDays: 1,
-      condition: 'USED',
-      governorateId: 1,
-      wilayaId: 1,
-      brandId,
-      carModelId,
-    })
-    .expect(201);
-  return res.body.id;
 }
 
 /** Login with existing credentials */

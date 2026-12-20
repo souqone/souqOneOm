@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { createTestApp, closeTestApp, getApp, registerUser } from './setup';
+import { testImageUrl } from './helpers/test-images';
 
 beforeAll(async () => { await createTestApp(); });
 afterAll(async () => { await closeTestApp(); });
@@ -16,7 +17,7 @@ const validPart = {
   wilayaId: 1,
   contactPhone: '+96899001122',
   dealType: 'SALE',
-  images: ['https://example.com/oil-filter.jpg'],
+  images: [testImageUrl('oil-filter')],
 };
 
 describe('Parts API (e2e)', () => {

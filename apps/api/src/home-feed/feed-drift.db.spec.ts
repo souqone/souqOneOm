@@ -1,6 +1,6 @@
 /**
  * Real PostgreSQL check of the home feed drift check (visible-id queries and healing).
- * Runs only with RUN_DB_CONCURRENCY_TESTS=1 or a local DATABASE_URL on port 5433,
+ * Runs with npm run test:db against a local PostgreSQL,
  * like the other *.db.spec.ts files. It creates and drops its own database.
  */
 import { execSync } from 'child_process';
@@ -11,6 +11,7 @@ import { FeedProjectionService } from './feed-projection.service';
 import { FeedDriftCheckService } from './feed-drift-check.service';
 import { RedisService } from '../redis/redis.service';
 import { Queue } from 'bull';
+import { requireLocalDb } from '../test-support/real-services';
 
 const TEST_DB_NAME = 'home_feed_drift_test_db';
 
@@ -31,13 +32,9 @@ function getLocalDbUrls() {
   return { baseUrl: base.toString(), testDbUrl: test.toString() };
 }
 
-const dbConfig = getLocalDbUrls();
-const shouldRun =
-  (process.env.RUN_DB_CONCURRENCY_TESTS === '1' || process.env.DATABASE_URL?.includes('5433')) &&
-  dbConfig !== null;
-const describeOrSkip = shouldRun ? describe : describe.skip;
+const dbConfig = requireLocalDb(getLocalDbUrls(), 'feed-drift.db.spec.ts');
 
-describeOrSkip('Home feed drift check on real PostgreSQL', () => {
+describe('Home feed drift check on real PostgreSQL', () => {
   let prisma: PrismaClient;
   let projection: FeedProjectionService;
   let drift: FeedDriftCheckService;

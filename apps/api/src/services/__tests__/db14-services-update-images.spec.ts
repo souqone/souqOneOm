@@ -95,13 +95,9 @@ describe('D-B14: ServicesService.update Image Handling', () => {
     expect(mockRedis.delPattern).toHaveBeenCalledWith('carService:list:*');
   });
 
-  it('rejects untrusted image URLs and >10 images before mutating', async () => {
-    await expect(
-      service.update('svc-1', 'owner-1', partialDto<Parameters<ServicesService['update']>[2]>({
-        images: ['https://evil.example.com/x.jpg'],
-      })),
-    ).rejects.toThrow(BadRequestException);
-
+  // Image URL trust is checked on UpdateServiceDto (IsTrustedImageUrl) before the
+  // service runs: see common/validators/trusted-image-url.validator.spec.ts.
+  it('rejects more than 10 images before mutating', async () => {
     const tooMany = Array.from(
       { length: 11 },
       (_, i) => `https://res.cloudinary.com/souqone/image/upload/v1/img${i}.jpg`,

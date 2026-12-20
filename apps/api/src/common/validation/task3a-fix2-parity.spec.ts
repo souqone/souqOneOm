@@ -104,7 +104,7 @@ describe('TASK 3a FIX 2: Full DTO + Service validation parity across all 6 secti
         capacity: 30,
         governorateId: 1,
         wilayaId: 1,
-        images: ['https://example.com/bus.jpg'],
+        images: ['/uploads/bus.jpg'],
       });
       expect(await validate(busOk)).toHaveLength(0);
 
@@ -147,7 +147,7 @@ describe('TASK 3a FIX 2: Full DTO + Service validation parity across all 6 secti
           yearTo: tooHighYear,
           governorateId: 1,
           wilayaId: 1,
-          images: ['https://example.com/p.jpg'],
+          images: ['/uploads/p.jpg'],
         },
         CreatePartDto,
       );
@@ -182,7 +182,7 @@ describe('TASK 3a FIX 2: Full DTO + Service validation parity across all 6 secti
       expect((eqRes?.body.fieldErrors as Array<{ field: string }>).map((e) => e.field)).toContain('dealType');
 
       const partRes = await validateBody(
-        { title: 'قطعة غيار', description: 'قطعة غيار أصلية', partCategory: 'ENGINE', condition: 'NEW', isOriginal: true, price: 15, governorateId: 1, wilayaId: 1, images: ['https://example.com/p.jpg'] },
+        { title: 'قطعة غيار', description: 'قطعة غيار أصلية', partCategory: 'ENGINE', condition: 'NEW', isOriginal: true, price: 15, governorateId: 1, wilayaId: 1, images: ['/uploads/p.jpg'] },
         CreatePartDto,
       );
       expect(partRes?.status).toBe(400);
@@ -200,7 +200,7 @@ describe('TASK 3a FIX 2: Full DTO + Service validation parity across all 6 secti
       expect(busUpdWanted?.status).toBe(400);
 
       const partRental = await validateBody(
-        { title: 'قطعة غيار', description: 'قطعة غيار أصلية', partCategory: 'ENGINE', dealType: 'RENTAL', condition: 'NEW', isOriginal: true, price: 15, governorateId: 1, wilayaId: 1, images: ['https://example.com/p.jpg'] },
+        { title: 'قطعة غيار', description: 'قطعة غيار أصلية', partCategory: 'ENGINE', dealType: 'RENTAL', condition: 'NEW', isOriginal: true, price: 15, governorateId: 1, wilayaId: 1, images: ['/uploads/p.jpg'] },
         CreatePartDto,
       );
       expect(partRental?.status).toBe(400);
@@ -271,7 +271,7 @@ describe('TASK 3a FIX 2: Full DTO + Service validation parity across all 6 secti
             carModelId: 'm1',
             governorateId: 1,
             wilayaId: 1,
-            images: ['https://example.com/1.jpg'],
+            images: ['/uploads/1.jpg'],
           }),
           'u1',
         ),
@@ -297,7 +297,7 @@ describe('TASK 3a FIX 2: Full DTO + Service validation parity across all 6 secti
         carModelId: 'm1',
         governorateId: 1,
         wilayaId: 1,
-        images: ['https://example.com/1.jpg'],
+        images: ['/uploads/1.jpg'],
       };
 
       await expect(service.create(partialDto<CreateListingDto>({ ...base, mileage: undefined }), 'u1')).rejects.toThrow();
@@ -365,7 +365,7 @@ describe('TASK 3a FIX 2: Full DTO + Service validation parity across all 6 secti
         condition: 'NEW' as const,
         governorateId: 1,
         wilayaId: 1,
-        images: ['https://example.com/bus.jpg'],
+        images: ['/uploads/bus.jpg'],
       };
 
       await expect(service.create(partialDto<CreateBusListingDto>(base), 'u1')).resolves.toBeDefined();
@@ -399,7 +399,7 @@ describe('TASK 3a FIX 2: Full DTO + Service validation parity across all 6 secti
         contractDuration: 12,
         governorateId: 1,
         wilayaId: 1,
-        images: ['https://example.com/bus.jpg'],
+        images: ['/uploads/bus.jpg'],
       };
 
       await expect(service.create(partialDto<CreateBusListingDto>(base), 'u1')).resolves.toBeDefined();
@@ -451,7 +451,7 @@ describe('TASK 3a FIX 2: Full DTO + Service validation parity across all 6 secti
             yearTo: 2018,
             governorateId: 1,
             wilayaId: 1,
-            images: ['https://example.com/p.jpg'],
+            images: ['/uploads/p.jpg'],
           }),
           'u1',
         );
@@ -516,7 +516,7 @@ describe('TASK 3a FIX 2: Full DTO + Service validation parity across all 6 secti
           workingDays: ['السبت', 'الأحد'],
           governorateId: 1,
           wilayaId: 1,
-          images: ['https://example.com/s.jpg'],
+          images: ['/uploads/s.jpg'],
         },
         CreateServiceDto,
       );
@@ -585,7 +585,7 @@ describe('TASK 3a FIX 2: Full DTO + Service validation parity across all 6 secti
             monthlyPrice: 1500,
             governorateId: 1,
             wilayaId: 1,
-            images: ['https://example.com/eq.jpg'],
+            images: ['/uploads/eq.jpg'],
           }),
           'u1',
         ),

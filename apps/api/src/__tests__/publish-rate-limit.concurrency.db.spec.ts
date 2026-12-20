@@ -2,6 +2,7 @@ import { execSync } from 'child_process';
 import * as path from 'path';
 import { PrismaClient } from '@prisma/client';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
+import { requireLocalDb } from '../test-support/real-services';
 
 function getLocalDbUrls() {
   const rawUrl = process.env.DATABASE_URL || 'postgresql://postgres:postgres@127.0.0.1:5433/postgres';
@@ -31,11 +32,9 @@ function getLocalDbUrls() {
   };
 }
 
-const dbConfig = getLocalDbUrls();
-const shouldRun = (process.env.RUN_DB_CONCURRENCY_TESTS === '1' || process.env.DATABASE_URL?.includes('5433')) && dbConfig !== null;
-const describeOrSkip = shouldRun ? describe : describe.skip;
+const dbConfig = requireLocalDb(getLocalDbUrls(), 'publish-rate-limit.concurrency.db.spec.ts');
 
-describeOrSkip('Publish Rate Limit Real PostgreSQL Concurrency (D-223)', () => {
+describe('Publish Rate Limit Real PostgreSQL Concurrency (D-223)', () => {
   const { testDbName: TEST_DB_NAME, baseUrl: BASE_URL, testDbUrl: TEST_DB_URL } = dbConfig || {
     testDbName: 'concurrency_publish_rate_limit_test_db',
     baseUrl: '',

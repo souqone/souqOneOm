@@ -70,5 +70,14 @@ export default async function globalSetup() {
     }
   }
 
+  // Governorates and wilayas come from the production seed (idempotent upserts),
+  // so tests see the real 11 governorates and their wilayas.
+  console.log(`   ⏳ Seeding governorates and wilayas...`);
+  execSync('npx ts-node prisma/seed-locations.ts', {
+    cwd: apiDir,
+    stdio: 'inherit',
+    env: { ...process.env, DATABASE_URL },
+  });
+
   console.log(`   ✔ Test environment ready\n`);
 }

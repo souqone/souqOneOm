@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { createTestApp, closeTestApp, getApp, registerUser } from './setup';
+import { testImageUrl } from './helpers/test-images';
 
 beforeAll(async () => { await createTestApp(); });
 afterAll(async () => { await closeTestApp(); });
@@ -16,9 +17,9 @@ const validEquipment = {
   dailyPrice: 120,
   monthlyPrice: 2800,
   governorateId: 1, // Muscat
-  wilayaId: 1,      // Seeb
+  wilayaId: 1,      // مسقط (first wilaya of the location seed)
   contactPhone: '+96899223344',
-  images: ['https://example.com/excavator.jpg'],
+  images: [testImageUrl('excavator')],
 };
 
 describe('Equipment Listings API (e2e)', () => {

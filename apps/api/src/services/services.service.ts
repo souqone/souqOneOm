@@ -23,7 +23,6 @@ import { SellerContactGate } from '../common/services/seller-contact-gate.servic
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
 import { UserBlocksService } from '../moderation/user-blocks.service';
 import { ContentFilterService } from '../moderation/content-filter.service';
-import { validateTrustedImageUrl } from '../common/utils/image-url.validator';
 import { stripModerationFields, VisibilityViewer } from '../common/public-visibility';
 import { USER_SELECT_PUBLIC } from '../common/constants/user-select.constant';
 import { LIST_FIRST_IMAGE_AND_COUNT_INCLUDE } from '../common/utils/entity.utils';
@@ -227,9 +226,6 @@ export class ServicesService extends BaseListingService {
           'OUT_OF_RANGE',
           `لا يمكن إضافة أكثر من ${MAX_IMAGES_BY_SECTION.services} صور`,
         );
-      }
-      for (const url of dto.images) {
-        validateTrustedImageUrl(url);
       }
       nextImages = [...dto.images];
       delete dto.images;

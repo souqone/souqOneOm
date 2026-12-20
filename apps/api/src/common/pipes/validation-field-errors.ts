@@ -324,6 +324,7 @@ const FORMAT_CONSTRAINT_KEYS = new Set([
   'isLatitude',
   'isLongitude',
   'isValidPhone',
+  'isTrustedImageUrl',
 ]);
 const CHOICE_CONSTRAINT_KEYS = new Set(['isEnum', 'isIn']);
 const TOO_SHORT_CONSTRAINT_KEYS = new Set(['minLength', 'arrayMinSize']);

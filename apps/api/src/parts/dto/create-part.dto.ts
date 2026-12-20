@@ -12,6 +12,7 @@ import {
   WARRANTY_DURATIONS,
 } from '../../common/options';
 import { IsListingYear } from '../../common/validation/listing-year';
+import { IsTrustedImageUrl } from '../../common/validators/trusted-image-url.validator';
 
 export class CreatePartDto {
   @IsString()
@@ -113,6 +114,7 @@ export class CreatePartDto {
   @IsArray({ message: 'الصور يجب أن تكون قائمة' })
   @ArrayMaxSize(MAX_IMAGES_BY_SECTION.parts, { message: `لا يمكن تجاوز ${MAX_IMAGES_BY_SECTION.parts} صور` })
   @IsString({ each: true, message: 'رابط الصورة يجب أن يكون نصاً' })
+  @IsTrustedImageUrl({ each: true })
   images?: string[];
 
   @IsOptional()

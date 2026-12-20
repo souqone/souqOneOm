@@ -1,7 +1,7 @@
 /**
  * Real PostgreSQL check of the personalization switch, the clear button and
- * the device merge at sign-in (contract sections 3 and 8). Runs only with
- * RUN_DB_CONCURRENCY_TESTS=1 or a local DATABASE_URL on port 5433.
+ * the device merge at sign-in (contract sections 3 and 8). Runs with
+ * npm run test:db against a local PostgreSQL.
  */
 import { execSync } from 'child_process';
 import * as path from 'path';
@@ -11,6 +11,7 @@ import { RedisService } from '../../redis/redis.service';
 import { fakeRedisService } from '../events/__tests__/fake-redis';
 import { FeedDeviceMergeService } from './feed-device-merge.service';
 import { FeedPersonalizationService } from './feed-personalization.service';
+import { requireLocalDb } from '../../test-support/real-services';
 
 const TEST_DB_NAME = 'home_feed_personalization_test_db';
 
@@ -31,18 +32,14 @@ function getLocalDbUrls() {
   return { baseUrl: base.toString(), testDbUrl: test.toString() };
 }
 
-const dbConfig = getLocalDbUrls();
-const shouldRun =
-  (process.env.RUN_DB_CONCURRENCY_TESTS === '1' || process.env.DATABASE_URL?.includes('5433')) &&
-  dbConfig !== null;
-const describeOrSkip = shouldRun ? describe : describe.skip;
+const dbConfig = requireLocalDb(getLocalDbUrls(), 'feed-personalization.db.spec.ts');
 
 const T0 = new Date('2026-12-01T00:00:00.000Z');
 const T14 = new Date(T0.getTime() + 14 * 86_400_000);
 const DEV_A = '3f1c2b9a-5d4e-4f6a-9b8c-7d6e5f4a3b2c';
 const DEV_B = '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
 
-describeOrSkip('Home personalization and device merge on real PostgreSQL', () => {
+describe('Home personalization and device merge on real PostgreSQL', () => {
   let prisma: PrismaClient;
   let merge: FeedDeviceMergeService;
   let personalization: FeedPersonalizationService;
