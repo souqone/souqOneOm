@@ -92,7 +92,7 @@ describe('D-550: Cars conditions IN and canonical bodyType/driveType/cancellatio
       const service = new ListingsService(
         prismaMock as never,
         redisMock as never,
-        { validateLocationPair: jest.fn() } as never,
+        { validateLocationPair: jest.fn(), syncLocation: jest.fn(), clearLocation: jest.fn() } as never,
         repoMock as never,
         { emit: jest.fn() } as never,
         { assertCanPublish: jest.fn().mockResolvedValue(undefined) } as never,

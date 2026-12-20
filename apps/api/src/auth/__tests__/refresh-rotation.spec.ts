@@ -23,6 +23,8 @@ describe('RefreshToken Rotation & Family Tracking Suite', () => {
 
   const mockGeo = {
     validateLocationPair: jest.fn(),
+    syncLocation: jest.fn(),
+    clearLocation: jest.fn(),
   };
 
   const mockPrisma = {

@@ -58,6 +58,8 @@ describe('OperatorsService', () => {
 
     geoService = {
       validateLocationPair: jest.fn().mockResolvedValue(true),
+      syncLocation: jest.fn().mockResolvedValue(undefined),
+      clearLocation: jest.fn().mockResolvedValue(undefined),
     };
 
     notificationsService = {

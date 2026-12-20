@@ -64,6 +64,7 @@ describe('TASK 3a FIX 10: WANTED images optional (cars, equipment, parts) & deal
       const svc = new PartsService(
         createTypedMock<ConstructorParameters<typeof PartsService>[0]>({
           validateLocationPair: jest.fn(),
+          syncLocation: jest.fn(),
         }),
         createMockPrisma<PrismaService>(prisma),
         createTypedMock<ConstructorParameters<typeof PartsService>[2]>({ emit: jest.fn() }),
@@ -224,6 +225,7 @@ describe('TASK 3a FIX 10: WANTED images optional (cars, equipment, parts) & deal
         }),
         createTypedMock<ConstructorParameters<typeof ListingsService>[2]>({
           validateLocationPair: jest.fn(),
+          syncLocation: jest.fn(),
         }),
         createTypedMock<ConstructorParameters<typeof ListingsService>[3]>(carRepo),
         createTypedMock<ConstructorParameters<typeof ListingsService>[4]>({ emit: jest.fn() }),
@@ -290,6 +292,7 @@ describe('TASK 3a FIX 10: WANTED images optional (cars, equipment, parts) & deal
       const eqSvc = new EquipmentListingsService(
         createTypedMock<ConstructorParameters<typeof EquipmentListingsService>[0]>({
           validateLocationPair: jest.fn(),
+          syncLocation: jest.fn(),
         }),
         createMockPrisma<PrismaService>(eqPrisma),
         createTypedMock<ConstructorParameters<typeof EquipmentListingsService>[2]>({ emit: jest.fn() }),

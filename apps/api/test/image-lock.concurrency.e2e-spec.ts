@@ -88,6 +88,8 @@ describeOrSkip('Image Row-Lock Concurrency (Real PostgreSQL on localhost)', () =
 
     const geoMock = createTypedMock<GeoService>({
       validateLocationPair: jest.fn().mockResolvedValue(undefined),
+      syncLocation: jest.fn().mockResolvedValue(undefined),
+      clearLocation: jest.fn().mockResolvedValue(undefined),
     });
     const redisMock = createTypedMock<RedisService>({
       del: jest.fn().mockResolvedValue(undefined),

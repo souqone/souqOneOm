@@ -115,6 +115,8 @@ describe('CarServices - Soft Delete, Versioning & Image Cache (Task D-105 / PB-1
     };
 
     geoServiceMock = {
+      syncLocation: jest.fn().mockResolvedValue(undefined),
+      clearLocation: jest.fn().mockResolvedValue(undefined),
     };
 
     servicesService = new ServicesService(

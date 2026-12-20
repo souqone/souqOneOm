@@ -40,6 +40,8 @@ describe('D-B14: ServicesService.update Image Handling', () => {
   const mockEventEmitter = { emit: jest.fn() };
   const mockGeoService = {
     validateLocationPair: jest.fn(),
+    syncLocation: jest.fn(),
+    clearLocation: jest.fn(),
   };
 
   beforeEach(async () => {

@@ -45,6 +45,8 @@ describe('Account Linking & Unlinking (PR 3 — UsersService)', () => {
 
     mockGeoService = {
       validateLocationPair: jest.fn().mockResolvedValue(true),
+      syncLocation: jest.fn().mockResolvedValue(undefined),
+      clearLocation: jest.fn().mockResolvedValue(undefined),
     };
 
     mockAuthTokenService = {

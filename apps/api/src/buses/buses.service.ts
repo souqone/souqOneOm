@@ -318,6 +318,10 @@ export class BusesService {
       return createdBus;
     });
 
+    if (dto.latitude && dto.longitude) {
+      await this.geoService.syncLocation('bus_listings', bus.id, dto.latitude, dto.longitude);
+    }
+
     await this.invalidateCache();
 
 
@@ -770,6 +774,14 @@ export class BusesService {
         throw new ConflictException('تم تعديل الإعلان من قبل مستخدم آخر أو أن النسخة غير متطابقة.');
       }
       throw e;
+    }
+
+    if (dto.latitude !== undefined && dto.longitude !== undefined) {
+      if (dto.latitude && dto.longitude) {
+        await this.geoService.syncLocation('bus_listings', updated.id, dto.latitude, dto.longitude);
+      } else if (dto.latitude === null || dto.longitude === null) {
+        await this.geoService.clearLocation('bus_listings', updated.id);
+      }
     }
 
     if (statusChanged) {

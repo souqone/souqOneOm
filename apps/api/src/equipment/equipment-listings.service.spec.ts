@@ -46,7 +46,7 @@ describe('EquipmentListingsService - Image Handling', () => {
         EquipmentListingsService,
         { provide: PrismaService, useValue: prismaMock },
         { provide: EventEmitter2, useValue: { emit: jest.fn() } },
-        { provide: GeoService, useValue: { validateLocationPair: jest.fn().mockResolvedValue(undefined) } },
+        { provide: GeoService, useValue: { validateLocationPair: jest.fn().mockResolvedValue(undefined), syncLocation: jest.fn().mockResolvedValue(undefined) } },
         { provide: SellerContactGate, useValue: { assertCanPublish: jest.fn().mockResolvedValue(undefined) } },
         { provide: ActiveListingsLimitService, useValue: { assertWithinLimit: jest.fn().mockResolvedValue(undefined) } },
         { provide: EquipmentViewCounterService, useValue: { recordView: jest.fn().mockResolvedValue(true) } },

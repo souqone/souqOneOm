@@ -193,6 +193,9 @@ export class ServicesService extends BaseListingService {
     }
 
     const item = await super.create(dto, userId);
+    if (dto.latitude && dto.longitude) {
+      await this.geoService.syncLocation('car_services', item.id, dto.latitude, dto.longitude);
+    }
     if (filterCheck?.flagged) {
       await this.contentFilter?.reportFlaggedContent({
         targetType: ReportTargetType.LISTING,
@@ -276,6 +279,13 @@ export class ServicesService extends BaseListingService {
 
     const item = await super.update(id, userId, dto, updateHooks);
 
+    if (dto.latitude !== undefined && dto.longitude !== undefined) {
+      if (dto.latitude && dto.longitude) {
+        await this.geoService.syncLocation('car_services', item.id, dto.latitude, dto.longitude);
+      } else if (dto.latitude === null || dto.longitude === null) {
+        await this.geoService.clearLocation('car_services', item.id);
+      }
+    }
     if (filterCheck?.flagged) {
       await this.contentFilter?.reportFlaggedContent({
         targetType: ReportTargetType.LISTING,

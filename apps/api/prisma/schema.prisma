@@ -98,6 +98,11 @@ model User {
   wilayaId       Int?
   wilayaRef      Wilaya?      @relation(fields: [wilayaId], references: [id], onDelete: Restrict)
 
+  // PostGIS location column will be added via SQL migration. Prisma ignores Unsupported if it's not strictly queried, 
+  // but we can define it as Unsupported("geography(Point, 4326)")? 
+  /// @Prisma.ignore
+  // location Unsupported("geography(Point, 4326)")?
+
   // Home feed personalization (phase 1). Rows are also deleted by the
   // account deletion job; the cascade is a backup.
   feedDeviceLinks FeedDeviceLink[]
@@ -445,6 +450,11 @@ model Listing {
   wilayaId       Int?
   wilayaRef      Wilaya?      @relation(fields: [wilayaId], references: [id], onDelete: Restrict)
 
+  // PostGIS location column will be added via SQL migration. Prisma ignores Unsupported if it's not strictly queried, 
+  // but we can define it as Unsupported("geography(Point, 4326)")? 
+  /// @Prisma.ignore
+  // location Unsupported("geography(Point, 4326)")?
+
   @@index([sellerId])
   @@index([brandId])
   @@index([carModelId])
@@ -714,6 +724,11 @@ model DriverJob {
   wilayaId       Int?
   wilayaRef      Wilaya?      @relation(fields: [wilayaId], references: [id], onDelete: Restrict)
 
+  // PostGIS location column will be added via SQL migration. Prisma ignores Unsupported if it's not strictly queried, 
+  // but we can define it as Unsupported("geography(Point, 4326)")? 
+  /// @Prisma.ignore
+  // location Unsupported("geography(Point, 4326)")?
+
   @@index([userId])
   @@index([jobType])
   @@index([status])
@@ -787,6 +802,11 @@ model DriverProfile {
   wilayaId       Int?
   wilayaRef      Wilaya?      @relation(fields: [wilayaId], references: [id], onDelete: Restrict)
 
+  // PostGIS location column will be added via SQL migration. Prisma ignores Unsupported if it's not strictly queried, 
+  // but we can define it as Unsupported("geography(Point, 4326)")? 
+  /// @Prisma.ignore
+  // location Unsupported("geography(Point, 4326)")?
+
   @@index([isAvailable])
   @@index([isVerified])
   @@map("driver_profiles")
@@ -824,6 +844,11 @@ model EmployerProfile {
   governorateRef Governorate? @relation(fields: [governorateId], references: [id], onDelete: Restrict)
   wilayaId       Int?
   wilayaRef      Wilaya?      @relation(fields: [wilayaId], references: [id], onDelete: Restrict)
+
+  // PostGIS location column will be added via SQL migration. Prisma ignores Unsupported if it's not strictly queried, 
+  // but we can define it as Unsupported("geography(Point, 4326)")? 
+  /// @Prisma.ignore
+  // location Unsupported("geography(Point, 4326)")?
 
   @@map("employer_profiles")
 }
@@ -1186,6 +1211,11 @@ model SparePart {
   wilayaId       Int?
   wilayaRef      Wilaya?      @relation(fields: [wilayaId], references: [id], onDelete: Restrict)
 
+  // PostGIS location column will be added via SQL migration. Prisma ignores Unsupported if it's not strictly queried, 
+  // but we can define it as Unsupported("geography(Point, 4326)")? 
+  /// @Prisma.ignore
+  // location Unsupported("geography(Point, 4326)")?
+
   @@index([sellerId])
   @@index([partCategory])
   @@index([dealType])
@@ -1257,6 +1287,11 @@ model CarService {
   governorateRef Governorate? @relation(fields: [governorateId], references: [id], onDelete: Restrict)
   wilayaId       Int?
   wilayaRef      Wilaya?      @relation(fields: [wilayaId], references: [id], onDelete: Restrict)
+
+  // PostGIS location column will be added via SQL migration. Prisma ignores Unsupported if it's not strictly queried, 
+  // but we can define it as Unsupported("geography(Point, 4326)")? 
+  /// @Prisma.ignore
+  // location Unsupported("geography(Point, 4326)")?
 
   @@index([userId])
   @@index([serviceType])
@@ -1397,6 +1432,11 @@ model BusListing {
   governorateRef Governorate? @relation(fields: [governorateId], references: [id], onDelete: Restrict)
   wilayaId       Int?
   wilayaRef      Wilaya?      @relation(fields: [wilayaId], references: [id], onDelete: Restrict)
+
+  // PostGIS location column will be added via SQL migration. Prisma ignores Unsupported if it's not strictly queried, 
+  // but we can define it as Unsupported("geography(Point, 4326)")? 
+  /// @Prisma.ignore
+  // location Unsupported("geography(Point, 4326)")?
 
   @@index([userId])
   @@index([dealType])
@@ -1553,6 +1593,11 @@ model EquipmentListing {
   wilayaId       Int?
   wilayaRef      Wilaya?      @relation(fields: [wilayaId], references: [id], onDelete: Restrict)
 
+  // PostGIS location column will be added via SQL migration. Prisma ignores Unsupported if it's not strictly queried, 
+  // but we can define it as Unsupported("geography(Point, 4326)")? 
+  /// @Prisma.ignore
+  // location Unsupported("geography(Point, 4326)")?
+
   @@index([userId])
   @@index([equipmentType])
   @@index([dealType])
@@ -1642,6 +1687,11 @@ model OperatorListing {
   wilayaRef      Wilaya       @relation(fields: [wilayaId], references: [id], onDelete: Restrict)
 
   deletionRequests OperatorDeletionRequest[]
+
+  // PostGIS location column will be added via SQL migration. Prisma ignores Unsupported if it's not strictly queried, 
+  // but we can define it as Unsupported("geography(Point, 4326)")? 
+  /// @Prisma.ignore
+  // location Unsupported("geography(Point, 4326)")?
 
   @@unique([userId])
   @@index([operatorType])
@@ -1914,6 +1964,11 @@ model CarrierProfile {
   governorateRef Governorate? @relation(fields: [governorateId], references: [id], onDelete: Restrict)
   wilayaId       Int?
   wilayaRef      Wilaya?      @relation(fields: [wilayaId], references: [id], onDelete: Restrict)
+
+  // PostGIS location column will be added via SQL migration. Prisma ignores Unsupported if it's not strictly queried, 
+  // but we can define it as Unsupported("geography(Point, 4326)")? 
+  /// @Prisma.ignore
+  // location Unsupported("geography(Point, 4326)")?
 
   @@index([governorate, isAvailable])
   @@map("carrier_profiles")

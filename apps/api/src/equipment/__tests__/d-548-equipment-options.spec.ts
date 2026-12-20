@@ -92,7 +92,7 @@ describe('D-548: Equipment query validation, conditions IN, and canonical make',
       };
 
       const service = new EquipmentListingsService(
-        { validateLocationPair: jest.fn() } as never,
+        { validateLocationPair: jest.fn(), syncLocation: jest.fn(), clearLocation: jest.fn() } as never,
         prismaMock as never,
         { emit: jest.fn() } as never,
         { assertCanPublish: jest.fn().mockResolvedValue(undefined) } as never,

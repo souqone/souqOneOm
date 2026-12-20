@@ -223,7 +223,7 @@ describe('TASK 3a FIX 2: Full DTO + Service validation parity across all 6 secti
       const service = new ListingsService(
         prisma as never,
         { delPattern: jest.fn(), del: jest.fn() } as never,
-        { validateLocationPair: jest.fn() } as never,
+        { validateLocationPair: jest.fn(), syncLocation: jest.fn() } as never,
         repo as never,
         { emit: jest.fn() } as never,
         { assertCanPublish: jest.fn() } as never,
@@ -340,7 +340,7 @@ describe('TASK 3a FIX 2: Full DTO + Service validation parity across all 6 secti
       };
       prisma.$transaction = jest.fn(async (cb: (tx: typeof prisma) => Promise<unknown>) => cb(prisma));
       const service = new BusesService(
-        { validateLocationPair: jest.fn() } as never,
+        { validateLocationPair: jest.fn(), syncLocation: jest.fn() } as never,
         prisma as never,
         { delPattern: jest.fn(), del: jest.fn() } as never,
         { emit: jest.fn() } as never,
@@ -428,7 +428,7 @@ describe('TASK 3a FIX 2: Full DTO + Service validation parity across all 6 secti
       };
       prisma.$transaction = jest.fn(async (cb: (tx: typeof prisma) => Promise<unknown>) => cb(prisma));
       const service = new PartsService(
-        { validateLocationPair: jest.fn() } as never,
+        { validateLocationPair: jest.fn(), syncLocation: jest.fn() } as never,
         prisma as never,
         { emit: jest.fn() } as never,
         { assertCanPublish: jest.fn() } as never,
@@ -549,7 +549,7 @@ describe('TASK 3a FIX 2: Full DTO + Service validation parity across all 6 secti
       };
       prisma.$transaction = jest.fn(async (cb: (tx: typeof prisma) => Promise<unknown>) => cb(prisma));
       const service = new EquipmentListingsService(
-        { validateLocationPair: jest.fn() } as never,
+        { validateLocationPair: jest.fn(), syncLocation: jest.fn() } as never,
         prisma as never,
         { emit: jest.fn() } as never,
         { assertCanPublish: jest.fn() } as never,

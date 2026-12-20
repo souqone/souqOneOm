@@ -117,6 +117,8 @@ describe('Auth Part 5 Security Review Specification (Report 063)', () => {
 
     mockGeo = {
       validateLocationPair: jest.fn(),
+      syncLocation: jest.fn(),
+      clearLocation: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({

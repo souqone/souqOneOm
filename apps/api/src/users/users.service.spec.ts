@@ -55,6 +55,8 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
 
   const mockGeoService = {
     validateLocationPair: jest.fn().mockResolvedValue(true),
+    syncLocation: jest.fn().mockResolvedValue(undefined),
+    clearLocation: jest.fn().mockResolvedValue(undefined),
   };
 
   const mockAuthTokenService = {
@@ -489,7 +491,7 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
   });
 
   describe('5. Coordinates (Latitude & Longitude)', () => {
-    it('stores null coordinates when latitude and longitude are cleared', async () => {
+    it('should clear location when latitude and longitude are null', async () => {
       await service.updateProfile('user-uuid-1', { latitude: null, longitude: null });
 
       expect(mockPrisma.user.update).toHaveBeenCalledWith(
@@ -497,9 +499,10 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
           data: expect.objectContaining({ latitude: null, longitude: null }),
         }),
       );
+      expect(mockGeoService.clearLocation).toHaveBeenCalledWith('users', 'user-uuid-1');
     });
 
-    it('stores valid latitude and longitude', async () => {
+    it('should sync location when valid latitude and longitude are provided', async () => {
       await service.updateProfile('user-uuid-1', { latitude: 23.588, longitude: 58.3829 });
 
       expect(mockPrisma.user.update).toHaveBeenCalledWith(
@@ -507,6 +510,7 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
           data: expect.objectContaining({ latitude: 23.588, longitude: 58.3829 }),
         }),
       );
+      expect(mockGeoService.syncLocation).toHaveBeenCalledWith('users', 'user-uuid-1', 23.588, 58.3829);
     });
   });
 

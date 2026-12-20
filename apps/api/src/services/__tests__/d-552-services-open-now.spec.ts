@@ -24,7 +24,7 @@ describe('D-552: Services isOpenNow overnight support', () => {
     };
 
     const service = new ServicesService(
-      { validateLocationPair: jest.fn() } as never,
+      { validateLocationPair: jest.fn(), syncLocation: jest.fn(), clearLocation: jest.fn() } as never,
       prismaMock as never,
       redisMock as never,
       { emit: jest.fn() } as never,
