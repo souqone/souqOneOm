@@ -11,8 +11,17 @@ const TSX_LOADER_URL = pathToFileURL(require.resolve('tsx')).href;
 interface FixtureRun {
   child: ChildProcess;
   output: () => string;
-  waitForReady: () => Promise<void>;
-  waitForExit: () => Promise<{ code: number | null; signal: NodeJS.Signals | null }>;
+  waitForReady: (ms: number) => Promise<void>;
+  waitForExit: (ms: number) => Promise<{ code: number | null; signal: NodeJS.Signals | null }>;
+}
+
+/** Rejects with the step name and the child output, so a stuck fixture says where it stuck. */
+function within<T>(promise: Promise<T>, ms: number, step: string, output: () => string): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(new Error(`${step}\n${output()}`)), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
 function startFixture(args: string[] = []): FixtureRun {
@@ -69,8 +78,10 @@ function startFixture(args: string[] = []): FixtureRun {
   return {
     child,
     output: () => buffer,
-    waitForReady: () => readyPromise,
-    waitForExit: () => exitPromise,
+    waitForReady: (ms) =>
+      within(readyPromise, ms, `fixture not ready within ${ms}ms`, () => buffer),
+    waitForExit: (ms) =>
+      within(exitPromise, ms, `fixture did not exit within ${ms}ms after SIGTERM`, () => buffer),
   };
 }
 
@@ -94,26 +105,23 @@ describe('setupGracefulShutdown (SIGTERM in a child process)', () => {
     const run = startFixture();
     spawned.push(run.child);
 
-    await run.waitForReady();
-    const sentAt = Date.now();
+    await run.waitForReady(10_000);
     requestSigterm(run.child);
 
-    await run.waitForExit();
-    const elapsedMs = Date.now() - sentAt;
+    await run.waitForExit(10_000);
 
     expect(run.output()).toContain('SHUTDOWN_HOOK_RAN:SIGTERM');
     expect(run.output()).not.toContain('Graceful shutdown exceeded');
-    expect(elapsedMs).toBeLessThan(10_000);
   }, 20_000);
 
   it('forces exit(1) and logs the deadline message when a shutdown hook hangs', async () => {
     const run = startFixture(['--hang', '--timeout-ms=500']);
     spawned.push(run.child);
 
-    await run.waitForReady();
+    await run.waitForReady(10_000);
     requestSigterm(run.child);
 
-    const { code } = await run.waitForExit();
+    const { code } = await run.waitForExit(10_000);
 
     expect(run.output()).toContain('SHUTDOWN_HOOK_RAN:SIGTERM');
     expect(run.output()).toContain('Graceful shutdown exceeded 500ms after SIGTERM; forcing exit(1)');
