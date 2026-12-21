@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -14,7 +14,7 @@ import {
   parseStorageKey,
   validateChatMediaFile,
 } from './chat-media.validator';
-import { UPLOADS_DIR } from './uploads-dir';
+import { UPLOADS_ROOT } from './uploads-dir';
 
 const MAX_FILE_SIZE = CHAT_MEDIA_RULES.IMAGE.maxBytes;
 const ALLOWED_MIME = CHAT_MEDIA_RULES.IMAGE.mimes;
@@ -25,14 +25,17 @@ export class UploadFileStorageService {
   private readonly useCloudinary: boolean;
 
   private get uploadDir(): string {
-    return UPLOADS_DIR;
+    return this.uploadRoot;
   }
 
   private get chatUploadDir(): string {
     return path.join(this.uploadDir, 'chat');
   }
 
-  constructor(private readonly cloudinaryService: CloudinaryService) {
+  constructor(
+    private readonly cloudinaryService: CloudinaryService,
+    @Inject(UPLOADS_ROOT) private readonly uploadRoot: string,
+  ) {
     this.useCloudinary = !!process.env.CLOUDINARY_CLOUD_NAME;
     if (!this.useCloudinary) {
       this.logger.warn('Cloudinary not configured — using local file storage');

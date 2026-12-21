@@ -1,8 +1,12 @@
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { UploadsService } from './uploads.service';
 import { UploadFileStorageService } from './upload-file-storage.service';
 import { UploadImageManagerService } from './upload-image-manager.service';
+import { UPLOADS_ROOT } from './uploads-dir';
 import { PrismaService } from '../prisma/prisma.service';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { RedisService } from '../redis/redis.service';
@@ -63,17 +67,20 @@ const mockRedis = {
 describe('UploadsService', () => {
   let service: UploadsService;
   let imageManager: UploadImageManagerService;
+  let tempUploadsDir: string;
 
   beforeEach(async () => {
     jest.clearAllMocks();
     // Ensure local storage fallback
     delete process.env.CLOUDINARY_CLOUD_NAME;
+    tempUploadsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'souqone-uploads-spec-'));
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         UploadsService,
         UploadFileStorageService,
         UploadImageManagerService,
+        { provide: UPLOADS_ROOT, useValue: tempUploadsDir },
         { provide: PrismaService, useValue: mockPrisma },
         { provide: CloudinaryService, useValue: mockCloudinary },
         { provide: RedisService, useValue: mockRedis },
@@ -82,6 +89,10 @@ describe('UploadsService', () => {
 
     service = module.get<UploadsService>(UploadsService);
     imageManager = module.get<UploadImageManagerService>(UploadImageManagerService);
+  });
+
+  afterEach(() => {
+    fs.rmSync(tempUploadsDir, { recursive: true, force: true });
   });
 
   describe('uploadFile', () => {
