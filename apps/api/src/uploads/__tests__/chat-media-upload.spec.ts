@@ -65,7 +65,6 @@ const HTML_BUF = Buffer.from('<!DOCTYPE html><html><script>alert(1)</script></ht
 
 describe('D-B22 Chat Media Upload, Validation & Cloudinary Resource Types', () => {
   const originalEnv = { ...process.env };
-  const originalCwd = process.cwd();
   let tempWorkDir: string;
 
   beforeEach(() => {
@@ -74,11 +73,9 @@ describe('D-B22 Chat Media Upload, Validation & Cloudinary Resource Types', () =
     delete process.env.CLOUDINARY_API_KEY;
     delete process.env.CLOUDINARY_API_SECRET;
     tempWorkDir = fs.mkdtempSync(path.join(os.tmpdir(), 'souqone-b22-'));
-    process.chdir(tempWorkDir);
   });
 
   afterEach(() => {
-    process.chdir(originalCwd);
     process.env = { ...originalEnv };
     fs.rmSync(tempWorkDir, { recursive: true, force: true });
     jest.restoreAllMocks();
@@ -266,7 +263,10 @@ describe('D-B22 Chat Media Upload, Validation & Cloudinary Resource Types', () =
         delete: jest.fn().mockResolvedValue(undefined),
       };
 
-      const storage = new UploadFileStorageService(mockCloudinary as unknown as CloudinaryService);
+      const storage = new UploadFileStorageService(
+        mockCloudinary as unknown as CloudinaryService,
+        tempWorkDir,
+      );
 
       const pdfRes = await storage.uploadChatMedia(
         makeFile({ mimetype: 'application/pdf', originalname: 'quote.pdf', buffer: PDF_BUF }),
@@ -313,7 +313,10 @@ describe('D-B22 Chat Media Upload, Validation & Cloudinary Resource Types', () =
         upload: jest.fn(),
         delete: jest.fn(),
       };
-      const storage = new UploadFileStorageService(mockCloudinary as unknown as CloudinaryService);
+      const storage = new UploadFileStorageService(
+        mockCloudinary as unknown as CloudinaryService,
+        tempWorkDir,
+      );
 
       const res = await storage.uploadChatMedia(
         makeFile({ mimetype: 'application/pdf', originalname: 'report.pdf', buffer: PDF_BUF }),
@@ -322,7 +325,7 @@ describe('D-B22 Chat Media Upload, Validation & Cloudinary Resource Types', () =
       expect(res.key).toMatch(/^chat\/.+\.pdf$/);
       expect(res.url).toBe(`/uploads/${res.key}`);
 
-      const writtenPath = path.join(tempWorkDir, 'uploads', res.key);
+      const writtenPath = path.join(tempWorkDir, res.key);
       expect(fs.existsSync(writtenPath)).toBe(true);
       expect(fs.readFileSync(writtenPath).equals(PDF_BUF)).toBe(true);
 
