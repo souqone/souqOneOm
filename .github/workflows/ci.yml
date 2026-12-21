@@ -11,7 +11,6 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  NODE_VERSION: "20"
   TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
   TURBO_TEAM: ${{ secrets.TURBO_TEAM }}
 
@@ -29,7 +28,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Cache node_modules
@@ -89,9 +88,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          # audit-ci 8 needs Node >= 22.13. This job only installs and audits; it runs no app code.
-          # Switch back to env.NODE_VERSION when the server runtime moves to Node 22.
-          node-version: "22"
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies
@@ -135,7 +132,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Restore node_modules
@@ -221,7 +218,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Restore node_modules
@@ -338,7 +335,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Restore node_modules

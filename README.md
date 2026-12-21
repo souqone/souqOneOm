@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Node.js-20%2B-339933?style=flat-square&logo=node.js&logoColor=white" />
+  <img src="https://img.shields.io/badge/Node.js-22-339933?style=flat-square&logo=node.js&logoColor=white" />
   <img src="https://img.shields.io/badge/Next.js-15-000000?style=flat-square&logo=next.js&logoColor=white" />
   <img src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black" />
   <img src="https://img.shields.io/badge/NestJS-10-E0234E?style=flat-square&logo=nestjs&logoColor=white" />
@@ -674,7 +674,7 @@ souqone/
 
 ### Prerequisites
 
-- **Node.js** ≥ 20.0.0
+- **Node.js** 22 LTS
 - **Docker** & **Docker Compose** (for PostgreSQL, Redis, Meilisearch)
 - **npm** ≥ 10.x
 
