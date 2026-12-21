@@ -3,6 +3,7 @@ import { OutboxRelayService } from './outbox-relay.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { getQueueToken } from '@nestjs/bull';
 import { Logger } from '@nestjs/common';
+import { SEARCH_SYNC_QUEUE } from './search.constants';
 
 describe('OutboxRelayService', () => {
   let service: OutboxRelayService;
@@ -29,7 +30,7 @@ describe('OutboxRelayService', () => {
       providers: [
         OutboxRelayService,
         { provide: PrismaService, useValue: prisma },
-        { provide: getQueueToken('search-sync'), useValue: queue },
+        { provide: getQueueToken(SEARCH_SYNC_QUEUE), useValue: queue },
         { provide: getQueueToken('feed-projection'), useValue: feedQueue },
       ],
     }).compile();

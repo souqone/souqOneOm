@@ -1,6 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bull';
 import { MeiliProvider } from './meili.provider';
+import { SEARCH_SYNC_QUEUE } from './search.constants';
 import { SearchService } from './search.service';
 import { SearchController } from './search.controller';
 import { OutboxRelayService } from './outbox-relay.service';
@@ -17,7 +18,7 @@ import { PartMakesModule } from '../parts/part-makes.module';
 @Module({
   imports: [
     BullModule.registerQueue({
-      name: 'search-sync',
+      name: SEARCH_SYNC_QUEUE,
     }),
     // The outbox relay also feeds the home feed projection queue.
     HomeFeedModule,
@@ -25,6 +26,6 @@ import { PartMakesModule } from '../parts/part-makes.module';
   ],
   controllers: [SearchController],
   providers: [MeiliProvider, SearchService, OutboxRelayService, SearchSyncWorker, SearchDriftCheckService],
-  exports: [SearchService],
+  exports: [BullModule, SearchService],
 })
 export class SearchModule {}

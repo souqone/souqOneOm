@@ -2,6 +2,7 @@ import { OnQueueFailed, Process, Processor } from '@nestjs/bull';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bull';
 import { PrismaService } from '../prisma/prisma.service';
+import { SEARCH_SYNC_QUEUE } from './search.constants';
 import { SearchService, INDEXES, IndexName } from './search.service';
 import { ENTITY_TYPES, EntityType } from '../common/constants/entity-types.constants';
 import { OWNER_VISIBILITY_REGISTRY } from '../common/constants/owner-visibility.registry';
@@ -20,7 +21,7 @@ type SyncDelegate = {
   findUnique(args: { where: { id: string }; include: object }): Promise<(VisibilityRow & object) | null>;
 };
 
-@Processor('search-sync')
+@Processor(SEARCH_SYNC_QUEUE)
 export class SearchSyncWorker {
   private readonly logger = new Logger(SearchSyncWorker.name);
 

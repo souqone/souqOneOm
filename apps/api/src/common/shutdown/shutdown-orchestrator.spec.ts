@@ -4,6 +4,7 @@ import {
   ShutdownPrisma,
   ShutdownRedis,
 } from './shutdown-orchestrator.service';
+import { SEARCH_SYNC_QUEUE } from '../../search/search.constants';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../../redis/redis.service';
 
@@ -32,7 +33,7 @@ describe('ShutdownOrchestrator', () => {
     };
 
     const orchestrator = new ShutdownOrchestrator(
-      makeQueue('search-sync'),
+      makeQueue(SEARCH_SYNC_QUEUE),
       makeQueue('feed-projection'),
       makeQueue('payment-webhook'),
       makeQueue('payment-dlq'),
@@ -43,8 +44,8 @@ describe('ShutdownOrchestrator', () => {
     await orchestrator.onApplicationShutdown('SIGTERM');
 
     expect(order).toEqual([
-      'queue:search-sync:start',
-      'queue:search-sync:end',
+      `queue:${SEARCH_SYNC_QUEUE}:start`,
+      `queue:${SEARCH_SYNC_QUEUE}:end`,
       'queue:feed-projection:start',
       'queue:feed-projection:end',
       'queue:payment-webhook:start',
@@ -81,7 +82,7 @@ describe('ShutdownOrchestrator', () => {
     };
 
     const orchestrator = new ShutdownOrchestrator(
-      makeQueue('search-sync', true),
+      makeQueue(SEARCH_SYNC_QUEUE, true),
       makeQueue('feed-projection'),
       makeQueue('payment-webhook'),
       makeQueue('payment-dlq'),
@@ -92,7 +93,7 @@ describe('ShutdownOrchestrator', () => {
     await expect(orchestrator.onApplicationShutdown('SIGTERM')).resolves.toBeUndefined();
 
     expect(order).toEqual([
-      'queue:search-sync',
+      `queue:${SEARCH_SYNC_QUEUE}`,
       'queue:feed-projection',
       'queue:payment-webhook',
       'queue:payment-dlq',

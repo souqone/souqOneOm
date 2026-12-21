@@ -7,8 +7,7 @@ import {
 } from '../../payments/payment-webhook.processor';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../../redis/redis.service';
-
-export const SEARCH_SYNC_QUEUE = 'search-sync';
+import { SEARCH_SYNC_QUEUE } from '../../search/search.constants';
 
 export interface ClosableQueue {
   close(): Promise<void>;

@@ -9,7 +9,7 @@ import {
 } from '../src/payments/payment-webhook.processor';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { RedisService } from '../src/redis/redis.service';
-import { SEARCH_SYNC_QUEUE } from '../src/common/shutdown/shutdown-orchestrator.service';
+import { SEARCH_SYNC_QUEUE } from '../src/search/search.constants';
 import { SHUTDOWN_TIMEOUT_MS } from '../src/common/shutdown/shutdown-deadline';
 
 describe('Graceful shutdown (E2E)', () => {
@@ -35,7 +35,9 @@ describe('Graceful shutdown (E2E)', () => {
       PAYMENT_DLQ,
     ];
     for (const name of queueNames) {
-      const queue = app.get<Queue>(getQueueToken(name));
+      const instances = app.get<Queue[]>(getQueueToken(name), { each: true });
+      expect(instances).toHaveLength(1);
+      const queue = instances[0];
       const origClose = queue.close.bind(queue);
       jest.spyOn(queue, 'close').mockImplementation(async (doNotWaitJobs) => {
         if (!order.includes(`queue:${name}`)) {

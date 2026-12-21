@@ -18,7 +18,7 @@ import { createCorsOptions } from './config/cors.config';
 import { homeCompression } from './common/http/home-compression';
 import { setupSwagger } from './config/swagger.config';
 import { UPLOADS_DIR } from './uploads/uploads-dir';
-import { registerShutdownDeadline } from './common/shutdown/shutdown-deadline';
+import { setupGracefulShutdown } from './common/shutdown/graceful-shutdown';
 
 async function bootstrap() {
   validateProductionEnv();
@@ -65,8 +65,7 @@ async function bootstrap() {
 
   setupSwagger(app);
 
-  app.enableShutdownHooks(['SIGTERM', 'SIGINT']);
-  registerShutdownDeadline({ logger });
+  setupGracefulShutdown(app, logger);
 
   const port = process.env.PORT || process.env.API_PORT || 4000;
   await app.listen(port);
