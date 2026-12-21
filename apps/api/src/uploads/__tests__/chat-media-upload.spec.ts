@@ -15,6 +15,7 @@ import { v2 as cloudinary } from 'cloudinary';
 import { CloudinaryService } from '../../cloudinary/cloudinary.service';
 import { JwtAuthGuard } from '../../auth/jwt-auth.guard';
 import { UploadFileStorageService } from '../upload-file-storage.service';
+import { UPLOADS_DIR } from '../uploads-dir';
 import { UploadImageManagerService } from '../upload-image-manager.service';
 import { UploadsService } from '../uploads.service';
 import { UploadsController } from '../uploads.controller';
@@ -322,7 +323,7 @@ describe('D-B22 Chat Media Upload, Validation & Cloudinary Resource Types', () =
       expect(res.key).toMatch(/^chat\/.+\.pdf$/);
       expect(res.url).toBe(`/uploads/${res.key}`);
 
-      const writtenPath = path.join(tempWorkDir, 'uploads', res.key);
+      const writtenPath = path.join(UPLOADS_DIR, res.key);
       expect(fs.existsSync(writtenPath)).toBe(true);
       expect(fs.readFileSync(writtenPath).equals(PDF_BUF)).toBe(true);
 
