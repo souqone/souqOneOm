@@ -1,5 +1,5 @@
 import { defineRailway, github, project, service } from 'railway/iac';
-import { apiWatchPatterns } from './api-watch-patterns.ts';
+import apiWatchPatterns from './api-watch-patterns.json' with { type: 'json' };
 
 export const partial = 'carone-api';
 

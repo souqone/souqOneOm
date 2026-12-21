@@ -1,22 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-function readApiWatchPatterns(): string[] {
-  const filePath = path.join(REPO_ROOT, '.railway', 'api-watch-patterns.ts');
-  const content = fs.readFileSync(filePath, 'utf8');
-  const match = /export const apiWatchPatterns[^=]*=\s*\[([\s\S]*?)\];/.exec(content);
-  if (!match) {
-    throw new Error('Could not find apiWatchPatterns array in .railway/api-watch-patterns.ts');
-  }
-  const entries: string[] = [];
-  const itemPattern = /['"]([^'"]+)['"]/g;
-  let item: RegExpExecArray | null = itemPattern.exec(match[1]);
-  while (item !== null) {
-    entries.push(item[1]);
-    item = itemPattern.exec(match[1]);
-  }
-  return entries;
-}
+const REPO_ROOT = path.resolve(__dirname, '../../../..');
 
 interface PackageJson {
   name?: string;
@@ -24,12 +9,55 @@ interface PackageJson {
   devDependencies?: Record<string, string>;
 }
 
-const REPO_ROOT = path.resolve(__dirname, '../../../..');
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string');
+}
+
+function isStringRecord(value: unknown): value is Record<string, string> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return false;
+  }
+  return Object.values(value).every((item) => typeof item === 'string');
+}
+
+function isPackageJson(value: unknown): value is PackageJson {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return false;
+  }
+  if ('name' in value && value.name !== undefined && typeof value.name !== 'string') {
+    return false;
+  }
+  if (
+    'dependencies' in value &&
+    value.dependencies !== undefined &&
+    !isStringRecord(value.dependencies)
+  ) {
+    return false;
+  }
+  if (
+    'devDependencies' in value &&
+    value.devDependencies !== undefined &&
+    !isStringRecord(value.devDependencies)
+  ) {
+    return false;
+  }
+  return true;
+}
+
+function readApiWatchPatterns(): string[] {
+  const filePath = path.join(REPO_ROOT, '.railway', 'api-watch-patterns.json');
+  const raw = fs.readFileSync(filePath, 'utf8');
+  const parsed: unknown = JSON.parse(raw);
+  if (!isStringArray(parsed)) {
+    throw new Error('.railway/api-watch-patterns.json must be a JSON array of strings');
+  }
+  return parsed;
+}
 
 function readPackageJson(dir: string): PackageJson {
   const raw = fs.readFileSync(path.join(dir, 'package.json'), 'utf8');
   const parsed: unknown = JSON.parse(raw);
-  if (typeof parsed !== 'object' || parsed === null) {
+  if (!isPackageJson(parsed)) {
     throw new Error(`Invalid package.json in ${dir}`);
   }
   return parsed;
