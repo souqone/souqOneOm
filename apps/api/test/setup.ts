@@ -6,6 +6,7 @@ dotenv.config({ path: path.resolve(__dirname, '..', '.env.test'), override: true
 
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { APP_GUARD, Reflector } from '@nestjs/core';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { TerminusModule } from '@nestjs/terminus';
@@ -207,7 +208,7 @@ class NoopThrottlerGuard extends ThrottlerGuard {
   }
 }
 
-let app: INestApplication;
+let app: NestExpressApplication;
 let prisma: PrismaService;
 
 class TestThrottlerGuard extends ThrottlerGuard {
@@ -296,7 +297,9 @@ export async function createTestApp(options?: {
 
   const moduleFixture: TestingModule = await builder.compile();
 
-  app = moduleFixture.createNestApplication({ rawBody: true });
+  app = moduleFixture.createNestApplication<NestExpressApplication>({ rawBody: true });
+  // Express 5 defaults to 'simple'; keep 'extended' so key[]=a&key[]=b, repeated keys, and CSV all work
+  app.set('query parser', 'extended');
   applyBodyParsers(app);
 
   // Strict CORS Allowlist (mirrors main.ts)
@@ -325,7 +328,7 @@ export async function createTestApp(options?: {
   }
 
   app.setGlobalPrefix('api', {
-    exclude: ['health/(.*)', ''],
+    exclude: ['health/{*path}', ''],
   });
 
   await app.init();

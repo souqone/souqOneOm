@@ -1,4 +1,4 @@
-import { OmitType, PartialType } from '@nestjs/mapped-types';
+import { OmitType, PartialType } from '@nestjs/swagger';
 import { CreatePartDto } from './create-part.dto';
 import { IsOptional, IsInt, Min } from 'class-validator';
 import { Type } from 'class-transformer';

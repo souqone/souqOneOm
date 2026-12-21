@@ -1,4 +1,4 @@
-import { PartialType } from '@nestjs/mapped-types';
+import { PartialType } from '@nestjs/swagger';
 import { CreateServiceDto } from './create-service.dto';
 import { IsOptional, IsInt, Min } from 'class-validator';
 import { Type } from 'class-transformer';
