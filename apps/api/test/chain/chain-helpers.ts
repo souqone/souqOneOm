@@ -6,6 +6,7 @@ import type { MeiliSearch } from 'meilisearch';
 import { PrismaService } from '../../src/prisma/prisma.service';
 import { MEILI_CLIENT } from '../../src/search/meili.provider';
 import { OutboxRelayService } from '../../src/search/outbox-relay.service';
+import { SEARCH_SYNC_QUEUE } from '../../src/search/search.constants';
 import { FEED_PROJECTION_QUEUE } from '../../src/home-feed/home-feed.constants';
 import type { HomeFeedResponse } from '../../src/home-feed/api/home-feed.contract';
 import {
@@ -160,11 +161,11 @@ export async function relayOutboxAndWaitForSync(
   });
   expect(pendingEvent).not.toBeNull();
 
-  const searchSyncQueue = app.get<Queue>(getQueueToken('search-sync'));
+  const searchSyncQueue = app.get<Queue>(getQueueToken(SEARCH_SYNC_QUEUE));
   const feedProjectionQueue = app.get<Queue>(getQueueToken(FEED_PROJECTION_QUEUE));
   const outboxRelay = app.get(OutboxRelayService);
 
-  const searchJobDone = waitForBullJob(searchSyncQueue, 'search-sync', entityId);
+  const searchJobDone = waitForBullJob(searchSyncQueue, SEARCH_SYNC_QUEUE, entityId);
   const feedJobDone = waitForBullJob(feedProjectionQueue, FEED_PROJECTION_QUEUE, entityId);
 
   await outboxRelay.processOutboxEvents();

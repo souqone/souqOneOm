@@ -1,9 +1,9 @@
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import Redis from 'ioredis';
 import { userOnlineKey } from './presence.helper';
 
 @Injectable()
-export class RedisService implements OnModuleInit, OnModuleDestroy {
+export class RedisService implements OnModuleInit {
   private readonly logger = new Logger(RedisService.name);
   private client!: Redis;
   private publisher!: Redis;
@@ -62,8 +62,9 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  async onModuleDestroy() {
+  async close(): Promise<void> {
     if (!this.connected) return;
+    this.connected = false;
     await Promise.allSettled([
       this.client.quit(),
       this.publisher.quit(),

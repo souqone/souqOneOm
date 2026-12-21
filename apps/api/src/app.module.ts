@@ -45,6 +45,7 @@ import { UserBlocksModule } from './moderation/user-blocks.module';
 import { ModerationModule } from './moderation/moderation.module';
 import { ContentSafetyModule } from './moderation/content-safety.module';
 import { AdminModerationModule } from './admin-moderation/admin-moderation.module';
+import { ShutdownModule } from './common/shutdown/shutdown.module';
 
 @Module({
   imports: [
@@ -94,6 +95,7 @@ import { AdminModerationModule } from './admin-moderation/admin-moderation.modul
     ModerationModule,
     ContentSafetyModule,
     AdminModerationModule,
+    ShutdownModule,
   ],
   controllers: [AppController],
   providers: [

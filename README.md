@@ -766,7 +766,7 @@ services:
 |--------|-------------|
 | `npm run dev` | NestJS watch mode |
 | `npm run build` | Build for production |
-| `npm run start:prod` | Start production server |
+| `node apps/api/dist/main.js` | Production API start (after pre-deploy `prisma migrate deploy`) |
 | `npm run test` | Run unit tests |
 | `npm run test:e2e` | Run E2E tests |
 | `npm run db:studio` | Open Prisma Studio GUI |

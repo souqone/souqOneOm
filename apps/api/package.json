@@ -7,7 +7,6 @@
     "dev": "nest start --watch",
     "start": "node dist/main",
     "start:debug": "nest start --debug --watch",
-    "start:prod": "prisma migrate deploy && node dist/main",
     "test": "jest --passWithNoTests",
     "test:watch": "jest --watch",
     "test:db": "jest --config jest-db.config.js --runInBand",

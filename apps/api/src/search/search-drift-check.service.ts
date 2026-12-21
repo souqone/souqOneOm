@@ -5,6 +5,7 @@ import { Queue } from 'bull';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { MEILI_CLIENT } from './meili.provider';
+import { SEARCH_SYNC_QUEUE } from './search.constants';
 import { INDEXES, IndexName, INDEX_TO_DELEGATE, INDEX_TO_ENTITY_TYPE, buildVisibleWhere } from './search-visibility';
 import { SEARCH_SYNC_BACKOFF_DELAY_MS, SEARCH_SYNC_JOB_ATTEMPTS } from './outbox-relay.service';
 
@@ -82,7 +83,7 @@ export class SearchDriftCheckService {
     @Inject(MEILI_CLIENT) private readonly meili: MeiliClientLike | null,
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
-    @InjectQueue('search-sync') private readonly searchSyncQueue: Queue,
+    @InjectQueue(SEARCH_SYNC_QUEUE) private readonly searchSyncQueue: Queue,
   ) {}
 
   @Cron('0 3 * * *', { name: 'search-drift-check', timeZone: 'Africa/Cairo' })

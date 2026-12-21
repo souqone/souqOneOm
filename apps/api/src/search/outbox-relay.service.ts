@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
+import { SEARCH_SYNC_QUEUE } from './search.constants';
 import { Queue } from 'bull';
 import { InjectQueue } from '@nestjs/bull';
 import {
@@ -37,7 +38,7 @@ export class OutboxRelayService {
 
   constructor(
     private readonly prisma: PrismaService,
-    @InjectQueue('search-sync') private readonly searchSyncQueue: Queue,
+    @InjectQueue(SEARCH_SYNC_QUEUE) private readonly searchSyncQueue: Queue,
     @InjectQueue(FEED_PROJECTION_QUEUE) private readonly feedProjectionQueue: Queue,
   ) {}
 
