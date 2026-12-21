@@ -1,0 +1,22 @@
+{
+  "$schema": "https://github.com/IBM/audit-ci/raw/main/docs/schema.json",
+  "high": true,
+  "skip-dev": true,
+  "report-type": "important",
+  "allowlist": [
+    {
+      "GHSA-7589-6fvf-x4pw|prisma>@prisma/config>effect": {
+        "active": true,
+        "expiry": "2027-03-31",
+        "notes": "effect inside the Prisma 6 CLI config loader; no stable Prisma 6 release fixes it; only our own prisma.config/schema reaches it; Prisma stays 6 (decision Dec 20 2026)."
+      }
+    },
+    {
+      "GHSA-ggr8-5vv4-36mx|prisma>@prisma/config>deepmerge-ts": {
+        "active": true,
+        "expiry": "2027-03-31",
+        "notes": "deepmerge-ts on the same Prisma 6 config-loader path; same reason and review date."
+      }
+    }
+  ]
+}

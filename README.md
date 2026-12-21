@@ -784,6 +784,22 @@ services:
 
 ---
 
+## Dependency Audit Exceptions
+
+The **Security Audit** CI job runs `npx audit-ci@8.1.0 --config audit-ci.jsonc` as a blocking gate covering **high and critical production dependencies** (`"high": true`, `"skip-dev": true`). A failing audit fails the `CI ✓` gate and blocks deployment.
+
+Temporary exceptions live **only** in `audit-ci.jsonc`, scoped to their exact dependency path with an `expiry` date and written reason. To review exceptions before expiry:
+
+```bash
+npx audit-ci@8.1.0 --config audit-ci.jsonc --report-type full
+```
+
+Drop each entry as soon as a stable upstream release fixes the advisory.
+
+**`postcss` override:** Root `package.json` sets `"overrides": { "next": { "postcss": "8.5.35" } }` because `next@15.5.31` pins `postcss@8.4.31` (which carries four PostCSS advisories), while `postcss@8.5.35` resolves all of them and matches the version already used by `@tailwindcss/postcss` and `vite`. Remove this override once `apps/web` upgrades to Next 16.
+
+---
+
 ## 🚀 Deployment
 
 The platform is currently deployed on **Railway** with the following architecture:
