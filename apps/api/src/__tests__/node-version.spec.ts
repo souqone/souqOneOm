@@ -9,11 +9,31 @@ interface RootPackageJson {
   };
 }
 
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isRootPackageJson(value: unknown): value is RootPackageJson {
+  if (!isPlainObject(value)) {
+    return false;
+  }
+  if (!('engines' in value) || value.engines === undefined) {
+    return true;
+  }
+  if (!isPlainObject(value.engines)) {
+    return false;
+  }
+  if ('node' in value.engines && value.engines.node !== undefined && typeof value.engines.node !== 'string') {
+    return false;
+  }
+  return true;
+}
+
 function readRootPackageJson(): RootPackageJson {
   const raw = fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8');
   const parsed: unknown = JSON.parse(raw);
-  if (typeof parsed !== 'object' || parsed === null) {
-    throw new Error('Invalid root package.json');
+  if (!isRootPackageJson(parsed)) {
+    throw new Error('Root package.json must be an object with optional engines.node string');
   }
   return parsed;
 }
