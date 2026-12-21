@@ -7,6 +7,8 @@ import { createClient } from 'redis';
 export class RedisIoAdapter extends IoAdapter {
   protected readonly logger = new Logger(RedisIoAdapter.name);
   private adapterConstructor: ReturnType<typeof createAdapter> | null = null;
+  private pubClient: ReturnType<typeof createClient> | null = null;
+  private subClient: ReturnType<typeof createClient> | null = null;
 
   async connectToRedis(): Promise<void> {
     const redisUrl = process.env.REDIS_URL;
@@ -52,6 +54,8 @@ export class RedisIoAdapter extends IoAdapter {
 
         await Promise.all([pubClient.connect(), subClient.connect()]);
 
+        this.pubClient = pubClient;
+        this.subClient = subClient;
         this.adapterConstructor = createAdapter(pubClient, subClient);
         this.logger.log(`Redis Socket.IO Adapter connected (attempt ${attempt}/${maxAttempts})`);
         return;
@@ -81,5 +85,15 @@ export class RedisIoAdapter extends IoAdapter {
       server.adapter(this.adapterConstructor);
     }
     return server;
+  }
+
+  async dispose(): Promise<void> {
+    const clients = [this.pubClient, this.subClient].filter(
+      (c): c is NonNullable<typeof c> => c !== null,
+    );
+    this.pubClient = null;
+    this.subClient = null;
+    this.adapterConstructor = null;
+    await Promise.allSettled(clients.map((c) => c.quit()));
   }
 }

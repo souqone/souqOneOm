@@ -26,7 +26,7 @@ describe('AppController — Readiness Error Masking & Health', () => {
   });
 
   afterEach(async () => {
-    await controller.onModuleDestroy();
+    await controller.onApplicationShutdown();
   });
 
   describe('GET /health/live', () => {
