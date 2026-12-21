@@ -14,6 +14,7 @@ import {
   parseStorageKey,
   validateChatMediaFile,
 } from './chat-media.validator';
+import { UPLOADS_DIR } from './uploads-dir';
 
 const MAX_FILE_SIZE = CHAT_MEDIA_RULES.IMAGE.maxBytes;
 const ALLOWED_MIME = CHAT_MEDIA_RULES.IMAGE.mimes;
@@ -24,7 +25,7 @@ export class UploadFileStorageService {
   private readonly useCloudinary: boolean;
 
   private get uploadDir(): string {
-    return path.join(process.cwd(), 'uploads');
+    return UPLOADS_DIR;
   }
 
   private get chatUploadDir(): string {

@@ -17,7 +17,7 @@ import { validateProductionEnv } from './config/env.validator';
 import { createCorsOptions } from './config/cors.config';
 import { homeCompression } from './common/http/home-compression';
 import { setupSwagger } from './config/swagger.config';
-import * as path from 'path';
+import { UPLOADS_DIR } from './uploads/uploads-dir';
 
 async function bootstrap() {
   validateProductionEnv();
@@ -55,7 +55,7 @@ async function bootstrap() {
   app.useGlobalInterceptors(new SanitizeInterceptor(reflector), new NormalizeImagesInterceptor());
 
   // Serve uploaded files statically at /uploads/*
-  app.useStaticAssets(path.join(__dirname, '..', 'uploads'), {
+  app.useStaticAssets(UPLOADS_DIR, {
     prefix: '/uploads/',
   });
 
