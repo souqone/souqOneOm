@@ -802,31 +802,10 @@ Drop each entry as soon as a stable upstream release fixes the advisory.
 
 ## 🚀 Deployment
 
-The platform is currently deployed on **Railway** with the following architecture:
-
-```
-┌──────────────────────────────────────────────────┐
-│                   Railway Cloud                   │
-├──────────────────────────────────────────────────┤
-│                                                   │
-│   ┌─────────────┐    ┌─────────────────────────┐ │
-│   │  Next.js 15  │    │      NestJS API         │ │
-│   │  (Frontend)  │───►│  caroneweb-production   │ │
-│   │   Port 3000  │    │       Port 4000         │ │
-│   └─────────────┘    └───────────┬─────────────┘ │
-│                                   │               │
-│                    ┌──────────────┼──────────┐    │
-│                    ▼              ▼          ▼    │
-│              ┌──────────┐  ┌─────────┐ ┌────────┐│
-│              │PostgreSQL│  │  Redis  │ │ Meili  ││
-│              │    16    │  │    7    │ │ Search ││
-│              └──────────┘  └─────────┘ └────────┘│
-│                                                   │
-│   ┌─────────────────────────────────────────────┐ │
-│   │           Cloudinary CDN (Images)           │ │
-│   └─────────────────────────────────────────────┘ │
-└──────────────────────────────────────────────────┘
-```
+- **API:** Railway service built from `main` by Railpack and deployed only after all GitHub checks pass (`Wait for CI`). Watch paths are managed as code in `.railway/`.
+- **Web:** Vercel (auto-deploys from GitHub).
+- **Data services:** PostgreSQL, Redis, and Meilisearch run on Railway.
+- **Images:** Cloudinary CDN.
 
 ---
 
