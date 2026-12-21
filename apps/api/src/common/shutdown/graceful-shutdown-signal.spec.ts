@@ -1,11 +1,12 @@
 import { spawn, type ChildProcess } from 'child_process';
 import * as path from 'path';
+import { pathToFileURL } from 'url';
 
 const FIXTURE_PATH = path.resolve(
   __dirname,
   '../../../test/fixtures/graceful-shutdown-fixture.ts',
 );
-const TSX_CLI_PATH = require.resolve('tsx/cli');
+const TSX_LOADER_URL = pathToFileURL(require.resolve('tsx')).href;
 
 interface FixtureRun {
   child: ChildProcess;
@@ -15,7 +16,7 @@ interface FixtureRun {
 }
 
 function startFixture(args: string[] = []): FixtureRun {
-  const child = spawn(process.execPath, [TSX_CLI_PATH, FIXTURE_PATH, ...args], {
+  const child = spawn(process.execPath, ['--import', TSX_LOADER_URL, FIXTURE_PATH, ...args], {
     stdio: ['ignore', 'pipe', 'pipe'],
     env: process.env,
   });
