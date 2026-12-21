@@ -1,0 +1,8 @@
+[
+  "/apps/api/**",
+  "/packages/types/**",
+  "/packages/config/**",
+  "/package.json",
+  "/package-lock.json",
+  "/.nvmrc"
+]
