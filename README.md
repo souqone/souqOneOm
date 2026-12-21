@@ -13,10 +13,10 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Node.js-20%2B-339933?style=flat-square&logo=node.js&logoColor=white" />
+  <img src="https://img.shields.io/badge/Node.js-22-339933?style=flat-square&logo=node.js&logoColor=white" />
   <img src="https://img.shields.io/badge/Next.js-15-000000?style=flat-square&logo=next.js&logoColor=white" />
   <img src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black" />
-  <img src="https://img.shields.io/badge/NestJS-10-E0234E?style=flat-square&logo=nestjs&logoColor=white" />
+  <img src="https://img.shields.io/badge/NestJS-11-E0234E?style=flat-square&logo=nestjs&logoColor=white" />
   <img src="https://img.shields.io/badge/PostgreSQL-16-4169E1?style=flat-square&logo=postgresql&logoColor=white" />
   <img src="https://img.shields.io/badge/Redis-7-DC382D?style=flat-square&logo=redis&logoColor=white" />
   <img src="https://img.shields.io/badge/Prisma-6-2D3748?style=flat-square&logo=prisma&logoColor=white" />
@@ -39,7 +39,7 @@
 
 **SouqOne (سوق وان)** is a comprehensive, production-grade marketplace platform purpose-built for the Sultanate of Oman. It covers the complete lifecycle of vehicle commerce — from buying and selling cars, to renting vehicles with booking management, spare parts trading, driver recruitment, heavy equipment leasing, bus fleet operations, transport logistics, insurance, and more — all under one unified platform with real-time chat, instant notifications, and full-text Arabic search.
 
-The platform is architected as a **Turborepo monorepo** with a **Next.js 15** server-rendered frontend and a **NestJS 10** REST + WebSocket API backend, backed by **PostgreSQL 16**, **Redis 7**, and **Meilisearch v1.12**. Every feature is designed with Arabic-first RTL UX, Omani market conventions (OMR currency, Omani governorates), and enterprise-level security including JWT authentication, Google OAuth, rate limiting, and strict DTO validation.
+The platform is architected as a **Turborepo monorepo** with a **Next.js 15** server-rendered frontend and a **NestJS 11** REST + WebSocket API backend, backed by **PostgreSQL 16**, **Redis 7**, and **Meilisearch v1.12**. Every feature is designed with Arabic-first RTL UX, Omani market conventions (OMR currency, Omani governorates), and enterprise-level security including JWT authentication, Google OAuth, rate limiting, and strict DTO validation.
 
 ---
 
@@ -132,7 +132,7 @@ graph TD
         D[Leaflet Maps]
     end
 
-    subgraph API["Backend - NestJS 10"]
+    subgraph API["Backend - NestJS 11"]
         E[REST Controllers]
         F[WebSocket Gateway]
         G[Passport JWT Guards]
@@ -312,7 +312,7 @@ erDiagram
 | | Leaflet | 1.9 | Interactive maps |
 | | Lucide React | 1.7 | Icon library |
 | | next-themes | 0.4 | Dark mode support |
-| **Backend** | NestJS | 10.x | Modular REST + WS framework |
+| **Backend** | NestJS | 11.x | Modular REST + WS framework |
 | | Prisma | 6.x | Type-safe ORM |
 | | Passport JWT | 4.x | Authentication strategy |
 | | class-validator | 0.14 | DTO validation |
@@ -674,7 +674,7 @@ souqone/
 
 ### Prerequisites
 
-- **Node.js** ≥ 20.0.0
+- **Node.js** 22 LTS
 - **Docker** & **Docker Compose** (for PostgreSQL, Redis, Meilisearch)
 - **npm** ≥ 10.x
 
