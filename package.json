@@ -35,6 +35,9 @@
     "@nestjs/websockets": "^11.2.14"
   },
   "overrides": {
-    "socket.io": "4.8.3"
+    "socket.io": "4.8.3",
+    "next": {
+      "postcss": "8.5.35"
+    }
   }
 }
