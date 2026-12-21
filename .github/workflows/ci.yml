@@ -89,7 +89,9 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          # audit-ci 8 needs Node >= 22.13. This job only installs and audits; it runs no app code.
+          # Switch back to env.NODE_VERSION when the server runtime moves to Node 22.
+          node-version: "22"
           cache: npm
 
       - name: Install dependencies
