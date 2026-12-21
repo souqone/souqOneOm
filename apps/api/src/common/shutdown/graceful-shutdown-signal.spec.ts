@@ -17,7 +17,7 @@ interface FixtureRun {
 
 function startFixture(args: string[] = []): FixtureRun {
   const child = spawn(process.execPath, ['--import', TSX_LOADER_URL, FIXTURE_PATH, ...args], {
-    stdio: ['ignore', 'pipe', 'pipe'],
+    stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
     env: process.env,
   });
 
@@ -74,7 +74,11 @@ function startFixture(args: string[] = []): FixtureRun {
   };
 }
 
-describe('setupGracefulShutdown (real SIGTERM)', () => {
+function requestSigterm(child: ChildProcess): void {
+  child.send({ type: 'signal', signal: 'SIGTERM' });
+}
+
+describe('setupGracefulShutdown (SIGTERM in a child process)', () => {
   const spawned: ChildProcess[] = [];
 
   afterEach(() => {
@@ -86,19 +90,19 @@ describe('setupGracefulShutdown (real SIGTERM)', () => {
     }
   });
 
-  it('runs onApplicationShutdown on SIGTERM and exits by SIGTERM within the deadline', async () => {
+  it('runs onApplicationShutdown on SIGTERM and exits within the deadline', async () => {
     const run = startFixture();
     spawned.push(run.child);
 
     await run.waitForReady();
     const sentAt = Date.now();
-    run.child.kill('SIGTERM');
+    requestSigterm(run.child);
 
-    const { signal } = await run.waitForExit();
+    await run.waitForExit();
     const elapsedMs = Date.now() - sentAt;
 
     expect(run.output()).toContain('SHUTDOWN_HOOK_RAN:SIGTERM');
-    expect(signal).toBe('SIGTERM');
+    expect(run.output()).not.toContain('Graceful shutdown exceeded');
     expect(elapsedMs).toBeLessThan(10_000);
   }, 20_000);
 
@@ -107,7 +111,7 @@ describe('setupGracefulShutdown (real SIGTERM)', () => {
     spawned.push(run.child);
 
     await run.waitForReady();
-    run.child.kill('SIGTERM');
+    requestSigterm(run.child);
 
     const { code } = await run.waitForExit();
 

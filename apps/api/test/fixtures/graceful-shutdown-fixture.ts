@@ -7,6 +7,22 @@ const hang = process.argv.includes('--hang');
 const timeoutArg = process.argv.find((arg) => arg.startsWith('--timeout-ms='));
 const timeoutMs = timeoutArg ? Number(timeoutArg.slice('--timeout-ms='.length)) : undefined;
 
+interface SignalMessage {
+  type: 'signal';
+  signal: 'SIGTERM';
+}
+
+function isSignalMessage(message: unknown): message is SignalMessage {
+  return (
+    typeof message === 'object' &&
+    message !== null &&
+    'type' in message &&
+    message.type === 'signal' &&
+    'signal' in message &&
+    message.signal === 'SIGTERM'
+  );
+}
+
 @Injectable()
 class MarkerShutdownService implements OnApplicationShutdown {
   async onApplicationShutdown(signal?: string): Promise<void> {
@@ -31,6 +47,12 @@ async function main(): Promise<void> {
   });
 
   setupGracefulShutdown(app, logger, timeoutMs !== undefined ? { timeoutMs } : {});
+
+  // Windows cannot deliver SIGTERM to a child's JS handlers, so the spec asks over IPC
+  // and the fixture emits it: the same registered listeners run on every OS.
+  process.on('message', (message: unknown) => {
+    if (isSignalMessage(message)) process.emit(message.signal, message.signal);
+  });
 
   // Keep the process alive until SIGTERM/SIGINT arrives.
   setInterval(() => {}, 60_000);

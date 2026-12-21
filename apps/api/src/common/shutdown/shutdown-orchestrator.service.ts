@@ -1,4 +1,4 @@
-import { Injectable, Logger, OnApplicationShutdown } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnApplicationShutdown } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bull';
 import { FEED_PROJECTION_QUEUE } from '../../home-feed/home-feed.constants';
 import {
@@ -25,8 +25,8 @@ export class ShutdownOrchestrator implements OnApplicationShutdown {
     @InjectQueue(FEED_PROJECTION_QUEUE) private readonly feedProjectionQueue: ClosableQueue,
     @InjectQueue(PAYMENT_WEBHOOK_QUEUE) private readonly paymentWebhookQueue: ClosableQueue,
     @InjectQueue(PAYMENT_DLQ) private readonly paymentDlqQueue: ClosableQueue,
-    private readonly redis: RedisService,
-    private readonly prisma: PrismaService,
+    @Inject(RedisService) private readonly redis: ShutdownRedis,
+    @Inject(PrismaService) private readonly prisma: ShutdownPrisma,
   ) {}
 
   async onApplicationShutdown(signal?: string): Promise<void> {
@@ -40,31 +40,28 @@ export class ShutdownOrchestrator implements OnApplicationShutdown {
     ];
 
     for (const { name, queue } of queues) {
-      try {
-        await queue.close();
-        this.logger.log(`Closed Bull queue: ${name}`);
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        this.logger.error(`Failed to close Bull queue ${name}: ${message}`);
-      }
+      await this.closeStep(`close Bull queue ${name}`, `Closed Bull queue: ${name}`, () =>
+        queue.close(),
+      );
     }
-
-    try {
-      await this.redis.close();
-      this.logger.log('Closed Redis connections');
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      this.logger.error(`Failed to close Redis connections: ${message}`);
-    }
-
-    try {
-      await this.prisma.$disconnect();
-      this.logger.log('Disconnected Prisma client');
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      this.logger.error(`Failed to disconnect Prisma client: ${message}`);
-    }
+    await this.closeStep('close Redis connections', 'Closed Redis connections', () =>
+      this.redis.close(),
+    );
+    await this.closeStep('disconnect Prisma client', 'Disconnected Prisma client', () =>
+      this.prisma.$disconnect(),
+    );
 
     this.logger.log('Ordered shutdown complete');
+  }
+
+  /** A failed step is logged and skipped so the remaining resources still close. */
+  private async closeStep(action: string, done: string, close: () => Promise<void>): Promise<void> {
+    try {
+      await close();
+      this.logger.log(done);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      this.logger.error(`Failed to ${action}: ${message}`);
+    }
   }
 }

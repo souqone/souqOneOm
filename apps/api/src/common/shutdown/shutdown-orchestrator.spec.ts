@@ -5,8 +5,6 @@ import {
   ShutdownRedis,
 } from './shutdown-orchestrator.service';
 import { SEARCH_SYNC_QUEUE } from '../../search/search.constants';
-import { PrismaService } from '../../prisma/prisma.service';
-import { RedisService } from '../../redis/redis.service';
 
 describe('ShutdownOrchestrator', () => {
   it('closes all Bull queues (awaited), then Redis, then disconnects Prisma', async () => {
@@ -37,8 +35,8 @@ describe('ShutdownOrchestrator', () => {
       makeQueue('feed-projection'),
       makeQueue('payment-webhook'),
       makeQueue('payment-dlq'),
-      redis instanceof RedisService ? redis : Object.assign(Object.create(RedisService.prototype), redis),
-      prisma instanceof PrismaService ? prisma : Object.assign(Object.create(PrismaService.prototype), prisma),
+      redis,
+      prisma,
     );
 
     await orchestrator.onApplicationShutdown('SIGTERM');
@@ -86,8 +84,8 @@ describe('ShutdownOrchestrator', () => {
       makeQueue('feed-projection'),
       makeQueue('payment-webhook'),
       makeQueue('payment-dlq'),
-      redis instanceof RedisService ? redis : Object.assign(Object.create(RedisService.prototype), redis),
-      prisma instanceof PrismaService ? prisma : Object.assign(Object.create(PrismaService.prototype), prisma),
+      redis,
+      prisma,
     );
 
     await expect(orchestrator.onApplicationShutdown('SIGTERM')).resolves.toBeUndefined();
