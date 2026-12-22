@@ -21,7 +21,6 @@
     "db:push": "prisma db push",
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio",
-    "seed:marketplace": "tsx prisma/seed-marketplace.ts",
     "bootstrap:admin": "tsx scripts/bootstrap-admin.ts",
     "seed:review-account": "tsx scripts/seed-review-account.ts",
     "analyze:phones": "tsx scripts/analyze-phones.ts",

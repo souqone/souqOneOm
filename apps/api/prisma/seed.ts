@@ -1,9 +1,11 @@
 import { PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
+import { assertLocalDatabase } from '../scripts/assert-local-database';
 
 const prisma = new PrismaClient();
 
 async function main() {
+  assertLocalDatabase(process.env.DATABASE_URL);
   console.log('🌱 Seeding transport E2E test data...');
 
   const passwordHash = await bcrypt.hash('Test1234', 10);
