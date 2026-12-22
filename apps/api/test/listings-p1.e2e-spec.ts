@@ -469,7 +469,7 @@ describe('P1 Specification E2E Test Suite', () => {
       await request(getApp().getHttpServer())
         .post(`/api/listings/${listingId}/archive`)
         .set('Authorization', `Bearer ${user.accessToken}`)
-        .send({ version: version - 1 })
+        .send({ version: version + 1 })
         .expect(409);
 
       // ACTIVE -> ARCHIVED
@@ -499,12 +499,13 @@ describe('P1 Specification E2E Test Suite', () => {
       expect(markSoldRes.body.status).toBe('SOLD');
       version++;
 
-      // SOLD -> ACTIVE (invalid transition, 403 Forbidden)
-      await request(getApp().getHttpServer())
+      // SOLD -> ACTIVE (SOLD is final for the owner)
+      const refused = await request(getApp().getHttpServer())
         .post(`/api/listings/${listingId}/submit`)
         .set('Authorization', `Bearer ${user.accessToken}`)
         .send({ version })
-        .expect(403);
+        .expect(400);
+      expect(refused.body.code).toBe('INVALID_STATUS_TRANSITION');
     });
   });
 

@@ -4,6 +4,8 @@ import { PartsService } from '../parts/parts.service';
 import { ServicesService } from '../services/services.service';
 import { BusesService } from '../buses/buses.service';
 import { EquipmentListingsService } from '../equipment/equipment-listings.service';
+import { createTypedMock } from '../../test/helpers/mock-factory';
+import { RedisService } from '../redis/redis.service';
 
 describe('M-331 FIX-1 & FIX-2: reindexAll & findSimilar hiddenByModeration enforcement', () => {
   it('FIX-1: SearchService.reindexAll filters hiddenByModeration:false on all 6 listing models (and NOT driverJob)', async () => {
@@ -22,7 +24,7 @@ describe('M-331 FIX-1 & FIX-2: reindexAll & findSimilar hiddenByModeration enfor
       addDocuments: jest.fn().mockResolvedValue(undefined),
     };
     const fakeClient = { index: () => fakeIndex };
-    const searchService = new SearchService(fakeClient as never, prismaMock as never, {} as never);
+    const searchService = new SearchService(fakeClient as never, prismaMock as never, {} as never, createTypedMock<RedisService>());
 
     await searchService.reindexAll();
 

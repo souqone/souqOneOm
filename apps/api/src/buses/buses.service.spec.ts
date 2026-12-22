@@ -248,30 +248,34 @@ describe('BusesService', () => {
   // ════════════════════════════════════════════
 
   describe('update — status state machine', () => {
-    const validTransitions = [
-      { from: 'DRAFT', to: 'ACTIVE' },
-      { from: 'ACTIVE', to: 'SOLD' },
-      { from: 'ACTIVE', to: 'RENTED' },
-      { from: 'ACTIVE', to: 'ARCHIVED' },
-      { from: 'ACTIVE', to: 'SUSPENDED' },
-      { from: 'ARCHIVED', to: 'ACTIVE' },
-      { from: 'RENTED', to: 'ACTIVE' },
+    type Transition = { from: string; to: string; dealType: string };
+    const validTransitions: Transition[] = [
+      { from: 'DRAFT', to: 'ACTIVE', dealType: 'SALE' },
+      { from: 'ACTIVE', to: 'SOLD', dealType: 'SALE' },
+      { from: 'ACTIVE', to: 'RENTED', dealType: 'RENTAL' },
+      { from: 'ACTIVE', to: 'ARCHIVED', dealType: 'SALE' },
+      { from: 'ARCHIVED', to: 'ACTIVE', dealType: 'SALE' },
+      { from: 'RENTED', to: 'ACTIVE', dealType: 'RENTAL' },
     ];
 
-    const invalidTransitions = [
-      { from: 'SOLD', to: 'ACTIVE' },
-      { from: 'SOLD', to: 'DRAFT' },
-      { from: 'SUSPENDED', to: 'ACTIVE' },
-      { from: 'DRAFT', to: 'SOLD' },
-      { from: 'DRAFT', to: 'RENTED' },
-      { from: 'RENTED', to: 'SOLD' },
-      { from: 'ARCHIVED', to: 'SOLD' },
+    const invalidTransitions: Transition[] = [
+      { from: 'SOLD', to: 'ACTIVE', dealType: 'SALE' },
+      { from: 'SOLD', to: 'DRAFT', dealType: 'SALE' },
+      { from: 'SUSPENDED', to: 'ACTIVE', dealType: 'SALE' },
+      { from: 'ACTIVE', to: 'SUSPENDED', dealType: 'SALE' },
+      { from: 'ACTIVE', to: 'SOLD', dealType: 'RENTAL' },
+      { from: 'ACTIVE', to: 'RENTED', dealType: 'SALE' },
+      { from: 'DRAFT', to: 'SOLD', dealType: 'SALE' },
+      { from: 'DRAFT', to: 'RENTED', dealType: 'RENTAL' },
+      { from: 'RENTED', to: 'SOLD', dealType: 'SALE' },
+      { from: 'ARCHIVED', to: 'SOLD', dealType: 'SALE' },
     ];
 
     it.each(validTransitions)(
-      'should allow $from → $to',
-      async ({ from, to }) => {
-        mockPrisma.busListing.findUnique.mockResolvedValue({ ...mockBus, status: from });
+      'should allow $from → $to ($dealType)',
+      async ({ from, to, dealType }) => {
+        const rentalPrice = dealType === 'RENTAL' ? { dailyPrice: 40 } : {};
+        mockPrisma.busListing.findUnique.mockResolvedValue({ ...mockBus, ...rentalPrice, status: from, dealType });
         mockPrisma.busListing.update.mockResolvedValue({ ...mockBus, status: to });
 
         await service.update('bus-1', 'user-1', partialDto<UpdateBusListingDto>({ version: 1, status: to as ListingStatus }));
@@ -281,9 +285,9 @@ describe('BusesService', () => {
     );
 
     it.each(invalidTransitions)(
-      'should reject $from → $to',
-      async ({ from, to }) => {
-        mockPrisma.busListing.findUnique.mockResolvedValue({ ...mockBus, status: from });
+      'should reject $from → $to ($dealType)',
+      async ({ from, to, dealType }) => {
+        mockPrisma.busListing.findUnique.mockResolvedValue({ ...mockBus, status: from, dealType });
 
         await expect(
           service.update('bus-1', 'user-1', partialDto<UpdateBusListingDto>({ version: 1, status: invalidInput<ListingStatus>(to, 'invalid transition status') })),

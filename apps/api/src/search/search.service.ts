@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { RedisService } from '../redis/redis.service';
 import { MEILI_CLIENT } from './meili.provider';
 import { buildSynonymsMap } from './synonyms';
 import { SearchQueryDto, SEARCH_VIEW_SECTIONS } from './dto/search-query.dto';
@@ -106,8 +107,8 @@ export const INDEX_CONFIGS: Record<IndexName, IndexConfig> = {
   },
   operators: {
     searchableAttributes: ['title', 'description'],
-    filterableAttributes: ['operatorType', 'governorateId', 'wilayaId', 'status', 'dailyRate', 'hourlyRate', 'ownerId'],
-    sortableAttributes: ['dailyRate', 'hourlyRate', 'createdAt', 'viewCount'],
+    filterableAttributes: ['operatorType', 'governorateId', 'wilayaId', 'status', 'dailyRate', 'hourlyRate', 'isAvailableForWork', 'ownerId'],
+    sortableAttributes: ['dailyRate', 'hourlyRate', 'createdAt', 'viewCount', 'isAvailableForWork'],
   },
 };
 /** Price column per index, first match wins (filter, sort and fallback all read FILTER_SUPPORT). */
@@ -121,6 +122,7 @@ export interface FilterSupport {
   dealType: boolean;
   make: MakeFilterMode;
   category: string | null;
+  availableNow: boolean;
 }
 
 /** ONE filter capability table, derived from INDEX_CONFIGS. */
@@ -136,6 +138,7 @@ export const FILTER_SUPPORT: Record<IndexName, FilterSupport> = Object.fromEntri
         dealType: has('dealType'),
         make: has('make') ? 'make' : has('compatibleMakes') ? 'compatibleMakes' : null,
         category: categoryAttr && has(categoryAttr) ? categoryAttr : null,
+        availableNow: has('isAvailableForWork'),
       },
     ];
   }),
@@ -149,6 +152,7 @@ export function supportsRequestedFilters(indexName: IndexName, dto: SearchQueryD
   if (dto.dealType && !s.dealType) return false;
   if (dto.make && !s.make) return false;
   if (dto.category && !s.category) return false;
+  if (dto.availableNow && !s.availableNow) return false;
   return true;
 }
 
@@ -184,6 +188,7 @@ export class SearchService implements OnModuleInit {
     @Inject(MEILI_CLIENT) private readonly meili: MeiliClient,
     private readonly prisma: PrismaService,
     private readonly partMakesNormalizer: PartMakesNormalizer,
+    private readonly redis: RedisService,
     @Optional() private readonly userBlocks?: UserBlocksService,
   ) {}
 
@@ -192,6 +197,24 @@ export class SearchService implements OnModuleInit {
     if (!viewerId) return ANONYMOUS;
     const blockedOwnerIds = (await this.userBlocks?.getBlockedIdsByBlocker(viewerId)) ?? [];
     return { viewerId, blockedOwnerIds };
+  }
+
+  /**
+   * Operator hits also carry isOnline, read per request (never indexed) with one Redis batch.
+   * Runs before toResponseHit, which strips the ownerId it needs.
+   */
+  private async toResponseHits(
+    hits: SearchDocument[],
+    indexName: string,
+    viewer: ViewerContext,
+  ): Promise<SearchDocument[]> {
+    const online =
+      indexName === INDEXES.OPERATORS && hits.length > 0
+        ? await this.redis.getOnlineUserIds(hits.map((hit) => String(hit.ownerId)))
+        : null;
+    return hits.map((hit) =>
+      this.toResponseHit(online ? { ...hit, isOnline: online.has(String(hit.ownerId)) } : hit, indexName, viewer),
+    );
   }
 
   /** Response hit: server-only fields stripped, isOwn for the viewer, entity type tag. */
@@ -315,7 +338,7 @@ export class SearchService implements OnModuleInit {
   // ══════════════════════════════════════════
 
   async search(dto: SearchQueryDto, viewerId?: string) {
-    const { q = '', entityType, page = 1, sortBy } = dto;
+    const { q = '', entityType, page = 1 } = dto;
     if (dto.dealType && entityType) {
       const INDEX_TO_DEAL_SECTION: Partial<Record<SearchableIndex, DealTypeSection>> = {
         listings: 'cars',
@@ -362,7 +385,7 @@ export class SearchService implements OnModuleInit {
       // Single-index search
       const indexName = targetIndexes[0];
       const filters = this.buildFilters(dto, indexName, viewer, resolvedPartsMake);
-      const sort = this.buildSort(sortBy, indexName);
+      const sort = this.buildIndexSort(dto, indexName);
       const searchParams: Record<string, any> = {
         limit,
         offset,
@@ -390,7 +413,7 @@ export class SearchService implements OnModuleInit {
     resolvedPartsMake?: string | null,
   ) {
     const filters = this.buildFilters(dto, indexUid, viewer, resolvedPartsMake);
-    const sort = this.buildSort(dto.sortBy, indexUid);
+    const sort = this.buildIndexSort(dto, indexUid);
     return {
       indexUid,
       q,
@@ -425,14 +448,17 @@ export class SearchService implements OnModuleInit {
       );
       const multiResult = await this.meili.multiSearch({ queries });
       let maxProcessingTime = 0;
-      const sections = (multiResult.results as MeiliIndexResult[]).map((result) => {
-        maxProcessingTime = Math.max(maxProcessingTime, result.processingTimeMs ?? 0);
-        return {
-          entityType: result.indexUid as SearchableIndex,
-          items: result.hits.map((hit) => this.toResponseHit(hit, result.indexUid, viewer)),
-          total: result.estimatedTotalHits ?? 0,
-        };
-      });
+      const results: MeiliIndexResult[] = multiResult.results;
+      const sections = await Promise.all(
+        results.map(async (result) => {
+          maxProcessingTime = Math.max(maxProcessingTime, result.processingTimeMs ?? 0);
+          return {
+            entityType: result.indexUid,
+            items: await this.toResponseHits(result.hits, result.indexUid, viewer),
+            total: result.estimatedTotalHits ?? 0,
+          };
+        }),
+      );
       return { sections, meta: { processingTimeMs: maxProcessingTime } };
     } catch (err) {
       this.logger.warn(`Meilisearch failed for sections, falling back to PostgreSQL: ${(err as Error).message}`);
@@ -460,7 +486,7 @@ export class SearchService implements OnModuleInit {
       const result = await index.search(q, params);
 
       return {
-        items: (result.hits as SearchDocument[]).map((hit) => this.toResponseHit(hit, indexName, viewer)),
+        items: await this.toResponseHits(result.hits, indexName, viewer),
         meta: {
           total: result.estimatedTotalHits ?? 0,
           page,
@@ -498,7 +524,7 @@ export class SearchService implements OnModuleInit {
       let maxProcessingTime = 0;
 
       for (const result of multiResult.results) {
-        const hits = (result.hits as SearchDocument[]).map((hit) => this.toResponseHit(hit, result.indexUid, viewer));
+        const hits = await this.toResponseHits(result.hits, result.indexUid, viewer);
         allHits = allHits.concat(hits);
         totalEstimate += result.estimatedTotalHits ?? 0;
         maxProcessingTime = Math.max(maxProcessingTime, result.processingTimeMs ?? 0);
@@ -578,6 +604,7 @@ export class SearchService implements OnModuleInit {
         resolvedPartsMake === 'all' ? { hasSome: ['all'] } : { hasSome: [resolvedPartsMake, 'all'] };
     }
     if (dto.category && s.category) where[s.category] = dto.category;
+    if (dto.availableNow && s.availableNow) where.isAvailableForWork = true;
     if (viewer.blockedOwnerIds.length > 0) {
       where[getOwnerFieldForIndex(indexName)] = { notIn: viewer.blockedOwnerIds };
     }
@@ -605,13 +632,17 @@ export class SearchService implements OnModuleInit {
           where,
           take: limit,
           skip: offset,
-          orderBy: { createdAt: 'desc' },
+          orderBy:
+            dto.entityType === INDEXES.OPERATORS
+              ? [{ isAvailableForWork: 'desc' }, { createdAt: 'desc' }]
+              : { createdAt: 'desc' },
           include: SEARCH_DOCUMENT_INCLUDE[indexName],
         }),
         model.count({ where }),
       ]);
       // Same builder as the index: only document fields, never the raw row.
-      items = data.map((row) => this.toResponseHit(buildSearchDocument(indexName, row), indexName, viewer));
+      const documents = data.map((row) => buildSearchDocument(indexName, row));
+      items = await this.toResponseHits(documents, indexName, viewer);
       total = count;
     } catch (err) {
       this.logger.error(`Fallback search failed for ${indexName}: ${(err as Error).message}`);
@@ -809,6 +840,7 @@ export class SearchService implements OnModuleInit {
     if (dto.dealType && s.dealType) {
       filters.push(`dealType = "${escapeMeiliFilterValue(dto.dealType)}"`);
     }
+    if (dto.availableNow && s.availableNow) filters.push('isAvailableForWork = true');
 
     const blockedFilter = buildBlockedOwnersFilter(viewer.blockedOwnerIds);
     if (blockedFilter) filters.push(blockedFilter);
@@ -816,6 +848,12 @@ export class SearchService implements OnModuleInit {
     // Only show active listings (second line of defence after the worker).
     filters.push(ACTIVE_FILTER);
     return filters;
+  }
+
+  /** A search of the operators index lists the available ones first; a mixed "all" search does not. */
+  private buildIndexSort(dto: SearchQueryDto, indexName: IndexName): string[] {
+    const requested = this.buildSort(dto.sortBy, indexName);
+    return dto.entityType === INDEXES.OPERATORS ? ['isAvailableForWork:desc', ...requested] : requested;
   }
 
   /**

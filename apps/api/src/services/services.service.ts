@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, HttpStatus, Injectable, Optional } from '@nestjs/common';
-import { ListingStatus, Prisma, ReportTargetType, ServiceType } from '@prisma/client';
+import { Prisma, ReportTargetType, ServiceType } from '@prisma/client';
 import { isValidServiceSpecialization, MAX_IMAGES_BY_SECTION } from '../common/options';
 import { throwFieldValidationError } from '../common/validation/field-error.helper';
 import { lockListingRow } from '../common/validation/listing-images.guard';
@@ -12,6 +12,7 @@ import {
   BaseListingService,
   BaseListingUpdateHooks,
   ListingConfig,
+  OwnerStatusRowChange,
 } from '../common/services/base-listing.service';
 import { CreateServiceDto, SERVICE_PRICE_RANGE_MESSAGE } from './dto/create-service.dto';
 import { UpdateServiceDto } from './dto/update-service.dto';
@@ -88,12 +89,11 @@ export class ServicesService extends BaseListingService {
     return tx.carServiceImage.count({ where: { carServiceId: id } });
   }
 
-  protected updateStatusInTx(
-    tx: Prisma.TransactionClient,
-    id: string,
-    status: ListingStatus,
-  ) {
-    return tx.carService.update({ where: { id }, data: { status } });
+  protected updateStatusInTx(tx: Prisma.TransactionClient, change: OwnerStatusRowChange) {
+    return tx.carService.update({
+      where: { id: change.id, version: change.version, status: change.from, deletedAt: null },
+      data: { status: change.to, version: { increment: 1 } },
+    });
   }
 
   constructor(

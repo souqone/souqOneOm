@@ -216,13 +216,13 @@ describe('CarServices - Soft Delete, Versioning & Image Cache (Task D-105 / PB-1
       );
     });
 
-    it('toggleStatus throws NotFoundException when service is soft-deleted', async () => {
+    it('archive throws NotFoundException when service is soft-deleted', async () => {
       prismaMock.carService.findUnique.mockResolvedValueOnce({
         ...mockService,
         deletedAt: new Date(),
       });
 
-      await expect(servicesService.toggleStatus(mockService.id, mockService.userId)).rejects.toThrow(
+      await expect(servicesService.archive(mockService.id, mockService.userId, 1)).rejects.toThrow(
         NotFoundException,
       );
     });

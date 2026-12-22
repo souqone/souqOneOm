@@ -216,7 +216,7 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
     });
   });
 
-  describe('Services (ServicesService.toggleStatus ACTIVE <-> ARCHIVED)', () => {
+  describe('Services (ServicesService archive / restore)', () => {
     const setupServices = (status: 'ACTIVE' | 'ARCHIVED', imageCount: number) => {
       const svcUpdate = jest.fn().mockResolvedValue({
         id: 'srv-1',
@@ -231,6 +231,7 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
             userId: 'u1',
             title: 'Workshop',
             status,
+            version: 3,
             deletedAt: null,
           }),
           update: svcUpdate,
@@ -258,17 +259,20 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
       return { service, svcUpdate };
     };
 
-    it('toggles ACTIVE -> ARCHIVED, ARCHIVED with images -> ACTIVE, and rejects ARCHIVED with 0 images', async () => {
+    it('archives without images, restores with one, and refuses to restore with none', async () => {
       const active = setupServices('ACTIVE', 0);
-      await expect(active.service.toggleStatus('srv-1', 'u1')).resolves.toMatchObject({ status: 'ARCHIVED' });
-      expect(active.svcUpdate).toHaveBeenCalledWith({ where: { id: 'srv-1' }, data: { status: 'ARCHIVED' } });
+      await expect(active.service.archive('srv-1', 'u1', 3)).resolves.toMatchObject({ status: 'ARCHIVED' });
+      expect(active.svcUpdate).toHaveBeenCalledWith({
+        where: { id: 'srv-1', version: 3, status: 'ACTIVE', deletedAt: null },
+        data: { status: 'ARCHIVED', version: { increment: 1 } },
+      });
 
       const archivedWithImg = setupServices('ARCHIVED', 1);
-      await expect(archivedWithImg.service.toggleStatus('srv-1', 'u1')).resolves.toMatchObject({ status: 'ACTIVE' });
+      await expect(archivedWithImg.service.restore('srv-1', 'u1', 3)).resolves.toMatchObject({ status: 'ACTIVE' });
 
       const archivedZero = setupServices('ARCHIVED', 0);
       try {
-        await archivedZero.service.toggleStatus('srv-1', 'u1');
+        await archivedZero.service.restore('srv-1', 'u1', 3);
         fail('Expected BadRequestException');
       } catch (err) {
         expectFieldErrors(err, [{ field: 'images', code: 'REQUIRED' }]);
@@ -276,7 +280,7 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
       expect(archivedZero.svcUpdate).not.toHaveBeenCalled();
     });
 
-    it('acquires the row lock ($executeRaw FOR UPDATE) before counting images in toggleStatus', async () => {
+    it('acquires the row lock ($executeRaw FOR UPDATE) before counting images on restore', async () => {
       const callOrder: string[] = [];
       const svcUpdate = jest.fn(async () => {
         callOrder.push('update');
@@ -289,6 +293,7 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
             userId: 'u1',
             title: 'Workshop',
             status: 'ARCHIVED',
+            version: 3,
             deletedAt: null,
           }),
           update: svcUpdate,
@@ -322,7 +327,7 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
         }),
       );
 
-      await service.toggleStatus('srv-1', 'u1');
+      await service.restore('srv-1', 'u1', 3);
       expect(callOrder).toEqual(['lock', 'count', 'update']);
     });
 

@@ -180,6 +180,10 @@
       "POOR": "للصيانة أو قطع غيار",
       "USED": "مستعمل"
     },
+    "operatorAvailability": {
+      "AVAILABLE": "متاح للعمل الآن",
+      "UNAVAILABLE": "غير متاح حالياً"
+    },
     "operatorType": {
       "DRIVER": "سائق مهني / شاحنات",
       "MAINTENANCE": "فني صيانة وهيدروليك",
@@ -421,7 +425,7 @@
     "AUTOMATIC",
     "MANUAL"
   ],
-  "version": 2,
+  "version": 3,
   "warrantyDuration": [
     "ONE_MONTH",
     "THREE_MONTHS",

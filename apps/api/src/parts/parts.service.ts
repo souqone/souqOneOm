@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { LISTING_EVENTS, ListingEventPayload } from '../common/events/listing.events';
-import { Prisma, ReportTargetType } from '@prisma/client';
+import { ListingStatus, Prisma, ReportTargetType } from '@prisma/client';
 import { throwFieldValidationError } from '../common/validation/field-error.helper';
 import {
   areImagesOptional,
@@ -43,6 +43,12 @@ import {
 import { incrementViewCount } from '../common/utils/view-count.helper';
 import { PartMakesNormalizer } from './part-makes.normalizer';
 import { assertSectionDealType, MAX_IMAGES_BY_SECTION } from '../common/options';
+import { assertOwnerTransition } from '../common/listing-status/owner-status-policy';
+import {
+  OWNER_STATUS_TRANSACTION,
+  rethrowStaleVersion,
+  writeOwnerStatusInTx,
+} from '../common/listing-status/owner-status-write';
 
 @Injectable()
 export class PartsService {
@@ -385,6 +391,9 @@ export class PartsService {
     const part = await this.prisma.sparePart.findUnique({ where: { id } });
     if (!part || part.deletedAt) throw new NotFoundException('قطعة الغيار غير موجودة');
     if (part.sellerId !== userId) throw new ForbiddenException('غير مصرح لك بتعديل هذا الإعلان');
+    if (part.status === 'SUSPENDED' || part.status === 'SOLD') {
+      throw new ForbiddenException('لا يمكن تعديل إعلان موقوف أو مباع');
+    }
 
     const cleanDto = stripDeprecatedContactFields(dto);
 
@@ -438,11 +447,13 @@ export class PartsService {
     }
     data.version = { increment: 1 };
 
-    const guardVersion = dto.version != null ? dto.version : undefined;
-    const whereClause: Prisma.SparePartWhereUniqueInput =
-      guardVersion != null
-        ? { id, version: guardVersion, deletedAt: null }
-        : { id, deletedAt: null };
+    // The status in the filter stops an edit that races a mark-sold from reaching the sold part.
+    const whereClause: Prisma.SparePartWhereUniqueInput = {
+      id,
+      status: part.status,
+      deletedAt: null,
+      ...(dto.version != null && { version: dto.version }),
+    };
 
     let updated;
     try {
@@ -506,6 +517,55 @@ export class PartsService {
       });
     }
 
+    return updated;
+  }
+
+  async archive(id: string, userId: string, version: number) {
+    return this.changeOwnerStatus(id, userId, 'ARCHIVED', version);
+  }
+
+  async restore(id: string, userId: string, version: number) {
+    return this.changeOwnerStatus(id, userId, 'ACTIVE', version);
+  }
+
+  async markSold(id: string, userId: string, version: number) {
+    return this.changeOwnerStatus(id, userId, 'SOLD', version);
+  }
+
+  private async changeOwnerStatus(id: string, userId: string, to: ListingStatus, version: number) {
+    const part = await this.prisma.sparePart.findUnique({ where: { id } });
+    if (!part || part.deletedAt) throw new NotFoundException('قطعة الغيار غير موجودة');
+    if (part.sellerId !== userId) throw new ForbiddenException('غير مصرح لك بتعديل هذا الإعلان');
+    assertOwnerTransition('parts', part.status, to, part.dealType);
+    if (to === 'ACTIVE') await this.sellerContactGate.assertCanPublish(userId);
+
+    let updated;
+    try {
+      updated = await this.prisma.$transaction(
+        (tx) =>
+          writeOwnerStatusInTx(tx, {
+            section: 'parts',
+            entityType: ENTITY_TYPES.SPARE_PART,
+            id,
+            userId,
+            to,
+            dealType: part.dealType,
+            activeListingsLimit: this.activeListingsLimitService,
+            countImages: (client) => client.sparePartImage.count({ where: { sparePartId: id } }),
+            write: (client) =>
+              client.sparePart.update({
+                where: { id, version, status: part.status, deletedAt: null },
+                data: { status: to, version: { increment: 1 } },
+              }),
+          }),
+        OWNER_STATUS_TRANSACTION,
+      );
+    } catch (error: unknown) {
+      rethrowStaleVersion(error);
+    }
+
+    await this.invalidateCache();
+    this.emitListingEvent(LISTING_EVENTS.STATUS_CHANGED, updated, to, userId);
     return updated;
   }
 

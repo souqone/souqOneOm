@@ -54,7 +54,7 @@ describe('Outbox Integration', () => {
       operatorListing: { create: jest.fn().mockResolvedValue({ id: '1' }), update: jest.fn().mockResolvedValue({ id: '1' }), delete: jest.fn().mockResolvedValue({ id: '1' }), findUnique: jest.fn().mockResolvedValue({ id: '1', userId: 'owner', sellerId: 'owner' }), findFirst: jest.fn().mockResolvedValue(null) },
       operatorDeletionRequest: { findUnique: jest.fn().mockResolvedValue({ id: 'req-1', operatorListingId: '1', userId: 'owner', status: 'PENDING' }), update: jest.fn().mockResolvedValue({ id: 'req-1' }), findFirst: jest.fn().mockResolvedValue(null) },
       sparePart: { create: jest.fn().mockResolvedValue({ id: '1' }), update: jest.fn().mockResolvedValue({ id: '1' }), delete: jest.fn().mockResolvedValue({ id: '1' }), findUnique: jest.fn().mockResolvedValue({ id: '1', userId: 'owner', sellerId: 'owner' }), findFirst: jest.fn().mockResolvedValue(null) },
-      carService: { create: jest.fn().mockResolvedValue({ id: '1' }), update: jest.fn().mockResolvedValue({ id: '1' }), delete: jest.fn().mockResolvedValue({ id: '1' }), findUnique: jest.fn().mockResolvedValue({ id: '1', userId: 'owner', sellerId: 'owner' }), findFirst: jest.fn().mockResolvedValue(null) },
+      carService: { create: jest.fn().mockResolvedValue({ id: '1' }), update: jest.fn().mockResolvedValue({ id: '1' }), delete: jest.fn().mockResolvedValue({ id: '1' }), findUnique: jest.fn().mockResolvedValue({ id: '1', userId: 'owner', sellerId: 'owner', status: 'ACTIVE' }), findFirst: jest.fn().mockResolvedValue(null) },
       carServiceImage: { count: jest.fn().mockResolvedValue(1) },
       driverJob: { create: jest.fn().mockResolvedValue({ id: '1' }), update: jest.fn().mockResolvedValue({ id: '1' }), delete: jest.fn().mockResolvedValue({ id: '1' }), findUnique: jest.fn().mockResolvedValue({ id: '1', userId: 'owner', sellerId: 'owner' }), updateMany: jest.fn().mockResolvedValue({ count: 1 }), findMany: jest.fn().mockResolvedValue([{ id: 'expired-1', userId: 'owner', sellerId: 'owner' }]) },
       jobApplication: { findMany: jest.fn().mockResolvedValue([]), updateMany: jest.fn() },
@@ -184,8 +184,8 @@ describe('Outbox Integration', () => {
       await servicesService.remove('1', 'owner');
       expect(mockPrisma.outboxEvent.create).toHaveBeenCalledWith(expect.objectContaining({ data: { entityType: ENTITY_TYPES.CAR_SERVICE, entityId: '1', action: 'DELETE' } }));
     });
-    it('should create OutboxEvent with CAR_SERVICE + UPSERT on toggleStatus', async () => {
-      await servicesService.toggleStatus('1', 'owner');
+    it('should create OutboxEvent with CAR_SERVICE + UPSERT on archive', async () => {
+      await servicesService.archive('1', 'owner', 1);
       expect(mockPrisma.outboxEvent.create).toHaveBeenCalledWith(expect.objectContaining({ data: { entityType: ENTITY_TYPES.CAR_SERVICE, entityId: '1', action: 'UPSERT' } }));
     });
   });

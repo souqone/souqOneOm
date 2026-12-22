@@ -1620,6 +1620,7 @@ model OperatorListing {
   whatsappEnabled Boolean @default(false)
 
   status    ListingStatus @default(ACTIVE)
+  isAvailableForWork Boolean @default(true)
   hiddenByOwnerStatus Boolean @default(false)
   hiddenByModeration  Boolean   @default(false)
   moderationReason    String?
@@ -1646,6 +1647,7 @@ model OperatorListing {
   @@unique([userId])
   @@index([operatorType])
   @@index([status])
+  @@index([status, isAvailableForWork])
   @@index([slug])
   @@map("operator_listings")
 }

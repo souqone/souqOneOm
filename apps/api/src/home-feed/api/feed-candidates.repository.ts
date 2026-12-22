@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../../redis/redis.service';
-import { buildVisibleWhere } from '../../search/search-visibility';
+import { buildFeedVisibleWhere } from '../feed-visibility';
 import { FEED_ENTITY_CONFIG, FeedEntityType, isFeedEntityType } from '../home-feed.constants';
 import { RankCandidate } from '../ranking/feed-personalization';
 import { SLOT_RULES, STRIP_RULES } from '../ranking/feed-ranking.config';
@@ -292,7 +292,7 @@ export class FeedCandidatesRepository {
           findMany(args: unknown): Promise<Array<{ id: string }>>;
         };
         const rows = await delegate.findMany({
-          where: { id: { in: ids }, ...buildVisibleWhere(config.index) },
+          where: { id: { in: ids }, ...buildFeedVisibleWhere(entityType) },
           select: { id: true },
         });
         for (const row of rows) visible.add(`${entityType}:${row.id}`);

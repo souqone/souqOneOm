@@ -4,7 +4,7 @@ import { InjectQueue } from '@nestjs/bull';
 import { Queue } from 'bull';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
-import { buildVisibleWhere } from '../search/search-visibility';
+import { buildFeedVisibleWhere } from './feed-visibility';
 import {
   FEED_ENTITY_CONFIG,
   FEED_ENTITY_TYPES,
@@ -161,7 +161,7 @@ export class FeedDriftCheckService {
   async visibleSourceIds(entityType: FeedEntityType): Promise<Set<string>> {
     const config = FEED_ENTITY_CONFIG[entityType];
     const delegate = this.prisma[config.delegate] as unknown as IdPageDelegate;
-    const where = buildVisibleWhere(config.index);
+    const where = buildFeedVisibleWhere(entityType);
     const ids = new Set<string>();
     let cursor: string | undefined;
     for (;;) {

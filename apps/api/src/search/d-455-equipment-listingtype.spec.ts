@@ -1,4 +1,6 @@
 import { SearchService } from './search.service';
+import { createTypedMock } from '../../test/helpers/mock-factory';
+import { RedisService } from '../redis/redis.service';
 
 describe('TASK 3a: unified dealType (SALE/RENTAL/WANTED) across listings, buses, equipment, and parts', () => {
   it('single-index Meilisearch filter uses dealType uniformly across listings, buses, equipment, and parts', async () => {
@@ -6,7 +8,7 @@ describe('TASK 3a: unified dealType (SALE/RENTAL/WANTED) across listings, buses,
     const meili = {
       index: jest.fn(() => ({ search: searchFn })),
     };
-    const service = new SearchService(meili as never, {} as never, {} as never);
+    const service = new SearchService(meili as never, {} as never, {} as never, createTypedMock<RedisService>());
 
     await service.search({ entityType: 'equipment', dealType: 'SALE' });
     expect((searchFn.mock.calls[0] as unknown as [string, { filter: string }])[1].filter).toContain(
@@ -47,7 +49,7 @@ describe('TASK 3a: unified dealType (SALE/RENTAL/WANTED) across listings, buses,
       sparePart: { findMany: partFindMany, count: partCount },
       listing: { findMany: listFindMany, count: listCount },
     };
-    const service = new SearchService(meiliDown as never, prisma as never, {} as never);
+    const service = new SearchService(meiliDown as never, prisma as never, {} as never, createTypedMock<RedisService>());
 
     await service.search({ entityType: 'equipment', dealType: 'SALE' });
     expect((eqFindMany.mock.calls[0] as unknown as [{ where: { dealType?: string } }])[0].where.dealType).toBe('SALE');
@@ -66,7 +68,7 @@ describe('TASK 3a: unified dealType (SALE/RENTAL/WANTED) across listings, buses,
     const multiSearch = jest.fn(async ({ queries }: { queries: { indexUid: string; filter: string }[] }) => ({
       results: queries.map((q) => ({ indexUid: q.indexUid, hits: [], estimatedTotalHits: 0, processingTimeMs: 1 })),
     }));
-    const service = new SearchService({ multiSearch } as never, {} as never, {} as never);
+    const service = new SearchService({ multiSearch } as never, {} as never, {} as never, createTypedMock<RedisService>());
 
     await service.search({ q: 'a', view: 'sections', dealType: 'SALE' });
     const queries = (multiSearch.mock.calls[0] as unknown as [{ queries: { indexUid: string; filter: string }[] }])[0]

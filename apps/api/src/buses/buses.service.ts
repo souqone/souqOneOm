@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -12,7 +11,7 @@ import { assertBusContractAllowed, assertSectionDealType, MAX_IMAGES_BY_SECTION 
 import { throwFieldValidationError } from '../common/validation/field-error.helper';
 import { assertListingHasImagesForActive, lockListingRow } from '../common/validation/listing-images.guard';
 import { LISTING_EVENTS, ListingEventPayload } from '../common/events/listing.events';
-import { ListingStatus, Prisma, ReportTargetType } from '@prisma/client';
+import { Prisma, ReportTargetType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 
@@ -71,17 +70,9 @@ export function stripMembersOnlyFields<T extends Record<string, any>>(bus: T): T
   return copy as T;
 }
 
-const ALLOWED_TRANSITIONS: Record<string, ListingStatus[]> = {
-  DRAFT:     ['ACTIVE'],
-  ACTIVE:    ['SOLD', 'RENTED', 'ARCHIVED', 'SUSPENDED'],
-  ARCHIVED:  ['ACTIVE'],
-  RENTED:    ['ACTIVE'],
-  SOLD:      [],
-  SUSPENDED: [],
-};
-
 import { GeoService } from '../locations/geo.service';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
+import { assertOwnerTransition } from '../common/listing-status/owner-status-policy';
 
 @Injectable()
 export class BusesService {
@@ -650,12 +641,7 @@ export class BusesService {
 
     // Status state machine validation
     if (dto.status) {
-      const allowed = ALLOWED_TRANSITIONS[bus.status] ?? [];
-      if (!allowed.includes(dto.status)) {
-        throw new BadRequestException(
-          `INVALID_STATUS_TRANSITION: ${bus.status} → ${dto.status}`,
-        );
-      }
+      assertOwnerTransition('buses', bus.status, dto.status, dto.dealType ?? bus.dealType);
       // Gate: re-activating a listing requires seller to have a profile phone
       if (dto.status === 'ACTIVE') {
         await this.sellerContactGate.assertCanPublish(userId);

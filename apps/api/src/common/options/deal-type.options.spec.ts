@@ -15,6 +15,8 @@ import { CreatePartDto } from '../../parts/dto/create-part.dto';
 import { QueryPartsDto } from '../../parts/dto/query-parts.dto';
 import { SearchService } from '../../search/search.service';
 import { extractDtoFieldErrors } from '../pipes/validation-field-errors';
+import { createTypedMock } from '../../../test/helpers/mock-factory';
+import { RedisService } from '../../redis/redis.service';
 
 describe('FIX 3: dealTypeBySection & bus hasContract validation', () => {
   const ALL_DEAL_TYPES = ['SALE', 'RENTAL', 'WANTED'] as const;
@@ -122,7 +124,7 @@ describe('FIX 3: dealTypeBySection & bus hasContract validation', () => {
 
   describe('SearchService single-section dealType validation', () => {
     it('rejects GET /search?entityType=buses&dealType=WANTED and entityType=parts&dealType=RENTAL with 400', async () => {
-      const searchService = new SearchService(null as never, {} as never, {} as never);
+      const searchService = new SearchService(null as never, {} as never, {} as never, createTypedMock<RedisService>());
       await expect(searchService.search({ entityType: 'buses', dealType: 'WANTED' })).rejects.toThrow(
         BadRequestException,
       );
@@ -132,7 +134,7 @@ describe('FIX 3: dealTypeBySection & bus hasContract validation', () => {
     });
 
     it('allows all valid pairs in SearchService without throwing', async () => {
-      const searchService = new SearchService(null as never, {} as never, {} as never);
+      const searchService = new SearchService(null as never, {} as never, {} as never, createTypedMock<RedisService>());
       for (const dt of ALL_DEAL_TYPES) {
         if (DEAL_TYPE_BY_SECTION.buses.includes(dt)) {
           await expect(searchService.search({ entityType: 'buses', dealType: dt })).resolves.toBeDefined();

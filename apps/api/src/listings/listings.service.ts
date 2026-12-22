@@ -19,6 +19,8 @@ import { CreateListingDto } from './dto/create-listing.dto';
 import { QueryListingsDto } from './dto/query-listings.dto';
 import { UpdateListingDto } from './dto/update-listing.dto';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
+import { assertOwnerTransition } from '../common/listing-status/owner-status-policy';
+import { rethrowStaleVersion } from '../common/listing-status/owner-status-write';
 import { assertListingVisible } from './listing-visibility';
 import {
   stripModerationFields,
@@ -893,30 +895,12 @@ export class ListingsService {
 
   // ─── Status Commands & Transitions ───
 
-  private canTransition(currentStatus: string, targetStatus: string, actorRole: 'OWNER' | 'ADMIN'): boolean {
-    if (actorRole === 'ADMIN') return true;
-
-    if (currentStatus === 'SUSPENDED') return false; // Only admin can lift suspension
-
-    const validTransitions: Record<string, string[]> = {
-      'DRAFT': ['PENDING_REVIEW', 'ACTIVE'], // Depends on moderation policy
-      'ACTIVE': ['SOLD', 'ARCHIVED'],
-      'PENDING_REVIEW': [],
-      'ARCHIVED': ['ACTIVE'], // Restore
-      'SOLD': [], // Cannot unsell easily, or needs admin
-    };
-
-    return validTransitions[currentStatus]?.includes(targetStatus) ?? false;
-  }
-
-  private async executeStatusTransition(id: string, userId: string, targetStatus: any, expectedVersion: number) {
+  private async executeStatusTransition(id: string, userId: string, targetStatus: ListingStatus, expectedVersion: number) {
     const listing = await this.repo.findById(id);
     if (!listing) throw new NotFoundException('الإعلان غير موجود');
     if (listing.sellerId !== userId) throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
 
-    if (!this.canTransition(listing.status, targetStatus, 'OWNER')) {
-      throw new ForbiddenException(`لا يمكنك تغيير حالة الإعلان من ${listing.status} إلى ${targetStatus}`);
-    }
+    assertOwnerTransition('cars', listing.status, targetStatus, listing.dealType);
 
     if (targetStatus === 'ACTIVE') {
       await this.sellerContactGate.assertCanPublish(userId);
@@ -938,17 +922,14 @@ export class ListingsService {
       } else {
         updated = await this.repo.update(id, { status: targetStatus }, expectedVersion);
       }
-    } catch (e: any) {
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025') {
-        throw new ConflictException('تم تعديل الإعلان من قبل مستخدم آخر أو أن النسخة غير متطابقة.');
-      }
-      throw e;
+    } catch (error: unknown) {
+      rethrowStaleVersion(error);
     }
-    
+
     // Invalidate cache
     await this.redis.delPattern('listings:*');
     await this.redis.del(`listing:${id}`);
-    
+
     this.emitListingEvent(LISTING_EVENTS.STATUS_CHANGED, updated, updated.status, userId);
     return updated;
   }

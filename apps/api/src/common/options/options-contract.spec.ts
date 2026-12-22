@@ -34,7 +34,7 @@ import { buildOptionsContract, OptionsContract } from './options-contract.builde
 import { SEARCH_CONDITION_VALUES } from '../../search/dto/search-query.dto';
 import { INDEX_CONFIGS } from '../../search/search.service';
 
-describe('options-contract (v2) & CI contract check', () => {
+describe('options-contract (v3) & CI contract check', () => {
   const contractPath = path.resolve(__dirname, 'options-contract.json');
   const committed: OptionsContract = JSON.parse(
     fs.readFileSync(contractPath, 'utf8'),
@@ -43,7 +43,7 @@ describe('options-contract (v2) & CI contract check', () => {
   it('committed options-contract.json deep-equals buildOptionsContract()', () => {
     const built = buildOptionsContract();
     expect(committed).toEqual(built);
-    expect(committed.version).toBe(2);
+    expect(committed.version).toBe(3);
     expect(committed.bodyType).not.toContain('CONVERTIBLE');
   });
 
@@ -151,7 +151,7 @@ describe('options-contract (v2) & CI contract check', () => {
       expect.arrayContaining(['dealType', 'partCategory', 'condition', 'compatibleMakes']),
     );
     expect(INDEX_CONFIGS.operators.filterableAttributes).toEqual(
-      expect.arrayContaining(['operatorType']),
+      expect.arrayContaining(['operatorType', 'isAvailableForWork']),
     );
     expect(INDEX_CONFIGS.services.filterableAttributes).toEqual(
       expect.arrayContaining(['serviceType', 'providerType']),

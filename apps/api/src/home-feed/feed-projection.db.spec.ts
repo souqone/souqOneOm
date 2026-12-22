@@ -6,8 +6,13 @@
 import { execSync } from 'child_process';
 import * as path from 'path';
 import { PrismaClient } from '@prisma/client';
+import type { Queue } from 'bull';
 import { PrismaService } from '../prisma/prisma.service';
 import { FeedProjectionService } from './feed-projection.service';
+import { FeedDriftCheckService } from './feed-drift-check.service';
+import { EntityRef, FeedCandidatesRepository } from './api/feed-candidates.repository';
+import { createMockPrisma, createTypedMock } from '../../test/helpers/mock-factory';
+import { RedisService } from '../redis/redis.service';
 import { requireLocalDb } from '../test-support/real-services';
 
 const TEST_DB_NAME = 'home_feed_projection_test_db';
@@ -138,5 +143,61 @@ describe('Home feed projection on real PostgreSQL', () => {
     await prisma.listing.delete({ where: { id: LISTING_ID } });
     await expect(service.project('LISTING', LISTING_ID)).resolves.toBe('removed');
     expect(await row()).toBeNull();
+  });
+
+  it('keeps an unavailable operator out of the feed until it is available again', async () => {
+    const database = createMockPrisma<PrismaService>({
+      operatorListing: prisma.operatorListing,
+      feedItem: prisma.feedItem,
+    });
+    const redis = createTypedMock<RedisService>();
+    const repository = new FeedCandidatesRepository(database, redis);
+    const drift = new FeedDriftCheckService(database, redis, createTypedMock<Queue>());
+    const governorate = await prisma.governorate.create({
+      data: {
+        nameAr: 'مسقط',
+        nameEn: 'Muscat',
+        wilayas: { create: { nameAr: 'السيب', nameEn: 'Seeb' } },
+      },
+      include: { wilayas: true },
+    });
+    const operator = await prisma.operatorListing.create({
+      data: {
+        title: 'Excavator operator',
+        slug: 'feed-db-operator-1',
+        description: 'Operator used by the availability projection test',
+        operatorType: 'OPERATOR',
+        userId: USER_ID,
+        governorateId: governorate.id,
+        wilayaId: governorate.wilayas[0].id,
+      },
+    });
+    const ref: EntityRef = { entityType: 'OPERATOR_LISTING', entityId: operator.id };
+    const project = () => service.project('OPERATOR_LISTING', operator.id);
+    const feedCard = async () => {
+      const item = await prisma.feedItem.findUniqueOrThrow({
+        where: { entityType_entityId: ref },
+      });
+      return item.cardPayload;
+    };
+    const setAvailable = (isAvailableForWork: boolean) =>
+      prisma.operatorListing.update({ where: { id: operator.id }, data: { isAvailableForWork } });
+
+    await expect(project()).resolves.toBe('upserted-visible');
+
+    await setAvailable(false);
+    // Before the projection runs, the live checks already refuse the stale feed row.
+    await expect(repository.visibleNow([ref])).resolves.toEqual(new Set());
+    await expect(drift.visibleSourceIds('OPERATOR_LISTING')).resolves.toEqual(new Set());
+    await expect(project()).resolves.toBe('upserted-hidden');
+    await expect(feedCard()).resolves.toMatchObject({ isAvailableForWork: false });
+
+    await setAvailable(true);
+    await expect(project()).resolves.toBe('upserted-visible');
+    await expect(repository.visibleNow([ref])).resolves.toEqual(
+      new Set([`OPERATOR_LISTING:${operator.id}`]),
+    );
+    await expect(drift.visibleSourceIds('OPERATOR_LISTING')).resolves.toEqual(new Set([operator.id]));
+    await expect(feedCard()).resolves.toMatchObject({ isAvailableForWork: true });
   });
 });

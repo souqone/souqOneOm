@@ -4,6 +4,8 @@ import { SearchService } from './search.service';
 import { SearchSyncWorker } from './search-sync.worker';
 import { buildSearchDocument } from './search-documents';
 import { INDEX_TO_DELEGATE, INDEX_TO_ENTITY_TYPE, SEARCHABLE_INDEXES } from './search-visibility';
+import { createTypedMock } from '../../test/helpers/mock-factory';
+import { RedisService } from '../redis/redis.service';
 
 /**
  * B1: equipment search documents must carry `withOperator`.
@@ -75,13 +77,13 @@ describe('B1 equipment search documents carry withOperator', () => {
     const row = rentalRow(true);
 
     const workerMeili = capturingMeili();
-    const workerSearch = new SearchService(workerMeili, prismaWith(row) as never, {} as never);
+    const workerSearch = new SearchService(workerMeili, prismaWith(row) as never, {} as never, createTypedMock<RedisService>());
     await new SearchSyncWorker(prismaWith(row) as never, workerSearch).handleSync({
       data: { entityType: INDEX_TO_ENTITY_TYPE.equipment, entityId: row.id, action: 'UPSERT' },
     } as never);
 
     const reindexMeili = capturingMeili();
-    await new SearchService(reindexMeili, prismaWith(row) as never, {} as never).reindexAll();
+    await new SearchService(reindexMeili, prismaWith(row) as never, {} as never, createTypedMock<RedisService>()).reindexAll();
 
     expect((workerMeili.added.equipment[0] as Record<string, unknown>).withOperator).toBe(true);
     expect((reindexMeili.added.equipment[0] as Record<string, unknown>).withOperator).toBe(true);
@@ -96,12 +98,12 @@ describe('B1 equipment search documents carry withOperator', () => {
         search: jest.fn().mockResolvedValue({ hits: [doc], estimatedTotalHits: 1, processingTimeMs: 1 }),
       }),
     };
-    const viaMeili = (await new SearchService(meili, prismaWith(row) as never, {} as never).search(
+    const viaMeili = (await new SearchService(meili, prismaWith(row) as never, {} as never, createTypedMock<RedisService>()).search(
       { q: 'x', entityType: 'equipment' } as never,
     )) as SearchItems;
 
     const down = { index: () => ({ search: jest.fn().mockRejectedValue(new Error('down')) }) };
-    const viaFallback = (await new SearchService(down, prismaWith(row) as never, {} as never).search(
+    const viaFallback = (await new SearchService(down, prismaWith(row) as never, {} as never, createTypedMock<RedisService>()).search(
       { q: 'x', entityType: 'equipment' } as never,
     )) as SearchItems;
 

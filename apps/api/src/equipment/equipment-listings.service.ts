@@ -3,14 +3,13 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
-  BadRequestException,
   InternalServerErrorException,
   Logger,
   Optional,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { LISTING_EVENTS, ListingEventPayload } from '../common/events/listing.events';
-import { Prisma, EquipmentType, ListingStatus, ReportTargetType } from '@prisma/client';
+import { Prisma, EquipmentType, ReportTargetType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateEquipmentListingDto } from './dto/create-equipment-listing.dto';
 import { UpdateEquipmentListingDto } from './dto/update-equipment-listing.dto';
@@ -19,6 +18,7 @@ import { USER_SELECT, LIST_FIRST_IMAGE_AND_COUNT_INCLUDE, MAX_IMAGES_PER_LISTING
 
 import { GeoService } from '../locations/geo.service';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
+import { assertOwnerTransition } from '../common/listing-status/owner-status-policy';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
 import { stripDeprecatedContactFields } from '../common/utils/contact.utils';
@@ -44,15 +44,6 @@ import {
 } from '../common/validation/listing-images.guard';
 import { UserBlocksService } from '../moderation/user-blocks.service';
 import { ContentFilterService } from '../moderation/content-filter.service';
-
-const ALLOWED_TRANSITIONS: Record<string, ListingStatus[]> = {
-  DRAFT:     ['ACTIVE'],
-  ACTIVE:    ['SOLD', 'RENTED', 'ARCHIVED', 'SUSPENDED'],
-  ARCHIVED:  ['ACTIVE'],
-  RENTED:    ['ACTIVE'],
-  SOLD:      [],
-  SUSPENDED: [],
-};
 
 @Injectable()
 export class EquipmentListingsService {
@@ -539,28 +530,7 @@ export class EquipmentListingsService {
     // Status state machine validation
     const statusChanged = Boolean(dto.status && dto.status !== item.status);
     if (statusChanged && dto.status) {
-      const allowed = ALLOWED_TRANSITIONS[item.status] ?? [];
-      if (!allowed.includes(dto.status)) {
-        throw new BadRequestException(
-          `INVALID_STATUS_TRANSITION: ${item.status} → ${dto.status}`,
-        );
-      }
-
-      if (effectiveDealType === 'WANTED' && (dto.status === 'SOLD' || dto.status === 'RENTED')) {
-        throw new BadRequestException(
-          `INVALID_STATUS_TRANSITION: WANTED listings may only transition between ACTIVE and ARCHIVED`,
-        );
-      }
-      if (dto.status === 'SOLD' && effectiveDealType !== 'SALE') {
-        throw new BadRequestException(
-          `INVALID_STATUS_TRANSITION: ${dto.status} is only allowed for SALE`,
-        );
-      }
-      if (dto.status === 'RENTED' && effectiveDealType !== 'RENTAL') {
-        throw new BadRequestException(
-          `INVALID_STATUS_TRANSITION: ${dto.status} is only allowed for RENTAL`,
-        );
-      }
+      assertOwnerTransition('equipment', item.status, dto.status, effectiveDealType);
 
       // Gate: re-activating a listing requires seller to have a profile phone
       if (dto.status === 'ACTIVE') {

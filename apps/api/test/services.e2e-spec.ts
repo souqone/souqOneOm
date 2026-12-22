@@ -214,3 +214,56 @@ describe('Services API (e2e)', () => {
     });
   });
 });
+
+describe('Services owner status commands (e2e)', () => {
+  const createService = async () => {
+    const { accessToken } = await registerUser();
+    const res = await request(getApp().getHttpServer())
+      .post('/api/services')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send(validService)
+      .expect(201);
+    const id: string = res.body.id;
+    const version: number = res.body.version;
+    return { accessToken, id, version };
+  };
+
+  const command = (token: string, id: string, name: 'archive' | 'restore', version: number) =>
+    request(getApp().getHttpServer())
+      .post(`/api/services/${id}/${name}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ version });
+
+  it('archives and republishes a service, bumping its version each time', async () => {
+    const { accessToken, id, version } = await createService();
+
+    const archived = await command(accessToken, id, 'archive', version).expect(201);
+    expect(archived.body).toMatchObject({ status: 'ARCHIVED', version: version + 1 });
+    const restored = await command(accessToken, id, 'restore', version + 1).expect(201);
+    expect(restored.body).toMatchObject({ status: 'ACTIVE', version: version + 2 });
+  });
+
+  it('answers 409 to a stale version and refuses restoring an ACTIVE service', async () => {
+    const { accessToken, id, version } = await createService();
+
+    await command(accessToken, id, 'archive', version + 5).expect(409);
+    const refused = await command(accessToken, id, 'restore', version).expect(400);
+    expect(refused.body.code).toBe('INVALID_STATUS_TRANSITION');
+  });
+
+  it('refuses another user', async () => {
+    const { id, version } = await createService();
+    const stranger = await registerUser();
+
+    await command(stranger.accessToken, id, 'archive', version).expect(403);
+  });
+
+  it('no longer has the blind status toggle route', async () => {
+    const { accessToken, id } = await createService();
+
+    await request(getApp().getHttpServer())
+      .patch(`/api/services/${id}/status`)
+      .set('Authorization', `Bearer ${accessToken}`)
+      .expect(404);
+  });
+});

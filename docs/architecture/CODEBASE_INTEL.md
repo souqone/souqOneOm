@@ -305,6 +305,7 @@ m/
 | `dailyRate` / `hourlyRate` | `Decimal?` | |
 | `equipmentTypes` | `String[]` | |
 | `certifications` | `String[]` | |
+| `isAvailableForWork` | `Boolean` | default true; unavailable operators are listed last and hidden from the home feed |
 
 ### 2.3 Equipment Marketplace Tables
 
@@ -542,7 +543,7 @@ m/
 | PATCH | `/:id/bids/:bidId/accept` | JWT | Accept bid |
 | PATCH | `/:id/bids/:bidId/reject` | JWT | Reject bid |
 
-**Also `OperatorsController` — `/api/v1/operators`** (separate OperatorListing CRUD)
+**Also `OperatorsController` — `/api/v1/operators`** (separate OperatorListing CRUD, plus `PATCH /:id/availability` for the owner's "available for work" flag; `GET /` takes `availableNow`)
 
 ---
 
@@ -556,6 +557,9 @@ m/
 | GET | `/:id` | — | Single part |
 | PATCH | `/:id` | JWT | Update |
 | DELETE | `/:id` | JWT | Delete |
+| POST | `/:id/archive` | JWT | Owner: ACTIVE to ARCHIVED (body `{ version }`) |
+| POST | `/:id/restore` | JWT | Owner: ARCHIVED to ACTIVE (body `{ version }`) |
+| POST | `/:id/mark-sold` | JWT | Owner: ACTIVE to SOLD, SALE only (body `{ version }`) |
 
 ---
 
@@ -568,7 +572,8 @@ m/
 | GET | `/my` | JWT | Own services |
 | GET | `/slug/:slug` | — | By slug |
 | GET | `/:id` | — | By ID |
-| PATCH | `/:id/status` | JWT | Toggle active status |
+| POST | `/:id/archive` | JWT | Owner: ACTIVE to ARCHIVED (body `{ version }`) |
+| POST | `/:id/restore` | JWT | Owner: ARCHIVED to ACTIVE (body `{ version }`) |
 | PATCH | `/:id` | JWT | Update |
 | DELETE | `/:id` | JWT | Delete |
 
@@ -1464,7 +1469,7 @@ feature branch → PR → CI ✓ → merge to main → Railway auto-deploy
 | `jobs` | `jobs` | `JOB` |
 | `equipment` | ❌ Not indexed | `EQUIPMENT_LISTING` |
 | `equipment-requests` | ❌ Not indexed | `EQUIPMENT_REQUEST` |
-| `operators` | ❌ Not indexed | `OPERATOR_LISTING` |
+| `operators` | `operators` | `OPERATOR_LISTING` |
 
 ### 13.2 Main Category → Add-Listing Routes
 

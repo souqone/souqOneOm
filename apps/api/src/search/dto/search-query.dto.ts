@@ -1,5 +1,5 @@
-import { IsOptional, IsString, IsInt, IsIn, IsNumber, Min, Max, MaxLength } from 'class-validator';
-import { Type } from 'class-transformer';
+import { IsOptional, IsString, IsInt, IsIn, IsNumber, IsBoolean, Min, Max, MaxLength } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
 import { ListingType } from '@prisma/client';
 import { SEARCHABLE_INDEXES, SearchableIndex } from '../search-visibility';
 
@@ -75,6 +75,12 @@ export class SearchQueryDto {
   @IsOptional()
   @IsIn(Object.values(ListingType))
   dealType?: ListingType;
+
+  /** Only operators who are available for work (operators index). */
+  @IsOptional()
+  @IsBoolean()
+  @Transform(({ value }) => value === 'true' || value === true)
+  availableNow?: boolean;
 
   /** Sort: price:asc, price:desc, newest, createdAt:desc */
   @IsOptional()
