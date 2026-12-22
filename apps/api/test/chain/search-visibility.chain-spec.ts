@@ -147,6 +147,8 @@ describe('Chain Test — a listing nobody may see is not found anywhere (Real Me
     app = await createTestApp({ useRealMeili: true, enforceClientContract: true });
     location = await getSeededLocation(getPrisma());
     await getTestBrandAndModel();
+    // Before any part is created: the server keeps the names of the makes in memory from then on.
+    await getPrisma().brand.updateMany({ where: { name: 'Toyota' }, data: { nameAr: 'تويوتا' } });
     admin = await registerAdmin();
   });
 
@@ -427,7 +429,6 @@ describe('Chain Test — a listing nobody may see is not found anywhere (Real Me
     let operatorId: string;
 
     beforeAll(async () => {
-      await getPrisma().brand.updateMany({ where: { name: 'Toyota' }, data: { nameAr: 'تويوتا' } });
       const seller = await createChainUser(getPrisma());
       await getPrisma().user.update({ where: { id: seller.user.id }, data: { displayName: 'سالم الحارثي' } });
       partId = (await createListing(sectionOf('parts'), seller, { title: 'فحمات فرامل أمامية' })).id;
