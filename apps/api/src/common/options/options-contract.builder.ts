@@ -47,6 +47,14 @@ import {
 } from './image-limits.options';
 import { ListingYearSection, MIN_LISTING_YEAR_BY_SECTION } from './listing-year.options';
 
+type BusContractLabelKey = 'WITH_CONTRACT' | 'SALE_WITH_CONTRACT';
+
+/** Labels for bus listings flagged `hasContract`; there is no matching option list. */
+const BUS_CONTRACT_LABELS: Record<BusContractLabelKey, string> = {
+  WITH_CONTRACT: 'مع عقد تشغيل',
+  SALE_WITH_CONTRACT: 'بيع مع عقد تشغيل',
+};
+
 const BUS_TYPE_LABELS: Record<BusType, string> = {
   MINI_BUS: 'ميني باص',
   MEDIUM_BUS: 'حافلة متوسطة',
@@ -148,6 +156,7 @@ const TRANSMISSION_LABELS: Record<Transmission, string> = {
 
 export interface OptionsContractLabels {
   bodyType: Record<BodyType, string>;
+  busContract: Record<BusContractLabelKey, string>;
   busType: Record<BusType, string>;
   cancellationPolicy: Record<CancellationPolicy, string>;
   compatibleVehicleTypes: Record<CompatibleVehicleTypeOption, string>;
@@ -234,6 +243,7 @@ export function buildOptionsContract(): OptionsContract {
     itemCondition: Object.values(ItemCondition),
     labels: {
       bodyType: sortStringRecord(BODY_TYPE_LABELS),
+      busContract: sortStringRecord(BUS_CONTRACT_LABELS),
       busType: sortStringRecord(BUS_TYPE_LABELS),
       cancellationPolicy: sortStringRecord(CANCELLATION_POLICY_LABELS),
       compatibleVehicleTypes: sortStringRecord(COMPATIBLE_VEHICLE_TYPE_LABELS),

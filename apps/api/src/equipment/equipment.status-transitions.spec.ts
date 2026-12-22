@@ -107,7 +107,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
       });
     });
 
-    it('ACTIVE -> SOLD transitions cleanly for EQUIPMENT_SALE', async () => {
+    it('ACTIVE -> SOLD transitions cleanly for SALE', async () => {
       prismaMock.equipmentListing.findUnique.mockResolvedValue({
         ...baseItem,
         status: 'ACTIVE',
@@ -139,7 +139,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
       );
     });
 
-    it('ACTIVE -> RENTED transitions cleanly for EQUIPMENT_RENT', async () => {
+    it('ACTIVE -> RENTED transitions cleanly for RENTAL', async () => {
       prismaMock.equipmentListing.findUnique.mockResolvedValue({
         ...baseItem,
         status: 'ACTIVE',
@@ -258,7 +258,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
   });
 
   describe('Listing-type restrictions', () => {
-    it('rejects SOLD on EQUIPMENT_RENT listing', async () => {
+    it('rejects SOLD on RENTAL listing', async () => {
       prismaMock.equipmentListing.findUnique.mockResolvedValue({
         ...baseItem,
         status: 'ACTIVE',
@@ -271,7 +271,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
       ).rejects.toThrow('INVALID_STATUS_TRANSITION: SOLD is only allowed for SALE');
     });
 
-    it('rejects RENTED on EQUIPMENT_SALE listing', async () => {
+    it('rejects RENTED on SALE listing', async () => {
       prismaMock.equipmentListing.findUnique.mockResolvedValue({
         ...baseItem,
         status: 'ACTIVE',
@@ -283,7 +283,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
       ).rejects.toThrow('INVALID_STATUS_TRANSITION: RENTED is only allowed for RENTAL');
     });
 
-    it('rejects SOLD on EQUIPMENT_WANTED listing', async () => {
+    it('rejects SOLD on WANTED listing', async () => {
       prismaMock.equipmentListing.findUnique.mockResolvedValue({
         ...baseItem,
         status: 'ACTIVE',
@@ -295,7 +295,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
       ).rejects.toThrow('WANTED listings may only transition between ACTIVE and ARCHIVED');
     });
 
-    it('rejects RENTED on EQUIPMENT_WANTED listing', async () => {
+    it('rejects RENTED on WANTED listing', async () => {
       prismaMock.equipmentListing.findUnique.mockResolvedValue({
         ...baseItem,
         status: 'ACTIVE',

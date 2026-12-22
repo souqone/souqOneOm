@@ -115,6 +115,7 @@ All 21 symbols listed in the `UNEXPORT ONLY` block of section 1.1 above.
      apps/api/src/parts/parts.service.ts:222:    // Kept unapplied; isScrap in QueryPartsDto exists only so old app builds that still send it are not rejected
      ```
 4. **`EQUIPMENT_LISTING_TYPE_MAP` & `toIndexListingType`** in `apps/api/src/search/search.service.ts:131,170` (delete in **TASK 3a** when `dealType` replaces `EquipmentListingType`)
+   - **Verified gone (TASK 3b):** `git grep "EQUIPMENT_LISTING_TYPE_MAP\|toIndexListingType" apps/api/src apps/api/test` returns no matches.
    - Grep proof:
      ```text
      $ git grep -n "EQUIPMENT_LISTING_TYPE_MAP\|toIndexListingType" apps/api/src/

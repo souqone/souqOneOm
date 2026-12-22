@@ -107,6 +107,10 @@
       "VAN": "فان",
       "WAGON": "واجون"
     },
+    "busContract": {
+      "SALE_WITH_CONTRACT": "بيع مع عقد تشغيل",
+      "WITH_CONTRACT": "مع عقد تشغيل"
+    },
     "busType": {
       "COASTER": "كوستر",
       "LARGE_BUS": "حافلة كبيرة",
