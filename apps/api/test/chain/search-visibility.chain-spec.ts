@@ -20,7 +20,7 @@ import { FEED_PROJECTION_QUEUE } from '../../src/home-feed/home-feed.constants';
 import { INDEX_TO_DELEGATE, INDEX_TO_ENTITY_TYPE, SearchableIndex } from '../../src/search/search-visibility';
 import type { HomeFeedResponse } from '../../src/home-feed/api/home-feed.contract';
 import { CONTRACT_HEADERS, createChainUser, getSeededLocation, waitForMeiliTasks } from './chain-helpers';
-import { MeiliGate } from './meili-gate';
+import { ServiceGate } from '../helpers/service-gate';
 
 type Seller = Awaited<ReturnType<typeof createChainUser>>;
 type Location = Awaited<ReturnType<typeof getSeededLocation>>;
@@ -134,14 +134,14 @@ const NOWHERE = { index: false, search: false, sections: false, suggestions: fal
 
 describe('Chain Test — a listing nobody may see is not found anywhere (Real Meilisearch)', () => {
   const realMeiliHost = process.env.MEILI_HOST;
-  let gate: MeiliGate;
+  let gate: ServiceGate;
   let app: INestApplication;
   let location: Location;
   let admin: Awaited<ReturnType<typeof registerAdmin>>;
 
   beforeAll(async () => {
     if (!realMeiliHost) throw new Error('MEILI_HOST is not set: chain tests need a real Meilisearch');
-    gate = new MeiliGate(new URL(realMeiliHost));
+    gate = new ServiceGate(new URL(realMeiliHost));
     await gate.open();
     process.env.MEILI_HOST = gate.url;
     app = await createTestApp({ useRealMeili: true, enforceClientContract: true });
