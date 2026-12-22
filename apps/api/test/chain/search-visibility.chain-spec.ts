@@ -253,6 +253,19 @@ describe('Chain Test — a listing nobody may see is not found anywhere (Real Me
       .expect(200);
   }
 
+  /** Buses and equipment take the status in an edit; the other sections have a command for it. */
+  async function changeStatus(section: Section, id: string, seller: Seller, status: 'ARCHIVED' | 'ACTIVE') {
+    const authorization = `Bearer ${seller.accessToken}`;
+    const detail = await http().get(`${section.path}/${id}`).set('Authorization', authorization).expect(200);
+    const { version }: { version: number } = detail.body;
+    const path = `${section.path}/${id}`;
+    const change = ['buses', 'equipment'].includes(section.index)
+      ? http().patch(path).send({ status, version })
+      : http().post(`${path}/${status === 'ARCHIVED' ? 'archive' : 'restore'}`).send({ version });
+    const response = await change.set('Authorization', authorization).set(CONTRACT_HEADERS);
+    expect(response.body).toMatchObject({ id, status });
+  }
+
   describe.each(SECTIONS)('$index', (section) => {
     it('is found nowhere after the owner deletes it', async () => {
       const seller = await createChainUser(getPrisma());
@@ -283,31 +296,33 @@ describe('Chain Test — a listing nobody may see is not found anywhere (Real Me
     });
   });
 
-  it.each(['listings', 'parts', 'services'] as const)('%s: archived by the owner, then restored', async (index) => {
+  const WANTED = { dealType: 'WANTED', images: [] };
+  const OWNER_STOPS: { ad: string; index: SearchableIndex; extra: object }[] = [
+    { ad: 'a car for sale', index: 'listings', extra: {} },
+    { ad: 'a WANTED car', index: 'listings', extra: WANTED },
+    { ad: 'a part for sale', index: 'parts', extra: {} },
+    { ad: 'a WANTED part', index: 'parts', extra: WANTED },
+    { ad: 'a service', index: 'services', extra: {} },
+    { ad: 'a bus for sale', index: 'buses', extra: {} },
+    { ad: 'equipment for sale', index: 'equipment', extra: {} },
+    { ad: 'WANTED equipment', index: 'equipment', extra: { ...WANTED, budgetMax: 9000, quantity: 1 } },
+  ];
+
+  it.each(OWNER_STOPS)('$ad: archived by the owner, then restored', async ({ index, extra }) => {
     const section = sectionOf(index);
     const seller = await createChainUser(getPrisma());
-    const listing = await createListing(section, seller);
-    const command = async (name: 'archive' | 'restore') => {
-      const detail = await http()
-        .get(`${section.path}/${listing.id}`)
-        .set('Authorization', `Bearer ${seller.accessToken}`)
-        .expect(200);
-      const { version }: { version: number } = detail.body;
-      const response = await http()
-        .post(`${section.path}/${listing.id}/${name}`)
-        .set('Authorization', `Bearer ${seller.accessToken}`)
-        .set(CONTRACT_HEADERS)
-        .send({ version });
-      expect(response.status).toBeLessThan(300);
-      await syncEverything();
-    };
+    const listing = await createListing(section, seller, extra);
     await syncEverything();
+    const whenPublic = await whereFound(section, listing);
+    expect(whenPublic).toMatchObject({ index: true, search: true, list: true });
 
-    await command('archive');
+    await changeStatus(section, listing.id, seller, 'ARCHIVED');
+    await syncEverything();
     expect(await whereFound(section, listing)).toEqual(NOWHERE);
 
-    await command('restore');
-    expect(await whereFound(section, listing)).toEqual(EVERYWHERE);
+    await changeStatus(section, listing.id, seller, 'ACTIVE');
+    await syncEverything();
+    expect(await whereFound(section, listing)).toEqual(whenPublic);
   });
 
   it('a suspended account takes its listings in all sections with it, and they return with it', async () => {
