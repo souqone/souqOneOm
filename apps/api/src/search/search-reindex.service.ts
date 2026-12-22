@@ -9,7 +9,7 @@ export interface FullReindexResult {
   staleRemoved: number;
 }
 
-/** The full reindex: writes every visible listing, then removes what must no longer be found. */
+/** The full reindex: sends the index settings, writes every visible listing, then removes what must no longer be found. */
 @Injectable()
 export class SearchReindexService {
   constructor(
@@ -18,6 +18,7 @@ export class SearchReindexService {
   ) {}
 
   async reindex(): Promise<FullReindexResult> {
+    await this.searchService.configureIndexes();
     const written = await this.searchService.reindexAll();
     const { indexes } = await this.driftCheck.checkAndHeal();
     const failed = indexes.filter((entry) => entry.error !== undefined || entry.staleDeleteUnknown > 0);

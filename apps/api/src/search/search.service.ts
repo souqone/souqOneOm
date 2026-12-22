@@ -1,8 +1,9 @@
-import { Inject, Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
+import { Cron } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { MEILI_CLIENT } from './meili.provider';
-import { buildSynonymsMap } from './synonyms';
+import { CatalogName, buildSynonymsMap, longNameRewriter } from './synonyms';
 import { SearchQueryDto, SEARCH_VIEW_SECTIONS } from './dto/search-query.dto';
 import { UserBlocksService } from '../moderation/user-blocks.service';
 import { PartMakesNormalizer } from '../parts/part-makes.normalizer';
@@ -56,6 +57,8 @@ const LEGACY_LIMIT_DEFAULT = 20;
 /** Longest wait for one index write during a full reindex. */
 const REINDEX_TASK_TIMEOUT_MS = 60_000;
 
+const CONFIGURE_RETRY_MS = 30_000;
+
 /**
  * Escape a user-supplied value for use inside a double-quoted Meilisearch filter string.
  * Meilisearch filter syntax: inside "...", a backslash escapes the next character,
@@ -79,6 +82,10 @@ interface IndexConfig {
   displayedAttributes?: string[];
 }
 
+/**
+ * Searchable attributes are top-level fields only: when the settings change, Meilisearch rereads
+ * those in the documents it already has, but not a nested one such as `user.displayName`.
+ */
 export const INDEX_CONFIGS: Record<IndexName, IndexConfig> = {
   listings: {
     searchableAttributes: ['title', 'description', 'make', 'model'],
@@ -111,11 +118,17 @@ export const INDEX_CONFIGS: Record<IndexName, IndexConfig> = {
     sortableAttributes: ['price', 'dailyPrice', 'createdAt', 'viewCount'],
   },
   operators: {
-    searchableAttributes: ['title', 'user.displayName', 'searchTerms', 'description'],
+    searchableAttributes: ['title', 'searchTerms', 'description'],
     filterableAttributes: ['operatorType', 'governorateId', 'wilayaId', 'status', 'dailyRate', 'hourlyRate', 'isAvailableForWork', 'ownerId'],
     sortableAttributes: ['dailyRate', 'hourlyRate', 'createdAt', 'viewCount', 'isAvailableForWork'],
   },
 };
+
+const SHARED_INDEX_SETTINGS = {
+  rankingRules: ['words', 'typo', 'proximity', 'attribute', 'sort', 'exactness'],
+  typoTolerance: { enabled: true, minWordSizeForTypos: { oneTypo: 3, twoTypos: 6 } },
+};
+
 /** Price column per index, first match wins (filter, sort and fallback all read FILTER_SUPPORT). */
 const PRICE_FIELD_PRIORITY = ['price', 'priceFrom', 'salary', 'dailyRate'] as const;
 
@@ -183,8 +196,11 @@ export function buildBlockedOwnersFilter(blockedOwnerIds: readonly string[]): st
 }
 
 @Injectable()
-export class SearchService implements OnModuleInit {
+export class SearchService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(SearchService.name);
+  private configureRetry?: NodeJS.Timeout;
+  /** What Meilisearch is asked for a typed text; follows the catalog, as the synonyms do. */
+  private toIndexQuery = longNameRewriter([]);
 
   constructor(
     @Inject(MEILI_CLIENT) private readonly meili: MeiliClient,
@@ -247,63 +263,51 @@ export class SearchService implements OnModuleInit {
   // Module initialization — configure all indexes
   // ══════════════════════════════════════════
   async onModuleInit() {
-    if (!this.meili) {
-      this.logger.warn('Meilisearch client is null — search features disabled');
-      return;
-    }
-    try {
-      // Health check
-      const health = await this.meili.health();
-      this.logger.log(`Meilisearch is ${health.status}`);
+    if (!this.meili) this.logger.warn('Meilisearch client is null — search features disabled');
+    await this.configureUntilApplied();
+  }
 
-      await this.configureAllIndexes();
-    } catch (err) {
-      this.logger.warn(`Meilisearch not available — search features disabled. Error: ${(err as Error).message}`);
-    }
+  onModuleDestroy() {
+    clearTimeout(this.configureRetry);
   }
 
   /**
-   * Create indexes and configure attributes, synonyms, ranking, typo tolerance.
+   * A deploy brings its index settings with it, and Meilisearch may be down at that moment:
+   * without another try the new code would search with the old settings until the next deploy.
+   * Every night they are sent again, for the names that changed in the catalog tables since.
    */
-  private async configureAllIndexes() {
-    const synonyms = buildSynonymsMap();
-
-    for (const [indexName, config] of Object.entries(INDEX_CONFIGS)) {
-      try {
-        // Create or get index
-        await this.meili.createIndex(indexName, { primaryKey: 'id' });
-
-        const index = this.meili.index(indexName);
-
-        // Configure attributes
-        await index.updateSearchableAttributes(config.searchableAttributes);
-        await index.updateFilterableAttributes(config.filterableAttributes);
-        await index.updateSortableAttributes(config.sortableAttributes);
-
-        // Ranking rules — boost premium/featured listings by putting them first
-        await index.updateRankingRules([
-          'words',
-          'typo',
-          'proximity',
-          'attribute',
-          'sort',
-          'exactness',
-        ]);
-
-        // Typo tolerance
-        await index.updateTypoTolerance({
-          enabled: true,
-          minWordSizeForTypos: { oneTypo: 3, twoTypos: 6 },
-        });
-
-        // Synonyms (shared across all indexes)
-        await index.updateSynonyms(synonyms);
-
-        this.logger.log(`✅ Index "${indexName}" configured`);
-      } catch (err) {
-        this.logger.error(`Failed to configure index "${indexName}": ${(err as Error).message}`);
-      }
+  @Cron('30 3 * * *', { name: 'search-settings', timeZone: 'Africa/Cairo' })
+  async configureUntilApplied(): Promise<void> {
+    clearTimeout(this.configureRetry);
+    if (!this.meili) return;
+    try {
+      await this.configureIndexes();
+      this.logger.log('Search index settings sent');
+    } catch (err) {
+      this.logger.warn(`Search index settings not sent, trying again: ${(err as Error).message}`);
+      this.configureRetry = setTimeout(() => void this.configureUntilApplied(), CONFIGURE_RETRY_MS).unref();
     }
+  }
+
+  /** Creates the missing indexes and sends every index its settings. */
+  async configureIndexes(): Promise<void> {
+    const catalog = await this.catalogNames();
+    const synonyms = buildSynonymsMap(catalog);
+    this.toIndexQuery = longNameRewriter(catalog);
+    for (const [indexName, attributes] of Object.entries(INDEX_CONFIGS)) {
+      await this.meili.createIndex(indexName, { primaryKey: 'id' });
+      await this.meili.index(indexName).updateSettings({ ...attributes, ...SHARED_INDEX_SETTINGS, synonyms });
+    }
+  }
+
+  /** The makes and models that have an Arabic name. */
+  private async catalogNames(): Promise<CatalogName[]> {
+    const named = { where: { nameAr: { not: null } }, select: { name: true, nameAr: true } };
+    const [makes, models] = await Promise.all([
+      this.prisma.brand.findMany(named),
+      this.prisma.carModel.findMany(named),
+    ]);
+    return [...makes, ...models];
   }
 
   // ══════════════════════════════════════════
@@ -437,7 +441,7 @@ export class SearchService implements OnModuleInit {
     const sort = this.buildIndexSort(dto, indexUid);
     return {
       indexUid,
-      q,
+      q: this.toIndexQuery(q),
       limit,
       offset,
       filter: filters.join(' AND '),
@@ -500,7 +504,7 @@ export class SearchService implements OnModuleInit {
   ) {
     try {
       const index = this.meili.index(indexName);
-      const result = await index.search(q, params);
+      const result = await index.search(this.toIndexQuery(q), params);
       const { items, total } = await this.toVisibleHits(result, indexName, viewer);
 
       return {
@@ -601,7 +605,7 @@ export class SearchService implements OnModuleInit {
   }
 
   private async idsMatching(indexName: SearchableIndex, text: string): Promise<string[]> {
-    const result: MeiliIndexResult = await this.meili.index(indexName).search(text, {
+    const result: MeiliIndexResult = await this.meili.index(indexName).search(this.toIndexQuery(text), {
       limit: MATCHING_IDS_LIMIT,
       filter: ACTIVE_FILTER,
       attributesToRetrieve: ['id'],
@@ -719,7 +723,7 @@ export class SearchService implements OnModuleInit {
       try {
         const queries = SEARCHABLE_INDEXES.map((indexUid) => ({
           indexUid,
-          q,
+          q: this.toIndexQuery(q),
           limit: Math.ceil(limit / SEARCHABLE_INDEXES.length) + 1,
           filter: blockedFilter ? `${ACTIVE_FILTER} AND ${blockedFilter}` : ACTIVE_FILTER,
           attributesToRetrieve: ['id', 'title'],

@@ -114,13 +114,19 @@ describe('PostgreSQL text search of operators', () => {
   });
 });
 
-it('an operator is indexed with specializations and the Arabic names of equipment and type', () => {
+it('an operator is indexed with the name, specializations and the Arabic names of equipment and type', () => {
   const terms = operatorSearchTerms({
+    user: { displayName: 'سالم الحارثي' },
     specializations: ['تسوية أراضي'],
     equipmentTypes: ['EXCAVATOR'],
     operatorType: 'DRIVER',
   });
-  expect(terms).toEqual(['تسوية أراضي', expect.stringContaining('حفار'), expect.stringContaining('سائق')]);
+  expect(terms).toEqual([
+    'سالم الحارثي',
+    'تسوية أراضي',
+    expect.stringContaining('حفار'),
+    expect.stringContaining('سائق'),
+  ]);
 });
 
 it.each([
