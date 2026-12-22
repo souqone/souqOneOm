@@ -289,6 +289,7 @@ export class PartsService {
       viewer,
       notFoundMessage: 'قطعة الغيار غير موجودة',
       ownerField: 'sellerId',
+      userBlocks: this.userBlocks,
       redis: this.redis,
       cachePrefix: 'sparePart',
       originalSelect: {

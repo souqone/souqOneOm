@@ -25,6 +25,7 @@ import {
   stripModerationFields,
   stripModerationFieldsIfPublic,
   VisibilityViewer,
+  viewerIdOf,
 } from '../common/public-visibility';
 import { incrementViewCount } from '../common/utils/view-count.helper';
 import {
@@ -598,9 +599,15 @@ export class ListingsService {
 
     assertListingVisible(original, viewer);
 
+    // The cache is shared, so a viewer with blocked sellers neither reads nor writes it.
+    const blockedIds = (await this.userBlocks?.getBlockedIdsByBlocker(viewerIdOf(viewer))) ?? [];
+    const isCacheable = blockedIds.length === 0;
     const cacheKey = `listings:similar:${id}:${limit}`;
-    const cached = await this.redis.get<any>(cacheKey);
-    if (cached) return cached;
+    if (isCacheable) {
+      const cached = await this.redis.get<any>(cacheKey);
+      if (cached) return cached;
+    }
+    const notBlocked: Prisma.ListingWhereInput = isCacheable ? {} : { sellerId: { notIn: blockedIds } };
 
     const referencePrice = original.dealType === 'RENTAL' ? original.dailyPrice : original.price;
     const toNum = (val: any): number => {
@@ -616,6 +623,7 @@ export class ListingsService {
     const priceMax = hasPrice ? numericPrice * 1.3 : undefined;
 
     const narrowWhere: Prisma.ListingWhereInput = {
+      ...notBlocked,
       id: { not: id },
       status: 'ACTIVE',
       hiddenByOwnerStatus: false,
@@ -658,6 +666,7 @@ export class ListingsService {
       const remaining = limit - results.length;
       const excludedIds = [id, ...results.map((r: any) => r.id)];
       const broaderWhere: Prisma.ListingWhereInput = {
+        ...notBlocked,
         id: { notIn: excludedIds },
         status: 'ACTIVE',
         hiddenByOwnerStatus: false,
@@ -677,7 +686,7 @@ export class ListingsService {
       results = [...results, ...broaderItems];
     }
 
-    await this.redis.set(cacheKey, results, 300);
+    if (isCacheable) await this.redis.set(cacheKey, results, 300);
     return results;
   }
 
