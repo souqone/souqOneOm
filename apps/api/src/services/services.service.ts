@@ -12,8 +12,8 @@ import {
   BaseListingService,
   BaseListingUpdateHooks,
   ListingConfig,
-  OwnerStatusRowChange,
 } from '../common/services/base-listing.service';
+import { OwnerStatusRowChange } from '../common/listing-status/owner-status-write';
 import { CreateServiceDto, SERVICE_PRICE_RANGE_MESSAGE } from './dto/create-service.dto';
 import { UpdateServiceDto } from './dto/update-service.dto';
 import { QueryServicesDto } from './dto/query-services.dto';

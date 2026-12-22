@@ -27,11 +27,9 @@ import { UserBlocksService } from '../../moderation/user-blocks.service';
 import {
   ImageGuardSection,
 } from '../validation/listing-images.guard';
-import { assertOwnerTransition } from '../listing-status/owner-status-policy';
 import {
-  OWNER_STATUS_TRANSACTION,
-  rethrowStaleVersion,
-  writeOwnerStatusInTx,
+  executeOwnerStatusCommand,
+  OwnerStatusRowChange,
 } from '../listing-status/owner-status-write';
 
 export interface ListingConfig {
@@ -70,18 +68,11 @@ const DETAIL_CACHE_TTL = 600;  // 10 minutes
 export type BaseListingRow = {
   id: string;
   userId: string;
-  status: string;
+  status: ListingStatus;
   version: number;
   deletedAt: Date | null;
   hiddenByOwnerStatus?: boolean;
 };
-
-export interface OwnerStatusRowChange {
-  id: string;
-  from: ListingStatus;
-  to: ListingStatus;
-  version: number;
-}
 
 export type BaseListingUpdateHooks = {
   beforeWrite?: (tx: Prisma.TransactionClient, existing: BaseListingRow) => Promise<void>;
@@ -510,41 +501,36 @@ export abstract class BaseListingService {
   }
 
   private async changeOwnerStatus(id: string, userId: string, to: ListingStatus, version: number) {
-    const existing = await this.model.findUnique({ where: { id } });
-    if (!existing || existing.deletedAt) throw new NotFoundException(this.config.notFoundMsg);
-    if (existing.userId !== userId)
-      throw new ForbiddenException('غير مصرح لك بتعديل حالة هذا الإعلان');
-    assertOwnerTransition(this.imageSection, existing.status, to, null);
-    if (to === 'ACTIVE') await this.sellerContactGate.assertCanPublish(userId);
-
-    let updated;
-    try {
-      updated = await this.prisma.$transaction(
-        (tx) =>
-          writeOwnerStatusInTx(tx, {
-            section: this.imageSection,
-            entityType: this.config.entityType,
-            id,
-            userId,
-            to,
-            dealType: null,
-            activeListingsLimit: this.activeListingsLimitService,
-            countImages: (client) => this.countImagesInTx(client, id),
-            write: (client) =>
-              this.updateStatusInTx(client, { id, to, from: existing.status, version }),
-          }),
-        OWNER_STATUS_TRANSACTION,
-      );
-    } catch (error: unknown) {
-      rethrowStaleVersion(error);
-    }
-
-    await this.redis.del(this.cacheKey(`detail:${id}`));
-    await this.redis.delPattern(this.cacheKey('list:*'));
-    await this.redis.delPattern(this.cacheKey('similar:*'));
-
-    this.emitEvent(LISTING_EVENTS.STATUS_CHANGED, updated, to, userId);
-    return updated;
+    return executeOwnerStatusCommand(
+      {
+        prisma: this.prisma,
+        sellerContactGate: this.sellerContactGate,
+        activeListingsLimit: this.activeListingsLimitService,
+      },
+      {
+        section: this.imageSection,
+        entityType: this.config.entityType,
+        id,
+        userId,
+        to,
+        version,
+        messages: { notFound: this.config.notFoundMsg, notOwner: 'غير مصرح لك بتعديل حالة هذا الإعلان' },
+        load: async () => {
+          const item = await this.findUniqueInTx(this.prisma, id);
+          if (!item) return null;
+          const { userId: ownerId, status, deletedAt } = item;
+          return { ownerId, status, dealType: null, isDeleted: Boolean(deletedAt) };
+        },
+        countImages: (tx) => this.countImagesInTx(tx, id),
+        write: (tx, change) => this.updateStatusInTx(tx, change),
+        afterCommit: async (item) => {
+          await this.redis.del(this.cacheKey(`detail:${id}`));
+          await this.redis.delPattern(this.cacheKey('list:*'));
+          await this.redis.delPattern(this.cacheKey('similar:*'));
+          this.emitEvent(LISTING_EVENTS.STATUS_CHANGED, item, to, userId);
+        },
+      },
+    );
   }
 
   // ══════════════════════════════════

@@ -43,12 +43,7 @@ import {
 import { incrementViewCount } from '../common/utils/view-count.helper';
 import { PartMakesNormalizer } from './part-makes.normalizer';
 import { assertSectionDealType, MAX_IMAGES_BY_SECTION } from '../common/options';
-import { assertOwnerTransition } from '../common/listing-status/owner-status-policy';
-import {
-  OWNER_STATUS_TRANSACTION,
-  rethrowStaleVersion,
-  writeOwnerStatusInTx,
-} from '../common/listing-status/owner-status-write';
+import { executeOwnerStatusCommand } from '../common/listing-status/owner-status-write';
 
 @Injectable()
 export class PartsService {
@@ -533,40 +528,38 @@ export class PartsService {
   }
 
   private async changeOwnerStatus(id: string, userId: string, to: ListingStatus, version: number) {
-    const part = await this.prisma.sparePart.findUnique({ where: { id } });
-    if (!part || part.deletedAt) throw new NotFoundException('قطعة الغيار غير موجودة');
-    if (part.sellerId !== userId) throw new ForbiddenException('غير مصرح لك بتعديل هذا الإعلان');
-    assertOwnerTransition('parts', part.status, to, part.dealType);
-    if (to === 'ACTIVE') await this.sellerContactGate.assertCanPublish(userId);
-
-    let updated;
-    try {
-      updated = await this.prisma.$transaction(
-        (tx) =>
-          writeOwnerStatusInTx(tx, {
-            section: 'parts',
-            entityType: ENTITY_TYPES.SPARE_PART,
-            id,
-            userId,
-            to,
-            dealType: part.dealType,
-            activeListingsLimit: this.activeListingsLimitService,
-            countImages: (client) => client.sparePartImage.count({ where: { sparePartId: id } }),
-            write: (client) =>
-              client.sparePart.update({
-                where: { id, version, status: part.status, deletedAt: null },
-                data: { status: to, version: { increment: 1 } },
-              }),
+    return executeOwnerStatusCommand(
+      {
+        prisma: this.prisma,
+        sellerContactGate: this.sellerContactGate,
+        activeListingsLimit: this.activeListingsLimitService,
+      },
+      {
+        section: 'parts',
+        entityType: ENTITY_TYPES.SPARE_PART,
+        id,
+        userId,
+        to,
+        version,
+        messages: { notFound: 'قطعة الغيار غير موجودة', notOwner: 'غير مصرح لك بتعديل هذا الإعلان' },
+        load: async () => {
+          const part = await this.prisma.sparePart.findUnique({ where: { id } });
+          if (!part) return null;
+          const { sellerId: ownerId, status, dealType } = part;
+          return { ownerId, status, dealType, isDeleted: Boolean(part.deletedAt) };
+        },
+        countImages: (tx) => tx.sparePartImage.count({ where: { sparePartId: id } }),
+        write: (tx, change) =>
+          tx.sparePart.update({
+            where: { id, version: change.version, status: change.from, deletedAt: null },
+            data: { status: change.to, version: { increment: 1 } },
           }),
-        OWNER_STATUS_TRANSACTION,
-      );
-    } catch (error: unknown) {
-      rethrowStaleVersion(error);
-    }
-
-    await this.invalidateCache();
-    this.emitListingEvent(LISTING_EVENTS.STATUS_CHANGED, updated, to, userId);
-    return updated;
+        afterCommit: async (part) => {
+          await this.invalidateCache();
+          this.emitListingEvent(LISTING_EVENTS.STATUS_CHANGED, part, to, userId);
+        },
+      },
+    );
   }
 
   async remove(id: string, userId: string) {

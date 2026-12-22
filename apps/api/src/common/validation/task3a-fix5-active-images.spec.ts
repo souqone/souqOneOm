@@ -18,7 +18,7 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
           dealType,
           version: 1,
         }),
-        update: jest.fn().mockResolvedValue({
+        writeOwnerStatus: jest.fn().mockResolvedValue({
           id: 'car-1',
           sellerId: 'u1',
           status: 'ACTIVE',
@@ -28,6 +28,7 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
       };
       const txPrisma = {
         listingImage: { count: jest.fn().mockResolvedValue(imageCount) },
+        outboxEvent: { create: jest.fn() },
         $executeRaw: jest.fn().mockResolvedValue(1),
       };
       const prisma = {
@@ -51,7 +52,7 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
           assertWithinLimit: jest.fn().mockResolvedValue(undefined),
         }),
       );
-      return { service, repo };
+      return { service, repo, txPrisma };
     };
 
     it('rejects DRAFT->ACTIVE (submit) and ARCHIVED->ACTIVE (restore) with 0 images for SALE car', async () => {
@@ -66,23 +67,23 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
         } catch (err) {
           expectFieldErrors(err, [{ field: 'images', code: 'REQUIRED' }]);
         }
-        expect(repo.update).not.toHaveBeenCalled();
+        expect(repo.writeOwnerStatus).not.toHaveBeenCalled();
       }
     });
 
     it('allows submit/restore with >= 1 image and allows WANTED car with 0 images', async () => {
       const withImg = setupCars('ARCHIVED', 'SALE', 1);
       await expect(withImg.service.restoreListing('car-1', 'u1', 1)).resolves.toBeDefined();
-      expect(withImg.repo.update).toHaveBeenCalledWith(
-        'car-1',
-        { status: 'ACTIVE' },
-        1,
-        expect.anything(),
-      );
+      expect(withImg.repo.writeOwnerStatus).toHaveBeenCalledWith(withImg.txPrisma, {
+        id: 'car-1',
+        from: 'ARCHIVED',
+        to: 'ACTIVE',
+        version: 1,
+      });
 
       const wantedZero = setupCars('DRAFT', 'WANTED', 0);
       await expect(wantedZero.service.submitListing('car-1', 'u1', 1)).resolves.toBeDefined();
-      expect(wantedZero.repo.update).toHaveBeenCalled();
+      expect(wantedZero.repo.writeOwnerStatus).toHaveBeenCalled();
     });
   });
 
