@@ -73,6 +73,10 @@ export class QueryEquipmentListingsDto {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1900) @Max(2100)
   yearMax?: number;
 
+  /** Minimum hours used (inclusive). Only equipment at or above this value is returned. */
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0)
+  hoursUsedMin?: number;
+
   /** Maximum hours used (inclusive). Only equipment at or below this value is returned. */
   @IsOptional() @Type(() => Number) @IsInt() @Min(0)
   hoursUsedMax?: number;
