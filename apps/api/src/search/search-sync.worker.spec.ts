@@ -36,7 +36,7 @@ describe('SearchSyncWorker', () => {
     }).compile();
 
     worker = module.get<SearchSyncWorker>(SearchSyncWorker);
-    jest.clearAllMocks();
+    jest.resetAllMocks();
     mockPrisma.user.findUnique.mockResolvedValue({ id: 'owner-1', status: 'ACTIVE' });
     
     // Silence logger during tests
@@ -53,7 +53,7 @@ describe('SearchSyncWorker', () => {
 
   describe('LISTING', () => {
     it('should index document on UPSERT action', async () => {
-      mockPrisma.listing.findUnique.mockResolvedValueOnce({
+      mockPrisma.listing.findUnique.mockResolvedValue({
         status: 'ACTIVE',
         id: '123',
         sellerId: 'owner-1',
@@ -67,13 +67,45 @@ describe('SearchSyncWorker', () => {
       );
     });
 
+    it('keeps a restored listing when its old DELETE event arrives late', async () => {
+      mockPrisma.listing.findUnique.mockResolvedValue({ status: 'ACTIVE', id: '123', sellerId: 'owner-1', images: [] });
+      await worker.handleSync(createJob(ENTITY_TYPES.LISTING, '123', 'DELETE'));
+      expect(mockSearchService.removeDocumentOrThrow).not.toHaveBeenCalled();
+      expect(mockSearchService.indexDocumentOrThrow).toHaveBeenCalledWith(
+        INDEXES.LISTINGS,
+        expect.objectContaining({ id: '123' }),
+      );
+    });
+
+    it('removes a listing that was hidden while its document was being written', async () => {
+      const visible = { status: 'ACTIVE', id: '123', sellerId: 'owner-1', images: [] };
+      mockPrisma.listing.findUnique
+        .mockResolvedValueOnce(visible)
+        .mockResolvedValue({ ...visible, hiddenByModeration: true });
+      await worker.handleSync(createJob(ENTITY_TYPES.LISTING, '123', 'UPSERT'));
+      expect(mockSearchService.indexDocumentOrThrow).toHaveBeenCalledTimes(1);
+      expect(mockSearchService.removeDocumentOrThrow).toHaveBeenCalledWith(INDEXES.LISTINGS, '123');
+    });
+
+    it('fails, so the queue retries, when the listing changes at every read', async () => {
+      let price = 0;
+      mockPrisma.listing.findUnique.mockImplementation(async () => ({
+        status: 'ACTIVE',
+        id: '123',
+        sellerId: 'owner-1',
+        images: [],
+        price: ++price,
+      }));
+      await expect(worker.handleSync(createJob(ENTITY_TYPES.LISTING, '123', 'UPSERT'))).rejects.toThrow('kept changing');
+    });
+
     it('should remove document on DELETE action', async () => {
       await worker.handleSync(createJob(ENTITY_TYPES.LISTING, '123', 'DELETE'));
       expect(mockSearchService.removeDocumentOrThrow).toHaveBeenCalledWith(INDEXES.LISTINGS, '123');
     });
 
     it('should remove from index if entity not found in DB', async () => {
-      mockPrisma.listing.findUnique.mockResolvedValueOnce(null);
+      mockPrisma.listing.findUnique.mockResolvedValue(null);
       await worker.handleSync(createJob(ENTITY_TYPES.LISTING, '123', 'UPSERT'));
       expect(mockSearchService.removeDocumentOrThrow).toHaveBeenCalledWith(INDEXES.LISTINGS, '123');
       expect(mockSearchService.indexDocumentOrThrow).not.toHaveBeenCalled();
@@ -82,7 +114,7 @@ describe('SearchSyncWorker', () => {
 
   describe('BUS_LISTING', () => {
     it('should index document on UPSERT action', async () => {
-      mockPrisma.busListing.findUnique.mockResolvedValueOnce({
+      mockPrisma.busListing.findUnique.mockResolvedValue({
         status: 'ACTIVE',
         id: '123',
         userId: 'owner-1',
@@ -102,13 +134,13 @@ describe('SearchSyncWorker', () => {
     });
 
     it('should remove from index if entity not found in DB', async () => {
-      mockPrisma.busListing.findUnique.mockResolvedValueOnce(null);
+      mockPrisma.busListing.findUnique.mockResolvedValue(null);
       await worker.handleSync(createJob(ENTITY_TYPES.BUS_LISTING, '123', 'UPSERT'));
       expect(mockSearchService.removeDocumentOrThrow).toHaveBeenCalledWith(INDEXES.BUSES, '123');
     });
 
     it('should remove from index if bus has deletedAt (soft deleted)', async () => {
-      mockPrisma.busListing.findUnique.mockResolvedValueOnce({
+      mockPrisma.busListing.findUnique.mockResolvedValue({
         status: 'ACTIVE',
         id: '123',
         userId: 'owner-1',
@@ -123,7 +155,7 @@ describe('SearchSyncWorker', () => {
 
   describe('EQUIPMENT_LISTING', () => {
     it('should index document on UPSERT action', async () => {
-      mockPrisma.equipmentListing.findUnique.mockResolvedValueOnce({
+      mockPrisma.equipmentListing.findUnique.mockResolvedValue({
         status: 'ACTIVE',
         id: '123',
         userId: 'owner-1',
@@ -143,7 +175,7 @@ describe('SearchSyncWorker', () => {
     });
 
     it('should remove from index if entity not found in DB', async () => {
-      mockPrisma.equipmentListing.findUnique.mockResolvedValueOnce(null);
+      mockPrisma.equipmentListing.findUnique.mockResolvedValue(null);
       await worker.handleSync(createJob(ENTITY_TYPES.EQUIPMENT_LISTING, '123', 'UPSERT'));
       expect(mockSearchService.removeDocumentOrThrow).toHaveBeenCalledWith(INDEXES.EQUIPMENT, '123');
     });
@@ -151,11 +183,14 @@ describe('SearchSyncWorker', () => {
 
   describe('OPERATOR_LISTING', () => {
     it('should index document on UPSERT action', async () => {
-      mockPrisma.operatorListing.findUnique.mockResolvedValueOnce({
+      mockPrisma.operatorListing.findUnique.mockResolvedValue({
         status: 'ACTIVE',
         id: '123',
         userId: 'owner-1',
         dailyRate: 1000,
+        operatorType: 'DRIVER',
+        specializations: [],
+        equipmentTypes: [],
       });
       await worker.handleSync(createJob(ENTITY_TYPES.OPERATOR_LISTING, '123', 'UPSERT'));
       expect(mockSearchService.indexDocumentOrThrow).toHaveBeenCalledWith(
@@ -170,7 +205,7 @@ describe('SearchSyncWorker', () => {
     });
 
     it('should remove from index if entity not found in DB', async () => {
-      mockPrisma.operatorListing.findUnique.mockResolvedValueOnce(null);
+      mockPrisma.operatorListing.findUnique.mockResolvedValue(null);
       await worker.handleSync(createJob(ENTITY_TYPES.OPERATOR_LISTING, '123', 'UPSERT'));
       expect(mockSearchService.removeDocumentOrThrow).toHaveBeenCalledWith(INDEXES.OPERATORS, '123');
     });
@@ -178,7 +213,7 @@ describe('SearchSyncWorker', () => {
 
   describe('SPARE_PART', () => {
     it('should index document on UPSERT action', async () => {
-      mockPrisma.sparePart.findUnique.mockResolvedValueOnce({
+      mockPrisma.sparePart.findUnique.mockResolvedValue({
         status: 'ACTIVE',
         id: '123',
         sellerId: 'owner-1',
@@ -198,7 +233,7 @@ describe('SearchSyncWorker', () => {
     });
 
     it('should remove from index if entity not found in DB', async () => {
-      mockPrisma.sparePart.findUnique.mockResolvedValueOnce(null);
+      mockPrisma.sparePart.findUnique.mockResolvedValue(null);
       await worker.handleSync(createJob(ENTITY_TYPES.SPARE_PART, '123', 'UPSERT'));
       expect(mockSearchService.removeDocumentOrThrow).toHaveBeenCalledWith(INDEXES.PARTS, '123');
     });
@@ -206,7 +241,7 @@ describe('SearchSyncWorker', () => {
 
   describe('CAR_SERVICE', () => {
     it('should index document on UPSERT action', async () => {
-      mockPrisma.carService.findUnique.mockResolvedValueOnce({
+      mockPrisma.carService.findUnique.mockResolvedValue({
         status: 'ACTIVE',
         id: '123',
         userId: 'owner-1',
@@ -226,7 +261,7 @@ describe('SearchSyncWorker', () => {
     });
 
     it('should remove from index if entity not found in DB', async () => {
-      mockPrisma.carService.findUnique.mockResolvedValueOnce(null);
+      mockPrisma.carService.findUnique.mockResolvedValue(null);
       await worker.handleSync(createJob(ENTITY_TYPES.CAR_SERVICE, '123', 'UPSERT'));
       expect(mockSearchService.removeDocumentOrThrow).toHaveBeenCalledWith(INDEXES.SERVICES, '123');
     });
@@ -234,7 +269,7 @@ describe('SearchSyncWorker', () => {
 
   describe('JOB', () => {
     it('should index document on UPSERT action', async () => {
-      mockPrisma.driverJob.findUnique.mockResolvedValueOnce({
+      mockPrisma.driverJob.findUnique.mockResolvedValue({
         status: 'ACTIVE',
         id: '123',
         userId: 'owner-1',
@@ -253,7 +288,7 @@ describe('SearchSyncWorker', () => {
     });
 
     it('should remove from index if entity not found in DB', async () => {
-      mockPrisma.driverJob.findUnique.mockResolvedValueOnce(null);
+      mockPrisma.driverJob.findUnique.mockResolvedValue(null);
       await worker.handleSync(createJob(ENTITY_TYPES.JOB, '123', 'UPSERT'));
       expect(mockSearchService.removeDocumentOrThrow).toHaveBeenCalledWith(INDEXES.JOBS, '123');
     });
@@ -274,7 +309,7 @@ describe('SearchSyncWorker', () => {
 
   describe('hiddenByOwnerStatus handling on UPSERT', () => {
     it('should delete document and skip indexing for LISTING if hiddenByOwnerStatus is true', async () => {
-      mockPrisma.listing.findUnique.mockResolvedValueOnce({
+      mockPrisma.listing.findUnique.mockResolvedValue({
         status: 'ACTIVE',
         id: 'car-hidden',
         hiddenByOwnerStatus: true,
@@ -285,7 +320,7 @@ describe('SearchSyncWorker', () => {
     });
 
     it('should delete document and skip indexing for BUS_LISTING if hiddenByOwnerStatus is true', async () => {
-      mockPrisma.busListing.findUnique.mockResolvedValueOnce({
+      mockPrisma.busListing.findUnique.mockResolvedValue({
         status: 'ACTIVE',
         id: 'bus-hidden',
         hiddenByOwnerStatus: true,
@@ -296,7 +331,7 @@ describe('SearchSyncWorker', () => {
     });
 
     it('should delete document and skip indexing for EQUIPMENT_LISTING if hiddenByOwnerStatus is true', async () => {
-      mockPrisma.equipmentListing.findUnique.mockResolvedValueOnce({
+      mockPrisma.equipmentListing.findUnique.mockResolvedValue({
         status: 'ACTIVE',
         id: 'eq-hidden',
         hiddenByOwnerStatus: true,
@@ -307,7 +342,7 @@ describe('SearchSyncWorker', () => {
     });
 
     it('should delete document and skip indexing for OPERATOR_LISTING if hiddenByOwnerStatus is true', async () => {
-      mockPrisma.operatorListing.findUnique.mockResolvedValueOnce({
+      mockPrisma.operatorListing.findUnique.mockResolvedValue({
         status: 'ACTIVE',
         id: 'op-hidden',
         hiddenByOwnerStatus: true,
@@ -318,7 +353,7 @@ describe('SearchSyncWorker', () => {
     });
 
     it('should delete document and skip indexing for SPARE_PART if hiddenByOwnerStatus is true', async () => {
-      mockPrisma.sparePart.findUnique.mockResolvedValueOnce({
+      mockPrisma.sparePart.findUnique.mockResolvedValue({
         status: 'ACTIVE',
         id: 'part-hidden',
         hiddenByOwnerStatus: true,
@@ -329,7 +364,7 @@ describe('SearchSyncWorker', () => {
     });
 
     it('should delete document and skip indexing for CAR_SERVICE if hiddenByOwnerStatus is true', async () => {
-      mockPrisma.carService.findUnique.mockResolvedValueOnce({
+      mockPrisma.carService.findUnique.mockResolvedValue({
         status: 'ACTIVE',
         id: 'srv-hidden',
         hiddenByOwnerStatus: true,
@@ -340,7 +375,7 @@ describe('SearchSyncWorker', () => {
     });
 
     it('should delete document and skip indexing for JOB if hiddenByOwnerStatus is true', async () => {
-      mockPrisma.driverJob.findUnique.mockResolvedValueOnce({
+      mockPrisma.driverJob.findUnique.mockResolvedValue({
         status: 'ACTIVE',
         id: 'job-hidden',
         hiddenByOwnerStatus: true,
@@ -379,7 +414,7 @@ describe('SearchSyncWorker', () => {
         delegate: 'operatorListing',
         index: INDEXES.OPERATORS,
         ownerField: 'userId',
-        sampleData: { id: 'test-1', dailyRate: 1000 },
+        sampleData: { id: 'test-1', dailyRate: 1000, operatorType: 'DRIVER', specializations: [], equipmentTypes: [] },
       },
       {
         entityType: ENTITY_TYPES.SPARE_PART,
@@ -408,12 +443,12 @@ describe('SearchSyncWorker', () => {
       'for entity $entityType',
       ({ entityType, delegate, index, ownerField, sampleData }) => {
         it('should index document when owner is ACTIVE', async () => {
-          (mockPrisma[delegate as keyof typeof mockPrisma] as { findUnique: jest.Mock }).findUnique.mockResolvedValueOnce({
+          (mockPrisma[delegate as keyof typeof mockPrisma] as { findUnique: jest.Mock }).findUnique.mockResolvedValue({
         status: 'ACTIVE',
             ...sampleData,
             [ownerField]: 'owner-active',
           });
-          mockPrisma.user.findUnique.mockResolvedValueOnce({ id: 'owner-active', status: 'ACTIVE' });
+          mockPrisma.user.findUnique.mockResolvedValue({ id: 'owner-active', status: 'ACTIVE' });
 
           await worker.handleSync(createJob(entityType, 'test-1', 'UPSERT'));
 
@@ -429,12 +464,12 @@ describe('SearchSyncWorker', () => {
         });
 
         it('should remove document and NOT index when owner is BANNED', async () => {
-          (mockPrisma[delegate as keyof typeof mockPrisma] as { findUnique: jest.Mock }).findUnique.mockResolvedValueOnce({
+          (mockPrisma[delegate as keyof typeof mockPrisma] as { findUnique: jest.Mock }).findUnique.mockResolvedValue({
         status: 'ACTIVE',
             ...sampleData,
             [ownerField]: 'owner-banned',
           });
-          mockPrisma.user.findUnique.mockResolvedValueOnce({ id: 'owner-banned', status: 'BANNED' });
+          mockPrisma.user.findUnique.mockResolvedValue({ id: 'owner-banned', status: 'BANNED' });
 
           await worker.handleSync(createJob(entityType, 'test-1', 'UPSERT'));
 
@@ -443,12 +478,12 @@ describe('SearchSyncWorker', () => {
         });
 
         it('should remove document and NOT index when owner is SUSPENDED', async () => {
-          (mockPrisma[delegate as keyof typeof mockPrisma] as { findUnique: jest.Mock }).findUnique.mockResolvedValueOnce({
+          (mockPrisma[delegate as keyof typeof mockPrisma] as { findUnique: jest.Mock }).findUnique.mockResolvedValue({
         status: 'ACTIVE',
             ...sampleData,
             [ownerField]: 'owner-suspended',
           });
-          mockPrisma.user.findUnique.mockResolvedValueOnce({ id: 'owner-suspended', status: 'SUSPENDED' });
+          mockPrisma.user.findUnique.mockResolvedValue({ id: 'owner-suspended', status: 'SUSPENDED' });
 
           await worker.handleSync(createJob(entityType, 'test-1', 'UPSERT'));
 
@@ -457,12 +492,12 @@ describe('SearchSyncWorker', () => {
         });
 
         it('should remove document and NOT index when owner is not found (null)', async () => {
-          (mockPrisma[delegate as keyof typeof mockPrisma] as { findUnique: jest.Mock }).findUnique.mockResolvedValueOnce({
+          (mockPrisma[delegate as keyof typeof mockPrisma] as { findUnique: jest.Mock }).findUnique.mockResolvedValue({
         status: 'ACTIVE',
             ...sampleData,
             [ownerField]: 'owner-missing',
           });
-          mockPrisma.user.findUnique.mockResolvedValueOnce(null);
+          mockPrisma.user.findUnique.mockResolvedValue(null);
 
           await worker.handleSync(createJob(entityType, 'test-1', 'UPSERT'));
 

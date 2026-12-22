@@ -77,7 +77,7 @@ const DEAL_TYPE_LABELS: Record<ListingType, string> = {
   WANTED: 'مطلوب',
 };
 
-const EQUIPMENT_TYPE_LABELS: Record<EquipmentType, string> = {
+export const EQUIPMENT_TYPE_LABELS: Record<EquipmentType, string> = {
   EXCAVATOR: 'حفار',
   CRANE: 'رافعة / كرين',
   LOADER: 'لودر / شيول',
@@ -111,7 +111,7 @@ const ITEM_CONDITION_LABELS: Record<ItemCondition, string> = {
   POOR: 'للصيانة أو قطع غيار',
 };
 
-const OPERATOR_TYPE_LABELS: Record<OperatorType, string> = {
+export const OPERATOR_TYPE_LABELS: Record<OperatorType, string> = {
   DRIVER: 'سائق مهني / شاحنات',
   OPERATOR: 'مشغل معدات ثقيلة',
   TECHNICIAN: 'فني معدات وآليات',

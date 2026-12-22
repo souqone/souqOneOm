@@ -4,7 +4,9 @@ import { Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { SearchService } from './search.service';
 import { INDEX_TO_DELEGATE, SEARCHABLE_INDEXES, SearchableIndex } from './search-visibility';
-import { createTypedMock } from '../../test/helpers/mock-factory';
+import { createMockPrisma, createTypedMock } from '../../test/helpers/mock-factory';
+import { capturingMeili, noKnownMake } from '../../test/helpers/search-mocks';
+import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 
 /**
@@ -82,7 +84,7 @@ const ROWS: Record<SearchableIndex, Record<string, unknown>> = {
   },
   operators: {
     ...BASE, ...LOCATION, id: 'operator-1', title: 'سائق معدات ثقيلة', userId: OWNER_ID,
-    operatorType: 'DRIVER', experienceYears: 7, dailyRate: dec('25'), hourlyRate: null,
+    operatorType: 'DRIVER', specializations: ['حفر'], equipmentTypes: ['EXCAVATOR'], experienceYears: 7, dailyRate: dec('25'), hourlyRate: null,
     isPriceNegotiable: false, profileImageUrl: 'https://img.example/profile.jpg', isAvailableForWork: true,
     user: { displayName: 'علي', avatarUrl: 'https://img.example/avatar.jpg', isVerified: true },
   },
@@ -106,17 +108,10 @@ function prismaWith(index: SearchableIndex, row: Record<string, unknown>) {
 
 /** The document reindex writes to Meilisearch for this row. */
 async function indexedDocument(index: SearchableIndex): Promise<Record<string, unknown>> {
-  const added: Record<string, unknown[]> = {};
-  const meili = {
-    index: (name: string) => ({
-      addDocuments: jest.fn(async (docs: unknown[]) => {
-        added[name] = [...(added[name] ?? []), ...docs];
-      }),
-    }),
-  };
+  const meili = capturingMeili();
   await new SearchService(meili, prismaWith(index, ROWS[index]) as never, {} as never, redis).reindexAll();
-  expect(added[index]).toHaveLength(1);
-  return added[index][0] as Record<string, unknown>;
+  expect(meili.added[index]).toHaveLength(1);
+  return meili.added[index][0];
 }
 
 type SearchItems = { items: Record<string, unknown>[] };
@@ -138,7 +133,7 @@ async function viaMeili(index: SearchableIndex, viewerId?: string) {
 /** search() response item when Meilisearch is down and PostgreSQL answers. */
 async function viaFallback(index: SearchableIndex, viewerId?: string) {
   const meili = { index: () => ({ search: jest.fn().mockRejectedValue(new Error('down')) }) };
-  const service = new SearchService(meili, prismaWith(index, ROWS[index]) as never, {} as never, redis);
+  const service = new SearchService(meili, createMockPrisma<PrismaService>(prismaWith(index, ROWS[index])), noKnownMake, redis);
   const result = (await service.search({ q: 'x', entityType: index } as never, viewerId)) as SearchItems;
   expect(result.items).toHaveLength(1);
   return result.items[0];

@@ -487,7 +487,7 @@ describe('CarServices - Soft Delete, Versioning & Image Cache (Task D-105 / PB-1
         createTypedMock<ConstructorParameters<typeof SearchSyncWorker>[1]>(searchServiceMock),
       );
 
-      prismaMock.carService.findUnique.mockResolvedValueOnce({
+      prismaMock.carService.findUnique.mockResolvedValue({
         ...mockService,
         deletedAt: new Date(),
       });

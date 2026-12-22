@@ -1,4 +1,5 @@
 import { Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
+import { SearchReindexService } from './search-reindex.service';
 import { SearchService } from './search.service';
 import { SearchQueryDto, AutocompleteQueryDto } from './dto/search-query.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -11,7 +12,10 @@ import { RequireClientContract } from '../common/decorators/require-client-contr
 
 @Controller('search')
 export class SearchController {
-  constructor(private readonly searchService: SearchService) {}
+  constructor(
+    private readonly searchService: SearchService,
+    private readonly searchReindex: SearchReindexService,
+  ) {}
 
   /**
    * GET /api/search — Unified search across all entities.
@@ -35,13 +39,13 @@ export class SearchController {
   }
 
   /**
-   * POST /api/search/reindex — Full re-sync from PostgreSQL.
+   * POST /api/search/reindex — Full re-sync from PostgreSQL, including removal of stale documents.
    * Protected — requires authentication (admin use).
    */
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('ADMIN')
   @Post('reindex')
   reindex() {
-    return this.searchService.reindexAll();
+    return this.searchReindex.reindex();
   }
 }

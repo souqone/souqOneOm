@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { EntityType } from '../common/constants/entity-types.constants';
 import { SearchableIndex } from './search-visibility';
+import { operatorSearchTerms } from './search-text';
 
 /**
  * ONE registry of search documents (D-452): the worker, reindexAll and the
@@ -8,8 +9,8 @@ import { SearchableIndex } from './search-visibility';
  * Field names mirror the INPUT the mobile card mappers read
  * (souqoneapp src/utils/mappers.ts), so the app needs no adapters.
  *
- * `ownerId` is stored for server-side filtering (blocked owners, isOwn) and is
- * stripped by stripServerOnlyFields before any response.
+ * `ownerId` (blocked owners, isOwn) and `searchTerms` (words to match an operator by) are
+ * stored for the server only: stripServerOnlyFields removes them before any response.
  */
 
 /** Outbox action that asks SearchSyncWorker to rebuild a document. */
@@ -174,6 +175,7 @@ function buildOperator(o: OperatorRow): SearchDocument {
       avatarUrl: o.user?.avatarUrl ?? null,
       isVerified: o.user?.isVerified ?? false,
     },
+    searchTerms: operatorSearchTerms(o),
     ownerId: o.userId,
   };
 }
@@ -224,10 +226,11 @@ function sanitizeFormatted(raw: unknown): Record<string, unknown> | undefined {
   return clean;
 }
 
-/** Removes server-only fields (ownerId, Meilisearch meta) and always emits boolean isOwn. */
+/** Removes server-only fields (ownerId, searchTerms, Meilisearch meta) and always emits boolean isOwn. */
 export function stripServerOnlyFields(hit: SearchDocument, viewerId?: string): SearchDocument {
   const {
     ownerId,
+    searchTerms: _searchTerms,
     _formatted,
     _matchesPosition,
     _rankingScore,

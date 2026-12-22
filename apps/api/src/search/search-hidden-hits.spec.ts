@@ -1,0 +1,76 @@
+import { Logger } from '@nestjs/common';
+import { createTypedMock } from '../../test/helpers/mock-factory';
+import { noKnownMake, prismaWhereVisible } from '../../test/helpers/search-mocks';
+import { RedisService } from '../redis/redis.service';
+import { SearchService } from './search.service';
+
+const HITS = [
+  { id: 'shown', title: 'a' },
+  { id: 'hidden', title: 'b' },
+];
+
+/** Meilisearch still holds both parts; the database has already hidden one of them. */
+function searchWithLateIndex() {
+  const partsResult = { indexUid: 'parts', hits: HITS, estimatedTotalHits: 21, processingTimeMs: 1 };
+  const meili = {
+    index: () => ({ search: async () => partsResult }),
+    multiSearch: async () => ({ results: [partsResult] }),
+  };
+  return new SearchService(meili, prismaWhereVisible(['hidden']), noKnownMake, createTypedMock<RedisService>());
+}
+
+describe('a listing hidden before the index caught up', () => {
+  it('is left out of a one-section search, its total and its pages', async () => {
+    const result = await searchWithLateIndex().search({ q: 'x', entityType: 'parts', limit: 20 });
+
+    expect(result).toMatchObject({ items: [{ id: 'shown' }], meta: { total: 20, totalPages: 1 } });
+  });
+
+  it('is left out of the section view', async () => {
+    const result = await searchWithLateIndex().search({ q: 'x', view: 'sections' });
+
+    expect(result).toMatchObject({ sections: [{ entityType: 'parts', items: [{ id: 'shown' }], total: 20 }] });
+  });
+
+  it('is left out of the mixed list', async () => {
+    const result = await searchWithLateIndex().search({ q: 'x' });
+
+    expect(result).toMatchObject({ items: [{ id: 'shown' }], meta: { total: 20 } });
+  });
+});
+
+describe('matchingIds', () => {
+  const searchOver = (meili: object | null) =>
+    new SearchService(meili, prismaWhereVisible(), noKnownMake, createTypedMock<RedisService>());
+
+  it('returns the ids of visible listings that match every word', async () => {
+    const search = jest.fn().mockResolvedValue({ hits: HITS });
+
+    await expect(searchOver({ index: () => ({ search }) }).matchingIds('parts', 'فلتر كامري')).resolves.toEqual([
+      'shown',
+      'hidden',
+    ]);
+    expect(search).toHaveBeenCalledWith(
+      'فلتر كامري',
+      expect.objectContaining({ filter: 'status = "ACTIVE"', matchingStrategy: 'all', limit: 1000 }),
+    );
+  });
+
+  it('accepts a number close to the typed one only when no listing has it as written', async () => {
+    const search = jest.fn().mockResolvedValueOnce({ hits: [] }).mockResolvedValueOnce({ hits: [{ id: 'close' }] });
+
+    await expect(searchOver({ index: () => ({ search }) }).matchingIds('parts', '04465')).resolves.toEqual(['close']);
+    expect(search.mock.calls.map(([text]) => text)).toEqual(['"04465"', '04465']);
+  });
+
+  it('returns null when Meilisearch is off, so the caller asks PostgreSQL', async () => {
+    await expect(searchOver(null).matchingIds('parts', 'x')).resolves.toBeNull();
+  });
+
+  it('returns null when Meilisearch fails', async () => {
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const down = { index: () => ({ search: jest.fn().mockRejectedValue(new Error('down')) }) };
+
+    await expect(searchOver(down).matchingIds('parts', 'x')).resolves.toBeNull();
+  });
+});

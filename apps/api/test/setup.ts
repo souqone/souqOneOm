@@ -42,6 +42,7 @@ import { PaymentsModule } from '../src/payments/payments.module';
 import { LocationsModule } from '../src/locations/locations.module';
 import { AdminAuditModule } from '../src/admin-audit/admin-audit.module';
 import { AdminUsersModule } from '../src/admin-users/admin-users.module';
+import { AdminModerationModule } from '../src/admin-moderation/admin-moderation.module';
 import { VisibilityModule } from '../src/common/visibility.module';
 import { ContactModule } from '../src/contact/contact.module';
 import { WhatsappModule } from '../src/whatsapp/whatsapp.module';
@@ -274,6 +275,7 @@ export async function createTestApp(options?: {
       LocationsModule,
       AdminAuditModule,
       AdminUsersModule,
+      AdminModerationModule,
       VisibilityModule,
       ContactModule,
       TerminusModule,
