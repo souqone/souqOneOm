@@ -47,7 +47,9 @@ export class ListingsRepository {
   ) {
     return this.prisma.$transaction([
       this.prisma.listing.findMany({
-        where, skip, take, orderBy,
+        where, skip, take,
+        // The id keeps pages stable on ties.
+        orderBy: [orderBy, { id: 'desc' }],
         include: PUBLIC_LISTING_INCLUDE,
       }),
       this.prisma.listing.count({ where }),

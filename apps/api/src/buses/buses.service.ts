@@ -433,11 +433,9 @@ export class BusesService {
       if (query.yearMax) where.year.lte = query.yearMax;
     }
 
-    let orderBy:
-      | Prisma.BusListingOrderByWithRelationInput
-      | Prisma.BusListingOrderByWithRelationInput[] = { createdAt: 'desc' };
-    if (query.sort === 'price_asc') orderBy = { price: 'asc' };
-    else if (query.sort === 'price_desc') orderBy = { price: 'desc' };
+    let orderBy: Prisma.BusListingOrderByWithRelationInput[] = [{ createdAt: 'desc' }];
+    if (query.sort === 'price_asc') orderBy = [{ price: 'asc' }];
+    else if (query.sort === 'price_desc') orderBy = [{ price: 'desc' }];
     else if (query.sort === 'popular') orderBy = [{ viewCount: 'desc' }, { createdAt: 'desc' }];
 
     const [items, total] = await Promise.all([
@@ -445,7 +443,8 @@ export class BusesService {
         where,
         skip,
         take: limit,
-        orderBy,
+        // The id keeps pages stable on ties.
+        orderBy: [...orderBy, { id: 'desc' }],
         include: {
           user: { select: USER_SELECT_LISTING_PUBLIC },
           images: { orderBy: { order: 'asc' } },
@@ -605,7 +604,8 @@ export class BusesService {
         where,
         skip,
         take: limit,
-        orderBy: { createdAt: 'desc' },
+        // The id keeps pages stable on ties.
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         include: {
           images: { orderBy: { order: 'asc' }, take: 1 },
           ...IMAGE_COUNT_INCLUDE,
