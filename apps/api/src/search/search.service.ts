@@ -3,7 +3,7 @@ import { Cron } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { MEILI_CLIENT } from './meili.provider';
-import { CatalogName, buildSynonymsMap, longNameRewriter } from './synonyms';
+import { CatalogName, buildSynonymsMap, longNameRewriter, wordsOfNames } from './synonyms';
 import { SearchQueryDto, SEARCH_VIEW_SECTIONS } from './dto/search-query.dto';
 import { UserBlocksService } from '../moderation/user-blocks.service';
 import { PartMakesNormalizer } from '../parts/part-makes.normalizer';
@@ -41,12 +41,10 @@ type SearchDelegate = {
   count(args: { where: Record<string, unknown> }): Promise<number>;
 };
 
-type MeiliHit = Record<string, unknown> & { _rankingScoreDetails?: { typo?: { typoCount: number } } };
-
 /** One index result of a Meilisearch multi-search. */
 interface MeiliIndexResult {
   indexUid: SearchableIndex;
-  hits: MeiliHit[];
+  hits: Record<string, unknown>[];
   estimatedTotalHits?: number;
   processingTimeMs?: number;
 }
@@ -126,10 +124,17 @@ export const INDEX_CONFIGS: Record<IndexName, IndexConfig> = {
   },
 };
 
-const SHARED_INDEX_SETTINGS = {
-  rankingRules: ['words', 'typo', 'proximity', 'attribute', 'sort', 'exactness'],
-  typoTolerance: { enabled: true, minWordSizeForTypos: { oneTypo: 3, twoTypos: 6 } },
-};
+const RANKING_RULES = ['words', 'typo', 'proximity', 'attribute', 'sort', 'exactness'];
+
+/**
+ * Known names are never taken for misspelled ones. Meilisearch 1.12 measures a word in bytes, two for
+ * an Arabic letter, so it would forgive two letters in «كيا» and answer with «سيارة».
+ */
+const typoToleranceExcept = (knownWords: string[]) => ({
+  enabled: true,
+  minWordSizeForTypos: { oneTypo: 3, twoTypos: 6 },
+  disableOnWords: knownWords,
+});
 
 /** Price column per index, first match wins (filter, sort and fallback all read FILTER_SUPPORT). */
 const PRICE_FIELD_PRIORITY = ['price', 'priceFrom', 'salary', 'dailyRate'] as const;
@@ -195,15 +200,6 @@ const ANONYMOUS: ViewerContext = { blockedOwnerIds: [] };
 export function buildBlockedOwnersFilter(blockedOwnerIds: readonly string[]): string | null {
   if (blockedOwnerIds.length === 0) return null;
   return `ownerId NOT IN [${blockedOwnerIds.map((id) => `"${escapeMeiliFilterValue(id)}"`).join(', ')}]`;
-}
-
-/**
- * Hits come ranked by typos, so the first one has the fewest. Meilisearch 1.12 measures a word in
- * bytes, two for an Arabic letter, so it forgives two letters even in «كيا» or «فيات».
- */
-function withFewestTypos(hits: MeiliHit[]): MeiliHit[] {
-  const typosOf = (hit: MeiliHit) => hit._rankingScoreDetails?.typo?.typoCount;
-  return hits.filter((hit) => typosOf(hit) === typosOf(hits[0]));
 }
 
 @Injectable()
@@ -305,9 +301,14 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
     const catalog = await this.catalogNames();
     const synonyms = buildSynonymsMap(catalog);
     this.toIndexQuery = longNameRewriter(catalog);
+    const shared = {
+      rankingRules: RANKING_RULES,
+      typoTolerance: typoToleranceExcept(wordsOfNames(synonyms)),
+      synonyms,
+    };
     for (const [indexName, attributes] of Object.entries(INDEX_CONFIGS)) {
       await this.meili.createIndex(indexName, { primaryKey: 'id' });
-      await this.meili.index(indexName).updateSettings({ ...attributes, ...SHARED_INDEX_SETTINGS, synonyms });
+      await this.meili.index(indexName).updateSettings({ ...attributes, ...shared });
     }
   }
 
@@ -600,9 +601,8 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
    * Ids of the visible listings whose text matches, for the `search` of a section list: the list
    * keeps its own filters, order and paging in PostgreSQL. Null when Meilisearch cannot answer.
    *
-   * The list is not ordered by how well the text matches, so a looser match would sit above the
-   * right one: only the ads closest to the words count, and a part number one digit away only when
-   * nothing has the number as written.
+   * The list is not ordered by how well the text matches, so a part number one digit away would
+   * sit above the right one: such numbers count only when nothing has the number as written.
    */
   async matchingIds(indexName: SearchableIndex, text: string): Promise<string[] | null> {
     if (!this.meili) return null;
@@ -622,13 +622,11 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
       filter: ACTIVE_FILTER,
       attributesToRetrieve: ['id'],
       matchingStrategy: 'all',
-      showRankingScoreDetails: true,
     });
-    const closest = withFewestTypos(result.hits);
-    if (closest.length === MATCHING_IDS_LIMIT) {
+    if (result.hits.length === MATCHING_IDS_LIMIT) {
       this.logger.warn(`SEARCH_TEXT_CUT index=${indexName}: a text matches ${MATCHING_IDS_LIMIT} listings or more`);
     }
-    return closest.map((hit) => String(hit.id));
+    return result.hits.map((hit) => String(hit.id));
   }
 
   private async fallbackTextWhere(indexName: SearchableIndex, q: string): Promise<object> {

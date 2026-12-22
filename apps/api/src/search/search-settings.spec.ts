@@ -9,6 +9,7 @@ interface IndexSettings {
   searchableAttributes: string[];
   filterableAttributes: string[];
   synonyms: Record<string, string[]>;
+  typoTolerance: { disableOnWords: string[] };
 }
 
 /** A Meilisearch that is down for its first requests, then keeps the settings each index gets. */
@@ -41,16 +42,17 @@ function searchServiceOn(meili: object) {
 }
 
 describe('search index settings', () => {
-  it('reach every index at boot, with the Arabic names of the catalog as synonyms', async () => {
+  it('reach every index at boot, with the Arabic names of the catalog as synonyms and as known words', async () => {
     const meili = meiliDownFor(0);
 
     await searchServiceOn(meili).onModuleInit();
 
     expect(Object.keys(meili.settings)).toEqual(Object.keys(INDEX_CONFIGS));
-    const { filterableAttributes, synonyms } = meili.settings.services;
+    const { filterableAttributes, synonyms, typoTolerance } = meili.settings.services;
     expect(filterableAttributes).toContain('priceFrom');
     expect(synonyms['فيات']).toEqual(['fiat']);
     expect(synonyms['فيورينو']).toEqual(['fiorino']);
+    expect(typoTolerance.disableOnWords).toEqual(expect.arrayContaining(['فيات', 'fiat', 'فيورينو', 'روفر']));
   });
 
   describe('when Meilisearch is down at boot', () => {
