@@ -109,7 +109,7 @@ SouqOne/
 - **LoginAudit** — login attempt tracking
 
 ### Listings
-- **Listing** — cars (make, model, year, mileage, fuelType, transmission, price, listingType: SALE/RENT/WANTED)
+- **Listing** — cars (make, model, year, mileage, fuelType, transmission, price, dealType: SALE/RENTAL/WANTED)
 - **BusListing** — buses (dealType: SALE/RENTAL, hasContract on sale listings, busType, capacity, etc.)
 - **EquipmentListing** — heavy equipment (equipmentType, condition, hourlyRate, etc.)
 - **SparePart** — spare parts

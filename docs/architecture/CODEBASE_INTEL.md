@@ -216,7 +216,7 @@ m/
 | `slug` | `String` | unique, auto-generated |
 | `title` | `String` | |
 | `description` | `String` | |
-| `listingType` | `ListingType` | SALE, RENTAL, WANTED |
+| `dealType` | `ListingType` | SALE, RENTAL, WANTED; stored in the column `listingType` via `@map` |
 | `make` | `String?` | |
 | `model` | `String?` | |
 | `year` | `Int?` | |
@@ -488,7 +488,7 @@ m/
 | DELETE | `/:id` | JWT | Delete listing |
 | GET | `/search/suggestions` | — | Quick autocomplete (min 2 chars) |
 
-**QueryListingsDto fields:** `listingType`, `make`, `model`, `year`, `minPrice`, `maxPrice`, `condition`, `fuelType`, `transmission`, `governorate`, `city`, `status`, `page`, `limit`, `sortBy`
+**QueryListingsDto fields:** `page`, `limit`, `search`, `make`, `model`, `trim`, `yearMin`, `yearMax`, `priceMin`, `priceMax`, `mileageMin`, `mileageMax`, `fuelType`, `transmission`, `condition`, `conditions`, `bodyType`, `driveType`, `governorateId`, `wilayaId`, `status`, `dealType`, `sortBy`, `sortOrder`, `sellerId`
 
 ---
 
@@ -755,7 +755,7 @@ MeiliSearch-backed unified search.
 | GET | `/autocomplete` | — | Fast autocomplete (q, limit) |
 | POST | `/reindex` | JWT | Full re-sync from PostgreSQL (admin) |
 
-**SearchQueryDto fields:** `q`, `entityType`, `governorate`, `minPrice`, `maxPrice`, `make`, `model`, `condition`, `listingType`, `sortBy` (newest/price:asc/price:desc), `page`, `limit`  
+**SearchQueryDto fields:** `q`, `entityType`, `view`, `minPrice`, `maxPrice`, `category`, `governorateId`, `wilayaId`, `make`, `condition`, `dealType`, `sortBy` (newest/createdAt:desc/price:asc/price:desc), `page`, `limit`  
 **MeiliSearch indexes:** `listings`, `buses`, `parts`, `services`, `jobs`
 
 ---
@@ -1501,12 +1501,14 @@ Each category has a `normalize*()` function that converts raw API data to the `U
 | Category | Normalizer | Key fields extracted |
 |---|---|---|
 | `cars` | `normalizeCar` | listingType → badge, year/mileage/transmission → details, price/dailyPrice |
-| `buses` | `normalizeBus` | dealType, hasContract → badge, withDriver, capacity/make/year → details |
-| `equipment` | `normalizeEquipment` | dealType (SALE/RENTAL/WANTED) → badge, condition, equipmentType/hoursUsed → details |
+| `buses` | `normalizeBus` | busListingType → badge, withDriver, capacity/make/year → details |
+| `equipment` | `normalizeEquipment` | listingType (SALE/RENT) → badge, condition, equipmentType/hoursUsed → details |
 | `parts` | `normalizePart` | partCategory → primary badge, isOriginal → secondary badge, compatibleMakes/years → details |
 | `services` | `normalizeService` | serviceType → badge, isHomeService → secondary badge, providerName/hours → details |
 | `equipment-requests` | `normalizeEquipmentRequest` | budgetMax/Min → price, 'طلب معدة' badge |
 | `operators` | `normalizeOperator` | dailyRate/hourlyRate → price, operatorType/experienceYears → badges |
+
+The `apps/web` normalizers still read deal-type fields the API stopped sending in 3a; the web app is out of scope for the filter plan.
 
 ### 13.4 Oman Governorates (11)
 
