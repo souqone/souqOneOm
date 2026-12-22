@@ -38,7 +38,7 @@ import { RedisService } from '../redis/redis.service';
 import { UserBlocksService } from '../moderation/user-blocks.service';
 import { ContentFilterService } from '../moderation/content-filter.service';
 import { SearchService } from '../search/search.service';
-import { operatorsTextWhere } from '../search/search-text';
+import { operatorsTextWhere, sectionTextWhere } from '../search/search-text';
 
 @Injectable()
 export class OperatorsService {
@@ -212,13 +212,10 @@ export class OperatorsService {
       };
     }
 
-    const allowedSortFields = ['createdAt', 'dailyRate', 'hourlyRate', 'experienceYears', 'viewCount'];
-    const sortField = allowedSortFields.includes(q.sortBy ?? '') ? q.sortBy! : 'createdAt';
-    const sortDirection: 'asc' | 'desc' = q.sortOrder === 'asc' ? 'asc' : 'desc';
     // Available operators come first under every sort; the id keeps pages stable on ties.
     const orderBy: Prisma.OperatorListingOrderByWithRelationInput[] = [
       { isAvailableForWork: 'desc' },
-      { [sortField]: sortDirection },
+      { [q.sortBy ?? 'createdAt']: q.sortOrder ?? 'desc' },
       { id: 'desc' },
     ];
 
@@ -245,10 +242,8 @@ export class OperatorsService {
     return { items: itemsWithPresence, meta: { total, page, limit, totalPages: Math.ceil(total / limit) } };
   }
 
-  /** Meilisearch decides which operators match a text; PostgreSQL when it is unavailable. */
-  private async textWhere(text: string): Promise<Prisma.OperatorListingWhereInput> {
-    const ids = await this.search?.matchingIds('operators', text);
-    return ids ? { id: { in: ids } } : operatorsTextWhere(text);
+  private textWhere(text: string): Promise<Prisma.OperatorListingWhereInput> {
+    return sectionTextWhere(this.search, 'operators', text, () => operatorsTextWhere(text));
   }
 
   async findOne(id: string, viewer?: VisibilityViewer | string | null, ip?: string) {

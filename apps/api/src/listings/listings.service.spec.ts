@@ -11,6 +11,7 @@ import { GeoService } from '../locations/geo.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { SearchService } from '../search/search.service';
+import { columnsTextWhere } from '../search/search-text';
 import { ListingsRepository } from './listings.repository';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
@@ -73,6 +74,7 @@ const mockRedis = {
 const mockSearchService = {
   indexDocument: jest.fn().mockResolvedValue(undefined),
   removeDocument: jest.fn().mockResolvedValue(undefined),
+  matchingIds: jest.fn().mockResolvedValue(['listing-1']),
 };
 
 const mockRepo = {
@@ -812,6 +814,33 @@ describe('ListingsService', () => {
       });
 
       await expect(service.findSimilar('orig-draft', 8)).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('findAll with a search text', () => {
+    const textConditionOf = () => mockRepo.findMany.mock.calls[0][0].AND;
+
+    beforeEach(() => mockRepo.findMany.mockResolvedValueOnce([[mockListing], 1]));
+
+    it('lists the active cars the search index matched', async () => {
+      await service.findAll({ search: ' كامري ' });
+
+      expect(mockSearchService.matchingIds).toHaveBeenCalledWith('listings', 'كامري');
+      expect(textConditionOf()).toEqual([{ id: { in: ['listing-1'] } }]);
+    });
+
+    it('looks for sold cars in PostgreSQL, because the index holds active ones only', async () => {
+      await service.findAll({ search: 'كامري', status: ListingStatus.SOLD });
+
+      expect(mockSearchService.matchingIds).not.toHaveBeenCalled();
+      expect(textConditionOf()).toEqual([columnsTextWhere('listings', 'كامري')]);
+    });
+
+    it('is not cached, so a listing shows as soon as the index has it', async () => {
+      await service.findAll({ search: 'كامري' });
+
+      expect(mockRedis.get).not.toHaveBeenCalled();
+      expect(mockRedis.set).not.toHaveBeenCalled();
     });
   });
 

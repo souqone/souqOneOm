@@ -1,82 +1,65 @@
-import { IsOptional, IsString, IsEnum, IsNumberString, IsBooleanString, IsIn, IsBoolean, MaxLength } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { ListingType, PartCategory, PartCondition } from '@prisma/client';
-import { SEARCH_QUERY_MAX_LENGTH } from '../../search/dto/search-query.dto';
-import { DEAL_TYPE_BY_SECTION, DEAL_TYPE_INVALID_MESSAGE } from '../../common/options';
+import { QueryBoolean, QueryChoice, QueryInt, QueryNumber, QueryText } from '../../common/dto/query-params';
+import { COMPATIBLE_VEHICLE_TYPES, DEAL_TYPE_BY_SECTION, DEAL_TYPE_INVALID_MESSAGE } from '../../common/options';
+
+export const PART_SORT_FIELDS = ['createdAt', 'price', 'viewCount'] as const;
+export const PART_SORT_ORDERS = ['asc', 'desc'] as const;
 
 export class QueryPartsDto {
-  @IsOptional()
-  @IsString()
-  @MaxLength(SEARCH_QUERY_MAX_LENGTH)
+  @QueryText()
   search?: string;
 
-  @IsOptional()
-  @IsEnum(PartCategory)
+  @QueryChoice(Object.values(PartCategory))
   partCategory?: PartCategory;
 
-  @IsOptional()
-  @IsIn(DEAL_TYPE_BY_SECTION.parts, { message: DEAL_TYPE_INVALID_MESSAGE })
+  @QueryChoice(DEAL_TYPE_BY_SECTION.parts, DEAL_TYPE_INVALID_MESSAGE)
   dealType?: ListingType;
 
-  @IsOptional()
-  @IsEnum(PartCondition)
+  @QueryChoice(Object.values(PartCondition))
   condition?: PartCondition;
 
-  @IsOptional()
-  @IsString()
+  @QueryText()
   make?: string;
 
-  @IsOptional()
-  @IsNumberString()
-  governorateId?: string;
+  @QueryInt(1)
+  governorateId?: number;
 
-  @IsOptional()
-  @IsNumberString()
-  wilayaId?: string;
+  @QueryInt(1)
+  wilayaId?: number;
 
-  @IsOptional()
-  @IsString()
+  @QueryText()
   partNumber?: string;
 
-  @IsOptional()
-  @IsBooleanString()
-  isOriginal?: string;
+  @QueryBoolean()
+  isOriginal?: boolean;
 
-  @IsOptional()
-  @IsNumberString()
-  minPrice?: string;
+  @QueryNumber(0)
+  minPrice?: number;
 
-  @IsOptional()
-  @IsNumberString()
-  maxPrice?: string;
+  @QueryNumber(0)
+  maxPrice?: number;
 
-  @IsOptional()
-  @IsString()
-  sortBy?: string;
+  @QueryChoice(PART_SORT_FIELDS)
+  sortBy?: (typeof PART_SORT_FIELDS)[number];
 
-  @IsOptional()
-  @IsString()
-  sortOrder?: string;
+  /** The app sends the direction in capitals. */
+  @Transform(({ value }) => (typeof value === 'string' ? value.toLowerCase() : value))
+  @QueryChoice(PART_SORT_ORDERS)
+  sortOrder?: (typeof PART_SORT_ORDERS)[number];
 
-  @IsOptional()
-  @IsNumberString()
-  page?: string;
+  @QueryInt(1)
+  page?: number;
 
-  @IsOptional()
-  @IsNumberString()
-  limit?: string;
+  @QueryInt(1)
+  limit?: number;
 
-  @IsOptional()
-  @IsString()
+  @QueryText()
   sellerId?: string;
 
-  @IsOptional()
-  @IsBoolean()
-  @Transform(({ value }) => value === 'true' || value === true)
+  @QueryBoolean()
   hasWarranty?: boolean;
 
-  @IsOptional()
-  @IsString()
-  @IsIn(['CAR', 'BUS', 'EQUIPMENT'])
+  @QueryChoice(COMPATIBLE_VEHICLE_TYPES)
   compatibleVehicleType?: string;
 }

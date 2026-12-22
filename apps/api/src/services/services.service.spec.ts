@@ -50,6 +50,7 @@ const mockRedis = {
 };
 
 const mockSearch = {
+  matchingIds: jest.fn().mockResolvedValue(['found-1']),
   indexDocument: jest.fn().mockResolvedValue(undefined),
   removeDocument: jest.fn().mockResolvedValue(undefined),
 };
@@ -158,7 +159,7 @@ describe('ServicesService', () => {
       mockPrisma.carService.count.mockResolvedValue(1);
       mockRedis.get.mockResolvedValue(null);
 
-      const result = await service.findAll({ page: '1', limit: '20' });
+      const result = await service.findAll({ page: 1, limit: 20 });
 
       expect(result.items).toHaveLength(1);
       expect(result.meta.total).toBe(1);
@@ -183,13 +184,13 @@ describe('ServicesService', () => {
       await service.findAll(partialDto<Parameters<ServicesService['findAll']>[0]>({
         search: 'زيت',
         serviceType: invalidInput('MAINTENANCE', 'raw serviceType string'),
-        governorateId: invalidInput('1', 'query string governorateId'),
-        page: invalidInput(1, 'numeric page'),
-        limit: invalidInput(20, 'numeric limit'),
+        governorateId: 1,
+        page: 1,
+        limit: 20,
       }));
 
       const callArgs = mockPrisma.carService.findMany.mock.calls[0][0];
-      expect(callArgs.where.OR).toBeDefined();
+      expect(callArgs.where.AND).toEqual([{ id: { in: ['found-1'] } }]);
       expect(callArgs.where.serviceType).toBe('MAINTENANCE');
       expect(callArgs.where.governorateId).toBe(1);
     });

@@ -772,3 +772,20 @@ describe('Parts Validation fieldErrors (F7)', () => {
     });
   });
 });
+
+describe('a request with a NUL character, which the database cannot store', () => {
+  const pipe = createAppValidationPipe();
+
+  it.each([
+    ['the query', { search: 'a\0b' }, 'query'],
+    ['the path', 'a\0b', 'param'],
+    ['a list inside the body', { features: ['ok', 'a\0b'] }, 'body'],
+  ] as const)('is refused when it is in %s', async (_place, value, type) => {
+    await expect(pipe.transform(value, { type })).rejects.toThrow(BadRequestException);
+  });
+
+  it('does not concern the bytes of an uploaded file', async () => {
+    const file = { originalname: 'photo.jpg', buffer: Buffer.from('a\0b'), name: 'a\0b' };
+    await expect(pipe.transform(file, { type: 'custom' })).resolves.toBe(file);
+  });
+});

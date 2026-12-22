@@ -1,74 +1,54 @@
-import { IsOptional, IsString, IsEnum, IsIn, IsNumberString, IsBoolean, IsArray, IsNumber } from 'class-validator';
-import { ServiceType, ProviderType } from '@prisma/client';
-import { Transform, Type } from 'class-transformer';
+import { ProviderType, ServiceType } from '@prisma/client';
+import {
+  QueryBoolean,
+  QueryChoice,
+  QueryChoices,
+  QueryInt,
+  QueryNumber,
+  QueryText,
+} from '../../common/dto/query-params';
 import { ALL_SERVICE_SPECIALIZATION_KEYS } from '../../common/options';
 
 export class QueryServicesDto {
-  @IsOptional()
-  @IsString()
+  @QueryText()
   search?: string;
 
-  @IsOptional()
-  @IsEnum(ServiceType)
+  @QueryChoice(Object.values(ServiceType))
   serviceType?: ServiceType;
 
-  @IsOptional()
-  @IsEnum(ProviderType)
+  @QueryChoice(Object.values(ProviderType))
   providerType?: ProviderType;
 
-  @IsOptional()
-  @IsNumberString()
-  governorateId?: string;
+  @QueryInt(1)
+  governorateId?: number;
 
-  @IsOptional()
-  @IsNumberString()
-  wilayaId?: string;
+  @QueryInt(1)
+  wilayaId?: number;
 
-  @IsOptional()
-  @Transform(({ value }) => value === 'true')
-  @IsBoolean()
+  @QueryBoolean()
   isHomeService?: boolean;
 
-  @IsOptional()
-  @Transform(({ value }) => {
-    if (value === undefined || value === null || value === '') return undefined;
-    if (Array.isArray(value)) return value.map((v) => String(v).trim()).filter(Boolean);
-    if (typeof value === 'string') return value.split(',').map((v) => v.trim()).filter(Boolean);
-    return value;
-  })
-  @IsArray()
-  @IsIn(ALL_SERVICE_SPECIALIZATION_KEYS, { each: true, message: 'التخصص غير صالح' })
+  @QueryChoices(ALL_SERVICE_SPECIALIZATION_KEYS, 'التخصص غير صالح')
   specializations?: string[];
 
-  @IsOptional()
-  @IsBoolean()
-  @Transform(({ value }) => value === 'true')
+  @QueryBoolean()
   isOpenNow?: boolean;
 
-  @IsOptional()
-  @IsNumber()
-  @Type(() => Number)
+  @QueryNumber(-90, 90)
   latitude?: number;
 
-  @IsOptional()
-  @IsNumber()
-  @Type(() => Number)
+  @QueryNumber(-180, 180)
   longitude?: number;
 
-  @IsOptional()
-  @IsNumber()
-  @Type(() => Number)
+  @QueryNumber(0)
   radiusKm?: number;
 
-  @IsOptional()
-  @IsNumberString()
-  page?: string;
+  @QueryInt(1)
+  page?: number;
 
-  @IsOptional()
-  @IsNumberString()
-  limit?: string;
+  @QueryInt(1)
+  limit?: number;
 
-  @IsOptional()
-  @IsString()
+  @QueryText()
   userId?: string;
 }

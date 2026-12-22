@@ -1,10 +1,14 @@
-import { IsOptional, IsString, IsInt, IsIn, IsNumber, IsBoolean, Min, Max, MaxLength } from 'class-validator';
-import { Transform, Type } from 'class-transformer';
+import { IsString, MaxLength } from 'class-validator';
 import { ListingType } from '@prisma/client';
+import {
+  QUERY_TEXT_MAX_LENGTH,
+  QueryBoolean,
+  QueryChoice,
+  QueryInt,
+  QueryNumber,
+  QueryText,
+} from '../../common/dto/query-params';
 import { SEARCHABLE_INDEXES, SearchableIndex } from '../search-visibility';
-
-/** Max length of the free-text search query. */
-export const SEARCH_QUERY_MAX_LENGTH = 200;
 
 /** Union of ItemCondition and PartCondition enum values (prisma/schema.prisma). */
 export const SEARCH_CONDITION_VALUES = ['NEW', 'USED', 'LIKE_NEW', 'GOOD', 'FAIR', 'POOR', 'REFURBISHED'] as const;
@@ -15,104 +19,69 @@ export const SEARCH_VIEWS = [SEARCH_VIEW_SECTIONS] as const;
 
 export class SearchQueryDto {
   /** Search query text */
-  @IsOptional()
-  @IsString()
-  @MaxLength(SEARCH_QUERY_MAX_LENGTH)
+  @QueryText()
   q?: string;
 
   /** Filter by entity type (searchable verticals only: jobs are hidden). */
-  @IsOptional()
-  @IsIn(SEARCHABLE_INDEXES)
+  @QueryChoice(SEARCHABLE_INDEXES)
   entityType?: SearchableIndex;
 
   /** Response shape for "all": sections (one per vertical). Ignored when entityType is set. */
-  @IsOptional()
-  @IsIn(SEARCH_VIEWS)
+  @QueryChoice(SEARCH_VIEWS)
   view?: (typeof SEARCH_VIEWS)[number];
 
-  /** Minimum price filter */
-  @IsOptional()
-  @Type(() => Number)
-  @IsNumber({ allowNaN: false, allowInfinity: false })
-  @Min(0)
+  @QueryNumber(0)
   minPrice?: number;
 
-  /** Maximum price filter */
-  @IsOptional()
-  @Type(() => Number)
-  @IsNumber({ allowNaN: false, allowInfinity: false })
-  @Min(0)
+  @QueryNumber(0)
   maxPrice?: number;
 
   /** Category / type filter (e.g. partCategory, serviceType) */
-  @IsOptional()
-  @IsString()
+  @QueryText()
   category?: string;
 
-  /** Governorate filter */
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
+  @QueryInt(1)
   governorateId?: number;
 
-  /** Wilaya filter */
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
+  @QueryInt(1)
   wilayaId?: number;
 
   /** Make filter (for listings/parts) */
-  @IsOptional()
-  @IsString()
+  @QueryText()
   make?: string;
 
   /** Condition filter (for listings/parts) */
-  @IsOptional()
-  @IsIn(SEARCH_CONDITION_VALUES)
+  @QueryChoice(SEARCH_CONDITION_VALUES)
   condition?: string;
 
   /** Deal type filter (SALE / RENTAL / WANTED) */
-  @IsOptional()
-  @IsIn(Object.values(ListingType))
+  @QueryChoice(Object.values(ListingType))
   dealType?: ListingType;
 
   /** Only operators who are available for work (operators index). */
-  @IsOptional()
-  @IsBoolean()
-  @Transform(({ value }) => value === 'true' || value === true)
+  @QueryBoolean()
   availableNow?: boolean;
 
   /** Sort: price:asc, price:desc, newest, createdAt:desc */
-  @IsOptional()
-  @IsIn(['price:asc', 'price:desc', 'newest', 'createdAt:desc'])
+  @QueryChoice(['price:asc', 'price:desc', 'newest', 'createdAt:desc'])
   sortBy?: string = 'newest';
 
   /** Page number (1-indexed) */
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
+  @QueryInt(1)
   page?: number = 1;
 
   /** Results per page (legacy default 20). With view=sections: per-section limit, default 6, capped at 20. */
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(50)
+  @QueryInt(1, 50)
   limit?: number;
 }
 
 export class AutocompleteQueryDto {
   /** Search query text */
   @IsString()
+  @MaxLength(QUERY_TEXT_MAX_LENGTH)
   q!: string;
 
   /** Max suggestions to return */
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(20)
+  @QueryInt(1, 20)
   limit?: number = 8;
 }

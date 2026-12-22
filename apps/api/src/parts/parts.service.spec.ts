@@ -149,8 +149,8 @@ describe('PartsService', () => {
     it('findAll returns an empty page without querying sparePart when filter make is unknown (no 400)', async () => {
       const query = partialDto<Parameters<PartsService['findAll']>[0]>({
         make: 'شفروليه',
-        page: '2',
-        limit: '10',
+        page: 2,
+        limit: 10,
       });
 
       const res = await service.findAll(query);
