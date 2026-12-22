@@ -1,7 +1,7 @@
 import { AddressInfo, Server, Socket, connect, createServer } from 'net';
 
-/** A local door in front of the real Meilisearch: closing it is an outage, opening it brings it back. */
-export class MeiliGate {
+/** A local door in front of a real service (Meilisearch, Redis): closing it is an outage, opening it brings it back. */
+export class ServiceGate {
   private readonly sockets = new Set<Socket>();
   private server: Server | null = null;
   private port = 0;
@@ -9,7 +9,8 @@ export class MeiliGate {
   constructor(private readonly target: URL) {}
 
   get url(): string {
-    return `http://127.0.0.1:${this.port}`;
+    const path = this.target.pathname === '/' ? '' : this.target.pathname;
+    return `${this.target.protocol}//127.0.0.1:${this.port}${path}`;
   }
 
   async open(): Promise<void> {

@@ -4,6 +4,7 @@ import { MeiliProvider } from './meili.provider';
 import { SEARCH_SYNC_QUEUE, SEARCH_SYNC_QUEUE_SETTINGS } from './search.constants';
 import { SearchService } from './search.service';
 import { SearchController } from './search.controller';
+import { OutboxCleanupService } from './outbox-cleanup.service';
 import { OutboxRelayService } from './outbox-relay.service';
 import { SearchSyncWorker } from './search-sync.worker';
 import { SearchDriftCheckService } from './search-drift-check.service';
@@ -30,6 +31,7 @@ import { PartMakesModule } from '../parts/part-makes.module';
   providers: [
     MeiliProvider,
     SearchService,
+    OutboxCleanupService,
     OutboxRelayService,
     SearchSyncWorker,
     SearchDriftCheckService,
