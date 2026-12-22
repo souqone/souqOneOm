@@ -18,6 +18,9 @@ const CLEAN: IndexDrift = {
 function reindexWith(indexes: IndexDrift[]) {
   const steps: string[] = [];
   const search = createTypedMock<SearchService>({
+    configureIndexes: async () => {
+      steps.push('settings');
+    },
     reindexAll: async () => {
       steps.push('write');
       return { message: 'Reindex complete', counts: { parts: 2 } };
@@ -33,7 +36,7 @@ function reindexWith(indexes: IndexDrift[]) {
 }
 
 describe('SearchReindexService', () => {
-  it('writes the visible listings, then removes the stale ones and counts them', async () => {
+  it('sends the settings, writes the visible listings, then removes the stale ones and counts them', async () => {
     const { service, steps } = reindexWith([
       { ...CLEAN, staleRemoved: 3 },
       { ...CLEAN, index: 'buses', staleRemoved: 1 },
@@ -44,7 +47,7 @@ describe('SearchReindexService', () => {
       counts: { parts: 2 },
       staleRemoved: 4,
     });
-    expect(steps).toEqual(['write', 'remove stale']);
+    expect(steps).toEqual(['settings', 'write', 'remove stale']);
   });
 
   it.each([

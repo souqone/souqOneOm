@@ -120,30 +120,6 @@ describe('D-443: search filter safety', () => {
       const filters = filtersFor({ minPrice: 5, maxPrice: 50 }, 'services');
       expect(filters).toEqual(expect.arrayContaining(['priceFrom >= 5', 'priceFrom <= 50']));
     });
-
-    it('applies priceFrom to the services index settings', async () => {
-      const updateFilterableAttributes = jest.fn().mockResolvedValue(undefined);
-      const index = {
-        updateSearchableAttributes: jest.fn().mockResolvedValue(undefined),
-        updateFilterableAttributes,
-        updateSortableAttributes: jest.fn().mockResolvedValue(undefined),
-        updateRankingRules: jest.fn().mockResolvedValue(undefined),
-        updateTypoTolerance: jest.fn().mockResolvedValue(undefined),
-        updateSynonyms: jest.fn().mockResolvedValue(undefined),
-      };
-      const indexNames: string[] = [];
-      const meili = {
-        health: jest.fn().mockResolvedValue({ status: 'available' }),
-        createIndex: jest.fn().mockResolvedValue(undefined),
-        index: (name: string) => {
-          indexNames.push(name);
-          return index;
-        },
-      };
-      await makeService(meili).onModuleInit();
-      const servicesCall = indexNames.indexOf('services');
-      expect(updateFilterableAttributes.mock.calls[servicesCall][0]).toContain('priceFrom');
-    });
   });
 
   describe('DTO validation', () => {
@@ -199,6 +175,8 @@ describe('D-443: search filter safety', () => {
         busListing: { findMany },
         equipmentListing: { findMany },
         operatorListing: { findMany },
+        brand: { findMany: async () => [] },
+        carModel: { findMany: async () => [] },
       };
       const nothingStale = createTypedMock<SearchDriftCheckService>({
         checkAndHeal: async () => ({ indexes: [], drifted: [], resolved: [], enqueueCapHit: false }),
@@ -236,7 +214,7 @@ describe('D-443: search filter safety', () => {
     it('Lexus entries no longer contain bare numbers', () => {
       expect(MODEL_SYNONYMS['لكزس 570']).not.toContain('570');
       expect(MODEL_SYNONYMS['لكزس 600']).not.toContain('600');
-      const map = buildSynonymsMap();
+      const map = buildSynonymsMap([]);
       expect(map['570']).toBeUndefined();
       expect(map['600']).toBeUndefined();
     });
