@@ -360,6 +360,7 @@ export class ServicesService extends BaseListingService {
       viewer,
       notFoundMessage: this.config.notFoundMsg,
       ownerField: 'userId',
+      userBlocks: this.userBlocks,
       redis: this.redis,
       cachePrefix: this.config.modelName,
       originalSelect: {

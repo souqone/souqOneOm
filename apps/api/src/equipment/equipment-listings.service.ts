@@ -419,6 +419,7 @@ export class EquipmentListingsService {
       viewer,
       notFoundMessage: 'الإعلان غير موجود',
       ownerField: 'userId',
+      userBlocks: this.userBlocks,
       originalSelect: {
         id: true,
         status: true,

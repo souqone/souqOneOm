@@ -532,6 +532,7 @@ export class BusesService {
       viewer,
       notFoundMessage: 'إعلان الحافلة غير موجود',
       ownerField: 'userId',
+      userBlocks: this.userBlocks,
       redis: this.redis,
       cachePrefix: 'busListing',
       cacheTtlSeconds: LIST_CACHE_TTL,

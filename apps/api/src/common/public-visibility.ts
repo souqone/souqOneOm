@@ -25,6 +25,10 @@ export interface VisibilityViewer {
   role?: string;
 }
 
+export function viewerIdOf(viewer?: VisibilityViewer | string | null): string | undefined {
+  return typeof viewer === 'string' ? viewer : viewer?.sub;
+}
+
 /**
  * Builds the where clause condition for public lists across all 11 models.
  * Rule: Adds hiddenByOwnerStatus: false (and deletedAt: null for busListing).
@@ -154,7 +158,7 @@ export function assertPublicOrOwner(
   viewer?: VisibilityViewer | string | null,
   notFoundMessage = 'العنصر غير موجود',
 ): void {
-  const viewerId = typeof viewer === 'string' ? viewer : viewer?.sub;
+  const viewerId = viewerIdOf(viewer);
   const viewerRole = typeof viewer === 'object' ? viewer?.role : undefined;
 
   // 1. Owner can always view
@@ -198,7 +202,7 @@ export function stripModerationFieldsIfPublic<T extends Record<string, unknown>>
   ownerId: string,
   viewer?: VisibilityViewer | string | null,
 ): T {
-  const viewerId = typeof viewer === 'string' ? viewer : viewer?.sub;
+  const viewerId = viewerIdOf(viewer);
   const viewerRole = typeof viewer === 'object' ? viewer?.role : undefined;
 
   if (
