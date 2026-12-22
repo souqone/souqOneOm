@@ -3,7 +3,7 @@ import { Cron } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { MEILI_CLIENT } from './meili.provider';
-import { CatalogName, buildSynonymsMap, longNameRewriter } from './synonyms';
+import { CatalogName, buildSynonymsMap, longNameRewriter, wordsOfNames } from './synonyms';
 import { SearchQueryDto, SEARCH_VIEW_SECTIONS } from './dto/search-query.dto';
 import { UserBlocksService } from '../moderation/user-blocks.service';
 import { PartMakesNormalizer } from '../parts/part-makes.normalizer';
@@ -124,10 +124,17 @@ export const INDEX_CONFIGS: Record<IndexName, IndexConfig> = {
   },
 };
 
-const SHARED_INDEX_SETTINGS = {
-  rankingRules: ['words', 'typo', 'proximity', 'attribute', 'sort', 'exactness'],
-  typoTolerance: { enabled: true, minWordSizeForTypos: { oneTypo: 3, twoTypos: 6 } },
-};
+const RANKING_RULES = ['words', 'typo', 'proximity', 'attribute', 'sort', 'exactness'];
+
+/**
+ * Known names are never taken for misspelled ones. Meilisearch 1.12 measures a word in bytes, two for
+ * an Arabic letter, so it would forgive two letters in «كيا» and answer with «سيارة».
+ */
+const typoToleranceExcept = (knownWords: string[]) => ({
+  enabled: true,
+  minWordSizeForTypos: { oneTypo: 3, twoTypos: 6 },
+  disableOnWords: knownWords,
+});
 
 /** Price column per index, first match wins (filter, sort and fallback all read FILTER_SUPPORT). */
 const PRICE_FIELD_PRIORITY = ['price', 'priceFrom', 'salary', 'dailyRate'] as const;
@@ -294,9 +301,14 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
     const catalog = await this.catalogNames();
     const synonyms = buildSynonymsMap(catalog);
     this.toIndexQuery = longNameRewriter(catalog);
+    const shared = {
+      rankingRules: RANKING_RULES,
+      typoTolerance: typoToleranceExcept(wordsOfNames(synonyms)),
+      synonyms,
+    };
     for (const [indexName, attributes] of Object.entries(INDEX_CONFIGS)) {
       await this.meili.createIndex(indexName, { primaryKey: 'id' });
-      await this.meili.index(indexName).updateSettings({ ...attributes, ...SHARED_INDEX_SETTINGS, synonyms });
+      await this.meili.index(indexName).updateSettings({ ...attributes, ...shared });
     }
   }
 

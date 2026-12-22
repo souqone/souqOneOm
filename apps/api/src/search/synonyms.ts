@@ -214,3 +214,8 @@ export function longNameRewriter(catalog: readonly CatalogName[]): (text: string
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
+
+/** Every word of the names and terms a synonyms object holds. */
+export function wordsOfNames(synonyms: Record<string, string[]>): string[] {
+  return [...new Set(Object.keys(synonyms).flatMap((name) => name.split(/[\s-]+/)))];
+}
