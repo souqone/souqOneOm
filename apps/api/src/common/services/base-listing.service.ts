@@ -27,6 +27,7 @@ import { UserBlocksService } from '../../moderation/user-blocks.service';
 import {
   ImageGuardSection,
 } from '../validation/listing-images.guard';
+import { assertOwnerCanEdit } from '../listing-status/owner-status-policy';
 import {
   executeOwnerStatusCommand,
   OwnerStatusRowChange,
@@ -349,6 +350,7 @@ export abstract class BaseListingService {
         if (!existing || existing.deletedAt) throw new NotFoundException(this.config.notFoundMsg);
         if (existing.userId !== userId)
           throw new ForbiddenException('غير مصرح لك بتعديل هذا الإعلان');
+        assertOwnerCanEdit(existing.status);
 
         const becomesPublicActive =
           cleanDto.status === 'ACTIVE' &&

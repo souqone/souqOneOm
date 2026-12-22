@@ -19,6 +19,7 @@ import { CreateListingDto } from './dto/create-listing.dto';
 import { QueryListingsDto } from './dto/query-listings.dto';
 import { UpdateListingDto } from './dto/update-listing.dto';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
+import { assertOwnerCanEdit } from '../common/listing-status/owner-status-policy';
 import { executeOwnerStatusCommand } from '../common/listing-status/owner-status-write';
 import { assertListingVisible } from './listing-visibility';
 import {
@@ -709,9 +710,7 @@ export class ListingsService {
       throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
     }
 
-    if (listing.status === 'SUSPENDED' || listing.status === 'SOLD') {
-      throw new ForbiddenException('لا يمكن تعديل إعلان موقوف أو مباع');
-    }
+    assertOwnerCanEdit(listing.status);
 
     const nextGovId = cleanDto.governorateId !== undefined ? cleanDto.governorateId : listing.governorateId;
     const nextWilayaId = cleanDto.wilayaId !== undefined ? cleanDto.wilayaId : listing.wilayaId;

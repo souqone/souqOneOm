@@ -1,8 +1,13 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { ListingStatus, ListingType } from '@prisma/client';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { assertOwnerTransition, OwnerStatusSection } from './owner-status-policy';
+import {
+  assertOwnerCanEdit,
+  assertOwnerCanSetDealType,
+  assertOwnerTransition,
+  OwnerStatusSection,
+} from './owner-status-policy';
 import { OwnerStatusCommandDto } from './owner-status-command.dto';
 
 const SECTIONS: readonly OwnerStatusSection[] = ['cars', 'buses', 'equipment', 'parts', 'services'];
@@ -73,6 +78,39 @@ describe('assertOwnerTransition', () => {
         }),
       );
     }
+  });
+});
+
+describe('assertOwnerCanEdit', () => {
+  it.each(['SOLD', 'SUSPENDED'] as const)('refuses a %s listing', (status) => {
+    expect(() => assertOwnerCanEdit(status)).toThrow(
+      new ForbiddenException('لا يمكن تعديل إعلان موقوف أو مباع'),
+    );
+  });
+
+  it.each(STATUSES.filter((status) => status !== 'SOLD' && status !== 'SUSPENDED'))(
+    'allows a %s listing',
+    (status) => {
+      expect(() => assertOwnerCanEdit(status)).not.toThrow();
+    },
+  );
+});
+
+describe('assertOwnerCanSetDealType', () => {
+  it('refuses another deal type while the listing is rented', () => {
+    expect(() => assertOwnerCanSetDealType({ status: 'RENTED', dealType: 'RENTAL' }, 'SALE')).toThrow(
+      expect.objectContaining({
+        response: expect.objectContaining({ fieldErrors: [{ field: 'dealType', code: 'INVALID_CHOICE' }] }),
+      }),
+    );
+  });
+
+  it.each([
+    ['the same deal type is sent again', 'RENTED', 'RENTAL'],
+    ['the edit leaves the deal type out', 'RENTED', undefined],
+    ['the listing is not rented', 'ACTIVE', 'SALE'],
+  ] as const)('allows the edit when %s', (_when, status, requested) => {
+    expect(() => assertOwnerCanSetDealType({ status, dealType: 'RENTAL' }, requested)).not.toThrow();
   });
 });
 

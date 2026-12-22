@@ -18,7 +18,11 @@ import { USER_SELECT, LIST_FIRST_IMAGE_AND_COUNT_INCLUDE, MAX_IMAGES_PER_LISTING
 
 import { GeoService } from '../locations/geo.service';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
-import { assertOwnerTransition } from '../common/listing-status/owner-status-policy';
+import {
+  assertOwnerCanEdit,
+  assertOwnerCanSetDealType,
+  assertOwnerTransition,
+} from '../common/listing-status/owner-status-policy';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
 import { stripDeprecatedContactFields } from '../common/utils/contact.utils';
@@ -549,6 +553,9 @@ export class EquipmentListingsService {
         await this.sellerContactGate.assertCanPublish(userId);
       }
     }
+    // After the transition check, so a refused status keeps its own answer.
+    assertOwnerCanEdit(item.status);
+    assertOwnerCanSetDealType(item, dto.dealType);
 
     const effectivePrice =
       dto.price !== undefined
@@ -666,8 +673,12 @@ export class EquipmentListingsService {
 
         const guardVersion =
           dto.version != null ? dto.version : (dto.status !== undefined ? item.version : undefined);
-        const whereClause: Prisma.EquipmentListingWhereUniqueInput =
-          guardVersion != null ? { id, version: guardVersion } : { id };
+        // The status in the filter stops an edit that races a status change from reaching the row.
+        const whereClause: Prisma.EquipmentListingWhereUniqueInput = {
+          id,
+          status: item.status,
+          ...(guardVersion != null && { version: guardVersion }),
+        };
 
         const res = await tx.equipmentListing.update({
           where: whereClause,
@@ -756,6 +767,7 @@ export class EquipmentListingsService {
     const item = await this.prisma.equipmentListing.findUnique({ where: { id } });
     if (!item || item.deletedAt) throw new NotFoundException('الإعلان غير موجود');
     if (item.userId !== userId) throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
+    assertOwnerCanEdit(item.status);
 
     const count = await this.prisma.equipmentListingImage.count({ where: { equipmentListingId: id } });
     if (count + urls.length > MAX_IMAGES_PER_LISTING) {
@@ -798,6 +810,7 @@ export class EquipmentListingsService {
       });
       if (!img || img.equipmentListing.deletedAt != null) throw new NotFoundException('الصورة غير موجودة');
       if (img.equipmentListing.userId !== userId) throw new ForbiddenException('لا يمكنك حذف صورة غيرك');
+      assertOwnerCanEdit(img.equipmentListing.status);
 
       if (img.equipmentListing.status === 'ACTIVE' && !areImagesOptional('equipment', img.equipmentListing.dealType)) {
         const count = await tx.equipmentListingImage.count({

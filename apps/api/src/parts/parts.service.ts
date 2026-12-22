@@ -45,6 +45,7 @@ import { PartMakesNormalizer } from './part-makes.normalizer';
 import { SearchService } from '../search/search.service';
 import { partsTextWhere, sectionTextWhere } from '../search/search-text';
 import { assertSectionDealType, MAX_IMAGES_BY_SECTION } from '../common/options';
+import { assertOwnerCanEdit } from '../common/listing-status/owner-status-policy';
 import { executeOwnerStatusCommand } from '../common/listing-status/owner-status-write';
 
 @Injectable()
@@ -386,9 +387,7 @@ export class PartsService {
     const part = await this.prisma.sparePart.findUnique({ where: { id } });
     if (!part || part.deletedAt) throw new NotFoundException('قطعة الغيار غير موجودة');
     if (part.sellerId !== userId) throw new ForbiddenException('غير مصرح لك بتعديل هذا الإعلان');
-    if (part.status === 'SUSPENDED' || part.status === 'SOLD') {
-      throw new ForbiddenException('لا يمكن تعديل إعلان موقوف أو مباع');
-    }
+    assertOwnerCanEdit(part.status);
 
     const cleanDto = stripDeprecatedContactFields(dto);
 

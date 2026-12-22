@@ -1,5 +1,6 @@
-import { BadRequestException, HttpStatus } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, HttpStatus } from '@nestjs/common';
 import { ListingStatus, ListingType } from '@prisma/client';
+import { throwFieldValidationError } from '../validation/field-error.helper';
 import type { ImageGuardSection } from '../validation/listing-images.guard';
 
 export type OwnerStatusSection = ImageGuardSection;
@@ -47,4 +48,22 @@ export function assertOwnerTransition(
     message: `لا يمكنك تغيير حالة الإعلان من ${from} إلى ${to}`,
     error: 'Bad Request',
   });
+}
+
+const OWNER_LOCKED_STATUSES: readonly ListingStatus[] = ['SUSPENDED', 'SOLD'];
+
+/** Guards every owner edit of a listing: its fields and its images. */
+export function assertOwnerCanEdit(status: ListingStatus): void {
+  if (OWNER_LOCKED_STATUSES.includes(status)) {
+    throw new ForbiddenException('لا يمكن تعديل إعلان موقوف أو مباع');
+  }
+}
+
+/** Only a RENTAL can leave RENTED, so changing the deal type of a rented listing would trap it there. */
+export function assertOwnerCanSetDealType(
+  stored: { status: ListingStatus; dealType: ListingType },
+  requested: ListingType | undefined,
+): void {
+  if (stored.status !== 'RENTED' || requested === undefined || requested === stored.dealType) return;
+  throwFieldValidationError('dealType', 'INVALID_CHOICE', 'لا يمكن تغيير نوع إعلان مؤجر. أعد إتاحته للإيجار أولًا');
 }
