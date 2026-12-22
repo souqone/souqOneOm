@@ -1,16 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import {
-  SearchService,
-  getOwnerRelationForDelegate,
-  INDEX_TO_DELEGATE,
-  FILTER_SUPPORT,
-  supportsRequestedFilters,
-} from './search.service';
+import { SearchService, FILTER_SUPPORT, supportsRequestedFilters } from './search.service';
 import { PartMakesNormalizer } from '../parts/part-makes.normalizer';
 import { PrismaService } from '../prisma/prisma.service';
 import { MEILI_CLIENT } from './meili.provider';
 import { RedisService } from '../redis/redis.service';
-import { SearchableIndex } from './search-visibility';
+import { INDEX_TO_DELEGATE, SearchableIndex, getOwnerRelationForDelegate } from './search-visibility';
 import { VisibilityPrismaDelegateName } from '../common/constants/owner-visibility.registry';
 import { invalidInput } from '../../test/helpers/invalid-input';
 import { createTypedMock } from '../../test/helpers/mock-factory';

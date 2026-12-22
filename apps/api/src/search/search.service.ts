@@ -29,7 +29,7 @@ import { findVisibleIds } from './search-source';
 import { columnsTextWhere, operatorsTextWhere, partsTextWhere, searchWords, withExactNumbers } from './search-text';
 
 // Re-exported: many modules and specs import these from the search service.
-export { INDEXES, INDEX_TO_DELEGATE, getOwnerRelationForDelegate } from './search-visibility';
+export { INDEXES } from './search-visibility';
 export type { IndexName } from './search-visibility';
 
 // Meilisearch is ESM-only — client injected via provider, typed as any
@@ -139,9 +139,9 @@ const typoToleranceExcept = (knownWords: string[]) => ({
 /** Price column per index, first match wins (filter, sort and fallback all read FILTER_SUPPORT). */
 const PRICE_FIELD_PRIORITY = ['price', 'priceFrom', 'salary', 'dailyRate'] as const;
 
-export type MakeFilterMode = 'make' | 'compatibleMakes' | null;
+type MakeFilterMode = 'make' | 'compatibleMakes' | null;
 
-export interface FilterSupport {
+interface FilterSupport {
   priceField: string | null;
   condition: boolean;
   dealType: boolean;

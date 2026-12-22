@@ -153,16 +153,6 @@ export function arrangeFeed(scored: readonly ScoredCandidate[], opts: ArrangeOpt
   return { cards, state };
 }
 
-/** A strip and its cards; a strip with no cards is never sent. */
-export interface FeedStrip {
-  type: 'near_you' | 'quick_picks';
-  cards: ScoredCandidate[];
-}
-
-export type FeedEntry =
-  | { kind: 'card'; card: ArrangedCard }
-  | { kind: 'strip'; strip: FeedStrip };
-
 /**
  * "Quick picks" (plan 4.5): the candidates come ordered by favorites and chats
  * of the last 7 days; at most two per seller.
@@ -218,49 +208,4 @@ export function pickNearYou(
       .slice(0, STRIP_RULES.nearYouSize);
   }
   return [];
-}
-
-/**
- * Puts the strips into the first page after the given number of rows. A large
- * card is one row and two small cards are one row. When the page is shorter,
- * the strip goes at the end. Empty strips are left out.
- */
-export function insertStrips(
-  cards: readonly ArrangedCard[],
-  strips: { nearYou: FeedStrip | null; quickPicks: FeedStrip | null },
-): FeedEntry[] {
-  const plan: Array<{ afterRow: number; strip: FeedStrip }> = [];
-  if (strips.nearYou && strips.nearYou.cards.length > 0) {
-    plan.push({ afterRow: STRIP_RULES.nearYouAfterRow, strip: strips.nearYou });
-  }
-  if (strips.quickPicks && strips.quickPicks.cards.length > 0) {
-    plan.push({ afterRow: STRIP_RULES.quickPicksAfterRow, strip: strips.quickPicks });
-  }
-  plan.sort((a, b) => a.afterRow - b.afterRow);
-
-  const out: FeedEntry[] = [];
-  let rows = 0;
-  let pendingSmall = false;
-  let next = 0;
-  for (const card of cards) {
-    out.push({ kind: 'card', card });
-    if (card.layout === 'large') {
-      rows++;
-      pendingSmall = false;
-    } else if (pendingSmall) {
-      rows++;
-      pendingSmall = false;
-    } else {
-      pendingSmall = true;
-    }
-    while (next < plan.length && !pendingSmall && rows >= plan[next].afterRow) {
-      out.push({ kind: 'strip', strip: plan[next].strip });
-      next++;
-    }
-  }
-  while (next < plan.length) {
-    out.push({ kind: 'strip', strip: plan[next].strip });
-    next++;
-  }
-  return out;
 }

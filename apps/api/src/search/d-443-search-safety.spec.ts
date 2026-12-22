@@ -5,10 +5,10 @@ import { join } from 'path';
 import {
   SearchService,
   escapeMeiliFilterValue,
-  getOwnerRelationForDelegate,
   INDEXES,
   IndexName,
 } from './search.service';
+import { getOwnerRelationForDelegate } from './search-visibility';
 import { SearchQueryDto, SEARCH_QUERY_MAX_LENGTH } from './dto/search-query.dto';
 import { MeiliProvider } from './meili.provider';
 import { buildSynonymsMap, MODEL_SYNONYMS } from './synonyms';

@@ -228,7 +228,7 @@ SouqOne/
 - **Filters:** GlobalExceptionFilter
 - **Interceptors:** SanitizeInterceptor, NormalizeImagesInterceptor
 - **Utils:** prisma-error.util.ts, entity.utils.ts
-- **Constants:** user-select.constant.ts (USER_SELECT_PUBLIC, USER_SELECT_DETAIL)
+- **Constants:** user-select.constant.ts (USER_SELECT_PUBLIC, USER_SELECT_LISTING_PUBLIC)
 - **Adapters:** RedisIoAdapter (Socket.IO + Redis)
 
 ---

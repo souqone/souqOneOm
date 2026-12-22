@@ -30,63 +30,6 @@ export function viewerIdOf(viewer?: VisibilityViewer | string | null): string | 
 }
 
 /**
- * Builds the where clause condition for public lists across all 11 models.
- * Rule: Adds hiddenByOwnerStatus: false (and deletedAt: null for busListing).
- * Does NOT alter or enforce status filters here, preserving each vertical's existing list queries.
- */
-export function getPublicListBaseCondition(
-  model: VisibilityPrismaDelegateName,
-): Record<string, any> {
-  if (
-    model === 'busListing' ||
-    model === 'equipmentListing' ||
-    model === 'sparePart' ||
-    model === 'carService'
-  ) {
-    return {
-      hiddenByOwnerStatus: false,
-      hiddenByModeration: false,
-      deletedAt: null,
-    };
-  }
-  if (LISTING_STATUS_MODELS.includes(model)) {
-    return {
-      hiddenByOwnerStatus: false,
-      hiddenByModeration: false,
-    };
-  }
-  return {
-    hiddenByOwnerStatus: false,
-  };
-}
-
-/**
- * Safely merges the public list condition with an existing Prisma where clause.
- * Uses AND array so existing keys or existing AND clauses are preserved without overwriting.
- */
-export function buildPublicVisibilityWhere<T extends Record<string, any>>(
-  model: VisibilityPrismaDelegateName,
-  existingWhere?: T,
-): T & { AND?: any[] } {
-  const baseCondition = getPublicListBaseCondition(model);
-
-  if (!existingWhere || Object.keys(existingWhere).length === 0) {
-    return { ...baseCondition } as any;
-  }
-
-  const existingAnd = Array.isArray(existingWhere.AND)
-    ? existingWhere.AND
-    : existingWhere.AND
-      ? [existingWhere.AND]
-      : [];
-
-  return {
-    ...existingWhere,
-    AND: [...existingAnd, baseCondition],
-  };
-}
-
-/**
  * Checks if an individual entity record is publicly visible.
  *
  * For ListingStatus models (listing, busListing, equipmentListing, operatorListing, sparePart, carService):

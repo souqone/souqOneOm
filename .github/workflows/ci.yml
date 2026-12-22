@@ -74,6 +74,12 @@ jobs:
       - name: TypeCheck API Specs
         run: npx tsc --noEmit -p apps/api/tsconfig.spec.json
 
+      - name: Dead code (knip)
+        run: npx knip@6.57.0 --workspace apps/api --treat-config-hints-as-errors
+
+      - name: Dead code outside tests (knip)
+        run: npx knip@6.57.0 --workspace apps/api --treat-config-hints-as-errors --production
+
       - name: Build
         run: npx turbo run build
 

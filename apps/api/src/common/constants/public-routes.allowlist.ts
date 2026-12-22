@@ -90,5 +90,3 @@ export const PUBLIC_ROUTES_ALLOWLIST = [
   'GET /whatsapp/webhook',
   'POST /whatsapp/webhook',
 ] as const;
-
-export type PublicRoute = (typeof PUBLIC_ROUTES_ALLOWLIST)[number];

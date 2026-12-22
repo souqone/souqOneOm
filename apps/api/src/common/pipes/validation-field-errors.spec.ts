@@ -19,9 +19,8 @@ import {
   ALL_STRUCTURED_VALIDATION_DTOS,
   createAppValidationPipe,
   extractDtoFieldErrors,
-  extractPartsFieldErrors,
+  PARTS_ALLOWED_FIELDS,
   sanitizeAllowedFieldErrors,
-  sanitizePartsFieldErrors,
 } from './validation-field-errors';
 import { CreatePartDto } from '../../parts/dto/create-part.dto';
 import { UpdatePartDto } from '../../parts/dto/update-part.dto';
@@ -51,6 +50,11 @@ import { ExpoPushService } from '../../notifications/expo-push.service';
 import { JwtAuthGuard } from '../../auth/jwt-auth.guard';
 import { LoginDto } from '../../auth/dto/login.dto';
 import { VerifyEmailDto } from '../../auth/dto/verify-email.dto';
+
+/** The target is what ties an error to its DTO's allowlist, as class-validator reports it. */
+function onCreatePartDto(errors: ValidationError[]): ValidationError[] {
+  return errors.map((error) => ({ ...error, target: new CreatePartDto() }));
+}
 
 function runThroughFilter(exception: unknown): { status: number; body: Record<string, unknown> } {
   const filter = new GlobalExceptionFilter();
@@ -273,7 +277,7 @@ describe('Parts Validation fieldErrors (F7)', () => {
         { property: 'price', constraints: { min: 'price must not be less than 0' } } as ValidationError,
       ];
 
-      expect(extractPartsFieldErrors(syntheticErrors)).toEqual([
+      expect(extractDtoFieldErrors(onCreatePartDto(syntheticErrors))).toEqual([
         { field: 'price', code: 'OUT_OF_RANGE' },
       ]);
     });
@@ -304,7 +308,7 @@ describe('Parts Validation fieldErrors (F7)', () => {
         } as ValidationError,
       ];
 
-      expect(extractPartsFieldErrors(nestedErrors)).toEqual([
+      expect(extractDtoFieldErrors(onCreatePartDto(nestedErrors))).toEqual([
         { field: 'images', code: 'INVALID_FORMAT' },
         { field: 'title', code: 'TOO_SHORT' },
       ]);
@@ -352,15 +356,18 @@ describe('Parts Validation fieldErrors (F7)', () => {
     });
 
     it('sanitizes untrusted fieldErrors in GlobalExceptionFilter and omits empty arrays', () => {
-      expect(sanitizePartsFieldErrors([])).toBeUndefined();
-      expect(sanitizePartsFieldErrors('invalid')).toBeUndefined();
+      expect(sanitizeAllowedFieldErrors([], PARTS_ALLOWED_FIELDS)).toBeUndefined();
+      expect(sanitizeAllowedFieldErrors('invalid', PARTS_ALLOWED_FIELDS)).toBeUndefined();
       expect(
-        sanitizePartsFieldErrors([
-          { field: 'contactPhone', code: 'REQUIRED' },
-          { field: 'price', code: 'UNKNOWN_CODE' },
-          { field: 'price', code: 'OUT_OF_RANGE', value: -5, constraints: { min: 'bad' } },
-          { field: 'price', code: 'OUT_OF_RANGE' },
-        ]),
+        sanitizeAllowedFieldErrors(
+          [
+            { field: 'contactPhone', code: 'REQUIRED' },
+            { field: 'price', code: 'UNKNOWN_CODE' },
+            { field: 'price', code: 'OUT_OF_RANGE', value: -5, constraints: { min: 'bad' } },
+            { field: 'price', code: 'OUT_OF_RANGE' },
+          ],
+          PARTS_ALLOWED_FIELDS,
+        ),
       ).toEqual([{ field: 'price', code: 'OUT_OF_RANGE' }]);
     });
   });

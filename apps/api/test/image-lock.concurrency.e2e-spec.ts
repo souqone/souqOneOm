@@ -12,7 +12,7 @@ import { ListingsService } from '../src/listings/listings.service';
 import { ListingsRepository } from '../src/listings/listings.repository';
 import { UploadImageManagerService } from '../src/uploads/upload-image-manager.service';
 import { PartMakesNormalizer } from '../src/parts/part-makes.normalizer';
-import { ViewRecorderService } from '../src/common/services/view-recorder.service';
+import { EquipmentViewCounterService } from '../src/equipment/equipment-view-counter.service';
 import { ActiveListingsLimitService } from '../src/common/services/active-listings-limit.service';
 import { SellerContactGate } from '../src/common/services/seller-contact-gate.service';
 import { GeoService } from '../src/locations/geo.service';
@@ -124,7 +124,7 @@ describeOrSkip('Image Row-Lock Concurrency (Real PostgreSQL on localhost)', () =
     const normalizerMock = createTypedMock<PartMakesNormalizer>({
       normalize: jest.fn().mockImplementation(async (makes: string[]) => makes),
     });
-    const viewRecorderMock = createTypedMock<ViewRecorderService>({
+    const viewCounterMock = createTypedMock<EquipmentViewCounterService>({
       recordView: jest.fn().mockResolvedValue(undefined),
     });
     partsService = new PartsService(
@@ -142,7 +142,7 @@ describeOrSkip('Image Row-Lock Concurrency (Real PostgreSQL on localhost)', () =
       emitterMock,
       gateMock,
       limitMock,
-      viewRecorderMock,
+      viewCounterMock,
     );
     const listingsRepo = new ListingsRepository(prisma);
     listingsService = new ListingsService(

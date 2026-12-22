@@ -1,7 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
 import {
-  buildPublicVisibilityWhere,
-  getPublicListBaseCondition,
   isEntityPubliclyVisible,
   assertPublicOrOwner,
   LISTING_STATUS_MODELS,
@@ -23,64 +21,6 @@ describe('public-visibility Helper', () => {
     'carrierProfile',
     'transportRequest',
   ];
-
-  describe('getPublicListBaseCondition & buildPublicVisibilityWhere', () => {
-    it.each(all11Models)('should build correct list base condition for %s', (model) => {
-      const condition = getPublicListBaseCondition(model);
-      expect(condition.hiddenByOwnerStatus).toBe(false);
-
-      if (LISTING_STATUS_MODELS.includes(model)) {
-        expect(condition.hiddenByModeration).toBe(false);
-      } else {
-        expect(condition.hiddenByModeration).toBeUndefined();
-      }
-
-      if (
-        model === 'busListing' ||
-        model === 'equipmentListing' ||
-        model === 'sparePart' ||
-        model === 'carService'
-      ) {
-        expect(condition.deletedAt).toBeNull();
-      } else {
-        expect(condition.deletedAt).toBeUndefined();
-      }
-    });
-
-    it('should return base condition when existingWhere is undefined or empty', () => {
-      const res1 = buildPublicVisibilityWhere('listing');
-      expect(res1).toEqual({ hiddenByOwnerStatus: false, hiddenByModeration: false });
-
-      const res2 = buildPublicVisibilityWhere('busListing', {});
-      expect(res2).toEqual({ hiddenByOwnerStatus: false, hiddenByModeration: false, deletedAt: null });
-
-      const res3 = buildPublicVisibilityWhere('driverJob', {});
-      expect(res3).toEqual({ hiddenByOwnerStatus: false });
-    });
-
-    it('should merge without overwriting existing keys', () => {
-      const existing = { status: 'ACTIVE', make: 'Toyota' };
-      const res = buildPublicVisibilityWhere('listing', existing);
-
-      expect(res.status).toBe('ACTIVE');
-      expect(res.make).toBe('Toyota');
-      expect(res.AND).toEqual([{ hiddenByOwnerStatus: false, hiddenByModeration: false }]);
-    });
-
-    it('should append to existing AND array if present', () => {
-      const existing = {
-        status: 'ACTIVE',
-        AND: [{ price: { gte: 1000 } }],
-      };
-      const res = buildPublicVisibilityWhere('listing', existing);
-
-      expect(res.status).toBe('ACTIVE');
-      expect(res.AND).toEqual([
-        { price: { gte: 1000 } },
-        { hiddenByOwnerStatus: false, hiddenByModeration: false },
-      ]);
-    });
-  });
 
   describe('isEntityPubliclyVisible', () => {
     it('returns false for null or undefined entity', () => {
