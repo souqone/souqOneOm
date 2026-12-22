@@ -228,7 +228,8 @@ export abstract class BaseListingService {
         where,
         skip,
         take: limit,
-        orderBy: { createdAt: 'desc' },
+        // The id keeps pages stable on ties.
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         include: this.getListInclude(),
       }),
       this.model.count({ where }),
@@ -310,7 +311,8 @@ export abstract class BaseListingService {
     const [items, total] = await Promise.all([
       this.model.findMany({
         where: { userId, deletedAt: null },
-        orderBy: { createdAt: 'desc' },
+        // The id keeps pages stable on ties.
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip,
         take,
         include: this.getListInclude(),
