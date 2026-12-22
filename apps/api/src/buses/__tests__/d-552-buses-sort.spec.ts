@@ -40,7 +40,7 @@ describe('D-552: Buses popular sort and DTO validation', () => {
 
     expect(prismaMock.busListing.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        orderBy: [{ viewCount: 'desc' }, { createdAt: 'desc' }],
+        orderBy: [{ viewCount: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
       }),
     );
   });

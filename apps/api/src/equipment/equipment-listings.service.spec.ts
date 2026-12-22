@@ -164,7 +164,7 @@ describe('EquipmentListingsService - Image Handling', () => {
         where: { userId: 'user-1', deletedAt: null },
         skip: 0,
         take: 20,
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         include: {
           images: { orderBy: { order: 'asc' }, take: 1 },
           _count: { select: { images: true } },
