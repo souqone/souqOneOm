@@ -9,9 +9,11 @@ import {
 import { PartMakesNormalizer } from '../parts/part-makes.normalizer';
 import { PrismaService } from '../prisma/prisma.service';
 import { MEILI_CLIENT } from './meili.provider';
+import { RedisService } from '../redis/redis.service';
 import { SearchableIndex } from './search-visibility';
 import { VisibilityPrismaDelegateName } from '../common/constants/owner-visibility.registry';
 import { invalidInput } from '../../test/helpers/invalid-input';
+import { createTypedMock } from '../../test/helpers/mock-factory';
 
 describe('SearchService - Owner Relation & Visibility Filters', () => {
   let service: SearchService;
@@ -41,6 +43,7 @@ describe('SearchService - Owner Relation & Visibility Filters', () => {
         PartMakesNormalizer,
         { provide: PrismaService, useValue: mockPrisma },
         { provide: MEILI_CLIENT, useValue: mockMeili },
+        { provide: RedisService, useValue: { getOnlineUserIds: async () => new Set<string>() } },
       ],
     }).compile();
 
@@ -174,6 +177,7 @@ describe('SearchService - Owner Relation & Visibility Filters', () => {
           PartMakesNormalizer,
           { provide: PrismaService, useValue: mockPrisma },
           { provide: MEILI_CLIENT, useValue: failingMeili },
+          { provide: RedisService, useValue: { getOnlineUserIds: async () => new Set<string>() } },
         ],
       }).compile();
 
@@ -259,6 +263,7 @@ describe('SearchService - Owner Relation & Visibility Filters', () => {
           PartMakesNormalizer,
           { provide: PrismaService, useValue: mockPrisma },
           { provide: MEILI_CLIENT, useValue: failingMeili },
+          { provide: RedisService, useValue: { getOnlineUserIds: async () => new Set<string>() } },
         ],
       }).compile();
 
@@ -342,6 +347,7 @@ describe('SearchService - Owner Relation & Visibility Filters', () => {
         { multiSearch } as never,
         mockPrisma,
         normalizer,
+        createTypedMock<RedisService>(),
       );
 
       await searchService.search({ q: 'part', view: 'sections', make: 'toyota' });
@@ -364,6 +370,7 @@ describe('SearchService - Owner Relation & Visibility Filters', () => {
         { index: jest.fn(() => ({ search: searchFn })) } as never,
         mockPrisma,
         normalizer,
+        createTypedMock<RedisService>(),
       );
 
       const res = await searchService.search({ entityType: 'parts', make: 'UnknownBrand123' });
@@ -390,6 +397,7 @@ describe('SearchService - Owner Relation & Visibility Filters', () => {
         failingMeili as never,
         mockPrisma,
         normalizer,
+        createTypedMock<RedisService>(),
       );
 
       await fbService.search({ entityType: 'parts', make: 'toyota' });

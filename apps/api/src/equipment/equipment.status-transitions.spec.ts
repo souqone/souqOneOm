@@ -177,18 +177,6 @@ describe('EquipmentListingsService - Status Transitions', () => {
       expect(res.status).toBe('ARCHIVED');
     });
 
-    it('ACTIVE -> SUSPENDED transitions cleanly', async () => {
-      prismaMock.equipmentListing.findUnique.mockResolvedValue(baseItem);
-      prismaMock.equipmentListing.update.mockResolvedValue({
-        ...baseItem,
-        status: 'SUSPENDED',
-        version: 2,
-      });
-
-      const res = await service.update('eq-1', 'owner-1', { status: ListingStatus.SUSPENDED });
-      expect(res.status).toBe('SUSPENDED');
-    });
-
     it('ARCHIVED -> ACTIVE transitions cleanly', async () => {
       prismaMock.equipmentListing.findUnique.mockResolvedValue({
         ...baseItem,
@@ -258,54 +246,21 @@ describe('EquipmentListingsService - Status Transitions', () => {
   });
 
   describe('Listing-type restrictions', () => {
-    it('rejects SOLD on RENTAL listing', async () => {
-      prismaMock.equipmentListing.findUnique.mockResolvedValue({
-        ...baseItem,
-        status: 'ACTIVE',
-        dealType: 'RENTAL',
-        dailyPrice: 100,
-      });
+    it.each([
+      { status: ListingStatus.SOLD, dealType: 'RENTAL' },
+      { status: ListingStatus.RENTED, dealType: 'SALE' },
+      { status: ListingStatus.SOLD, dealType: 'WANTED' },
+      { status: ListingStatus.RENTED, dealType: 'WANTED' },
+      { status: ListingStatus.SUSPENDED, dealType: 'SALE' },
+    ])('refuses ACTIVE -> $status on a $dealType listing', async ({ status, dealType }) => {
+      prismaMock.equipmentListing.findUnique.mockResolvedValue({ ...baseItem, status: 'ACTIVE', dealType });
 
-      await expect(
-        service.update('eq-1', 'owner-1', { status: ListingStatus.SOLD }),
-      ).rejects.toThrow('INVALID_STATUS_TRANSITION: SOLD is only allowed for SALE');
+      await expect(service.update('eq-1', 'owner-1', { status })).rejects.toMatchObject({
+        response: { code: 'INVALID_STATUS_TRANSITION' },
+      });
+      expect(prismaMock.equipmentListing.update).not.toHaveBeenCalled();
     });
 
-    it('rejects RENTED on SALE listing', async () => {
-      prismaMock.equipmentListing.findUnique.mockResolvedValue({
-        ...baseItem,
-        status: 'ACTIVE',
-        dealType: 'SALE',
-      });
-
-      await expect(
-        service.update('eq-1', 'owner-1', { status: ListingStatus.RENTED }),
-      ).rejects.toThrow('INVALID_STATUS_TRANSITION: RENTED is only allowed for RENTAL');
-    });
-
-    it('rejects SOLD on WANTED listing', async () => {
-      prismaMock.equipmentListing.findUnique.mockResolvedValue({
-        ...baseItem,
-        status: 'ACTIVE',
-        dealType: 'WANTED',
-      });
-
-      await expect(
-        service.update('eq-1', 'owner-1', { status: ListingStatus.SOLD }),
-      ).rejects.toThrow('WANTED listings may only transition between ACTIVE and ARCHIVED');
-    });
-
-    it('rejects RENTED on WANTED listing', async () => {
-      prismaMock.equipmentListing.findUnique.mockResolvedValue({
-        ...baseItem,
-        status: 'ACTIVE',
-        dealType: 'WANTED',
-      });
-
-      await expect(
-        service.update('eq-1', 'owner-1', { status: ListingStatus.RENTED }),
-      ).rejects.toThrow('WANTED listings may only transition between ACTIVE and ARCHIVED');
-    });
   });
 
   describe('Reactivation gates', () => {

@@ -14,6 +14,11 @@ export class QueryOperatorListingsDto {
   @Transform(({ value }) => value === 'true' || value === true)
   isPriceNegotiable?: boolean;
 
+  @IsOptional()
+  @IsBoolean()
+  @Transform(({ value }) => value === 'true' || value === true)
+  availableNow?: boolean;
+
   @IsOptional() @Type(() => Number) @IsInt() @IsPositive()
   governorateId?: number;
 

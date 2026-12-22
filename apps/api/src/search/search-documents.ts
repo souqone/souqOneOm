@@ -167,7 +167,7 @@ function buildOperator(o: OperatorRow): SearchDocument {
     id: o.id, title: o.title, slug: o.slug, description: o.description,
     operatorType: o.operatorType, experienceYears: o.experienceYears,
     dailyRate: o.dailyRate, hourlyRate: o.hourlyRate, currency: o.currency, isPriceNegotiable: o.isPriceNegotiable,
-    profileImageUrl: o.profileImageUrl, status: o.status, viewCount: o.viewCount, createdAt: o.createdAt,
+    profileImageUrl: o.profileImageUrl, isAvailableForWork: o.isAvailableForWork, status: o.status, viewCount: o.viewCount, createdAt: o.createdAt,
     ...location(o),
     user: {
       displayName: o.user?.displayName ?? null,

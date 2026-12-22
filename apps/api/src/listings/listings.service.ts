@@ -19,6 +19,7 @@ import { CreateListingDto } from './dto/create-listing.dto';
 import { QueryListingsDto } from './dto/query-listings.dto';
 import { UpdateListingDto } from './dto/update-listing.dto';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
+import { executeOwnerStatusCommand } from '../common/listing-status/owner-status-write';
 import { assertListingVisible } from './listing-visibility';
 import {
   stripModerationFields,
@@ -893,64 +894,36 @@ export class ListingsService {
 
   // ─── Status Commands & Transitions ───
 
-  private canTransition(currentStatus: string, targetStatus: string, actorRole: 'OWNER' | 'ADMIN'): boolean {
-    if (actorRole === 'ADMIN') return true;
-
-    if (currentStatus === 'SUSPENDED') return false; // Only admin can lift suspension
-
-    const validTransitions: Record<string, string[]> = {
-      'DRAFT': ['PENDING_REVIEW', 'ACTIVE'], // Depends on moderation policy
-      'ACTIVE': ['SOLD', 'ARCHIVED'],
-      'PENDING_REVIEW': [],
-      'ARCHIVED': ['ACTIVE'], // Restore
-      'SOLD': [], // Cannot unsell easily, or needs admin
-    };
-
-    return validTransitions[currentStatus]?.includes(targetStatus) ?? false;
-  }
-
-  private async executeStatusTransition(id: string, userId: string, targetStatus: any, expectedVersion: number) {
-    const listing = await this.repo.findById(id);
-    if (!listing) throw new NotFoundException('الإعلان غير موجود');
-    if (listing.sellerId !== userId) throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
-
-    if (!this.canTransition(listing.status, targetStatus, 'OWNER')) {
-      throw new ForbiddenException(`لا يمكنك تغيير حالة الإعلان من ${listing.status} إلى ${targetStatus}`);
-    }
-
-    if (targetStatus === 'ACTIVE') {
-      await this.sellerContactGate.assertCanPublish(userId);
-    }
-
-    let updated;
-    try {
-      if (targetStatus === 'ACTIVE') {
-        updated = await this.prisma.$transaction(
-          async (tx) => {
-            await lockListingRow(tx, 'cars', id);
-            const imageCount = await tx.listingImage.count({ where: { listingId: id } });
-            assertListingHasImagesForActive('cars', imageCount, listing.dealType);
-            await this.activeListingsLimitService.assertWithinLimit(userId, tx, 'cars');
-            return this.repo.update(id, { status: targetStatus }, expectedVersion, tx);
-          },
-          { maxWait: 15000, timeout: 20000 },
-        );
-      } else {
-        updated = await this.repo.update(id, { status: targetStatus }, expectedVersion);
-      }
-    } catch (e: any) {
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025') {
-        throw new ConflictException('تم تعديل الإعلان من قبل مستخدم آخر أو أن النسخة غير متطابقة.');
-      }
-      throw e;
-    }
-    
-    // Invalidate cache
-    await this.redis.delPattern('listings:*');
-    await this.redis.del(`listing:${id}`);
-    
-    this.emitListingEvent(LISTING_EVENTS.STATUS_CHANGED, updated, updated.status, userId);
-    return updated;
+  private async executeStatusTransition(id: string, userId: string, targetStatus: ListingStatus, expectedVersion: number) {
+    return executeOwnerStatusCommand(
+      {
+        prisma: this.prisma,
+        sellerContactGate: this.sellerContactGate,
+        activeListingsLimit: this.activeListingsLimitService,
+      },
+      {
+        section: 'cars',
+        entityType: ENTITY_TYPES.LISTING,
+        id,
+        userId,
+        to: targetStatus,
+        version: expectedVersion,
+        messages: { notFound: 'الإعلان غير موجود', notOwner: 'لا يمكنك تعديل إعلان غيرك' },
+        load: async () => {
+          const listing = await this.repo.findById(id);
+          if (!listing) return null;
+          const { sellerId: ownerId, status, dealType } = listing;
+          return { ownerId, status, dealType, isDeleted: false };
+        },
+        countImages: (tx) => tx.listingImage.count({ where: { listingId: id } }),
+        write: (tx, change) => this.repo.writeOwnerStatus(tx, change),
+        afterCommit: async (listing) => {
+          await this.redis.delPattern('listings:*');
+          await this.redis.del(`listing:${id}`);
+          this.emitListingEvent(LISTING_EVENTS.STATUS_CHANGED, listing, listing.status, userId);
+        },
+      },
+    );
   }
 
   async submitListing(id: string, userId: string, expectedVersion: number) {

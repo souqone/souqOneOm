@@ -213,7 +213,7 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
 
       expect(prismaMock.sparePart.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: mockPart.id, version: 1, deletedAt: null },
+          where: { id: mockPart.id, status: 'ACTIVE', version: 1, deletedAt: null },
           data: expect.objectContaining({
             title: 'Updated title',
             version: { increment: 1 },
@@ -250,7 +250,7 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
 
       expect(prismaMock.sparePart.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: mockPart.id, deletedAt: null },
+          where: { id: mockPart.id, status: 'ACTIVE', deletedAt: null },
           data: expect.objectContaining({
             title: 'Legacy update without version',
             version: { increment: 1 },
@@ -267,7 +267,7 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
       }));
       expect(prismaMock.sparePart.update).toHaveBeenLastCalledWith(
         expect.objectContaining({
-          where: { id: mockPart.id, version: 1, deletedAt: null },
+          where: { id: mockPart.id, status: 'ACTIVE', version: 1, deletedAt: null },
         }),
       );
 
@@ -277,7 +277,7 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
       }));
       expect(prismaMock.sparePart.update).toHaveBeenLastCalledWith(
         expect.objectContaining({
-          where: { id: mockPart.id, deletedAt: null },
+          where: { id: mockPart.id, status: 'ACTIVE', deletedAt: null },
         }),
       );
     });

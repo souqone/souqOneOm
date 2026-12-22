@@ -13,11 +13,13 @@ import { SearchQueryDto, SEARCH_QUERY_MAX_LENGTH } from './dto/search-query.dto'
 import { MeiliProvider } from './meili.provider';
 import { buildSynonymsMap, MODEL_SYNONYMS } from './synonyms';
 import { runStandaloneReindex } from './reindex.standalone';
+import { createTypedMock } from '../../test/helpers/mock-factory';
+import { RedisService } from '../redis/redis.service';
 
 type FilterBuilder = { buildFilters(dto: SearchQueryDto, indexName?: string): string[] };
 
 function makeService(meili: unknown = {}, prisma: unknown = {}): SearchService {
-  return new SearchService(meili as never, prisma as never, {} as never);
+  return new SearchService(meili as never, prisma as never, {} as never, createTypedMock<RedisService>());
 }
 
 function filtersFor(dto: Partial<SearchQueryDto>, indexName: IndexName): string[] {

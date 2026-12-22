@@ -11,6 +11,7 @@
     "currency": "OMR",
     "isPriceNegotiable": false,
     "profileImageUrl": "https://img.example/profile.jpg",
+    "isAvailableForWork": true,
     "status": "ACTIVE",
     "viewCount": 12,
     "createdAt": 1796119200000,
@@ -29,6 +30,7 @@
       "avatarUrl": "https://img.example/avatar.jpg",
       "isVerified": true
     },
+    "isOnline": true,
     "isOwn": false,
     "_entityType": "operators"
   },
@@ -44,6 +46,7 @@
     "currency": "OMR",
     "isPriceNegotiable": false,
     "profileImageUrl": "https://img.example/profile.jpg",
+    "isAvailableForWork": true,
     "status": "ACTIVE",
     "viewCount": 12,
     "createdAt": 1796119200000,
@@ -62,6 +65,7 @@
       "avatarUrl": "https://img.example/avatar.jpg",
       "isVerified": true
     },
+    "isOnline": true,
     "isOwn": true,
     "_entityType": "operators"
   }

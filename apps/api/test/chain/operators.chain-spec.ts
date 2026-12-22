@@ -2,6 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { closeTestApp, createTestApp, getPrisma } from '../setup';
 import { ENTITY_TYPES } from '../../src/common/constants/entity-types.constants';
+import { FeedCandidatesRepository } from '../../src/home-feed/api/feed-candidates.repository';
 import {
   CONTRACT_HEADERS,
   assertFavoriteCycle,
@@ -133,5 +134,67 @@ describe('Chain Test — Operators (Real Meilisearch + Contract Gate)', () => {
     expect(myItems.some((x) => x.id === id)).toBe(true);
 
     await assertFavoriteCycle(app, seller.accessToken, ENTITY_TYPES.OPERATOR_LISTING, id);
+  });
+
+  it('availability: search filters and sorts by it, and an unavailable operator leaves the home feed', async () => {
+    const prisma = getPrisma();
+    const { governorateId, wilayaId } = await getSeededLocation(prisma);
+    const token = 'ChainAvailability81';
+
+    const createSyncedOperator = async (title: string) => {
+      const owner = await createChainUser(prisma);
+      const created = await request(app.getHttpServer())
+        .post('/api/operators')
+        .set('Authorization', `Bearer ${owner.accessToken}`)
+        .set(CONTRACT_HEADERS)
+        .send({
+          title: `${token} ${title}`,
+          description: 'Excavator operator used to check availability end to end',
+          operatorType: 'OPERATOR',
+          experienceYears: 3,
+          equipmentTypes: ['EXCAVATOR'],
+          certifications: ['HEAVY_LICENSE'],
+          dailyRate: 30,
+          governorateId,
+          wilayaId,
+        })
+        .expect(201);
+      const id: string = created.body.id;
+      await relayOutboxAndWaitForSync(app, prisma, ENTITY_TYPES.OPERATOR_LISTING, id);
+      return { id, accessToken: owner.accessToken };
+    };
+
+    const searchHits = async (query: string) => {
+      const res = await request(app.getHttpServer())
+        .get(`/api/search?q=${token}&entityType=operators${query}`)
+        .set(CONTRACT_HEADERS)
+        .expect(200);
+      const items: { id: string; isAvailableForWork: boolean; isOnline: boolean }[] = res.body.items;
+      return items;
+    };
+
+    const available = await createSyncedOperator('working');
+    // Newer than the first one, so only the availability sort can put it second.
+    const unavailable = await createSyncedOperator('away');
+    await request(app.getHttpServer())
+      .patch(`/api/operators/${unavailable.id}/availability`)
+      .set('Authorization', `Bearer ${unavailable.accessToken}`)
+      .set(CONTRACT_HEADERS)
+      .send({ isAvailableForWork: false })
+      .expect(200);
+    await relayOutboxAndWaitForSync(app, prisma, ENTITY_TYPES.OPERATOR_LISTING, unavailable.id);
+
+    const all = await searchHits('');
+    expect(all.map((hit) => [hit.id, hit.isAvailableForWork, hit.isOnline])).toEqual([
+      [available.id, true, false],
+      [unavailable.id, false, false],
+    ]);
+    const now = await searchHits('&availableNow=true');
+    expect(now.map((hit) => hit.id)).toEqual([available.id]);
+
+    await app.get(FeedCandidatesRepository).clearCache();
+    await assertInHomeFeed(app, available.id);
+    const feed = await request(app.getHttpServer()).get('/api/home/feed').expect(200);
+    expect(JSON.stringify(feed.body)).not.toContain(unavailable.id);
   });
 });

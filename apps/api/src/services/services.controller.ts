@@ -15,6 +15,7 @@ import { CreateServiceDto } from './dto/create-service.dto';
 import { UpdateServiceDto } from './dto/update-service.dto';
 import { QueryServicesDto } from './dto/query-services.dto';
 import { RequireClientContract } from '../common/decorators/require-client-contract.decorator';
+import { OwnerStatusCommandDto } from '../common/listing-status/owner-status-command.dto';
 
 @Controller('services')
 export class ServicesController {
@@ -65,9 +66,16 @@ export class ServicesController {
 
   @UseGuards(JwtAuthGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
-  @Patch(':id/status')
-  toggleStatus(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
-    return this.servicesService.toggleStatus(id, user.sub);
+  @Post(':id/archive')
+  archive(@Param('id') id: string, @Body() dto: OwnerStatusCommandDto, @CurrentUser() user: JwtPayload) {
+    return this.servicesService.archive(id, user.sub, dto.version);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Post(':id/restore')
+  restore(@Param('id') id: string, @Body() dto: OwnerStatusCommandDto, @CurrentUser() user: JwtPayload) {
+    return this.servicesService.restore(id, user.sub, dto.version);
   }
 
   @RequireClientContract()

@@ -571,7 +571,7 @@ describe('OperatorsService', () => {
             hourlyRate: expect.any(Object),
             experienceYears: { gte: 3, lte: 10 },
           }),
-          orderBy: { dailyRate: 'asc' },
+          orderBy: [{ isAvailableForWork: 'desc' }, { dailyRate: 'asc' }, { id: 'desc' }],
         }),
       );
     });
@@ -584,7 +584,7 @@ describe('OperatorsService', () => {
 
       expect(prisma.operatorListing.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          orderBy: { dailyRate: 'asc' },
+          orderBy: [{ isAvailableForWork: 'desc' }, { dailyRate: 'asc' }, { id: 'desc' }],
         }),
       );
     });
@@ -597,7 +597,7 @@ describe('OperatorsService', () => {
 
       expect(prisma.operatorListing.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          orderBy: { viewCount: 'desc' },
+          orderBy: [{ isAvailableForWork: 'desc' }, { viewCount: 'desc' }, { id: 'desc' }],
         }),
       );
     });
@@ -610,7 +610,7 @@ describe('OperatorsService', () => {
 
       expect(prisma.operatorListing.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          orderBy: { createdAt: 'desc' },
+          orderBy: [{ isAvailableForWork: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
         }),
       );
     });
@@ -695,6 +695,53 @@ describe('OperatorsService', () => {
       redisService.isUserOnline.mockRejectedValueOnce(new Error('Redis timeout'));
       const fallbackRes = await service.findOne('op-1');
       expect(fallbackRes.isOnline).toBe(false);
+    });
+  });
+
+  describe('setAvailability', () => {
+    it.each([true, false])(
+      'stores isAvailableForWork=%s and queues the search update in the same transaction',
+      async (isAvailableForWork) => {
+        prisma.operatorListing.findUnique.mockResolvedValue({ id: 'op-1', userId: 'user-1' });
+        prisma.operatorListing.update.mockResolvedValue({ id: 'op-1', isAvailableForWork });
+
+        const result = await service.setAvailability('op-1', 'user-1', isAvailableForWork);
+
+        expect(result).toEqual({ id: 'op-1', isAvailableForWork });
+        expect(prisma.operatorListing.update).toHaveBeenCalledWith(
+          expect.objectContaining({ where: { id: 'op-1' }, data: { isAvailableForWork } }),
+        );
+        expect(prisma.outboxEvent.create).toHaveBeenCalledWith({
+          data: { entityType: ENTITY_TYPES.OPERATOR_LISTING, entityId: 'op-1', action: 'UPSERT' },
+        });
+        expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it.each([
+      ['a missing listing', null, NotFoundException],
+      ["another user's listing", { id: 'op-1', userId: 'someone-else' }, ForbiddenException],
+    ])('refuses %s without writing', async (_case, row, expected) => {
+      prisma.operatorListing.findUnique.mockResolvedValue(row);
+
+      await expect(service.setAvailability('op-1', 'user-1', false)).rejects.toThrow(expected);
+      expect(prisma.operatorListing.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('findAll availableNow', () => {
+    it.each([
+      [true, true],
+      [false, undefined],
+      [undefined, undefined],
+    ])('availableNow=%s filters only when true', async (availableNow, expected) => {
+      prisma.operatorListing.findMany.mockResolvedValue([]);
+      prisma.operatorListing.count.mockResolvedValue(0);
+
+      await service.findAll({ availableNow });
+
+      const { where } = prisma.operatorListing.findMany.mock.calls[0][0];
+      expect(where.isAvailableForWork).toBe(expected);
     });
   });
 });

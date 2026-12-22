@@ -305,6 +305,7 @@ m/
 | `dailyRate` / `hourlyRate` | `Decimal?` | |
 | `equipmentTypes` | `String[]` | |
 | `certifications` | `String[]` | |
+| `isAvailableForWork` | `Boolean` | default true; unavailable operators are listed last and hidden from the home feed |
 
 ### 2.3 Equipment Marketplace Tables
 
@@ -414,7 +415,7 @@ m/
 |---|---|
 | `UserRole` | USER, ADMIN, MODERATOR |
 | `ListingType` | SALE, RENTAL, WANTED |
-| `ListingStatus` | DRAFT, ACTIVE, SOLD, ARCHIVED, SUSPENDED |
+| `ListingStatus` | DRAFT, ACTIVE, SOLD, RENTED, ARCHIVED, SUSPENDED |
 | `EquipmentType` | EXCAVATOR, CRANE, LOADER, BULLDOZER, FORKLIFT, CONCRETE_MIXER, GENERATOR, COMPRESSOR, SCAFFOLDING, WELDING_MACHINE, TRUCK, DUMP_TRUCK, WATER_TANKER, LIGHT_EQUIPMENT, OTHER_EQUIPMENT |
 | `JobType` | OFFERING, HIRING |
 | `EmploymentType` | FULL_TIME, PART_TIME, CONTRACT, FREELANCE |
@@ -542,7 +543,7 @@ m/
 | PATCH | `/:id/bids/:bidId/accept` | JWT | Accept bid |
 | PATCH | `/:id/bids/:bidId/reject` | JWT | Reject bid |
 
-**Also `OperatorsController` — `/api/v1/operators`** (separate OperatorListing CRUD)
+**Also `OperatorsController` — `/api/v1/operators`** (separate OperatorListing CRUD, plus `PATCH /:id/availability` for the owner's "available for work" flag; `GET /` takes `availableNow`)
 
 ---
 
@@ -556,6 +557,9 @@ m/
 | GET | `/:id` | — | Single part |
 | PATCH | `/:id` | JWT | Update |
 | DELETE | `/:id` | JWT | Delete |
+| POST | `/:id/archive` | JWT | Owner: ACTIVE to ARCHIVED (body `{ version }`) |
+| POST | `/:id/restore` | JWT | Owner: ARCHIVED to ACTIVE (body `{ version }`) |
+| POST | `/:id/mark-sold` | JWT | Owner: ACTIVE to SOLD, SALE only (body `{ version }`) |
 
 ---
 
@@ -568,7 +572,8 @@ m/
 | GET | `/my` | JWT | Own services |
 | GET | `/slug/:slug` | — | By slug |
 | GET | `/:id` | — | By ID |
-| PATCH | `/:id/status` | JWT | Toggle active status |
+| POST | `/:id/archive` | JWT | Owner: ACTIVE to ARCHIVED (body `{ version }`) |
+| POST | `/:id/restore` | JWT | Owner: ARCHIVED to ACTIVE (body `{ version }`) |
 | PATCH | `/:id` | JWT | Update |
 | DELETE | `/:id` | JWT | Delete |
 
@@ -1222,7 +1227,7 @@ export interface IUpdateUser
 export const OMAN_GOVERNORATES  // 11 governorates array
 
 // listing.ts
-export enum ListingStatus     // DRAFT, ACTIVE, SOLD, ARCHIVED, SUSPENDED
+export enum ListingStatus     // DRAFT, ACTIVE, SOLD, RENTED, ARCHIVED, SUSPENDED
 export enum ItemCondition     // NEW, USED, LIKE_NEW, GOOD, FAIR, POOR
 export enum FuelType          // PETROL, DIESEL, HYBRID, ELECTRIC
 export enum Transmission      // AUTOMATIC, MANUAL
@@ -1462,9 +1467,9 @@ feature branch → PR → CI ✓ → merge to main → Railway auto-deploy
 | `parts` | `parts` | `SPARE_PART` |
 | `services` | `services` | `CAR_SERVICE` |
 | `jobs` | `jobs` | `JOB` |
-| `equipment` | ❌ Not indexed | `EQUIPMENT_LISTING` |
+| `equipment` | `equipment` | `EQUIPMENT_LISTING` |
 | `equipment-requests` | ❌ Not indexed | `EQUIPMENT_REQUEST` |
-| `operators` | ❌ Not indexed | `OPERATOR_LISTING` |
+| `operators` | `operators` | `OPERATOR_LISTING` |
 
 ### 13.2 Main Category → Add-Listing Routes
 
@@ -1587,7 +1592,7 @@ The `apps/web` normalizers still read deal-type fields the API stopped sending i
 - **Redis for Socket.IO** — horizontal scaling via `@socket.io/redis-adapter`
 - **Bull queues** — async payment webhook processing with retry/DLQ
 - **EventEmitter2** — in-process event bus for cross-module notifications (e.g. listing booked → notify seller)
-- **MeiliSearch** — full-text search for 5 entity types; equipment/operators still use Prisma ILIKE
+- **MeiliSearch** — full-text search over 7 indexes (`listings`, `parts`, `services`, `jobs`, `buses`, `equipment`, `operators`); the text filter of `GET /equipment` and `GET /operators` still uses Prisma ILIKE
 - **JWT sliding window** — 15m access + 7d refresh, refresh stored hashed in DB
 - **Idempotency keys** — payment endpoints accept `idempotency-key` header to prevent double-charges
 - **RTL-first design** — all layouts use `dir="rtl"` by default, `dir="ltr"` only for `en` locale
@@ -1613,7 +1618,7 @@ The `apps/web` normalizers still read deal-type fields the API stopped sending i
 
 1. **`viewCount` not deduplicated** — every GET increments count; easily manipulated
 2. **Reviews require no booking** — unique constraint only prevents duplicate reviews between same pair, not fake ones from strangers
-3. **Equipment/Operators not in MeiliSearch** — browse uses Prisma ILIKE (slow at scale)
+3. **Equipment/Operators browse text filter** — `GET /search` uses MeiliSearch for both, but `GET /equipment` and `GET /operators` filter with Prisma ILIKE (slow at scale)
 4. **`AUTH_LAYOUT` dead code** — `components/auth/auth-layout.tsx` has no imports; safe to delete
 5. **Windows ENOENT** — web build on Windows may fail generating `500.html` (pre-existing, unrelated to code changes)
 6. **Branch protection** — not yet enforced on `main`; direct pushes technically possible until configured

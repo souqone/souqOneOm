@@ -15,6 +15,7 @@ import { partialDto } from '../../test/helpers/dto-builders';
 import { createMockPrisma, createTypedMock } from '../../test/helpers/mock-factory';
 import { PaymentsCronService } from '../payments/payments-cron.service';
 import { PaymentActivationService } from '../payments/payment-activation.service';
+import { RedisService } from '../redis/redis.service';
 
 const FORBIDDEN = [
   'sellerId', 'userId', 'ownerId', 'latitude', 'longitude', 'contactPhone', 'whatsapp', 'contactEmail',
@@ -123,13 +124,13 @@ describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
       const row = FIXTURES[index];
 
       const workerMeili = capturingMeili();
-      const workerSearch = new SearchService(workerMeili, prismaWith(index, row) as never, {} as never);
+      const workerSearch = new SearchService(workerMeili, prismaWith(index, row) as never, {} as never, createTypedMock<RedisService>());
       await new SearchSyncWorker(prismaWith(index, row) as never, workerSearch).handleSync({
         data: { entityType: INDEX_TO_ENTITY_TYPE[index], entityId: row.id, action: 'UPSERT' },
       } as never);
 
       const reindexMeili = capturingMeili();
-      await new SearchService(reindexMeili, prismaWith(index, row) as never, {} as never).reindexAll();
+      await new SearchService(reindexMeili, prismaWith(index, row) as never, {} as never, createTypedMock<RedisService>()).reindexAll();
 
       expect(workerMeili.added[index]).toHaveLength(1);
       expect(JSON.stringify(workerMeili.added[index][0])).toBe(JSON.stringify(reindexMeili.added[index][0]));
@@ -174,7 +175,7 @@ describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
         })),
         index: () => ({ search: jest.fn().mockRejectedValue(new Error('down')) }),
       };
-      const service = new SearchService(meili, prismaWith('parts', FIXTURES.parts) as never, {} as never);
+      const service = new SearchService(meili, prismaWith('parts', FIXTURES.parts) as never, {} as never, createTypedMock<RedisService>());
       const legacy = (await service.search({ q: 't' })) as { items: Record<string, unknown>[] };
       const sections = (await service.search({ q: 't', view: 'sections' })) as { sections: { items: Record<string, unknown>[] }[] };
       const fallback = (await service.search({ q: 't', entityType: 'parts' })) as { items: Record<string, unknown>[] };
@@ -189,7 +190,7 @@ describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
           results: [{ indexUid: 'parts', hits: [{ id: 'p1', title: 'Pump', ownerId: 'owner-1', _formatted: { title: 'Pump' } }] }],
         })),
       };
-      const result = await new SearchService(meili, prismaWith('parts', FIXTURES.parts) as never, {} as never).autocomplete('pu');
+      const result = await new SearchService(meili, prismaWith('parts', FIXTURES.parts) as never, {} as never, createTypedMock<RedisService>()).autocomplete('pu');
       expect(Object.keys(result[0]).sort()).toEqual(['entityType', 'highlighted', 'id', 'title']);
     });
   });
@@ -205,31 +206,32 @@ describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
         })),
       })),
     });
+    const nobodyOnline = createTypedMock<RedisService>({ getOnlineUserIds: async () => new Set<string>() });
     const blocks = (ids: string[]) => ({ getBlockedIdsByBlocker: jest.fn().mockResolvedValue(ids) });
     const filtersOf = (meili: ReturnType<typeof meiliEcho>) =>
       (meili.multiSearch.mock.calls[0][0].queries as Q[]).map((q) => q.filter ?? '');
 
     it('blocked owners are excluded in search and autocomplete (escaped)', async () => {
       const searchMeili = meiliEcho();
-      await new SearchService(searchMeili, {} as never, {} as never, blocks(['bad"1']) as never).search({ q: 'x' }, 'viewer-1');
+      await new SearchService(searchMeili, {} as never, {} as never, nobodyOnline, blocks(['bad"1']) as never).search({ q: 'x' }, 'viewer-1');
       expect(filtersOf(searchMeili).every((f) => f.includes('ownerId NOT IN ["bad\\"1"]'))).toBe(true);
 
       const autoMeili = meiliEcho();
-      await new SearchService(autoMeili, {} as never, {} as never, blocks(['bad']) as never).autocomplete('x', 8, 'viewer-1');
+      await new SearchService(autoMeili, {} as never, {} as never, nobodyOnline, blocks(['bad']) as never).autocomplete('x', 8, 'viewer-1');
       expect(filtersOf(autoMeili).every((f) => f.includes('ownerId NOT IN ["bad"]'))).toBe(true);
     });
 
     it('fallback excludes blocked owners with notIn on the owner column', async () => {
       const prisma = prismaWith('services', FIXTURES.services);
       const meili = { index: () => ({ search: jest.fn().mockRejectedValue(new Error('down')) }) };
-      await new SearchService(meili, prisma as never, {} as never, blocks(['bad']) as never).search({ entityType: 'services' }, 'viewer-1');
+      await new SearchService(meili, prisma as never, {} as never, createTypedMock<RedisService>(), blocks(['bad']) as never).search({ entityType: 'services' }, 'viewer-1');
       const delegate = prisma.carService as { findMany: jest.Mock };
       expect(delegate.findMany.mock.calls[0][0].where.userId).toEqual({ notIn: ['bad'] });
     });
 
     it('isOwn is true only on the viewer hits; anonymous gets isOwn: false', async () => {
       const meili = meiliEcho();
-      const service = new SearchService(meili, {} as never, {} as never, blocks([]) as never);
+      const service = new SearchService(meili, {} as never, {} as never, nobodyOnline, blocks([]) as never);
       const mine = (await service.search({ q: 'x' }, 'viewer-1')) as { items: Record<string, unknown>[] };
       expect(mine.items.filter((i) => i.isOwn === true).every((i) => String(i.id).endsWith('-mine'))).toBe(true);
       expect(mine.items.some((i) => i.isOwn === false)).toBe(true);
@@ -240,7 +242,7 @@ describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
     it('an empty blocked list adds no filter (never an invalid "NOT IN []")', async () => {
       expect(buildBlockedOwnersFilter([])).toBeNull();
       const meili = meiliEcho();
-      await new SearchService(meili, {} as never, {} as never, blocks([]) as never).search({ q: 'x' }, 'viewer-1');
+      await new SearchService(meili, {} as never, {} as never, nobodyOnline, blocks([]) as never).search({ q: 'x' }, 'viewer-1');
       expect(filtersOf(meili).some((f) => f.includes('NOT IN'))).toBe(false);
     });
   });

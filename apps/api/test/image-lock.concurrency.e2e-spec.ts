@@ -309,12 +309,12 @@ describeOrSkip('Image Row-Lock Concurrency (Real PostgreSQL on localhost)', () =
     expect(remaining).toBe(1);
   });
 
-  it('UploadImageManager + Services: concurrent delete and ARCHIVED->ACTIVE toggle on 1-image service never leaves ACTIVE with 0 images', async () => {
+  it('UploadImageManager + Services: concurrent delete and ARCHIVED->ACTIVE restore on 1-image service never leaves ACTIVE with 0 images', async () => {
     const svc = await prisma.carService.create({
       data: {
-        title: 'Concurrent Service Toggle Test',
+        title: 'Concurrent Service Restore Test',
         slug: `concurrent-svc-toggle-${Date.now()}`,
-        description: 'Testing concurrent delete vs toggleStatus',
+        description: 'Testing concurrent delete vs restore',
         serviceType: 'MAINTENANCE',
         providerType: 'WORKSHOP',
         providerName: 'Al Noor',
@@ -332,7 +332,7 @@ describeOrSkip('Image Row-Lock Concurrency (Real PostgreSQL on localhost)', () =
 
     await Promise.allSettled([
       uploadImageManager.removeImageFromService(svc.images[0].id, userId),
-      servicesService.toggleStatus(svc.id, userId),
+      servicesService.restore(svc.id, userId, svc.version),
     ]);
 
     const finalSvc = await prisma.carService.findUnique({

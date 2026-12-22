@@ -181,6 +181,7 @@ export class OperatorsService {
     if (q.operatorType) where.operatorType = q.operatorType;
     if (q.equipmentType) where.equipmentTypes = { has: q.equipmentType };
     if (q.isPriceNegotiable === true) where.isPriceNegotiable = true;
+    if (q.availableNow === true) where.isAvailableForWork = true;
     if (q.governorateId) where.governorateId = q.governorateId;
     if (q.wilayaId) where.wilayaId = q.wilayaId;
     if (q.userId) where.userId = q.userId;
@@ -216,7 +217,12 @@ export class OperatorsService {
     const allowedSortFields = ['createdAt', 'dailyRate', 'hourlyRate', 'experienceYears', 'viewCount'];
     const sortField = allowedSortFields.includes(q.sortBy ?? '') ? q.sortBy! : 'createdAt';
     const sortDirection: 'asc' | 'desc' = q.sortOrder === 'asc' ? 'asc' : 'desc';
-    const orderBy: Prisma.OperatorListingOrderByWithRelationInput = { [sortField]: sortDirection };
+    // Available operators come first under every sort; the id keeps pages stable on ties.
+    const orderBy: Prisma.OperatorListingOrderByWithRelationInput[] = [
+      { isAvailableForWork: 'desc' },
+      { [sortField]: sortDirection },
+      { id: 'desc' },
+    ];
 
     const [items, total] = await this.prisma.$transaction([
       this.prisma.operatorListing.findMany({
@@ -381,6 +387,28 @@ export class OperatorsService {
     }
 
     return updated;
+  }
+
+  async setAvailability(id: string, userId: string, isAvailableForWork: boolean) {
+    const item = await this.prisma.operatorListing.findUnique({ where: { id } });
+    if (!item) throw new NotFoundException('إعلان المشغل غير موجود');
+    if (item.userId !== userId) throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
+
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.operatorListing.update({
+        where: { id },
+        data: { isAvailableForWork },
+        include: {
+          user: { select: USER_SELECT },
+          governorateRef: true,
+          wilayaRef: true,
+        },
+      });
+      await tx.outboxEvent.create({
+        data: { entityType: ENTITY_TYPES.OPERATOR_LISTING, entityId: updated.id, action: 'UPSERT' },
+      });
+      return updated;
+    });
   }
 
   async requestDeletion(id: string, userId: string, reason?: string) {

@@ -18,7 +18,7 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
           dealType,
           version: 1,
         }),
-        update: jest.fn().mockResolvedValue({
+        writeOwnerStatus: jest.fn().mockResolvedValue({
           id: 'car-1',
           sellerId: 'u1',
           status: 'ACTIVE',
@@ -28,6 +28,7 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
       };
       const txPrisma = {
         listingImage: { count: jest.fn().mockResolvedValue(imageCount) },
+        outboxEvent: { create: jest.fn() },
         $executeRaw: jest.fn().mockResolvedValue(1),
       };
       const prisma = {
@@ -51,7 +52,7 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
           assertWithinLimit: jest.fn().mockResolvedValue(undefined),
         }),
       );
-      return { service, repo };
+      return { service, repo, txPrisma };
     };
 
     it('rejects DRAFT->ACTIVE (submit) and ARCHIVED->ACTIVE (restore) with 0 images for SALE car', async () => {
@@ -66,23 +67,23 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
         } catch (err) {
           expectFieldErrors(err, [{ field: 'images', code: 'REQUIRED' }]);
         }
-        expect(repo.update).not.toHaveBeenCalled();
+        expect(repo.writeOwnerStatus).not.toHaveBeenCalled();
       }
     });
 
     it('allows submit/restore with >= 1 image and allows WANTED car with 0 images', async () => {
       const withImg = setupCars('ARCHIVED', 'SALE', 1);
       await expect(withImg.service.restoreListing('car-1', 'u1', 1)).resolves.toBeDefined();
-      expect(withImg.repo.update).toHaveBeenCalledWith(
-        'car-1',
-        { status: 'ACTIVE' },
-        1,
-        expect.anything(),
-      );
+      expect(withImg.repo.writeOwnerStatus).toHaveBeenCalledWith(withImg.txPrisma, {
+        id: 'car-1',
+        from: 'ARCHIVED',
+        to: 'ACTIVE',
+        version: 1,
+      });
 
       const wantedZero = setupCars('DRAFT', 'WANTED', 0);
       await expect(wantedZero.service.submitListing('car-1', 'u1', 1)).resolves.toBeDefined();
-      expect(wantedZero.repo.update).toHaveBeenCalled();
+      expect(wantedZero.repo.writeOwnerStatus).toHaveBeenCalled();
     });
   });
 
@@ -216,7 +217,7 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
     });
   });
 
-  describe('Services (ServicesService.toggleStatus ACTIVE <-> ARCHIVED)', () => {
+  describe('Services (ServicesService archive / restore)', () => {
     const setupServices = (status: 'ACTIVE' | 'ARCHIVED', imageCount: number) => {
       const svcUpdate = jest.fn().mockResolvedValue({
         id: 'srv-1',
@@ -231,6 +232,7 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
             userId: 'u1',
             title: 'Workshop',
             status,
+            version: 3,
             deletedAt: null,
           }),
           update: svcUpdate,
@@ -258,17 +260,20 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
       return { service, svcUpdate };
     };
 
-    it('toggles ACTIVE -> ARCHIVED, ARCHIVED with images -> ACTIVE, and rejects ARCHIVED with 0 images', async () => {
+    it('archives without images, restores with one, and refuses to restore with none', async () => {
       const active = setupServices('ACTIVE', 0);
-      await expect(active.service.toggleStatus('srv-1', 'u1')).resolves.toMatchObject({ status: 'ARCHIVED' });
-      expect(active.svcUpdate).toHaveBeenCalledWith({ where: { id: 'srv-1' }, data: { status: 'ARCHIVED' } });
+      await expect(active.service.archive('srv-1', 'u1', 3)).resolves.toMatchObject({ status: 'ARCHIVED' });
+      expect(active.svcUpdate).toHaveBeenCalledWith({
+        where: { id: 'srv-1', version: 3, status: 'ACTIVE', deletedAt: null },
+        data: { status: 'ARCHIVED', version: { increment: 1 } },
+      });
 
       const archivedWithImg = setupServices('ARCHIVED', 1);
-      await expect(archivedWithImg.service.toggleStatus('srv-1', 'u1')).resolves.toMatchObject({ status: 'ACTIVE' });
+      await expect(archivedWithImg.service.restore('srv-1', 'u1', 3)).resolves.toMatchObject({ status: 'ACTIVE' });
 
       const archivedZero = setupServices('ARCHIVED', 0);
       try {
-        await archivedZero.service.toggleStatus('srv-1', 'u1');
+        await archivedZero.service.restore('srv-1', 'u1', 3);
         fail('Expected BadRequestException');
       } catch (err) {
         expectFieldErrors(err, [{ field: 'images', code: 'REQUIRED' }]);
@@ -276,7 +281,7 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
       expect(archivedZero.svcUpdate).not.toHaveBeenCalled();
     });
 
-    it('acquires the row lock ($executeRaw FOR UPDATE) before counting images in toggleStatus', async () => {
+    it('acquires the row lock ($executeRaw FOR UPDATE) before counting images on restore', async () => {
       const callOrder: string[] = [];
       const svcUpdate = jest.fn(async () => {
         callOrder.push('update');
@@ -289,6 +294,7 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
             userId: 'u1',
             title: 'Workshop',
             status: 'ARCHIVED',
+            version: 3,
             deletedAt: null,
           }),
           update: svcUpdate,
@@ -322,7 +328,7 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
         }),
       );
 
-      await service.toggleStatus('srv-1', 'u1');
+      await service.restore('srv-1', 'u1', 3);
       expect(callOrder).toEqual(['lock', 'count', 'update']);
     });
 

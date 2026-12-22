@@ -282,7 +282,7 @@ describe('D-B17 Requirement 2: PartsService.findSimilar & ServicesService.findSi
       expect(redisMock.set).toHaveBeenCalledWith('carService:similar:svc-1:2', res, 300);
     });
 
-    it('invalidates carService:similar:* cache on create, update, remove, and toggleStatus', async () => {
+    it('invalidates carService:similar:* cache on create, update, remove, and archive', async () => {
       await service.create(partialDto<Parameters<ServicesService['create']>[0]>({ title: 'S', description: 'D', serviceType: 'MAINTENANCE', providerType: 'WORKSHOP', providerName: 'P', governorateId: 1, wilayaId: 1 }), 'user-1');
       expect(redisMock.delPattern).toHaveBeenCalledWith('carService:similar:*');
 
@@ -292,7 +292,7 @@ describe('D-B17 Requirement 2: PartsService.findSimilar & ServicesService.findSi
       expect(redisMock.delPattern).toHaveBeenCalledWith('carService:similar:*');
 
       redisMock.delPattern.mockClear();
-      await service.toggleStatus('svc-1', 'user-1');
+      await service.archive('svc-1', 'user-1', 1);
       expect(redisMock.delPattern).toHaveBeenCalledWith('carService:similar:*');
 
       redisMock.delPattern.mockClear();

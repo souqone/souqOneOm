@@ -55,6 +55,14 @@ const BUS_CONTRACT_LABELS: Record<BusContractLabelKey, string> = {
   SALE_WITH_CONTRACT: 'بيع مع عقد تشغيل',
 };
 
+type OperatorAvailabilityLabelKey = 'AVAILABLE' | 'UNAVAILABLE';
+
+/** Labels for an operator's `isAvailableForWork` flag. */
+const OPERATOR_AVAILABILITY_LABELS: Record<OperatorAvailabilityLabelKey, string> = {
+  AVAILABLE: 'متاح للعمل الآن',
+  UNAVAILABLE: 'غير متاح حالياً',
+};
+
 const BUS_TYPE_LABELS: Record<BusType, string> = {
   MINI_BUS: 'ميني باص',
   MEDIUM_BUS: 'حافلة متوسطة',
@@ -166,6 +174,7 @@ export interface OptionsContractLabels {
   equipmentType: Record<EquipmentType, string>;
   fuelType: Record<FuelType, string>;
   itemCondition: Record<ItemCondition, string>;
+  operatorAvailability: Record<OperatorAvailabilityLabelKey, string>;
   operatorType: Record<OperatorType, string>;
   partCategory: Record<PartCategory, string>;
   partCondition: Record<PartCondition, string>;
@@ -200,7 +209,7 @@ export interface OptionsContract {
   serviceSpecializations: Record<ServiceType, string[]>;
   serviceType: ServiceType[];
   transmission: Transmission[];
-  version: 2;
+  version: 3;
   warrantyDuration: WarrantyDurationOption[];
   workingDays: WorkingDayOption[];
 }
@@ -222,7 +231,7 @@ function sortStringRecord<K extends string>(record: Record<K, string>): Record<K
 }
 
 /**
- * Builds the canonical options contract (v2) with sorted object keys,
+ * Builds the canonical options contract (v3) with sorted object keys,
  * option arrays preserved in declared order, and Arabic labels for every key.
  */
 export function buildOptionsContract(): OptionsContract {
@@ -253,6 +262,7 @@ export function buildOptionsContract(): OptionsContract {
       equipmentType: sortStringRecord(EQUIPMENT_TYPE_LABELS),
       fuelType: sortStringRecord(FUEL_TYPE_LABELS),
       itemCondition: sortStringRecord(ITEM_CONDITION_LABELS),
+      operatorAvailability: sortStringRecord(OPERATOR_AVAILABILITY_LABELS),
       operatorType: sortStringRecord(OPERATOR_TYPE_LABELS),
       partCategory: sortStringRecord(PART_CATEGORY_LABELS),
       partCondition: sortStringRecord(PART_CONDITION_LABELS),
@@ -276,7 +286,7 @@ export function buildOptionsContract(): OptionsContract {
     >,
     serviceType: Object.values(ServiceType),
     transmission: Object.values(Transmission),
-    version: 2,
+    version: 3,
     warrantyDuration: [...WARRANTY_DURATIONS],
     workingDays: [...WORKING_DAYS],
   };

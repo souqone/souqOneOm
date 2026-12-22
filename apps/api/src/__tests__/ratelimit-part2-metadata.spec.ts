@@ -53,7 +53,7 @@ describe('Rate Limit Part 2 — Metadata Verification', () => {
     });
 
     it('ServicesController mutation routes have limit: 10, ttl: 60000', () => {
-      const endpoints = ['create', 'toggleStatus', 'update', 'remove'];
+      const endpoints = ['create', 'archive', 'restore', 'update', 'remove'];
       for (const endpoint of endpoints) {
         expect(getThrottleLimit(ServicesController, endpoint)).toBe(10);
         expect(getThrottleTtl(ServicesController, endpoint)).toBe(60000);
