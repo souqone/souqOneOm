@@ -92,11 +92,9 @@ m/                              ← Root (Turborepo)
 │   │   │   ├── schema.prisma
 
 
-│   │   │   ├── seeds/
+│   │   │   ├── seeds/          ← استيراد الماركات والموديلات
 
-│   │   │   │   ├── dev/        ← Test data فقط
 
-│   │   │   │   └── prod/       ← Production data
 
 │   │   │   ├── scripts/        ← DB maintenance scripts
 
