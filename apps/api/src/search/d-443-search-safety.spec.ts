@@ -9,8 +9,7 @@ import {
   INDEXES,
   IndexName,
 } from './search.service';
-import { QUERY_TEXT_MAX_LENGTH } from '../common/dto/query-params';
-import { SearchQueryDto } from './dto/search-query.dto';
+import { SearchQueryDto, SEARCH_QUERY_MAX_LENGTH } from './dto/search-query.dto';
 import { MeiliProvider } from './meili.provider';
 import { buildSynonymsMap, MODEL_SYNONYMS } from './synonyms';
 import { runStandaloneReindex } from './reindex.standalone';
@@ -153,9 +152,9 @@ describe('D-443: search filter safety', () => {
       expect(await dtoErrors({ maxPrice: 'abc' })).toContain('maxPrice');
     });
 
-    it(`rejects q longer than ${QUERY_TEXT_MAX_LENGTH}`, async () => {
-      expect(await dtoErrors({ q: 'a'.repeat(QUERY_TEXT_MAX_LENGTH + 1) })).toContain('q');
-      expect(await dtoErrors({ q: 'a'.repeat(QUERY_TEXT_MAX_LENGTH) })).toEqual([]);
+    it(`rejects q longer than ${SEARCH_QUERY_MAX_LENGTH}`, async () => {
+      expect(await dtoErrors({ q: 'a'.repeat(SEARCH_QUERY_MAX_LENGTH + 1) })).toContain('q');
+      expect(await dtoErrors({ q: 'a'.repeat(SEARCH_QUERY_MAX_LENGTH) })).toEqual([]);
     });
 
     it('rejects a condition outside the enum and accepts a real value', async () => {

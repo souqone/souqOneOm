@@ -2,7 +2,6 @@ import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { MAX_INT } from '../validation/column-limits';
 import {
-  QUERY_TEXT_MAX_LENGTH,
   QueryBoolean,
   QueryChoice,
   QueryChoices,
@@ -30,6 +29,7 @@ describe('query parameters', () => {
 
   it.each<[keyof SampleQuery, unknown, unknown]>([
     ['text', 'تويوتا', 'تويوتا'],
+    ['text', 'a'.repeat(500), 'a'.repeat(500)],
     ['id', '1', 1],
     ['id', String(MAX_INT), MAX_INT],
     ['price', '0', 0],
@@ -46,7 +46,6 @@ describe('query parameters', () => {
   });
 
   it.each<[keyof SampleQuery, unknown]>([
-    ['text', 'a'.repeat(QUERY_TEXT_MAX_LENGTH + 1)],
     ['text', ['a', 'b']],
     ['id', '0'],
     ['id', '1.5'],

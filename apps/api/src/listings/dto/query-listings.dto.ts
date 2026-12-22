@@ -1,7 +1,6 @@
-import { IsOptional, IsString, IsEnum, IsIn, IsInt, IsNumber, Min, Max, MaxLength, IsPositive, IsArray } from 'class-validator';
+import { IsOptional, IsString, IsEnum, IsIn, IsInt, IsNumber, Min, Max, IsPositive, IsArray } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 import { FuelType, Transmission, ItemCondition, ListingStatus, ListingType } from '@prisma/client';
-import { QUERY_TEXT_MAX_LENGTH } from '../../common/dto/query-params';
 import { MAX_INT } from '../../common/validation/column-limits';
 import { BODY_TYPES, DEAL_TYPE_BY_SECTION, DRIVE_TYPES } from '../../common/options';
 
@@ -22,22 +21,18 @@ export class QueryListingsDto {
 
   @IsOptional()
   @IsString({ message: 'نص البحث يجب أن يكون نصاً' })
-  @MaxLength(QUERY_TEXT_MAX_LENGTH, { message: 'نص البحث طويل جداً' })
   search?: string;
 
   @IsOptional()
   @IsString({ message: 'الماركة يجب أن تكون نصاً' })
-  @MaxLength(QUERY_TEXT_MAX_LENGTH, { message: 'اسم الماركة طويل جداً' })
   make?: string;
 
   @IsOptional()
   @IsString({ message: 'الموديل يجب أن يكون نصاً' })
-  @MaxLength(QUERY_TEXT_MAX_LENGTH, { message: 'اسم الموديل طويل جداً' })
   model?: string;
 
   @IsOptional()
   @IsString({ message: 'الفئة يجب أن تكون نصاً' })
-  @MaxLength(QUERY_TEXT_MAX_LENGTH, { message: 'اسم الفئة طويل جداً' })
   trim?: string;
 
   @IsOptional()
@@ -148,6 +143,5 @@ export class QueryListingsDto {
 
   @IsOptional()
   @IsString({ message: 'معرف البائع يجب أن يكون نصاً' })
-  @MaxLength(QUERY_TEXT_MAX_LENGTH, { message: 'معرف البائع طويل جداً' })
   sellerId?: string;
 }

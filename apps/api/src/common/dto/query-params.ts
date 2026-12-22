@@ -1,6 +1,6 @@
 import { applyDecorators } from '@nestjs/common';
 import { Transform, Type } from 'class-transformer';
-import { IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsOptional, IsString, Max, Min } from 'class-validator';
 import { MAX_INT } from '../validation/column-limits';
 
 /**
@@ -8,10 +8,8 @@ import { MAX_INT } from '../validation/column-limits';
  * cannot use is refused with 400, never ignored and never passed on to the database.
  */
 
-export const QUERY_TEXT_MAX_LENGTH = 200;
-
-export function QueryText(maxLength = QUERY_TEXT_MAX_LENGTH): PropertyDecorator {
-  return applyDecorators(IsOptional(), IsString(), MaxLength(maxLength));
+export function QueryText(): PropertyDecorator {
+  return applyDecorators(IsOptional(), IsString());
 }
 
 export function QueryInt(min: number, max = MAX_INT): PropertyDecorator {

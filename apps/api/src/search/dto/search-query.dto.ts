@@ -1,7 +1,6 @@
 import { IsString, MaxLength } from 'class-validator';
 import { ListingType } from '@prisma/client';
 import {
-  QUERY_TEXT_MAX_LENGTH,
   QueryBoolean,
   QueryChoice,
   QueryInt,
@@ -9,6 +8,9 @@ import {
   QueryText,
 } from '../../common/dto/query-params';
 import { SEARCHABLE_INDEXES, SearchableIndex } from '../search-visibility';
+
+/** Max length of the free-text search query. */
+export const SEARCH_QUERY_MAX_LENGTH = 200;
 
 /** Union of ItemCondition and PartCondition enum values (prisma/schema.prisma). */
 export const SEARCH_CONDITION_VALUES = ['NEW', 'USED', 'LIKE_NEW', 'GOOD', 'FAIR', 'POOR', 'REFURBISHED'] as const;
@@ -20,6 +22,7 @@ export const SEARCH_VIEWS = [SEARCH_VIEW_SECTIONS] as const;
 export class SearchQueryDto {
   /** Search query text */
   @QueryText()
+  @MaxLength(SEARCH_QUERY_MAX_LENGTH)
   q?: string;
 
   /** Filter by entity type (searchable verticals only: jobs are hidden). */
@@ -78,7 +81,6 @@ export class SearchQueryDto {
 export class AutocompleteQueryDto {
   /** Search query text */
   @IsString()
-  @MaxLength(QUERY_TEXT_MAX_LENGTH)
   q!: string;
 
   /** Max suggestions to return */

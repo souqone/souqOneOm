@@ -73,8 +73,7 @@
       "min": 1
     },
     "make": {
-      "kind": "text",
-      "maxLength": 200
+      "kind": "text"
     },
     "mileageMax": {
       "kind": "integer",
@@ -87,8 +86,7 @@
       "max": 2147483647
     },
     "model": {
-      "kind": "text",
-      "maxLength": 200
+      "kind": "text"
     },
     "page": {
       "kind": "integer",
@@ -104,12 +102,10 @@
       "min": 0
     },
     "search": {
-      "kind": "text",
-      "maxLength": 200
+      "kind": "text"
     },
     "sellerId": {
-      "kind": "text",
-      "maxLength": 200
+      "kind": "text"
     },
     "sortBy": {
       "kind": "choice",
@@ -147,8 +143,7 @@
       ]
     },
     "trim": {
-      "kind": "text",
-      "maxLength": 200
+      "kind": "text"
     },
     "wilayaId": {
       "kind": "integer",
@@ -230,8 +225,7 @@
       "max": 2147483647
     },
     "make": {
-      "kind": "text",
-      "maxLength": 200
+      "kind": "text"
     },
     "maxCapacity": {
       "kind": "integer",
@@ -269,8 +263,7 @@
       "max": 9007199254740991
     },
     "search": {
-      "kind": "text",
-      "maxLength": 200
+      "kind": "text"
     },
     "sort": {
       "kind": "choice",
@@ -289,8 +282,7 @@
       ]
     },
     "userId": {
-      "kind": "text",
-      "maxLength": 200
+      "kind": "text"
     },
     "wilayaId": {
       "kind": "integer",
@@ -381,8 +373,7 @@
       "max": 2147483647
     },
     "make": {
-      "kind": "text",
-      "maxLength": 200
+      "kind": "text"
     },
     "maxPrice": {
       "kind": "number",
@@ -395,8 +386,7 @@
       "max": 9007199254740991
     },
     "model": {
-      "kind": "text",
-      "maxLength": 200
+      "kind": "text"
     },
     "page": {
       "kind": "integer",
@@ -404,8 +394,7 @@
       "max": 2147483647
     },
     "search": {
-      "kind": "text",
-      "maxLength": 200
+      "kind": "text"
     },
     "sortBy": {
       "kind": "choice",
@@ -417,8 +406,7 @@
       ]
     },
     "userId": {
-      "kind": "text",
-      "maxLength": 200
+      "kind": "text"
     },
     "wilayaId": {
       "kind": "integer",
@@ -518,8 +506,7 @@
       "max": 2147483647
     },
     "search": {
-      "kind": "text",
-      "maxLength": 200
+      "kind": "text"
     },
     "sortBy": {
       "kind": "choice",
@@ -539,8 +526,7 @@
       ]
     },
     "userId": {
-      "kind": "text",
-      "maxLength": 200
+      "kind": "text"
     },
     "wilayaId": {
       "kind": "integer",
@@ -589,8 +575,7 @@
       "max": 2147483647
     },
     "make": {
-      "kind": "text",
-      "maxLength": 200
+      "kind": "text"
     },
     "maxPrice": {
       "kind": "number",
@@ -624,16 +609,13 @@
       ]
     },
     "partNumber": {
-      "kind": "text",
-      "maxLength": 200
+      "kind": "text"
     },
     "search": {
-      "kind": "text",
-      "maxLength": 200
+      "kind": "text"
     },
     "sellerId": {
-      "kind": "text",
-      "maxLength": 200
+      "kind": "text"
     },
     "sortBy": {
       "kind": "choice",
@@ -703,8 +685,7 @@
       "max": 9007199254740991
     },
     "search": {
-      "kind": "text",
-      "maxLength": 200
+      "kind": "text"
     },
     "serviceType": {
       "kind": "choice",
@@ -772,8 +753,7 @@
       ]
     },
     "userId": {
-      "kind": "text",
-      "maxLength": 200
+      "kind": "text"
     },
     "wilayaId": {
       "kind": "integer",
@@ -786,8 +766,7 @@
       "kind": "boolean"
     },
     "category": {
-      "kind": "text",
-      "maxLength": 200
+      "kind": "text"
     },
     "condition": {
       "kind": "choice",
@@ -831,8 +810,7 @@
       "max": 50
     },
     "make": {
-      "kind": "text",
-      "maxLength": 200
+      "kind": "text"
     },
     "maxPrice": {
       "kind": "number",

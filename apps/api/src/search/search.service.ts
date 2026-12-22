@@ -161,8 +161,12 @@ export function supportsRequestedFilters(indexName: IndexName, dto: SearchQueryD
   return true;
 }
 
-/** Most listings one text can narrow a section list to (Meilisearch's own default ceiling). */
-const MATCHING_IDS_LIMIT = 1000;
+/**
+ * Most listings one text can narrow a section list to (Meilisearch's own default ceiling). When more
+ * than this many active ads of one section hold the text, the list and its total stop here: the
+ * SEARCH_TEXT_CUT log line says it happened, and pagination.maxTotalHits is the setting to raise.
+ */
+export const MATCHING_IDS_LIMIT = 1000;
 
 /** Who is searching: block filter + isOwn (anonymous: none). */
 interface ViewerContext {
@@ -603,6 +607,9 @@ export class SearchService implements OnModuleInit {
       attributesToRetrieve: ['id'],
       matchingStrategy: 'all',
     });
+    if (result.hits.length === MATCHING_IDS_LIMIT) {
+      this.logger.warn(`SEARCH_TEXT_CUT index=${indexName}: a text matches ${MATCHING_IDS_LIMIT} listings or more`);
+    }
     return result.hits.map((hit) => String(hit.id));
   }
 
