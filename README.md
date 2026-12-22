@@ -705,7 +705,6 @@ npm run db:push
 # 7. Seed reference data (optional)
 cd apps/api
 npm run seed:cars          # Import car brands/models/years
-npm run seed:marketplace   # Seed marketplace sample data
 cd ../..
 
 # 8. Start development servers
@@ -771,7 +770,6 @@ services:
 | `npm run test:e2e` | Run E2E tests |
 | `npm run db:studio` | Open Prisma Studio GUI |
 | `npm run import:cars` | Import car reference data |
-| `npm run seed:marketplace` | Seed sample marketplace data |
 
 ### Web (`apps/web`)
 
