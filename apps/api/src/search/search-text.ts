@@ -97,13 +97,15 @@ function valuesLabelled<Value extends string>(
   return values.filter((value) => labels[value].includes(word));
 }
 
-/** The operator words the index searches besides title, description and name. */
+/** The operator words the index searches besides title and description: the name first, as it ranks highest. */
 export function operatorSearchTerms(operator: {
+  user: { displayName: string | null };
   specializations: string[];
   equipmentTypes: EquipmentType[];
   operatorType: OperatorType;
 }): string[] {
   return [
+    ...(operator.user.displayName ? [operator.user.displayName] : []),
     ...operator.specializations,
     ...operator.equipmentTypes.map((type) => EQUIPMENT_TYPE_LABELS[type]),
     OPERATOR_TYPE_LABELS[operator.operatorType],

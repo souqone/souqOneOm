@@ -8,12 +8,14 @@ export function meiliTask(status: 'succeeded' | 'failed' = 'succeeded') {
   return Object.assign(Promise.resolve({ taskUid: 1 }), { waitTask: async () => ({ status }) });
 }
 
-/** A Meilisearch client that keeps the documents written to each index. */
+/** A Meilisearch client that takes any settings and keeps the documents written to each index. */
 export function capturingMeili() {
   const added: Record<string, Record<string, unknown>[]> = {};
   return {
     added,
+    createIndex: () => meiliTask(),
     index: (name: string) => ({
+      updateSettings: () => meiliTask(),
       addDocuments: (documents: Record<string, unknown>[]) => {
         added[name] = [...(added[name] ?? []), ...documents];
         return meiliTask();

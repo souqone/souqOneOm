@@ -175,6 +175,7 @@ describe('D-452 commit 1: search safety and correctness', () => {
       const row: Record<string, unknown> = {
         id: 'r1', title: 'T', description: 'D', status: 'ACTIVE', createdAt: new Date(1000),
         images: [{ url: 'https://img/1.jpg' }], specializations: [], equipmentTypes: [], operatorType: 'DRIVER',
+        user: { displayName: 'سالم' },
       };
       for (const f of FORBIDDEN) row[f] = `secret-${f}`;
       const prisma = prismaMock();

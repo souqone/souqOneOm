@@ -191,6 +191,7 @@ describe('SearchSyncWorker', () => {
         operatorType: 'DRIVER',
         specializations: [],
         equipmentTypes: [],
+        user: { displayName: 'سالم' },
       });
       await worker.handleSync(createJob(ENTITY_TYPES.OPERATOR_LISTING, '123', 'UPSERT'));
       expect(mockSearchService.indexDocumentOrThrow).toHaveBeenCalledWith(
@@ -414,7 +415,7 @@ describe('SearchSyncWorker', () => {
         delegate: 'operatorListing',
         index: INDEXES.OPERATORS,
         ownerField: 'userId',
-        sampleData: { id: 'test-1', dailyRate: 1000, operatorType: 'DRIVER', specializations: [], equipmentTypes: [] },
+        sampleData: { id: 'test-1', dailyRate: 1000, operatorType: 'DRIVER', specializations: [], equipmentTypes: [], user: { displayName: 'سالم' } },
       },
       {
         entityType: ENTITY_TYPES.SPARE_PART,
