@@ -14,6 +14,9 @@ import { MeiliProvider } from './meili.provider';
 import { buildSynonymsMap, MODEL_SYNONYMS } from './synonyms';
 import { runStandaloneReindex } from './reindex.standalone';
 import { createTypedMock } from '../../test/helpers/mock-factory';
+import { capturingMeili } from '../../test/helpers/search-mocks';
+import { SearchDriftCheckService } from './search-drift-check.service';
+import { SearchReindexService } from './search-reindex.service';
 import { RedisService } from '../redis/redis.service';
 
 type FilterBuilder = { buildFilters(dto: SearchQueryDto, indexName?: string): string[] };
@@ -185,7 +188,7 @@ describe('D-443: search filter safety', () => {
     });
   });
 
-  describe('standalone reindex uses SearchService.reindexAll', () => {
+  describe('standalone reindex uses the same reindex as the admin endpoint', () => {
     it('cannot index hidden or banned-owner rows (same visibility where as the admin endpoint)', async () => {
       const findMany = jest.fn().mockResolvedValue([]);
       const prisma = {
@@ -197,8 +200,10 @@ describe('D-443: search filter safety', () => {
         equipmentListing: { findMany },
         operatorListing: { findMany },
       };
-      const meili = { index: () => ({ addDocuments: jest.fn() }) };
-      const service = makeService(meili, prisma);
+      const nothingStale = createTypedMock<SearchDriftCheckService>({
+        checkAndHeal: async () => ({ indexes: [], drifted: [], resolved: [], enqueueCapHit: false }),
+      });
+      const service = new SearchReindexService(makeService(capturingMeili(), prisma), nothingStale);
       const close = jest.fn().mockResolvedValue(undefined);
       const logger = { log: jest.fn(), error: jest.fn() };
 
@@ -218,7 +223,7 @@ describe('D-443: search filter safety', () => {
       const logger = { log: jest.fn(), error: jest.fn() };
       const code = await runStandaloneReindex(
         async () => ({
-          get: () => ({ reindexAll: jest.fn().mockRejectedValue(new Error('boom')) }),
+          get: () => ({ reindex: jest.fn().mockRejectedValue(new Error('boom')) }),
           close: jest.fn().mockResolvedValue(undefined),
         }),
         logger,

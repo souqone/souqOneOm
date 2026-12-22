@@ -59,7 +59,8 @@ import { ShutdownModule } from './common/shutdown/shutdown.module';
       url: process.env.REDIS_URL || 'redis://localhost:6379',
       redis: {
         maxRetriesPerRequest: 3,
-        retryStrategy: (times: number) => (times > 5 ? null : Math.min(times * 200, 2000)),
+        // Never gives up: a queue that stops reconnecting stays dead until the next deploy.
+        retryStrategy: (times: number) => Math.min(times * 200, 2000),
       },
     }),
     ThrottlerModule.forRoot([{ ttl: 60000, limit: 60 }]),

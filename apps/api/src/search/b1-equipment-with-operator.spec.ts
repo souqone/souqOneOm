@@ -5,6 +5,7 @@ import { SearchSyncWorker } from './search-sync.worker';
 import { buildSearchDocument } from './search-documents';
 import { INDEX_TO_DELEGATE, INDEX_TO_ENTITY_TYPE, SEARCHABLE_INDEXES } from './search-visibility';
 import { createTypedMock } from '../../test/helpers/mock-factory';
+import { capturingMeili } from '../../test/helpers/search-mocks';
 import { RedisService } from '../redis/redis.service';
 
 /**
@@ -45,18 +46,6 @@ function prismaWith(row: Record<string, unknown>) {
   return mock;
 }
 
-function capturingMeili() {
-  const added: Record<string, unknown[]> = {};
-  return {
-    added,
-    index: (name: string) => ({
-      addDocuments: jest.fn(async (docs: unknown[]) => {
-        added[name] = [...(added[name] ?? []), ...docs];
-      }),
-    }),
-  };
-}
-
 type SearchItems = { items: Record<string, unknown>[] };
 
 describe('B1 equipment search documents carry withOperator', () => {
@@ -85,8 +74,8 @@ describe('B1 equipment search documents carry withOperator', () => {
     const reindexMeili = capturingMeili();
     await new SearchService(reindexMeili, prismaWith(row) as never, {} as never, createTypedMock<RedisService>()).reindexAll();
 
-    expect((workerMeili.added.equipment[0] as Record<string, unknown>).withOperator).toBe(true);
-    expect((reindexMeili.added.equipment[0] as Record<string, unknown>).withOperator).toBe(true);
+    expect(workerMeili.added.equipment[0].withOperator).toBe(true);
+    expect(reindexMeili.added.equipment[0].withOperator).toBe(true);
   });
 
   it('search returns withOperator from Meilisearch and from the PostgreSQL fallback', async () => {

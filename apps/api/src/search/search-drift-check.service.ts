@@ -5,9 +5,8 @@ import { Queue } from 'bull';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { MEILI_CLIENT } from './meili.provider';
-import { SEARCH_SYNC_QUEUE } from './search.constants';
+import { SEARCH_SYNC_JOB_OPTIONS, SEARCH_SYNC_QUEUE } from './search.constants';
 import { INDEXES, IndexName, INDEX_TO_DELEGATE, INDEX_TO_ENTITY_TYPE, buildVisibleWhere } from './search-visibility';
-import { SEARCH_SYNC_BACKOFF_DELAY_MS, SEARCH_SYNC_JOB_ATTEMPTS } from './outbox-relay.service';
 
 export const DRIFT_CHECK_LOCK_KEY = 'lock:search-drift-check';
 export const DRIFT_CHECK_LOCK_TTL_SECONDS = 1800; // 30 minutes
@@ -72,7 +71,7 @@ type MeiliClientLike = { index(name: string): MeiliIndexLike };
  * Nightly check: compares visible DB ids with Meilisearch ids per index.
  * Stale ids are deleted (bounded wait on the Meili task); missing ids are
  * enqueued as 'sync-entity' jobs so SearchSyncWorker builds the documents.
- * Never calls reindexAll. Disabled when the Meilisearch client is null.
+ * Also runs at the end of a full reindex. Disabled when the Meilisearch client is null.
  */
 @Injectable()
 export class SearchDriftCheckService {
@@ -266,11 +265,7 @@ export class SearchDriftCheckService {
       ids.map((entityId) => ({
         name: 'sync-entity',
         data: { entityId, entityType, action: 'UPSERT', source: 'drift-check' },
-        opts: {
-          attempts: SEARCH_SYNC_JOB_ATTEMPTS,
-          backoff: { type: 'exponential', delay: SEARCH_SYNC_BACKOFF_DELAY_MS },
-          removeOnComplete: true,
-        },
+        opts: SEARCH_SYNC_JOB_OPTIONS,
       })),
     );
   }

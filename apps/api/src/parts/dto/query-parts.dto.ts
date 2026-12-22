@@ -1,11 +1,13 @@
-import { IsOptional, IsString, IsEnum, IsNumberString, IsBooleanString, IsIn, IsBoolean } from 'class-validator';
+import { IsOptional, IsString, IsEnum, IsNumberString, IsBooleanString, IsIn, IsBoolean, MaxLength } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { ListingType, PartCategory, PartCondition } from '@prisma/client';
+import { SEARCH_QUERY_MAX_LENGTH } from '../../search/dto/search-query.dto';
 import { DEAL_TYPE_BY_SECTION, DEAL_TYPE_INVALID_MESSAGE } from '../../common/options';
 
 export class QueryPartsDto {
   @IsOptional()
   @IsString()
+  @MaxLength(SEARCH_QUERY_MAX_LENGTH)
   search?: string;
 
   @IsOptional()

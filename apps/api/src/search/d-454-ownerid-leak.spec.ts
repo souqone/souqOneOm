@@ -1,6 +1,7 @@
 import { SearchService } from './search.service';
 import { SearchDocument, stripServerOnlyFields } from './search-documents';
 import { createTypedMock } from '../../test/helpers/mock-factory';
+import { noKnownMake, prismaWhereVisible } from '../../test/helpers/search-mocks';
 import { RedisService } from '../redis/redis.service';
 
 /** Nobody is connected. */
@@ -76,7 +77,7 @@ describe('D-454: ownerId leak & isOwn boolean guarantee', () => {
     });
 
     it('single index search (entityType set) has no ownerId anywhere and emits boolean isOwn', async () => {
-      const service = new SearchService(makeMeiliMock() as never, {} as never, {} as never, redis);
+      const service = new SearchService(makeMeiliMock(), prismaWhereVisible(), noKnownMake, redis);
       const res = (await service.search({ q: 'Skoda', entityType: 'listings' })) as {
         items: Record<string, unknown>[];
       };
@@ -86,7 +87,7 @@ describe('D-454: ownerId leak & isOwn boolean guarantee', () => {
     });
 
     it('entityType paging (page 2) has no ownerId anywhere and emits boolean isOwn for viewer', async () => {
-      const service = new SearchService(makeMeiliMock() as never, {} as never, {} as never, redis);
+      const service = new SearchService(makeMeiliMock(), prismaWhereVisible(), noKnownMake, redis);
       const res = (await service.search({ q: 'Skoda', entityType: 'listings', page: 2, limit: 10 }, 'owner-secret-1')) as {
         items: Record<string, unknown>[];
       };
@@ -96,7 +97,7 @@ describe('D-454: ownerId leak & isOwn boolean guarantee', () => {
     });
 
     it('legacy multi-index search has no ownerId anywhere and emits boolean isOwn', async () => {
-      const service = new SearchService(makeMeiliMock() as never, {} as never, {} as never, redis);
+      const service = new SearchService(makeMeiliMock(), prismaWhereVisible(), noKnownMake, redis);
       const res = (await service.search({ q: 'Skoda' })) as {
         items: Record<string, unknown>[];
       };
@@ -109,7 +110,7 @@ describe('D-454: ownerId leak & isOwn boolean guarantee', () => {
     });
 
     it('view=sections has no ownerId anywhere and emits boolean isOwn', async () => {
-      const service = new SearchService(makeMeiliMock() as never, {} as never, {} as never, redis);
+      const service = new SearchService(makeMeiliMock(), prismaWhereVisible(), noKnownMake, redis);
       const res = (await service.search({ q: 'Skoda', view: 'sections' })) as {
         sections: { items: Record<string, unknown>[] }[];
       };
@@ -124,7 +125,7 @@ describe('D-454: ownerId leak & isOwn boolean guarantee', () => {
     });
 
     it('autocomplete has no ownerId anywhere', async () => {
-      const service = new SearchService(makeMeiliMock() as never, {} as never, {} as never, redis);
+      const service = new SearchService(makeMeiliMock(), prismaWhereVisible(), noKnownMake, redis);
       const res = await service.autocomplete('Sk');
       expect(res.length).toBeGreaterThan(0);
       expect(JSON.stringify(res)).not.toContain('"ownerId"');

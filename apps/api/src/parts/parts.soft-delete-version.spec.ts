@@ -417,7 +417,7 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
         createTypedMock<ConstructorParameters<typeof SearchSyncWorker>[1]>(searchServiceMock),
       );
 
-      prismaMock.sparePart.findUnique.mockResolvedValueOnce({
+      prismaMock.sparePart.findUnique.mockResolvedValue({
         ...mockPart,
         deletedAt: new Date(),
       });

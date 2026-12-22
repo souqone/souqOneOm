@@ -34,6 +34,7 @@ import { AdminUsersService } from '../admin-users/admin-users.service';
 import { maskEmail, maskPhone } from '../admin-users/utils/pii-masker.util';
 import { NotificationsService } from '../notifications/notifications.service';
 import { ENTITY_TYPES, EntityType } from '../common/constants/entity-types.constants';
+import { visibilityCachePatterns } from '../common/constants/owner-visibility.registry';
 import { CHAT_EVENTS } from '../chat/chat.events';
 import { normalizeArabicText } from '../common/utils/normalize-arabic-text.util';
 import { isPrismaUniqueError } from '../common/utils/prisma-error.util';
@@ -1463,30 +1464,8 @@ export class AdminModerationService {
   ): Promise<void> {
     if (!this.redis) return;
     try {
-      switch (model) {
-        case 'listing':
-          await this.redis.del(`listing:${id}`);
-          await this.redis.delPattern('listings:*');
-          break;
-        case 'busListing':
-          await this.redis.del(`bus:detail:${id}`);
-          await this.redis.delPattern('bus:list:*');
-          await this.redis.delPattern('bus:similar:*');
-          break;
-        case 'carService':
-          await this.redis.del(`service:detail:${id}`);
-          await this.redis.delPattern('service:list:*');
-          await this.redis.delPattern('service:similar:*');
-          break;
-        case 'equipmentListing':
-          await this.redis.delPattern('equipment:*');
-          break;
-        case 'operatorListing':
-          await this.redis.delPattern('operator:*');
-          break;
-        case 'sparePart':
-          await this.redis.delPattern('parts:*');
-          break;
+      for (const pattern of visibilityCachePatterns(model)) {
+        await this.redis.delPattern(pattern);
       }
     } catch (err) {
       this.logger.warn(

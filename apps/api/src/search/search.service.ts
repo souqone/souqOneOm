@@ -24,6 +24,8 @@ import {
   buildVisibleWhere,
   getOwnerFieldForIndex,
 } from './search-visibility';
+import { findVisibleIds } from './search-source';
+import { containsText, operatorsTextWhere, partsTextWhere, searchWords, withExactNumbers } from './search-text';
 
 // Re-exported: many modules and specs import these from the search service.
 export { INDEXES, INDEX_TO_DELEGATE, getOwnerRelationForDelegate } from './search-visibility';
@@ -40,7 +42,7 @@ type SearchDelegate = {
 
 /** One index result of a Meilisearch multi-search. */
 interface MeiliIndexResult {
-  indexUid: string;
+  indexUid: SearchableIndex;
   hits: Record<string, unknown>[];
   estimatedTotalHits?: number;
   processingTimeMs?: number;
@@ -50,6 +52,9 @@ interface MeiliIndexResult {
 export const SECTION_LIMIT_DEFAULT = 6;
 export const SECTION_LIMIT_MAX = 20;
 const LEGACY_LIMIT_DEFAULT = 20;
+
+/** Longest wait for one index write during a full reindex. */
+const REINDEX_TASK_TIMEOUT_MS = 60_000;
 
 /**
  * Escape a user-supplied value for use inside a double-quoted Meilisearch filter string.
@@ -81,7 +86,7 @@ export const INDEX_CONFIGS: Record<IndexName, IndexConfig> = {
     sortableAttributes: ['price', 'createdAt', 'year', 'mileage', 'viewCount'],
   },
   parts: {
-    searchableAttributes: ['title', 'description', 'partNumber', 'compatibleMakes'],
+    searchableAttributes: ['title', 'partNumber', 'compatibleMakes', 'compatibleModels', 'description'],
     filterableAttributes: ['price', 'partCategory', 'dealType', 'condition', 'compatibleMakes', 'governorateId', 'wilayaId', 'status', 'isOriginal', 'hasWarranty', 'compatibleVehicleTypes', 'ownerId'],
     sortableAttributes: ['price', 'createdAt'],
   },
@@ -106,7 +111,7 @@ export const INDEX_CONFIGS: Record<IndexName, IndexConfig> = {
     sortableAttributes: ['price', 'dailyPrice', 'createdAt', 'viewCount'],
   },
   operators: {
-    searchableAttributes: ['title', 'description'],
+    searchableAttributes: ['title', 'user.displayName', 'searchTerms', 'description'],
     filterableAttributes: ['operatorType', 'governorateId', 'wilayaId', 'status', 'dailyRate', 'hourlyRate', 'isAvailableForWork', 'ownerId'],
     sortableAttributes: ['dailyRate', 'hourlyRate', 'createdAt', 'viewCount', 'isAvailableForWork'],
   },
@@ -156,15 +161,16 @@ export function supportsRequestedFilters(indexName: IndexName, dto: SearchQueryD
   return true;
 }
 
-/** Text columns matched by the PostgreSQL fallback (same as before D-452). */
-const FALLBACK_TEXT_FIELDS: Record<SearchableIndex, readonly string[]> = {
+/** Text columns matched by the PostgreSQL fallback; parts and operators have their own rule in search-text. */
+const FALLBACK_TEXT_FIELDS: Record<Exclude<SearchableIndex, 'parts' | 'operators'>, readonly string[]> = {
   listings: ['title', 'description', 'make', 'model'],
-  parts: ['title', 'description'],
   services: ['title', 'description'],
   buses: ['title', 'description', 'make', 'model'],
   equipment: ['title', 'description', 'make', 'model'],
-  operators: ['title', 'description'],
 };
+
+/** Most listings one text can narrow a section list to (Meilisearch's own default ceiling). */
+const MATCHING_IDS_LIMIT = 1000;
 
 /** Who is searching: block filter + isOwn (anonymous: none). */
 interface ViewerContext {
@@ -197,6 +203,25 @@ export class SearchService implements OnModuleInit {
     if (!viewerId) return ANONYMOUS;
     const blockedOwnerIds = (await this.userBlocks?.getBlockedIdsByBlocker(viewerId)) ?? [];
     return { viewerId, blockedOwnerIds };
+  }
+
+  /**
+   * One index result as the client gets it. The index follows a hide, a delete or a sale by a
+   * second or two (longer after an outage), so a hit is returned only while its listing is visible.
+   */
+  private async toVisibleHits(
+    result: MeiliIndexResult,
+    indexName: SearchableIndex,
+    viewer: ViewerContext,
+  ): Promise<{ items: SearchDocument[]; total: number }> {
+    const found = result.estimatedTotalHits ?? 0;
+    if (result.hits.length === 0) return { items: [], total: found };
+    const visibleIds = await findVisibleIds(this.prisma, indexName, result.hits.map((hit) => String(hit.id)));
+    const visibleHits = result.hits.filter((hit) => visibleIds.has(String(hit.id)));
+    return {
+      items: await this.toResponseHits(visibleHits, indexName, viewer),
+      total: found - (result.hits.length - visibleHits.length),
+    };
   }
 
   /**
@@ -452,11 +477,7 @@ export class SearchService implements OnModuleInit {
       const sections = await Promise.all(
         results.map(async (result) => {
           maxProcessingTime = Math.max(maxProcessingTime, result.processingTimeMs ?? 0);
-          return {
-            entityType: result.indexUid,
-            items: await this.toResponseHits(result.hits, result.indexUid, viewer),
-            total: result.estimatedTotalHits ?? 0,
-          };
+          return { entityType: result.indexUid, ...(await this.toVisibleHits(result, result.indexUid, viewer)) };
         }),
       );
       return { sections, meta: { processingTimeMs: maxProcessingTime } };
@@ -484,14 +505,15 @@ export class SearchService implements OnModuleInit {
     try {
       const index = this.meili.index(indexName);
       const result = await index.search(q, params);
+      const { items, total } = await this.toVisibleHits(result, indexName, viewer);
 
       return {
-        items: await this.toResponseHits(result.hits, indexName, viewer),
+        items,
         meta: {
-          total: result.estimatedTotalHits ?? 0,
+          total,
           page,
           limit,
-          totalPages: Math.ceil((result.estimatedTotalHits ?? 0) / limit),
+          totalPages: Math.ceil(total / limit),
           processingTimeMs: result.processingTimeMs,
         },
       };
@@ -517,24 +539,16 @@ export class SearchService implements OnModuleInit {
       );
 
       const multiResult = await this.meili.multiSearch({ queries });
-
-      // Merge results
-      let allHits: any[] = [];
-      let totalEstimate = 0;
-      let maxProcessingTime = 0;
-
-      for (const result of multiResult.results) {
-        const hits = await this.toResponseHits(result.hits, result.indexUid, viewer);
-        allHits = allHits.concat(hits);
-        totalEstimate += result.estimatedTotalHits ?? 0;
-        maxProcessingTime = Math.max(maxProcessingTime, result.processingTimeMs ?? 0);
-      }
-
-      // Legacy flat "all": hits concatenated per index, then cut (known gap, replaced by view=sections).
-      allHits = allHits.slice(0, limit);
+      const results: MeiliIndexResult[] = multiResult.results;
+      const perIndex = await Promise.all(
+        results.map((result) => this.toVisibleHits(result, result.indexUid, viewer)),
+      );
+      const totalEstimate = perIndex.reduce((sum, { total }) => sum + total, 0);
+      const maxProcessingTime = Math.max(0, ...results.map((result) => result.processingTimeMs ?? 0));
 
       return {
-        items: allHits,
+        // Legacy flat "all": hits concatenated per index, then cut (known gap, replaced by view=sections).
+        items: perIndex.flatMap(({ items }) => items).slice(0, limit),
         meta: {
           total: totalEstimate,
           page,
@@ -571,21 +585,55 @@ export class SearchService implements OnModuleInit {
     return (this.prisma as unknown as Record<string, SearchDelegate>)[INDEX_TO_DELEGATE[indexName]];
   }
 
+  /**
+   * Ids of the visible listings whose text matches, for the `search` of a section list: the list
+   * keeps its own filters, order and paging in PostgreSQL. Null when Meilisearch cannot answer.
+   *
+   * The list is not ordered by how well the text matches, so a part number one digit away would
+   * sit above the right one: such numbers count only when nothing has the number as written.
+   */
+  async matchingIds(indexName: SearchableIndex, text: string): Promise<string[] | null> {
+    if (!this.meili) return null;
+    try {
+      const exactNumbers = withExactNumbers(text);
+      const exactIds = await this.idsMatching(indexName, exactNumbers);
+      return exactIds.length > 0 || exactNumbers === text ? exactIds : await this.idsMatching(indexName, text);
+    } catch (err) {
+      this.logger.warn(`Meilisearch failed for ${indexName} list text, falling back to PostgreSQL: ${String(err)}`);
+      return null;
+    }
+  }
+
+  private async idsMatching(indexName: SearchableIndex, text: string): Promise<string[]> {
+    const result: MeiliIndexResult = await this.meili.index(indexName).search(text, {
+      limit: MATCHING_IDS_LIMIT,
+      filter: ACTIVE_FILTER,
+      attributesToRetrieve: ['id'],
+      matchingStrategy: 'all',
+    });
+    return result.hits.map((hit) => String(hit.id));
+  }
+
+  private async fallbackTextWhere(indexName: SearchableIndex, q: string): Promise<object> {
+    if (searchWords(q).length === 0) return {};
+    if (indexName === INDEXES.PARTS) return partsTextWhere(q, this.partMakesNormalizer);
+    if (indexName === INDEXES.OPERATORS) return operatorsTextWhere(q);
+    const fields = FALLBACK_TEXT_FIELDS[indexName];
+    return { AND: searchWords(q).map((word) => ({ OR: fields.map((field) => ({ [field]: containsText(word) })) })) };
+  }
+
   /** PostgreSQL `where` = the shared visibility rule + text + the filters this index supports. */
-  private buildFallbackWhere(
+  private async buildFallbackWhere(
     indexName: SearchableIndex,
     q: string,
     dto: SearchQueryDto,
     viewer: ViewerContext,
     resolvedPartsMake?: string | null,
-  ): Record<string, unknown> {
+  ): Promise<Record<string, unknown>> {
     const s = FILTER_SUPPORT[indexName];
-    const words = q.trim().split(/\s+/).filter(Boolean);
     const where: Record<string, unknown> = {
       ...buildVisibleWhere(indexName),
-      AND: words.map((w) => ({
-        OR: FALLBACK_TEXT_FIELDS[indexName].map((field) => ({ [field]: { contains: w, mode: 'insensitive' } })),
-      })),
+      ...(await this.fallbackTextWhere(indexName, q)),
     };
     if (dto.governorateId !== undefined) where.governorateId = dto.governorateId;
     if (dto.wilayaId !== undefined) where.wilayaId = dto.wilayaId;
@@ -624,7 +672,7 @@ export class SearchService implements OnModuleInit {
     let items: Record<string, unknown>[] = [];
     let total = 0;
     const model = this.delegateFor(indexName);
-    const where = this.buildFallbackWhere(indexName, q, dto, viewer, resolvedPartsMake);
+    const where = await this.buildFallbackWhere(indexName, q, dto, viewer, resolvedPartsMake);
 
     try {
       const [data, count] = await Promise.all([
@@ -769,7 +817,7 @@ export class SearchService implements OnModuleInit {
       });
       const docs = rows.map((row) => buildSearchDocument(indexName, row));
       if (docs.length > 0) {
-        await this.meili.index(indexName).addDocuments(docs);
+        await this.writeDocuments(indexName, docs);
       }
       counts[indexName] = docs.length;
     }
@@ -795,12 +843,20 @@ export class SearchService implements OnModuleInit {
       createdAt: j.createdAt.getTime(),
     }));
     if (jobDocs.length > 0) {
-      await this.meili.index(INDEXES.JOBS).addDocuments(jobDocs);
+      await this.writeDocuments(INDEXES.JOBS, jobDocs);
     }
     counts.jobs = jobDocs.length;
 
     this.logger.log(`🔄 Reindex complete: ${JSON.stringify(counts)}`);
     return { message: 'Reindex complete', counts };
+  }
+
+  /** Waits for the write, so the stale check after a reindex sees every document it added. */
+  private async writeDocuments(indexName: IndexName, documents: SearchDocument[]): Promise<void> {
+    const task = await this.meili.index(indexName).addDocuments(documents).waitTask({ timeout: REINDEX_TASK_TIMEOUT_MS });
+    if (task.status !== 'succeeded') {
+      throw new Error(`Reindex of "${indexName}" ended with status ${task.status}`);
+    }
   }
 
   // ══════════════════════════════════════════

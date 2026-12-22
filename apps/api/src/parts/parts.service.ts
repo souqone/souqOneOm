@@ -42,6 +42,8 @@ import {
 } from '../common/utils/similar-listings.util';
 import { incrementViewCount } from '../common/utils/view-count.helper';
 import { PartMakesNormalizer } from './part-makes.normalizer';
+import { SearchService } from '../search/search.service';
+import { partsTextWhere } from '../search/search-text';
 import { assertSectionDealType, MAX_IMAGES_BY_SECTION } from '../common/options';
 import { executeOwnerStatusCommand } from '../common/listing-status/owner-status-write';
 
@@ -59,6 +61,7 @@ export class PartsService {
     private readonly redis?: RedisService,
     @Optional() private readonly userBlocks?: UserBlocksService,
     @Optional() private readonly contentFilter?: ContentFilterService,
+    @Optional() private readonly search?: SearchService,
   ) {}
 
   private async invalidateCache() {
@@ -210,16 +213,11 @@ export class PartsService {
       : [];
 
     const where: Prisma.SparePartWhereInput = { status: 'ACTIVE', hiddenByOwnerStatus: false, hiddenByModeration: false, deletedAt: null };
-    if (blockedIds.length > 0) {
-      where.AND = [{ sellerId: { notIn: blockedIds } }];
-    }
-
-    if (query.search) {
-      where.OR = [
-        { title: { contains: query.search, mode: 'insensitive' } },
-        { description: { contains: query.search, mode: 'insensitive' } },
-      ];
-    }
+    const and: Prisma.SparePartWhereInput[] = [];
+    if (blockedIds.length > 0) and.push({ sellerId: { notIn: blockedIds } });
+    const text = query.search?.trim();
+    if (text) and.push(await this.textWhere(text));
+    if (and.length > 0) where.AND = and;
     if (query.partCategory) where.partCategory = query.partCategory;
     if (query.dealType) {
       assertSectionDealType('parts', query.dealType);
@@ -279,6 +277,12 @@ export class PartsService {
       items: items.map((item) => stripModerationFields(item as unknown as Record<string, unknown>)),
       meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
     };
+  }
+
+  /** Meilisearch decides which parts match a text; PostgreSQL when it is unavailable. */
+  private async textWhere(text: string): Promise<Prisma.SparePartWhereInput> {
+    const ids = await this.search?.matchingIds('parts', text);
+    return ids ? { id: { in: ids } } : partsTextWhere(text, this.partMakesNormalizer);
   }
 
   async findSimilar(id: string, limit = 8, viewer?: VisibilityViewer | string | null) {

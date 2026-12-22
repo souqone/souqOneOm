@@ -37,6 +37,8 @@ import { OperatorViewCounterService } from './operator-view-counter.service';
 import { RedisService } from '../redis/redis.service';
 import { UserBlocksService } from '../moderation/user-blocks.service';
 import { ContentFilterService } from '../moderation/content-filter.service';
+import { SearchService } from '../search/search.service';
+import { operatorsTextWhere } from '../search/search-text';
 
 @Injectable()
 export class OperatorsService {
@@ -52,6 +54,7 @@ export class OperatorsService {
     private readonly redis: RedisService,
     @Optional() private readonly userBlocks?: UserBlocksService,
     @Optional() private readonly contentFilter?: ContentFilterService,
+    @Optional() private readonly search?: SearchService,
   ) {}
 
   private async resolveOnlineUserIds(userIds: string[]): Promise<Set<string>> {
@@ -175,9 +178,11 @@ export class OperatorsService {
       ? (await this.userBlocks?.getBlockedIdsByBlocker(viewerId)) ?? []
       : [];
     const where: Prisma.OperatorListingWhereInput = { status: 'ACTIVE', hiddenByOwnerStatus: false, hiddenByModeration: false };
-    if (blockedIds.length > 0) {
-      where.AND = [{ userId: { notIn: blockedIds } }];
-    }
+    const and: Prisma.OperatorListingWhereInput[] = [];
+    if (blockedIds.length > 0) and.push({ userId: { notIn: blockedIds } });
+    const text = q.search?.trim();
+    if (text) and.push(await this.textWhere(text));
+    if (and.length > 0) where.AND = and;
     if (q.operatorType) where.operatorType = q.operatorType;
     if (q.equipmentType) where.equipmentTypes = { has: q.equipmentType };
     if (q.isPriceNegotiable === true) where.isPriceNegotiable = true;
@@ -185,13 +190,6 @@ export class OperatorsService {
     if (q.governorateId) where.governorateId = q.governorateId;
     if (q.wilayaId) where.wilayaId = q.wilayaId;
     if (q.userId) where.userId = q.userId;
-
-    if (q.search) {
-      where.OR = [
-        { title: { contains: q.search, mode: 'insensitive' } },
-        { description: { contains: q.search, mode: 'insensitive' } },
-      ];
-    }
 
     if (q.minDailyRate !== undefined || q.maxDailyRate !== undefined) {
       where.dailyRate = {
@@ -245,6 +243,12 @@ export class OperatorsService {
       isOnline: onlineUserIds.has(item.userId),
     }));
     return { items: itemsWithPresence, meta: { total, page, limit, totalPages: Math.ceil(total / limit) } };
+  }
+
+  /** Meilisearch decides which operators match a text; PostgreSQL when it is unavailable. */
+  private async textWhere(text: string): Promise<Prisma.OperatorListingWhereInput> {
+    const ids = await this.search?.matchingIds('operators', text);
+    return ids ? { id: { in: ids } } : operatorsTextWhere(text);
   }
 
   async findOne(id: string, viewer?: VisibilityViewer | string | null, ip?: string) {
