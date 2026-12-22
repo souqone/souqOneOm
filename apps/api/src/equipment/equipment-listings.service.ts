@@ -334,7 +334,9 @@ export class EquipmentListingsService {
 
     const [items, total] = await this.prisma.$transaction([
       this.prisma.equipmentListing.findMany({
-        where, orderBy, skip: (page - 1) * limit, take: limit,
+        where, skip: (page - 1) * limit, take: limit,
+        // The id keeps pages stable on ties.
+        orderBy: [orderBy, { id: 'desc' }],
         include: {
           user: { select: USER_SELECT },
           ...LIST_FIRST_IMAGE_AND_COUNT_INCLUDE,
@@ -489,7 +491,8 @@ export class EquipmentListingsService {
         where,
         skip,
         take: limit,
-        orderBy: { createdAt: 'desc' },
+        // The id keeps pages stable on ties.
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         include: {
           ...LIST_FIRST_IMAGE_AND_COUNT_INCLUDE,
           governorateRef: true,

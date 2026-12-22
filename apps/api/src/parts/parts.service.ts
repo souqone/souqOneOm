@@ -258,7 +258,8 @@ export class PartsService {
         where,
         skip,
         take: limit,
-        orderBy,
+        // The id keeps pages stable on ties.
+        orderBy: [orderBy, { id: 'desc' }],
         include: {
           seller: { select: USER_SELECT },
           ...LIST_FIRST_IMAGE_AND_COUNT_INCLUDE,
