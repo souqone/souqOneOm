@@ -3,6 +3,7 @@ import { plainToInstance } from 'class-transformer';
 import { SearchQueryDto } from './dto/search-query.dto';
 import { SearchService } from './search.service';
 import { createMockPrisma, createTypedMock } from '../../test/helpers/mock-factory';
+import { prismaWhereVisible } from '../../test/helpers/search-mocks';
 import { PartMakesNormalizer } from '../parts/part-makes.normalizer';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
@@ -34,7 +35,7 @@ function setup() {
   const getOnlineUserIds = jest.fn(async (_ids: string[]) => new Set(['owner-online']));
   const service = new SearchService(
     { index: () => ({ search }), multiSearch },
-    createMockPrisma<PrismaService>({}),
+    prismaWhereVisible(),
     createTypedMock<PartMakesNormalizer>(),
     createTypedMock<RedisService>({ getOnlineUserIds }),
   );

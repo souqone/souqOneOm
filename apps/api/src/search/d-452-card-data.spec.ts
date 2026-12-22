@@ -13,8 +13,10 @@ import { UpdateServiceDto } from '../services/dto/update-service.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { partialDto } from '../../test/helpers/dto-builders';
 import { createMockPrisma, createTypedMock } from '../../test/helpers/mock-factory';
+import { capturingMeili, noKnownMake, prismaWhereVisible } from '../../test/helpers/search-mocks';
 import { PaymentsCronService } from '../payments/payments-cron.service';
 import { PaymentActivationService } from '../payments/payment-activation.service';
+import { UserBlocksService } from '../moderation/user-blocks.service';
 import { RedisService } from '../redis/redis.service';
 
 const FORBIDDEN = [
@@ -67,7 +69,7 @@ const FIXTURES: Record<SearchableIndex, Record<string, unknown>> = {
     isPriceNegotiable: true, isPremium: false,
   },
   operators: {
-    ...BASE, ...LOCATION, id: 'o1', title: 'Driver', userId: 'owner-1', operatorType: 'DRIVER', experienceYears: 7,
+    ...BASE, ...LOCATION, id: 'o1', title: 'Driver', userId: 'owner-1', operatorType: 'DRIVER', specializations: ['حفر'], equipmentTypes: ['EXCAVATOR'], experienceYears: 7,
     dailyRate: dec('25'), hourlyRate: null, isPriceNegotiable: false, profileImageUrl: 'https://img/p.jpg',
     user: { displayName: 'Ali', avatarUrl: 'https://img/a.jpg', isVerified: true },
   },
@@ -96,18 +98,6 @@ function prismaWith(index: SearchableIndex, row: Record<string, unknown>) {
   };
   mock.user = { findUnique: jest.fn().mockResolvedValue({ status: 'ACTIVE' }) };
   return mock;
-}
-
-function capturingMeili() {
-  const added: Record<string, unknown[]> = {};
-  return {
-    added,
-    index: (name: string) => ({
-      addDocuments: jest.fn(async (docs: unknown[]) => {
-        added[name] = [...(added[name] ?? []), ...docs];
-      }),
-    }),
-  };
 }
 
 describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
@@ -175,7 +165,7 @@ describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
         })),
         index: () => ({ search: jest.fn().mockRejectedValue(new Error('down')) }),
       };
-      const service = new SearchService(meili, prismaWith('parts', FIXTURES.parts) as never, {} as never, createTypedMock<RedisService>());
+      const service = new SearchService(meili, createMockPrisma<PrismaService>(prismaWith('parts', FIXTURES.parts)), noKnownMake, createTypedMock<RedisService>());
       const legacy = (await service.search({ q: 't' })) as { items: Record<string, unknown>[] };
       const sections = (await service.search({ q: 't', view: 'sections' })) as { sections: { items: Record<string, unknown>[] }[] };
       const fallback = (await service.search({ q: 't', entityType: 'parts' })) as { items: Record<string, unknown>[] };
@@ -207,31 +197,31 @@ describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
       })),
     });
     const nobodyOnline = createTypedMock<RedisService>({ getOnlineUserIds: async () => new Set<string>() });
-    const blocks = (ids: string[]) => ({ getBlockedIdsByBlocker: jest.fn().mockResolvedValue(ids) });
+    const blocks = (ids: string[]) => createTypedMock<UserBlocksService>({ getBlockedIdsByBlocker: async () => ids });
     const filtersOf = (meili: ReturnType<typeof meiliEcho>) =>
       (meili.multiSearch.mock.calls[0][0].queries as Q[]).map((q) => q.filter ?? '');
 
     it('blocked owners are excluded in search and autocomplete (escaped)', async () => {
       const searchMeili = meiliEcho();
-      await new SearchService(searchMeili, {} as never, {} as never, nobodyOnline, blocks(['bad"1']) as never).search({ q: 'x' }, 'viewer-1');
+      await new SearchService(searchMeili, prismaWhereVisible(), noKnownMake, nobodyOnline, blocks(['bad"1'])).search({ q: 'x' }, 'viewer-1');
       expect(filtersOf(searchMeili).every((f) => f.includes('ownerId NOT IN ["bad\\"1"]'))).toBe(true);
 
       const autoMeili = meiliEcho();
-      await new SearchService(autoMeili, {} as never, {} as never, nobodyOnline, blocks(['bad']) as never).autocomplete('x', 8, 'viewer-1');
+      await new SearchService(autoMeili, prismaWhereVisible(), noKnownMake, nobodyOnline, blocks(['bad'])).autocomplete('x', 8, 'viewer-1');
       expect(filtersOf(autoMeili).every((f) => f.includes('ownerId NOT IN ["bad"]'))).toBe(true);
     });
 
     it('fallback excludes blocked owners with notIn on the owner column', async () => {
       const prisma = prismaWith('services', FIXTURES.services);
       const meili = { index: () => ({ search: jest.fn().mockRejectedValue(new Error('down')) }) };
-      await new SearchService(meili, prisma as never, {} as never, createTypedMock<RedisService>(), blocks(['bad']) as never).search({ entityType: 'services' }, 'viewer-1');
+      await new SearchService(meili, createMockPrisma<PrismaService>(prisma), noKnownMake, createTypedMock<RedisService>(), blocks(['bad'])).search({ entityType: 'services' }, 'viewer-1');
       const delegate = prisma.carService as { findMany: jest.Mock };
       expect(delegate.findMany.mock.calls[0][0].where.userId).toEqual({ notIn: ['bad'] });
     });
 
     it('isOwn is true only on the viewer hits; anonymous gets isOwn: false', async () => {
       const meili = meiliEcho();
-      const service = new SearchService(meili, {} as never, {} as never, nobodyOnline, blocks([]) as never);
+      const service = new SearchService(meili, prismaWhereVisible(), noKnownMake, nobodyOnline, blocks([]));
       const mine = (await service.search({ q: 'x' }, 'viewer-1')) as { items: Record<string, unknown>[] };
       expect(mine.items.filter((i) => i.isOwn === true).every((i) => String(i.id).endsWith('-mine'))).toBe(true);
       expect(mine.items.some((i) => i.isOwn === false)).toBe(true);
@@ -242,7 +232,7 @@ describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
     it('an empty blocked list adds no filter (never an invalid "NOT IN []")', async () => {
       expect(buildBlockedOwnersFilter([])).toBeNull();
       const meili = meiliEcho();
-      await new SearchService(meili, {} as never, {} as never, nobodyOnline, blocks([]) as never).search({ q: 'x' }, 'viewer-1');
+      await new SearchService(meili, prismaWhereVisible(), noKnownMake, nobodyOnline, blocks([])).search({ q: 'x' }, 'viewer-1');
       expect(filtersOf(meili).some((f) => f.includes('NOT IN'))).toBe(false);
     });
   });

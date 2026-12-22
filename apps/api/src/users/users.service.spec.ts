@@ -1,3 +1,5 @@
+import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
+import { searchSyncOutboxData } from '../search/search-documents';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, ValidationPipe } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
@@ -45,6 +47,8 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
       findUnique: jest.fn(),
       update: jest.fn(),
     },
+    operatorListing: { findUnique: jest.fn() },
+    outboxEvent: { create: jest.fn() },
     $transaction: jest.fn().mockImplementation(async (cb: any) => {
       if (typeof cb === 'function') {
         return cb(mockPrisma);
@@ -87,6 +91,7 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
     process.env = { ...originalEnv, NODE_ENV: 'test', CLOUDINARY_CLOUD_NAME: 'souqone' };
 
     mockPrisma.user.findUnique.mockResolvedValue({ ...mockUser });
+    mockPrisma.operatorListing.findUnique.mockResolvedValue(null);
     mockPrisma.user.update.mockImplementation(({ data }) => {
       return Promise.resolve({
         ...mockUser,
@@ -524,6 +529,36 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
       expect(updateData.phone).toBeUndefined();
       expect(updateData.bio).toBeUndefined();
       expect(updateData.avatarUrl).toBeUndefined();
+    });
+  });
+
+  describe('operator card in search', () => {
+    beforeEach(() => mockPrisma.operatorListing.findUnique.mockResolvedValue({ id: 'operator-1' }));
+
+    it.each([
+      ['a new name', { displayName: 'اسم جديد' }],
+      ['a removed photo', { avatarUrl: null }],
+    ])('is synced again after %s', async (_name, change) => {
+      await service.updateProfile('user-uuid-1', change);
+
+      expect(mockPrisma.outboxEvent.create).toHaveBeenCalledWith(
+        searchSyncOutboxData(ENTITY_TYPES.OPERATOR_LISTING, 'operator-1'),
+      );
+    });
+
+    it('is left alone when nothing it shows changed', async () => {
+      await service.updateProfile('user-uuid-1', { displayName: mockUser.displayName, bio: 'نبذة جديدة' });
+
+      expect(mockPrisma.operatorListing.findUnique).not.toHaveBeenCalled();
+      expect(mockPrisma.outboxEvent.create).not.toHaveBeenCalled();
+    });
+
+    it('writes nothing for an account without an operator listing', async () => {
+      mockPrisma.operatorListing.findUnique.mockResolvedValue(null);
+
+      await service.updateProfile('user-uuid-1', { displayName: 'اسم جديد' });
+
+      expect(mockPrisma.outboxEvent.create).not.toHaveBeenCalled();
     });
   });
 

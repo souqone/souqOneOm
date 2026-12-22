@@ -17,7 +17,9 @@ import {
   getOwnerRelationForDelegate,
   isVisibleForSearch,
 } from './search-visibility';
-import { createTypedMock } from '../../test/helpers/mock-factory';
+import { createMockPrisma, createTypedMock } from '../../test/helpers/mock-factory';
+import { noKnownMake, prismaWhereVisible } from '../../test/helpers/search-mocks';
+import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 
 type Query = { indexUid: string; filter?: string; limit?: number };
@@ -172,7 +174,7 @@ describe('D-452 commit 1: search safety and correctness', () => {
     it.each([...SEARCHABLE_INDEXES])('%s fallback hit has only whitelisted fields', async (index) => {
       const row: Record<string, unknown> = {
         id: 'r1', title: 'T', description: 'D', status: 'ACTIVE', createdAt: new Date(1000),
-        images: [{ url: 'https://img/1.jpg' }],
+        images: [{ url: 'https://img/1.jpg' }], specializations: [], equipmentTypes: [], operatorType: 'DRIVER',
       };
       for (const f of FORBIDDEN) row[f] = `secret-${f}`;
       const prisma = prismaMock();
@@ -180,7 +182,7 @@ describe('D-452 commit 1: search safety and correctness', () => {
       delegate.findMany.mockResolvedValue([row]);
       delegate.count.mockResolvedValue(1);
       const meili = { index: () => ({ search: jest.fn().mockRejectedValue(new Error('down')) }) };
-      const result = await new SearchService(meili, prisma as never, {} as never, redis).search({ q: 'T', entityType: index });
+      const result = await new SearchService(meili, createMockPrisma<PrismaService>(prisma), noKnownMake, redis).search({ q: 'T', entityType: index });
       const items = (result as { items: Record<string, unknown>[] }).items;
       expect(items).toHaveLength(1);
       for (const f of FORBIDDEN) expect(items[0]).not.toHaveProperty(f);
@@ -221,7 +223,7 @@ describe('D-452 commit 1: search safety and correctness', () => {
   describe('(f) view=sections', () => {
     it('returns one section per index with its own total, default limit 6', async () => {
       const meili = meiliMock(42);
-      const result = await new SearchService(meili, prismaMock() as never, {} as never, redis).search({ q: 'x', view: 'sections' });
+      const result = await new SearchService(meili, prismaWhereVisible(), noKnownMake, redis).search({ q: 'x', view: 'sections' });
       expect(Object.keys(result).sort()).toEqual(['meta', 'sections']);
       const { sections, meta } = result as {
         sections: { entityType: string; items: unknown[]; total: number }[];

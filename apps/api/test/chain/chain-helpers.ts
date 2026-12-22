@@ -121,7 +121,7 @@ function waitForBullJob(
   });
 }
 
-async function waitForMeiliTasks(meili: MeiliSearch, timeoutMs = 20000): Promise<void> {
+export async function waitForMeiliTasks(meili: MeiliSearch, timeoutMs = 20000): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     const tasks = await meili.tasks.getTasks({

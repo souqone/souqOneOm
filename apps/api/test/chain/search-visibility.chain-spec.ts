@@ -1,0 +1,471 @@
+import { INestApplication } from '@nestjs/common';
+import { getQueueToken } from '@nestjs/bull';
+import type { Queue } from 'bull';
+import type { MeiliSearch } from 'meilisearch';
+import request from 'supertest';
+import {
+  closeTestApp,
+  createTestApp,
+  getPrisma,
+  getTestBrandAndModel,
+  getValidListingPayload,
+  registerAdmin,
+  uniqueId,
+} from '../setup';
+import { testImageUrl } from '../helpers/test-images';
+import { OutboxRelayService } from '../../src/search/outbox-relay.service';
+import { MEILI_CLIENT } from '../../src/search/meili.provider';
+import { SEARCH_SYNC_JOB_OPTIONS, SEARCH_SYNC_QUEUE } from '../../src/search/search.constants';
+import { FEED_PROJECTION_QUEUE } from '../../src/home-feed/home-feed.constants';
+import { INDEX_TO_DELEGATE, INDEX_TO_ENTITY_TYPE, SearchableIndex } from '../../src/search/search-visibility';
+import type { HomeFeedResponse } from '../../src/home-feed/api/home-feed.contract';
+import { CONTRACT_HEADERS, createChainUser, getSeededLocation, waitForMeiliTasks } from './chain-helpers';
+import { MeiliGate } from './meili-gate';
+
+type Seller = Awaited<ReturnType<typeof createChainUser>>;
+type Location = Awaited<ReturnType<typeof getSeededLocation>>;
+
+interface Listed {
+  id: string;
+}
+
+interface Section {
+  index: SearchableIndex;
+  path: string;
+  payload(location: Location): object | Promise<object>;
+}
+
+const SECTIONS: Section[] = [
+  {
+    index: 'listings',
+    path: '/api/listings',
+    payload: (location) => getValidListingPayload(location),
+  },
+  {
+    index: 'buses',
+    path: '/api/buses',
+    payload: (location) => ({
+      description: 'Clean 30-seat bus ready for operation',
+      dealType: 'SALE',
+      hasContract: false,
+      busType: 'COASTER',
+      make: 'Toyota',
+      model: 'Coaster',
+      year: 2022,
+      capacity: 30,
+      mileage: 50000,
+      condition: 'USED',
+      price: 18000,
+      images: [testImageUrl('bus')],
+      ...location,
+    }),
+  },
+  {
+    index: 'equipment',
+    path: '/api/equipment',
+    payload: (location) => ({
+      description: 'Excavator in working condition in Muscat',
+      equipmentType: 'EXCAVATOR',
+      dealType: 'SALE',
+      make: 'Caterpillar',
+      model: '320D',
+      year: 2022,
+      condition: 'USED',
+      price: 25000,
+      images: [testImageUrl('eq')],
+      ...location,
+    }),
+  },
+  {
+    index: 'operators',
+    path: '/api/operators',
+    payload: (location) => ({
+      description: 'Experienced operator available in Muscat',
+      operatorType: 'OPERATOR',
+      experienceYears: 5,
+      equipmentTypes: ['EXCAVATOR'],
+      specializations: ['تسوية أراضي'],
+      certifications: ['HEAVY_LICENSE'],
+      dailyRate: 35,
+      ...location,
+    }),
+  },
+  {
+    index: 'parts',
+    path: '/api/parts',
+    payload: (location) => ({
+      description: 'Original part in its box',
+      partCategory: 'BRAKES',
+      dealType: 'SALE',
+      condition: 'NEW',
+      partNumber: '04465-33471',
+      isOriginal: true,
+      price: 45,
+      compatibleMakes: ['Toyota'],
+      compatibleModels: ['كامري'],
+      images: [testImageUrl('part')],
+      ...location,
+    }),
+  },
+  {
+    index: 'services',
+    path: '/api/services',
+    payload: (location) => ({
+      description: 'Full periodic maintenance and oil change',
+      serviceType: 'MAINTENANCE',
+      providerType: 'WORKSHOP',
+      providerName: 'Al Noor Garage',
+      specializations: ['OIL_AND_FILTERS'],
+      priceFrom: 15,
+      images: [testImageUrl('service')],
+      ...location,
+    }),
+  },
+];
+
+const sectionOf = (index: SearchableIndex): Section => {
+  const section = SECTIONS.find((candidate) => candidate.index === index);
+  if (!section) throw new Error(`No section for ${index}`);
+  return section;
+};
+
+const EVERYWHERE = { index: true, search: true, sections: true, suggestions: true, list: true, homeFeed: true };
+const NOWHERE = { index: false, search: false, sections: false, suggestions: false, list: false, homeFeed: false };
+
+describe('Chain Test — a listing nobody may see is not found anywhere (Real Meilisearch)', () => {
+  const realMeiliHost = process.env.MEILI_HOST;
+  let gate: MeiliGate;
+  let app: INestApplication;
+  let location: Location;
+  let admin: Awaited<ReturnType<typeof registerAdmin>>;
+
+  beforeAll(async () => {
+    if (!realMeiliHost) throw new Error('MEILI_HOST is not set: chain tests need a real Meilisearch');
+    gate = new MeiliGate(new URL(realMeiliHost));
+    await gate.open();
+    process.env.MEILI_HOST = gate.url;
+    app = await createTestApp({ useRealMeili: true, enforceClientContract: true });
+    location = await getSeededLocation(getPrisma());
+    await getTestBrandAndModel();
+    admin = await registerAdmin();
+  });
+
+  afterAll(async () => {
+    await closeTestApp();
+    await gate.close();
+    process.env.MEILI_HOST = realMeiliHost;
+  });
+
+  afterEach(() => gate.open());
+
+  const http = () => request(app.getHttpServer());
+  const searchQueue = () => app.get<Queue>(getQueueToken(SEARCH_SYNC_QUEUE));
+
+  async function waitForEmptyQueues(timeoutMs = 60_000): Promise<void> {
+    const queues = [searchQueue(), app.get<Queue>(getQueueToken(FEED_PROJECTION_QUEUE))];
+    const deadline = Date.now() + timeoutMs;
+    for (;;) {
+      const counts = await Promise.all(queues.map((queue) => queue.getJobCounts()));
+      if (counts.every(({ waiting, active, delayed }) => waiting + active + delayed === 0)) return;
+      if (Date.now() > deadline) throw new Error(`Queues still busy: ${JSON.stringify(counts)}`);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  }
+
+  /** Runs every written event through the real relay, queue and worker, up to the applied index write. */
+  async function syncEverything(): Promise<void> {
+    await app.get(OutboxRelayService).processOutboxEvents();
+    await waitForEmptyQueues();
+    await waitForMeiliTasks(app.get<MeiliSearch>(MEILI_CLIENT));
+  }
+
+  async function createListing(section: Section, seller: Seller, extra: object = {}) {
+    const word = `zq${uniqueId().replace(/\W|_/g, '').slice(-12)}`;
+    const response = await http()
+      .post(section.path)
+      .set('Authorization', `Bearer ${seller.accessToken}`)
+      .set(CONTRACT_HEADERS)
+      .send({ ...(await section.payload(location)), title: `${word} للبيع`, ...extra });
+    expect(response.status).toBe(201);
+    const { id }: Listed = response.body;
+    return { id, word };
+  }
+
+  async function idsAt(path: string): Promise<string[]> {
+    const response = await http().get(path).set(CONTRACT_HEADERS).expect(200);
+    const items: Listed[] = response.body.items ?? response.body;
+    return items.map((item) => item.id);
+  }
+
+  async function isIndexed(index: SearchableIndex, id: string): Promise<boolean> {
+    const found = await app
+      .get<MeiliSearch>(MEILI_CLIENT)
+      .index(index)
+      .getDocuments<Listed>({ limit: 1000, fields: ['id'] });
+    return found.results.some((document) => document.id === id);
+  }
+
+  async function homeFeedIds(): Promise<string[]> {
+    const response = await http().get('/api/home/feed').expect(200);
+    const feed: HomeFeedResponse = response.body;
+    return feed.items.flatMap((entry) =>
+      entry.kind === 'card' ? [entry.id] : entry.strip.items.map((item) => item.id),
+    );
+  }
+
+  /** Every public place that could show the listing. */
+  async function whereFound(section: Section, { id, word }: { id: string; word: string }) {
+    const sectionView = await http().get(`/api/search?q=${word}&view=sections`).set(CONTRACT_HEADERS).expect(200);
+    const sections: { items: Listed[] }[] = sectionView.body.sections;
+    return {
+      index: await isIndexed(section.index, id),
+      search: (await idsAt(`/api/search?q=${word}&entityType=${section.index}`)).includes(id),
+      sections: sections.some(({ items }) => items.some((item) => item.id === id)),
+      suggestions: (await idsAt(`/api/search/autocomplete?q=${word}`)).includes(id),
+      list: (await idsAt(section.path)).includes(id),
+      homeFeed: (await homeFeedIds()).includes(id),
+    };
+  }
+
+  function moderate(section: Section, id: string, command: 'hide' | 'restore') {
+    return http()
+      .post(`/api/admin/listings/${INDEX_TO_DELEGATE[section.index]}/${id}/${command}`)
+      .set('Authorization', `Bearer ${admin.accessToken}`)
+      .send({ reason: 'chain test' })
+      .expect(200);
+  }
+
+  async function deleteAsOwner(section: Section, id: string, seller: Seller): Promise<void> {
+    const response = await http()
+      .delete(`${section.path}/${id}`)
+      .set('Authorization', `Bearer ${seller.accessToken}`)
+      .send({});
+    expect(response.status).toBe(200);
+    if (section.index !== 'operators') return;
+    // An operator is deleted only when an admin approves the owner's request.
+    const { id: requestId }: Listed = response.body.request;
+    await http()
+      .patch(`/api/admin/operators/deletion-requests/${requestId}`)
+      .set('Authorization', `Bearer ${admin.accessToken}`)
+      .send({ decision: 'APPROVED' })
+      .expect(200);
+  }
+
+  describe.each(SECTIONS)('$index', (section) => {
+    it('is found nowhere after the owner deletes it', async () => {
+      const seller = await createChainUser(getPrisma());
+      const listing = await createListing(section, seller);
+      await syncEverything();
+      expect(await whereFound(section, listing)).toEqual(EVERYWHERE);
+
+      await deleteAsOwner(section, listing.id, seller);
+      await syncEverything();
+
+      expect(await whereFound(section, listing)).toEqual(NOWHERE);
+    });
+
+    it('disappears when an admin hides it, before the index has caught up, and comes back when restored', async () => {
+      const listing = await createListing(section, await createChainUser(getPrisma()));
+      await syncEverything();
+      expect(await whereFound(section, listing)).toEqual(EVERYWHERE);
+
+      await moderate(section, listing.id, 'hide');
+      const beforeSync = await whereFound(section, listing);
+      expect(beforeSync).toMatchObject({ index: true, search: false, sections: false, list: false, homeFeed: false });
+      await syncEverything();
+      expect(await whereFound(section, listing)).toEqual(NOWHERE);
+
+      await moderate(section, listing.id, 'restore');
+      await syncEverything();
+      expect(await whereFound(section, listing)).toEqual(EVERYWHERE);
+    });
+  });
+
+  it.each(['listings', 'parts', 'services'] as const)('%s: archived by the owner, then restored', async (index) => {
+    const section = sectionOf(index);
+    const seller = await createChainUser(getPrisma());
+    const listing = await createListing(section, seller);
+    const command = async (name: 'archive' | 'restore') => {
+      const detail = await http()
+        .get(`${section.path}/${listing.id}`)
+        .set('Authorization', `Bearer ${seller.accessToken}`)
+        .expect(200);
+      const { version }: { version: number } = detail.body;
+      const response = await http()
+        .post(`${section.path}/${listing.id}/${name}`)
+        .set('Authorization', `Bearer ${seller.accessToken}`)
+        .set(CONTRACT_HEADERS)
+        .send({ version });
+      expect(response.status).toBeLessThan(300);
+      await syncEverything();
+    };
+    await syncEverything();
+
+    await command('archive');
+    expect(await whereFound(section, listing)).toEqual(NOWHERE);
+
+    await command('restore');
+    expect(await whereFound(section, listing)).toEqual(EVERYWHERE);
+  });
+
+  it('a suspended account takes its listings in all sections with it, and they return with it', async () => {
+    const seller = await createChainUser(getPrisma());
+    const listings = [];
+    for (const section of SECTIONS) listings.push({ section, listing: await createListing(section, seller) });
+    const setAccount = async (command: 'suspend' | 'unsuspend', status: string) => {
+      await http()
+        .post(`/api/admin/users/${seller.user.id}/${command}`)
+        .set('Authorization', `Bearer ${admin.accessToken}`)
+        .send({ reason: 'chain test of the account' })
+        .expect(200);
+      const user = await getPrisma().user.findUnique({ where: { id: seller.user.id } });
+      expect(user?.status).toBe(status);
+      await waitForAccountEvents(listings.length);
+      await syncEverything();
+    };
+    const everyListing = async () => {
+      const places = [];
+      for (const { section, listing } of listings) places.push(await whereFound(section, listing));
+      return places;
+    };
+    await syncEverything();
+
+    await setAccount('suspend', 'SUSPENDED');
+    expect(await everyListing()).toEqual(SECTIONS.map(() => NOWHERE));
+
+    await setAccount('unsuspend', 'ACTIVE');
+    expect(await everyListing()).toEqual(SECTIONS.map(() => EVERYWHERE));
+  });
+
+  /** The listings of an account change in a listener that runs after the admin's request has answered. */
+  async function waitForAccountEvents(count: number): Promise<void> {
+    const deadline = Date.now() + 10_000;
+    while ((await getPrisma().outboxEvent.count({ where: { status: 'PENDING' } })) < count) {
+      if (Date.now() > deadline) throw new Error('The account change wrote no events');
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  }
+
+  describe('events that repeat or arrive in the wrong order', () => {
+    const parts = sectionOf('parts');
+    const deliver = async (id: string, actions: ('UPSERT' | 'DELETE')[]) => {
+      for (const action of actions) {
+        await searchQueue().add(
+          'sync-entity',
+          { entityId: id, entityType: INDEX_TO_ENTITY_TYPE.parts, action },
+          SEARCH_SYNC_JOB_OPTIONS,
+        );
+      }
+      await syncEverything();
+    };
+
+    it('an old update delivered after the hide does not bring the listing back', async () => {
+      const listing = await createListing(parts, await createChainUser(getPrisma()));
+      await syncEverything();
+      await moderate(parts, listing.id, 'hide');
+      await syncEverything();
+
+      await deliver(listing.id, ['UPSERT', 'UPSERT']);
+
+      expect(await whereFound(parts, listing)).toEqual(NOWHERE);
+    });
+
+    it('an old delete delivered after the restore does not remove the listing', async () => {
+      const listing = await createListing(parts, await createChainUser(getPrisma()));
+      await syncEverything();
+
+      await deliver(listing.id, ['DELETE', 'UPSERT', 'DELETE']);
+
+      expect(await whereFound(parts, listing)).toEqual(EVERYWHERE);
+    });
+  });
+
+  it('a listing hidden while Meilisearch is down stays hidden, and leaves the index when it is back', async () => {
+    const parts = sectionOf('parts');
+    const listing = await createListing(parts, await createChainUser(getPrisma()));
+    await syncEverything();
+
+    await gate.close();
+    await moderate(parts, listing.id, 'hide');
+    await app.get(OutboxRelayService).processOutboxEvents();
+    const searchDuringOutage = `/api/search?q=${listing.word}&entityType=parts`;
+    expect(await idsAt(searchDuringOutage)).not.toContain(listing.id);
+    await waitUntilRetrying();
+
+    await gate.open();
+    expect(await isIndexed('parts', listing.id)).toBe(true);
+    await waitForEmptyQueues();
+    await waitForMeiliTasks(app.get<MeiliSearch>(MEILI_CLIENT));
+    expect(await whereFound(parts, listing)).toEqual(NOWHERE);
+  });
+
+  async function waitUntilRetrying(): Promise<void> {
+    const deadline = Date.now() + 30_000;
+    while ((await searchQueue().getDelayedCount()) === 0) {
+      if (Date.now() > deadline) throw new Error('The failed sync was not scheduled again');
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  }
+
+  it('a full reindex removes documents whose listing is gone', async () => {
+    const meili = app.get<MeiliSearch>(MEILI_CLIENT);
+    await meili.index('buses').addDocuments([{ id: 'left-behind', title: 'حافلة محذوفة', status: 'ACTIVE' }]);
+    await waitForMeiliTasks(meili);
+
+    const response = await http()
+      .post('/api/search/reindex')
+      .set('Authorization', `Bearer ${admin.accessToken}`)
+      .expect(201);
+
+    expect(response.body.staleRemoved).toBeGreaterThanOrEqual(1);
+    expect(await isIndexed('buses', 'left-behind')).toBe(false);
+  });
+
+  describe('what the search boxes of parts and operators promise', () => {
+    let partId: string;
+    let neighbourPartId: string;
+    let operatorId: string;
+
+    beforeAll(async () => {
+      await getPrisma().brand.updateMany({ where: { name: 'Toyota' }, data: { nameAr: 'تويوتا' } });
+      const seller = await createChainUser(getPrisma());
+      await getPrisma().user.update({ where: { id: seller.user.id }, data: { displayName: 'سالم الحارثي' } });
+      partId = (await createListing(sectionOf('parts'), seller, { title: 'فحمات فرامل أمامية' })).id;
+      const oneDigitAway = { title: 'فحمات فرامل خلفية', partNumber: '04465-33472' };
+      neighbourPartId = (await createListing(sectionOf('parts'), seller, oneDigitAway)).id;
+      operatorId = (await createListing(sectionOf('operators'), seller, { title: 'خبرة عشر سنوات' })).id;
+      await syncEverything();
+    });
+
+    const PROMISES: ['parts' | 'operators', string, string][] = [
+      ['parts', 'title', 'فحمات'],
+      ['parts', 'part number', '04465-33471'],
+      ['parts', 'Arabic make', 'تويوتا'],
+      ['parts', 'English make', 'Toyota'],
+      ['parts', 'model', 'كامري'],
+      ['parts', 'words from two fields', 'فحمات كامري'],
+      ['operators', 'name', 'سالم'],
+      ['operators', 'specialization', 'تسوية أراضي'],
+      ['operators', 'equipment', 'حفار'],
+    ];
+
+    describe.each([
+      ['Meilisearch answers', async () => undefined],
+      ['Meilisearch is down', () => gate.close()],
+    ])('%s', (_name, prepare) => {
+      beforeEach(prepare);
+
+      it.each(PROMISES)('%s are found by %s', async (index, _field, text) => {
+        const id = index === 'parts' ? partId : operatorId;
+        const q = encodeURIComponent(text);
+
+        expect(await idsAt(`/api/search?q=${q}&entityType=${index}`)).toContain(id);
+        expect(await idsAt(`${sectionOf(index).path}?search=${q}`)).toContain(id);
+      });
+
+      it('a part number brings only the parts that have it', async () => {
+        expect(await idsAt('/api/parts?search=04465-33472')).toEqual([neighbourPartId]);
+      });
+    });
+  });
+});
