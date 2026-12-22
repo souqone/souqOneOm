@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { LISTING_EVENTS, ListingEventPayload } from '../common/events/listing.events';
-import { Prisma, EquipmentType, ReportTargetType } from '@prisma/client';
+import { Prisma, EquipmentType, ItemCondition, ReportTargetType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateEquipmentListingDto } from './dto/create-equipment-listing.dto';
 import { UpdateEquipmentListingDto } from './dto/update-equipment-listing.dto';
@@ -577,13 +577,15 @@ export class EquipmentListingsService {
       condition: effectiveCondition,
     });
 
-    const data: Record<string, unknown> = {};
-    
+    const data: Prisma.EquipmentListingUncheckedUpdateInput = {};
+
     if (effectiveDealType === 'WANTED') {
       dto.price = undefined; dto.dailyPrice = undefined; dto.monthlyPrice = undefined;
       dto.make = undefined; dto.model = undefined; dto.year = undefined; dto.condition = undefined;
       data.price = null; data.dailyPrice = null; data.monthlyPrice = null;
-      data.make = null; data.model = null; data.year = null; data.condition = null;
+      data.make = null; data.model = null; data.year = null;
+      // The column is required: the same value a new WANTED ad is stored with.
+      data.condition = ItemCondition.USED;
     } else if (effectiveDealType === 'SALE') {
       dto.dailyPrice = undefined; dto.monthlyPrice = undefined;
       dto.budgetMin = undefined; dto.budgetMax = undefined; dto.quantity = undefined;
