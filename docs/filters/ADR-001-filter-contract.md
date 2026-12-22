@@ -39,7 +39,7 @@ Filter option lists, enum names, and Arabic labels were previously duplicated ac
 
 ### Decision 4 — Unified `dealType` (Expand / Contract Zero-Downtime Rollout)
 - Cars, buses, equipment, and spare parts all adopt one `dealType` field using the shared `ListingType` enum (`SALE`, `RENTAL`, `WANTED`), plus `hasContract: Boolean @default(false)` on `BusListing` (replacing `BUS_SALE_WITH_CONTRACT`).
-- Because Railway runs `prisma migrate deploy && node dist/main` while the previous container continues serving until `/api/v1/health/live` passes, the schema change is split into two PRs:
+- Because Railway runs `prisma migrate deploy` as a pre-deploy command (since #252) and then starts `node apps/api/dist/main.js`, while the previous container continues serving until `/api/v1/health/live` passes, the schema change is split into two PRs:
   - **TASK 3a (Expand):** Add `dealType` (and `hasContract` on buses), backfill from old columns in SQL, make old columns nullable, add `BEFORE INSERT OR UPDATE` triggers so any write from the overlapping old container still populates `dealType`/`hasContract`, and switch all server code/DTOs/search/feed to `dealType` (`MIN_CLIENT_CONTRACT = 3`).
   - **TASK 3b (Contract):** After 3a is live and the old container is gone, drop the triggers, old columns, and old enums (`BusListingType`, `EquipmentListingType`). **Done:** migration `20261221235311_drop_legacy_deal_type`.
 

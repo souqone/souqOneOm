@@ -268,9 +268,9 @@ describe('Chain Test — dealType expand (3a) and contract (3b) migrations (thro
     await expect(
       tempPrisma.busListing.update({
         where: { id: bus.id },
-        data: { dealType: 'RENTAL', hasContract: true },
+        data: { dealType: 'SALE', hasContract: true },
       }),
-    ).resolves.toMatchObject({ dealType: 'RENTAL', hasContract: true });
+    ).resolves.toMatchObject({ dealType: 'SALE', hasContract: true });
     await expect(
       tempPrisma.equipmentListing.update({
         where: { id: equipment.id },

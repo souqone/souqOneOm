@@ -254,7 +254,8 @@ m/
 #### `BusListing`
 | Field | Type | Notable |
 |---|---|---|
-| `busListingType` | `BusListingType` | BUS_SALE, BUS_SALE_WITH_CONTRACT, BUS_RENT, BUS_CONTRACT |
+| `dealType` | `ListingType` | SALE, RENTAL |
+| `hasContract` | `Boolean` | default false; allowed only when `dealType` is SALE |
 | `make` / `model` / `year` | various | |
 | `capacity` | `Int?` | passenger seats |
 | `busType` | `BusType?` | MINI, MIDI, FULL, DOUBLE_DECKER, SCHOOL, VIP, OTHER |
@@ -268,7 +269,7 @@ m/
 #### `EquipmentListing`
 | Field | Type | Notable |
 |---|---|---|
-| `listingType` | `EquipmentListingType` | EQUIPMENT_SALE, EQUIPMENT_RENT |
+| `dealType` | `ListingType` | SALE, RENTAL, WANTED |
 | `equipmentType` | `EquipmentType` | EXCAVATOR, CRANE, LOADER, BULLDOZER, FORKLIFT, CONCRETE_MIXER, GENERATOR, COMPRESSOR, SCAFFOLDING, WELDING_MACHINE, TRUCK, DUMP_TRUCK, WATER_TANKER, LIGHT_EQUIPMENT, OTHER_EQUIPMENT |
 | `hoursUsed` | `Int?` | |
 | `withOperator` | `Boolean` | |
@@ -414,8 +415,6 @@ m/
 | `UserRole` | USER, ADMIN, MODERATOR |
 | `ListingType` | SALE, RENTAL, WANTED |
 | `ListingStatus` | DRAFT, ACTIVE, SOLD, ARCHIVED, SUSPENDED |
-| `BusListingType` | BUS_SALE, BUS_SALE_WITH_CONTRACT, BUS_RENT, BUS_CONTRACT |
-| `EquipmentListingType` | EQUIPMENT_SALE, EQUIPMENT_RENT |
 | `EquipmentType` | EXCAVATOR, CRANE, LOADER, BULLDOZER, FORKLIFT, CONCRETE_MIXER, GENERATOR, COMPRESSOR, SCAFFOLDING, WELDING_MACHINE, TRUCK, DUMP_TRUCK, WATER_TANKER, LIGHT_EQUIPMENT, OTHER_EQUIPMENT |
 | `JobType` | OFFERING, HIRING |
 | `EmploymentType` | FULL_TIME, PART_TIME, CONTRACT, FREELANCE |
@@ -1502,8 +1501,8 @@ Each category has a `normalize*()` function that converts raw API data to the `U
 | Category | Normalizer | Key fields extracted |
 |---|---|---|
 | `cars` | `normalizeCar` | listingType → badge, year/mileage/transmission → details, price/dailyPrice |
-| `buses` | `normalizeBus` | busListingType → badge, withDriver, capacity/make/year → details |
-| `equipment` | `normalizeEquipment` | listingType (SALE/RENT) → badge, condition, equipmentType/hoursUsed → details |
+| `buses` | `normalizeBus` | dealType, hasContract → badge, withDriver, capacity/make/year → details |
+| `equipment` | `normalizeEquipment` | dealType (SALE/RENTAL/WANTED) → badge, condition, equipmentType/hoursUsed → details |
 | `parts` | `normalizePart` | partCategory → primary badge, isOriginal → secondary badge, compatibleMakes/years → details |
 | `services` | `normalizeService` | serviceType → badge, isHomeService → secondary badge, providerName/hours → details |
 | `equipment-requests` | `normalizeEquipmentRequest` | budgetMax/Min → price, 'طلب معدة' badge |

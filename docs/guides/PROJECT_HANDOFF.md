@@ -110,7 +110,7 @@ SouqOne/
 
 ### Listings
 - **Listing** — cars (make, model, year, mileage, fuelType, transmission, price, listingType: SALE/RENT/WANTED)
-- **BusListing** — buses (busListingType: BUS_SALE/BUS_RENT/BUS_CONTRACT, busType, capacity, etc.)
+- **BusListing** — buses (dealType: SALE/RENTAL, hasContract on sale listings, busType, capacity, etc.)
 - **EquipmentListing** — heavy equipment (equipmentType, condition, hourlyRate, etc.)
 - **SparePart** — spare parts
 - **CarService** — car service providers
