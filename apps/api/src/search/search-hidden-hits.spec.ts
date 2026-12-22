@@ -63,6 +63,16 @@ describe('matchingIds', () => {
     expect(search.mock.calls.map(([text]) => text)).toEqual(['"04465"', '04465']);
   });
 
+  it.each([
+    ['as written, when an ad holds it', [0, 0, 1, 2], ['ad-0', 'ad-1']],
+    ['with the fewest wrong letters, when no ad holds it as written', [1, 2], ['ad-0']],
+  ])('keeps the ads that hold the text %s', async (_case, typoCounts, kept) => {
+    const hits = typoCounts.map((typoCount, index) => ({ id: `ad-${index}`, _rankingScoreDetails: { typo: { typoCount } } }));
+    const search = jest.fn().mockResolvedValue({ hits });
+
+    await expect(searchOver({ index: () => ({ search }) }).matchingIds('parts', 'فيات')).resolves.toEqual(kept);
+  });
+
   it('logs a line when a text matches more listings than one read returns', async () => {
     const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     const full = Array.from({ length: MATCHING_IDS_LIMIT }, (_, id) => ({ id }));
