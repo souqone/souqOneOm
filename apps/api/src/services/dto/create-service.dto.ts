@@ -18,12 +18,14 @@ import {
   ValidationOptions,
   ValidationArguments,
   ValidatorConstraint,
-  ValidatorConstraintInterface,
+  ValidatorConstraintInterface, Max
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ServiceType, ProviderType } from '@prisma/client';
 import { ALL_SERVICE_SPECIALIZATION_KEYS, MAX_IMAGES_BY_SECTION, WORKING_DAYS } from '../../common/options';
 import { IsTrustedImageUrl } from '../../common/validators/trusted-image-url.validator';
+import { MAX_INT } from '../../common/validation/column-limits';
+import { MAX_PRICE } from '../../common/validation/column-rules';
 
 @ValidatorConstraint({ name: 'isGreaterThanOrEqualTo', async: false })
 export class IsGreaterThanOrEqualToConstraint implements ValidatorConstraintInterface {
@@ -91,6 +93,7 @@ export class CreateServiceDto {
   @IsNumber({}, { message: 'السعر الأدنى يجب أن يكون رقمًا' })
   @Type(() => Number)
   @IsPositive({ message: 'السعر الأدنى يجب أن يكون أكبر من صفر' })
+  @Max(MAX_PRICE)
   priceFrom!: number;
 
   @IsOptional()
@@ -99,6 +102,7 @@ export class CreateServiceDto {
   @Min(0, { message: 'السعر الأعلى يجب أن يكون 0 أو أكثر' })
   @IsGreaterThanOrEqualTo('priceFrom', { message: SERVICE_PRICE_RANGE_MESSAGE })
   /** null on an edit clears the top price. */
+  @Max(MAX_PRICE)
   priceTo?: number | null;
 
   @IsOptional()
@@ -127,10 +131,12 @@ export class CreateServiceDto {
 
   @IsInt()
   @IsPositive()
+  @Max(MAX_INT)
   governorateId!: number;
 
   @IsInt()
   @IsPositive()
+  @Max(MAX_INT)
   wilayaId!: number;
 
   @IsOptional()

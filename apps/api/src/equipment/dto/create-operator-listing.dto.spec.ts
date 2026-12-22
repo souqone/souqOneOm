@@ -110,3 +110,18 @@ describe('OperatorListing DTO equipmentTypes validation (P1-01 / D-319)', () => 
     ).rejects.toThrow(BadRequestException);
   });
 });
+
+describe('the rates of a new operator card', () => {
+  const refusedFields = async (rates: { dailyRate?: unknown; hourlyRate?: unknown }) => {
+    const dto = plainToInstance(CreateOperatorListingDto, { ...VALID_CREATE_BASE, dailyRate: undefined, ...rates });
+    return (await validate(dto)).map(({ property }) => property);
+  };
+
+  it.each([
+    ['one rate is enough', { hourlyRate: 5 }, []],
+    ['one of them is required', {}, ['dailyRate', 'hourlyRate']],
+    ['a wrong rate is refused next to a good one', { dailyRate: 35, hourlyRate: 'x' }, ['hourlyRate']],
+  ])('%s', async (_rule, rates, refused) => {
+    expect(await refusedFields(rates)).toEqual(refused);
+  });
+});
