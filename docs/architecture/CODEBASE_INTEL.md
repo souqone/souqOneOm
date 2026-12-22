@@ -760,8 +760,8 @@ MeiliSearch-backed unified search.
 | GET | `/autocomplete` | — | Fast autocomplete (q, limit) |
 | POST | `/reindex` | JWT | Full re-sync from PostgreSQL (admin) |
 
-**SearchQueryDto fields:** `q`, `entityType`, `view`, `minPrice`, `maxPrice`, `category`, `governorateId`, `wilayaId`, `make`, `condition`, `dealType`, `sortBy` (newest/createdAt:desc/price:asc/price:desc), `page`, `limit`  
-**MeiliSearch indexes:** `listings`, `buses`, `parts`, `services`, `jobs`
+**SearchQueryDto fields:** `q`, `entityType`, `view`, `minPrice`, `maxPrice`, `category`, `governorateId`, `wilayaId`, `make`, `condition`, `dealType`, `availableNow` (operators), `sortBy` (newest/createdAt:desc/price:asc/price:desc), `page`, `limit`  
+**MeiliSearch indexes:** `listings`, `buses`, `equipment`, `operators`, `parts`, `services`, `jobs`
 
 ---
 
@@ -1444,9 +1444,7 @@ feature branch → PR → CI ✓ → merge to main → Railway auto-deploy
 
 | Feature | Status |
 |---|---|
-| Equipment browse MeiliSearch | Not indexed — uses ILIKE fallback |
 | Equipment requests MeiliSearch | Not indexed |
-| Operator listings MeiliSearch | Not indexed |
 | Transport requests MeiliSearch | Not indexed |
 | Bid submission UI | Needs verification (bookings phase ~95%) |
 | End-to-end filter testing | Pending |
@@ -1592,7 +1590,7 @@ The `apps/web` normalizers still read deal-type fields the API stopped sending i
 - **Redis for Socket.IO** — horizontal scaling via `@socket.io/redis-adapter`
 - **Bull queues** — async payment webhook processing with retry/DLQ
 - **EventEmitter2** — in-process event bus for cross-module notifications (e.g. listing booked → notify seller)
-- **MeiliSearch** — full-text search over 7 indexes (`listings`, `parts`, `services`, `jobs`, `buses`, `equipment`, `operators`); the text filter of `GET /equipment` and `GET /operators` still uses Prisma ILIKE
+- **MeiliSearch** — full-text search over 7 indexes (`listings`, `parts`, `services`, `jobs`, `buses`, `equipment`, `operators`); the `search` of every section list goes through it too, with Prisma ILIKE when it cannot answer
 - **JWT sliding window** — 15m access + 7d refresh, refresh stored hashed in DB
 - **Idempotency keys** — payment endpoints accept `idempotency-key` header to prevent double-charges
 - **RTL-first design** — all layouts use `dir="rtl"` by default, `dir="ltr"` only for `en` locale
