@@ -216,7 +216,7 @@ m/
 | `slug` | `String` | unique, auto-generated |
 | `title` | `String` | |
 | `description` | `String` | |
-| `listingType` | `ListingType` | SALE, RENTAL, WANTED |
+| `dealType` | `ListingType` | SALE, RENTAL, WANTED; stored in the column `listingType` via `@map` |
 | `make` | `String?` | |
 | `model` | `String?` | |
 | `year` | `Int?` | |
@@ -254,7 +254,8 @@ m/
 #### `BusListing`
 | Field | Type | Notable |
 |---|---|---|
-| `busListingType` | `BusListingType` | BUS_SALE, BUS_SALE_WITH_CONTRACT, BUS_RENT, BUS_CONTRACT |
+| `dealType` | `ListingType` | SALE, RENTAL |
+| `hasContract` | `Boolean` | default false; allowed only when `dealType` is SALE |
 | `make` / `model` / `year` | various | |
 | `capacity` | `Int?` | passenger seats |
 | `busType` | `BusType?` | MINI, MIDI, FULL, DOUBLE_DECKER, SCHOOL, VIP, OTHER |
@@ -268,7 +269,7 @@ m/
 #### `EquipmentListing`
 | Field | Type | Notable |
 |---|---|---|
-| `listingType` | `EquipmentListingType` | EQUIPMENT_SALE, EQUIPMENT_RENT |
+| `dealType` | `ListingType` | SALE, RENTAL, WANTED |
 | `equipmentType` | `EquipmentType` | EXCAVATOR, CRANE, LOADER, BULLDOZER, FORKLIFT, CONCRETE_MIXER, GENERATOR, COMPRESSOR, SCAFFOLDING, WELDING_MACHINE, TRUCK, DUMP_TRUCK, WATER_TANKER, LIGHT_EQUIPMENT, OTHER_EQUIPMENT |
 | `hoursUsed` | `Int?` | |
 | `withOperator` | `Boolean` | |
@@ -414,8 +415,6 @@ m/
 | `UserRole` | USER, ADMIN, MODERATOR |
 | `ListingType` | SALE, RENTAL, WANTED |
 | `ListingStatus` | DRAFT, ACTIVE, SOLD, ARCHIVED, SUSPENDED |
-| `BusListingType` | BUS_SALE, BUS_SALE_WITH_CONTRACT, BUS_RENT, BUS_CONTRACT |
-| `EquipmentListingType` | EQUIPMENT_SALE, EQUIPMENT_RENT |
 | `EquipmentType` | EXCAVATOR, CRANE, LOADER, BULLDOZER, FORKLIFT, CONCRETE_MIXER, GENERATOR, COMPRESSOR, SCAFFOLDING, WELDING_MACHINE, TRUCK, DUMP_TRUCK, WATER_TANKER, LIGHT_EQUIPMENT, OTHER_EQUIPMENT |
 | `JobType` | OFFERING, HIRING |
 | `EmploymentType` | FULL_TIME, PART_TIME, CONTRACT, FREELANCE |
@@ -489,7 +488,7 @@ m/
 | DELETE | `/:id` | JWT | Delete listing |
 | GET | `/search/suggestions` | — | Quick autocomplete (min 2 chars) |
 
-**QueryListingsDto fields:** `listingType`, `make`, `model`, `year`, `minPrice`, `maxPrice`, `condition`, `fuelType`, `transmission`, `governorate`, `city`, `status`, `page`, `limit`, `sortBy`
+**QueryListingsDto fields:** `page`, `limit`, `search`, `make`, `model`, `trim`, `yearMin`, `yearMax`, `priceMin`, `priceMax`, `mileageMin`, `mileageMax`, `fuelType`, `transmission`, `condition`, `conditions`, `bodyType`, `driveType`, `governorateId`, `wilayaId`, `status`, `dealType`, `sortBy`, `sortOrder`, `sellerId`
 
 ---
 
@@ -756,7 +755,7 @@ MeiliSearch-backed unified search.
 | GET | `/autocomplete` | — | Fast autocomplete (q, limit) |
 | POST | `/reindex` | JWT | Full re-sync from PostgreSQL (admin) |
 
-**SearchQueryDto fields:** `q`, `entityType`, `governorate`, `minPrice`, `maxPrice`, `make`, `model`, `condition`, `listingType`, `sortBy` (newest/price:asc/price:desc), `page`, `limit`  
+**SearchQueryDto fields:** `q`, `entityType`, `view`, `minPrice`, `maxPrice`, `category`, `governorateId`, `wilayaId`, `make`, `condition`, `dealType`, `sortBy` (newest/createdAt:desc/price:asc/price:desc), `page`, `limit`  
 **MeiliSearch indexes:** `listings`, `buses`, `parts`, `services`, `jobs`
 
 ---
@@ -1508,6 +1507,8 @@ Each category has a `normalize*()` function that converts raw API data to the `U
 | `services` | `normalizeService` | serviceType → badge, isHomeService → secondary badge, providerName/hours → details |
 | `equipment-requests` | `normalizeEquipmentRequest` | budgetMax/Min → price, 'طلب معدة' badge |
 | `operators` | `normalizeOperator` | dailyRate/hourlyRate → price, operatorType/experienceYears → badges |
+
+The `apps/web` normalizers still read deal-type fields the API stopped sending in 3a; the web app is out of scope for the filter plan.
 
 ### 13.4 Oman Governorates (11)
 

@@ -121,7 +121,7 @@ describe('EquipmentListingsService.findSimilar (Task EB4)', () => {
   });
 
   describe('4. Candidate filtering and ranking', () => {
-    it('filters candidates by ACTIVE, not deleted, not self, same equipmentType and listingType', async () => {
+    it('filters candidates by ACTIVE, not deleted, not self, same equipmentType and dealType', async () => {
       prismaMock.equipmentListing.findFirst.mockResolvedValueOnce(mockOriginal());
       prismaMock.equipmentListing.findMany.mockResolvedValueOnce([]);
 
@@ -153,7 +153,7 @@ describe('EquipmentListingsService.findSimilar (Task EB4)', () => {
       expect(firstCall.where.price.lte.toNumber()).toBeCloseTo(52000);
     });
 
-    it('EQUIPMENT_RENT compares dailyPrice instead of price', async () => {
+    it('RENTAL compares dailyPrice instead of price', async () => {
       prismaMock.equipmentListing.findFirst.mockResolvedValueOnce(
         mockOriginal({
           dealType: 'RENTAL',
@@ -172,7 +172,7 @@ describe('EquipmentListingsService.findSimilar (Task EB4)', () => {
       expect(firstCall.where.price).toBeUndefined();
     });
 
-    it('EQUIPMENT_WANTED listings do not apply make, year, or price ranking', async () => {
+    it('WANTED listings do not apply make, year, or price ranking', async () => {
       prismaMock.equipmentListing.findFirst.mockResolvedValueOnce(
         mockOriginal({
           dealType: 'WANTED',

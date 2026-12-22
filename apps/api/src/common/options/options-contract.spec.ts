@@ -85,6 +85,13 @@ describe('options-contract (v2) & CI contract check', () => {
     }
   });
 
+  it('labels bus listings that carry an operating contract', () => {
+    expect(committed.labels.busContract).toEqual({
+      SALE_WITH_CONTRACT: 'بيع مع عقد تشغيل',
+      WITH_CONTRACT: 'مع عقد تشغيل',
+    });
+  });
+
   it('CI contract check: Prisma enums, validator lists, and search filterableAttributes match options-contract.json', () => {
     expect(committed.bodyType).toEqual([...BODY_TYPES]);
     expect(committed.driveType).toEqual([...DRIVE_TYPES]);

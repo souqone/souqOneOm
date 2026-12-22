@@ -290,8 +290,8 @@ erDiagram
 | `TransportService` | Logistics | transportType, pricingType, coverageAreas |
 | `TripService` | Subscriptions | tripType, scheduleType, routeFrom/To |
 | `InsuranceOffer` | Insurance/finance | offerType, providerName, features |
-| `BusListing` | Bus marketplace | busListingType, busType, contractType |
-| `EquipmentListing` | Equipment ads | equipmentType, listingType (SALE/RENT) |
+| `BusListing` | Bus marketplace | dealType, hasContract, busType, contractType |
+| `EquipmentListing` | Equipment ads | equipmentType, dealType (SALE/RENTAL/WANTED) |
 | `EquipmentRequest` | Equipment needs | requestStatus state machine, bids |
 | `EquipmentBid` | Bid on requests | price, bidStatus, rate-limited |
 | `OperatorListing` | Operator profiles | operatorType, certifications, rates |
