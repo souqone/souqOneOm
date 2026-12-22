@@ -42,6 +42,8 @@ import { PaymentsModule } from '../src/payments/payments.module';
 import { LocationsModule } from '../src/locations/locations.module';
 import { AdminAuditModule } from '../src/admin-audit/admin-audit.module';
 import { AdminUsersModule } from '../src/admin-users/admin-users.module';
+import { ModerationModule } from '../src/moderation/moderation.module';
+import { UserBlocksModule } from '../src/moderation/user-blocks.module';
 import { AdminModerationModule } from '../src/admin-moderation/admin-moderation.module';
 import { VisibilityModule } from '../src/common/visibility.module';
 import { ContactModule } from '../src/contact/contact.module';
@@ -246,6 +248,7 @@ export async function createTestApp(options?: {
       ThrottlerModule.forRoot([{ ttl: 60000, limit: 10 }]), // Set a default low limit for tests
       PrismaModule,
       RedisModule,
+      UserBlocksModule,
       AuthModule,
       PhoneAuthModule,
       UsersModule,
@@ -270,6 +273,7 @@ export async function createTestApp(options?: {
       LocationsModule,
       AdminAuditModule,
       AdminUsersModule,
+      ModerationModule,
       AdminModerationModule,
       VisibilityModule,
       ContactModule,

@@ -1,8 +1,9 @@
 import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { assertPublicOrOwner, VisibilityViewer } from '../public-visibility';
+import { assertPublicOrOwner, viewerIdOf, VisibilityViewer } from '../public-visibility';
 import { VisibilityPrismaDelegateName } from '../constants/owner-visibility.registry';
 import { RedisService } from '../../redis/redis.service';
+import type { UserBlocksService } from '../../moderation/user-blocks.service';
 
 /**
  * Vertical-agnostic "similar listings" ranking (price proximity, then recency).
@@ -54,6 +55,8 @@ export interface ExecuteSimilarQueryOptions<TOriginal = any, TItem = any> {
   notFoundMessage: string;
   originalSelect: Record<string, boolean>;
   ownerField?: 'userId' | 'sellerId';
+  /** Leaves out the ads of the accounts the viewer blocked. */
+  userBlocks?: UserBlocksService;
   redis?: RedisService;
   cachePrefix?: string;
   cacheTtlSeconds?: number;
@@ -66,7 +69,8 @@ export interface ExecuteSimilarQueryOptions<TOriginal = any, TItem = any> {
  * 1. Clamps limit (`Math.trunc(limit) || 8`, clamped 1..20).
  * 2. Fetches original record with `deletedAt: null` and runs visibility gate BEFORE checking cache.
  * 3. Checks Redis cache (`${cachePrefix}:similar:${id}:${safeLimit}`) when `redis` + `cachePrefix` are provided.
- * 4. Runs `findSimilarListings` (narrow -> rank by price proximity -> broader fallback).
+ *    The cache is shared, so a viewer with blocked accounts neither reads nor writes it.
+ * 4. Runs `findSimilarListings` (narrow -> rank by price proximity -> broader fallback) without the blocked accounts' ads.
  * 5. Transforms results (if needed) and writes to Redis cache.
  */
 export async function executeSimilarListingsQuery<TOriginal = any, TItem = any>(
@@ -85,8 +89,10 @@ export async function executeSimilarListingsQuery<TOriginal = any, TItem = any>(
   const ownerField = opts.ownerField ?? 'userId';
   assertPublicOrOwner(opts.model, original, original[ownerField], opts.viewer, opts.notFoundMessage);
 
+  const blockedIds = (await opts.userBlocks?.getBlockedIdsByBlocker(viewerIdOf(opts.viewer))) ?? [];
+
   const cacheKey =
-    opts.redis && opts.cachePrefix ? `${opts.cachePrefix}:similar:${opts.id}:${safeLimit}` : undefined;
+    opts.redis && opts.cachePrefix && blockedIds.length === 0 ? `${opts.cachePrefix}:similar:${opts.id}:${safeLimit}` : undefined;
   if (opts.redis && cacheKey) {
     const cached = await opts.redis.get<TItem[]>(cacheKey);
     if (cached) return cached;
@@ -98,6 +104,10 @@ export async function executeSimilarListingsQuery<TOriginal = any, TItem = any>(
     excludeId: opts.id,
     limit: safeLimit,
     ...searchOpts,
+    baseWhere: {
+      ...searchOpts.baseWhere,
+      ...(blockedIds.length > 0 && { [ownerField]: { notIn: blockedIds } }),
+    },
   });
 
   const result = opts.transformResults ? opts.transformResults(rawItems) : (rawItems as TItem[]);
