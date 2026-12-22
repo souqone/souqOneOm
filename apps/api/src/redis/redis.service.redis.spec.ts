@@ -1,7 +1,7 @@
 import Redis from 'ioredis';
 import { ServiceGate } from '../../test/helpers/service-gate';
 import { requireRedisTestUrl } from '../test-support/real-services';
-import { RedisService } from './redis.service';
+import { MAX_MISSED_KEYS, RedisService } from './redis.service';
 
 /** Runs with npm run test:db against the real Redis in REDIS_TEST_URL, behind a gate that can be closed. */
 const url = requireRedisTestUrl('redis.service.redis.spec.ts');
@@ -79,5 +79,23 @@ describe('RedisService through an outage of a real Redis', () => {
     await pause(100);
 
     await expect(direct.keys('*')).resolves.toEqual(['other']);
+  });
+
+  it('remembers a limited number of keys, the latest ones', async () => {
+    await service.onModuleInit();
+    await direct.mset('car:oldest', '"old"', 'car:again', '"old"', 'car:latest', '"old"');
+
+    await gate.close();
+    await pause(50);
+    await service.del('car:again');
+    await service.del('car:oldest');
+    for (let i = 0; i < MAX_MISSED_KEYS - 2; i++) await service.del(`car:${i}`);
+    await service.del('car:again');
+    await service.del('car:latest');
+    await gate.open();
+    await untilReady();
+    await pause(300);
+
+    await expect(direct.keys('*')).resolves.toEqual(['car:oldest']);
   });
 });

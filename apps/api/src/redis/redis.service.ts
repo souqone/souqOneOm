@@ -5,6 +5,12 @@ import { userOnlineKey } from './presence.helper';
 /** Grows with each try and never gives up: a Redis restart must not turn the cache off for good. */
 const reconnectDelay = (attempt: number) => Math.min(attempt * 200, 2000);
 
+/**
+ * How many single keys an outage remembers (about 1 MB). A cached ad lives 10 minutes, so by the time
+ * this many others were edited the oldest one has expired by itself. The patterns are a fixed few.
+ */
+export const MAX_MISSED_KEYS = 10_000;
+
 @Injectable()
 export class RedisService implements OnModuleInit {
   private readonly logger = new Logger(RedisService.name);
@@ -110,8 +116,16 @@ export class RedisService implements OnModuleInit {
     try {
       await this.client.del(key);
     } catch {
-      this.missedKeys.add(key);
+      this.rememberMissedKey(key);
     }
+  }
+
+  private rememberMissedKey(key: string): void {
+    this.missedKeys.delete(key);
+    this.missedKeys.add(key);
+    if (this.missedKeys.size <= MAX_MISSED_KEYS) return;
+    const [oldest] = this.missedKeys;
+    this.missedKeys.delete(oldest);
   }
 
   async delPattern(pattern: string): Promise<void> {
