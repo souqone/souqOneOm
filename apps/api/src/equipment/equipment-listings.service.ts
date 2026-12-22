@@ -300,8 +300,13 @@ export class EquipmentListingsService {
       };
     }
 
-    // hoursUsed upper bound
-    if (q.hoursUsedMax != null) where.hoursUsed = { lte: q.hoursUsedMax };
+    // hours used range
+    if (q.hoursUsedMin != null || q.hoursUsedMax != null) {
+      where.hoursUsed = {
+        ...(q.hoursUsedMin != null && { gte: q.hoursUsedMin }),
+        ...(q.hoursUsedMax != null && { lte: q.hoursUsedMax }),
+      };
+    }
 
     // price range — sale listings use `price`, rent listings use `dailyPrice`
     if (q.minPrice != null || q.maxPrice != null) {

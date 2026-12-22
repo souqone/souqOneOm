@@ -124,6 +124,31 @@ describe('Equipment Listings API (e2e)', () => {
       res.body.items.forEach((e: any) => expect(e.dealType).toBe('RENTAL'));
     });
 
+    it('should filter by an inclusive hours used range, or by either bound alone', async () => {
+      const { accessToken } = await registerUser();
+      const make = `Hours ${Date.now()}`;
+      for (const hoursUsed of [999, 1000, 3000, 3001]) {
+        await request(getApp().getHttpServer())
+          .post('/api/equipment')
+          .set('Authorization', `Bearer ${accessToken}`)
+          .send({ ...validEquipment, title: `Excavator with ${hoursUsed} hours`, make, hoursUsed })
+          .expect(201);
+      }
+
+      const hoursReturnedFor = async (range: { hoursUsedMin?: number; hoursUsedMax?: number }) => {
+        const res = await request(getApp().getHttpServer())
+          .get('/api/equipment')
+          .query({ make, ...range })
+          .expect(200);
+        const items: Array<{ hoursUsed: number }> = res.body.items;
+        return items.map((item) => item.hoursUsed).sort((a, b) => a - b);
+      };
+
+      expect(await hoursReturnedFor({ hoursUsedMin: 1000, hoursUsedMax: 3000 })).toEqual([1000, 3000]);
+      expect(await hoursReturnedFor({ hoursUsedMin: 3000 })).toEqual([3000, 3001]);
+      expect(await hoursReturnedFor({ hoursUsedMax: 1000 })).toEqual([999, 1000]);
+    });
+
     it('should support search', async () => {
       const res = await request(getApp().getHttpServer())
         .get('/api/equipment?search=CAT')
