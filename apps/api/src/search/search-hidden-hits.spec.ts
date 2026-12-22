@@ -2,7 +2,7 @@ import { Logger } from '@nestjs/common';
 import { createTypedMock } from '../../test/helpers/mock-factory';
 import { noKnownMake, prismaWhereVisible } from '../../test/helpers/search-mocks';
 import { RedisService } from '../redis/redis.service';
-import { SearchService } from './search.service';
+import { MATCHING_IDS_LIMIT, SearchService } from './search.service';
 
 const HITS = [
   { id: 'shown', title: 'a' },
@@ -61,6 +61,19 @@ describe('matchingIds', () => {
 
     await expect(searchOver({ index: () => ({ search }) }).matchingIds('parts', '04465')).resolves.toEqual(['close']);
     expect(search.mock.calls.map(([text]) => text)).toEqual(['"04465"', '04465']);
+  });
+
+  it('logs a line when a text matches more listings than one read returns', async () => {
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const full = Array.from({ length: MATCHING_IDS_LIMIT }, (_, id) => ({ id }));
+    const search = jest.fn().mockResolvedValueOnce({ hits: full }).mockResolvedValueOnce({ hits: full.slice(1) });
+
+    await searchOver({ index: () => ({ search }) }).matchingIds('parts', 'فلتر');
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('SEARCH_TEXT_CUT index=parts'));
+
+    warn.mockClear();
+    await searchOver({ index: () => ({ search }) }).matchingIds('parts', 'فلتر');
+    expect(warn).not.toHaveBeenCalled();
   });
 
   it('returns null when Meilisearch is off, so the caller asks PostgreSQL', async () => {

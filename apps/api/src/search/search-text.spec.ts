@@ -2,10 +2,12 @@ import { createTypedMock } from '../../test/helpers/mock-factory';
 import { noKnownMake } from '../../test/helpers/search-mocks';
 import { PartMakesNormalizer } from '../parts/part-makes.normalizer';
 import {
+  columnsTextWhere,
   containsText,
   operatorSearchTerms,
   operatorsTextWhere,
   partsTextWhere,
+  sectionTextWhere,
   withExactNumbers,
 } from './search-text';
 
@@ -15,6 +17,42 @@ const ARABIC_MAKES = new Map([
 ]);
 const makes = createTypedMock<PartMakesNormalizer>({
   resolveFilterMake: async (text) => ARABIC_MAKES.get(text) ?? null,
+});
+
+describe('the text of a section list', () => {
+  const inPostgres = () => ({ title: containsText('كامري') });
+
+  it('narrows the list to what the search index matched', async () => {
+    const matchingIds = jest.fn().mockResolvedValue(['car-1']);
+
+    const where = await sectionTextWhere({ matchingIds }, 'listings', 'كامري', inPostgres);
+
+    expect(where).toEqual({ id: { in: ['car-1'] } });
+    expect(matchingIds).toHaveBeenCalledWith('listings', 'كامري');
+  });
+
+  it('matches nothing when the search index matched nothing', async () => {
+    const matchingIds = jest.fn().mockResolvedValue([]);
+    await expect(sectionTextWhere({ matchingIds }, 'buses', 'x', inPostgres)).resolves.toEqual({ id: { in: [] } });
+  });
+
+  it('is matched in PostgreSQL when the search index cannot answer', async () => {
+    const matchingIds = jest.fn().mockResolvedValue(null);
+    await expect(sectionTextWhere({ matchingIds }, 'services', 'كامري', inPostgres)).resolves.toEqual(inPostgres());
+  });
+});
+
+describe('PostgreSQL text search of cars, buses, equipment and services', () => {
+  it('needs every word of the text, each in any column', () => {
+    const anyColumn = (word: string) => ({
+      OR: [
+        { title: containsText(word) },
+        { description: containsText(word) },
+        { providerName: containsText(word) },
+      ],
+    });
+    expect(columnsTextWhere('services', ' غسيل  مسقط ')).toEqual({ AND: [anyColumn('غسيل'), anyColumn('مسقط')] });
+  });
 });
 
 describe('PostgreSQL text search of parts', () => {

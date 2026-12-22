@@ -99,7 +99,7 @@ describe('D-B17 Requirement 1: Shared list image count (_count.images) contract 
     }).compile();
 
     const svc = mod.get(PartsService);
-    const res = await svc.findAll(partialDto<QueryPartsDto>({ page: '1', limit: '20' }));
+    const res = await svc.findAll(partialDto<QueryPartsDto>({ page: 1, limit: 20 }));
 
     expect(prismaMock.sparePart.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -146,7 +146,7 @@ describe('D-B17 Requirement 1: Shared list image count (_count.images) contract 
     }).compile();
 
     const svc = mod.get(ServicesService);
-    const res = await svc.findAll(partialDto<QueryServicesDto>({ page: '1', limit: '20' }));
+    const res = await svc.findAll(partialDto<QueryServicesDto>({ page: 1, limit: 20 }));
 
     expect(prismaMock.carService.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -189,7 +189,7 @@ describe('D-B17 Requirement 1: Shared list image count (_count.images) contract 
       {} as never,
       {} as never,
     );
-    await busesSvc.findAll(partialDto<QueryBusListingsDto>({ page: '1', limit: '20' }));
+    await busesSvc.findAll(partialDto<QueryBusListingsDto>({ page: 1, limit: 20 }));
     const busesInclude = prismaMock.busListing.findMany.mock.calls[0][0].include;
     expect(busesInclude.images).toEqual({ orderBy: { order: 'asc' } });
     expect(busesInclude._count).toBeUndefined();

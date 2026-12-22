@@ -97,7 +97,7 @@ export abstract class BaseListingService {
 
   protected abstract buildCreateData(dto: any, slug: string, userId: string): any;
   protected abstract buildMeiliDoc(item: any): Record<string, any>;
-  protected abstract buildWhereFilter(query: any): any;
+  protected abstract buildWhereFilter(query: any): Promise<object>;
   protected abstract findUniqueInTx(
     tx: Prisma.TransactionClient,
     id: string,
@@ -188,13 +188,13 @@ export abstract class BaseListingService {
       : [];
   }
 
-  protected buildPublicListWhere(query: any, blockedIds: string[]): Record<string, any> {
+  protected async buildPublicListWhere(query: any, blockedIds: string[]): Promise<Record<string, any>> {
     const where: Record<string, any> = {
       status: 'ACTIVE',
       hiddenByOwnerStatus: false,
       hiddenByModeration: false,
       deletedAt: null,
-      ...this.buildWhereFilter(query),
+      ...(await this.buildWhereFilter(query)),
     };
     if (blockedIds.length > 0) {
       where.AND = [
@@ -209,8 +209,8 @@ export abstract class BaseListingService {
   // FIND ALL (paginated + filtered + cached)
   // ══════════════════════════════════
   async findAll(query: any, viewerId?: string) {
-    const page = parseInt(query.page ?? '1');
-    const limit = Math.min(parseInt(query.limit ?? '20'), 50);
+    const page = query.page ?? 1;
+    const limit = Math.min(query.limit ?? 20, 50);
     const skip = (page - 1) * limit;
 
     const blockedIds = await this.getBlockedUserIds(viewerId);
@@ -223,7 +223,7 @@ export abstract class BaseListingService {
       if (cached) return cached;
     }
 
-    const where = this.buildPublicListWhere(query, blockedIds);
+    const where = await this.buildPublicListWhere(query, blockedIds);
 
     const [items, total] = await Promise.all([
       this.model.findMany({
