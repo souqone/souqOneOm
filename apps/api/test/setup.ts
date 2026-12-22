@@ -69,8 +69,6 @@ class MockRedisService {
   async onModuleInit() {}
   async onModuleDestroy() {}
   getClient() { return null; }
-  getPublisher() { return null; }
-  getSubscriber() { return null; }
   isReady() { return true; }
   async get<T>(key: string): Promise<T | null> {
     const v = this.store.get(key);
@@ -108,9 +106,6 @@ class MockRedisService {
     if (ttl) this.ttls.set(key, ttl);
     return true;
   }
-  async publish(_channel: string, _message: any) {}
-  async subscribe(_channel: string, _callback: any) {}
-  async unsubscribe(_channel: string) {}
   async getOnlineUserIds(_userIds: string[]): Promise<Set<string>> { return new Set(); }
 }
 

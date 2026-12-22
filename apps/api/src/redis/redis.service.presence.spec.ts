@@ -7,6 +7,7 @@ const mockPipeline = {
   exec: jest.fn(),
 };
 const mockClient = {
+  status: 'ready',
   on: jest.fn(),
   connect: jest.fn(),
   quit: jest.fn(),
