@@ -72,16 +72,16 @@ describe('RedisIoAdapter', () => {
     process.env.REDIS_URL = prevUrl;
   });
 
-  it('reconnectStrategy backs off and eventually gives up', async () => {
+  it('gives up at boot after a while, but never on a connection lost later', async () => {
     process.env.REDIS_URL = 'redis://localhost:6379';
+    const connecting = new RedisIoAdapter({} as never).connectToRedis();
+    const { reconnectStrategy } = lastCreateClientOptions.socket;
 
-    const adapter = new RedisIoAdapter({} as never);
-    await adapter.connectToRedis();
+    expect(reconnectStrategy(20)).toBe(2000);
+    expect(reconnectStrategy(21)).toBeInstanceOf(Error);
 
-    const strategy = lastCreateClientOptions.socket.reconnectStrategy;
-    expect(strategy(1)).toBe(100);
-    expect(strategy(20)).toBe(2000); // grows with retries, capped at 3000ms
-    expect(strategy(21)).toBeInstanceOf(Error); // gives up past the ceiling
+    await connecting;
+    expect(reconnectStrategy(1000)).toBe(3000);
   });
 
   it('quits both pub and sub clients on dispose()', async () => {

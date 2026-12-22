@@ -1,15 +1,29 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
-import Redis from 'ioredis';
+import Redis, { RedisOptions } from 'ioredis';
 import { userOnlineKey } from './presence.helper';
+
+/** Grows with each try and never gives up: a Redis restart must not turn the cache off for good. */
+const reconnectDelay = (attempt: number) => Math.min(attempt * 200, 2000);
+
+/**
+ * How many single keys an outage remembers (about 1 MB). A cached ad lives 10 minutes, so by the time
+ * this many others were edited the oldest one has expired by itself. The patterns are a fixed few.
+ */
+export const MAX_MISSED_KEYS = 10_000;
 
 @Injectable()
 export class RedisService implements OnModuleInit {
   private readonly logger = new Logger(RedisService.name);
   private client!: Redis;
-  private publisher!: Redis;
-  private subscriber!: Redis;
-  private connected = false;
+  private isOutageLogged = false;
   private lastPresenceWarnAt = 0;
+  /** What should have left the cache while Redis was away; removed as soon as it is back. */
+  private readonly missedKeys = new Set<string>();
+  private readonly missedPatterns = new Set<string>();
+
+  private get connected(): boolean {
+    return this.client?.status === 'ready';
+  }
 
   private warnPresenceOnce(message: string): void {
     const now = Date.now();
@@ -23,65 +37,58 @@ export class RedisService implements OnModuleInit {
     const redisUrl = process.env.REDIS_URL;
     this.logger.log(`REDIS_URL configured: ${!!redisUrl}`);
 
-    const retryStrategy = (times: number) => {
-      if (times > 5) return null as any;
-      return Math.min(times * 200, 2000);
+    const options: RedisOptions = {
+      retryStrategy: reconnectDelay,
+      // During an outage a command fails at once and the caller goes to the database.
+      enableOfflineQueue: false,
+      maxRetriesPerRequest: 1,
+      lazyConnect: true,
     };
+    this.client = redisUrl
+      ? new Redis(redisUrl, options)
+      : new Redis({
+          host: process.env.REDIS_HOST || 'localhost',
+          port: parseInt(process.env.REDIS_PORT || '6379', 10),
+          password: process.env.REDIS_PASSWORD || undefined,
+          ...options,
+        });
 
-    const opts: any = { retryStrategy, maxRetriesPerRequest: 3, lazyConnect: true };
-
-    if (redisUrl) {
-      this.client = new Redis(redisUrl, opts);
-      this.publisher = new Redis(redisUrl, opts);
-      this.subscriber = new Redis(redisUrl, opts);
-    } else {
-      const config = {
-        host: process.env.REDIS_HOST || 'localhost',
-        port: parseInt(process.env.REDIS_PORT || '6379', 10),
-        password: process.env.REDIS_PASSWORD || undefined,
-        ...opts,
-      };
-      this.client = new Redis(config);
-      this.publisher = new Redis(config);
-      this.subscriber = new Redis(config);
-    }
-
-    this.client.on('error', (err) => this.logger.error(`Redis Client Error: ${err.message}`));
-    this.publisher.on('error', (err) => this.logger.error(`Redis Publisher Error: ${err.message}`));
-    this.subscriber.on('error', (err) => this.logger.error(`Redis Subscriber Error: ${err.message}`));
-
-    try {
-      await this.client.connect();
-      await this.publisher.connect();
-      await this.subscriber.connect();
-      this.connected = true;
+    this.client.on('error', (err) => this.logOutageOnce(err.message));
+    this.client.on('ready', () => {
+      this.isOutageLogged = false;
       this.logger.log('Redis connected');
-    } catch (err) {
-      this.connected = false;
-      this.logger.warn(`Redis connection failed — caching disabled: ${(err as Error).message}`);
-    }
+      void this.removeMissed();
+    });
+
+    // A failed first try is logged by the listener above and goes on in the background.
+    await this.client.connect().catch(() => undefined);
+  }
+
+  private logOutageOnce(reason: string): void {
+    if (this.isOutageLogged) return;
+    this.isOutageLogged = true;
+    this.logger.error(`Redis unavailable, caching is off until it is back: ${reason}`);
+  }
+
+  private async removeMissed(): Promise<void> {
+    const keys = [...this.missedKeys];
+    const patterns = [...this.missedPatterns];
+    this.missedKeys.clear();
+    this.missedPatterns.clear();
+    await Promise.all([...keys.map((key) => this.del(key)), ...patterns.map((pattern) => this.delPattern(pattern))]);
   }
 
   async close(): Promise<void> {
-    if (!this.connected) return;
-    this.connected = false;
-    await Promise.allSettled([
-      this.client.quit(),
-      this.publisher.quit(),
-      this.subscriber.quit(),
-    ]);
+    if (!this.client) return;
+    if (this.connected) {
+      await this.client.quit().catch(() => undefined);
+    } else {
+      this.client.disconnect();
+    }
   }
 
   getClient(): Redis {
     return this.client;
-  }
-
-  getPublisher(): Redis {
-    return this.publisher;
-  }
-
-  getSubscriber(): Redis {
-    return this.subscriber;
   }
 
   // Cache operations
@@ -106,12 +113,22 @@ export class RedisService implements OnModuleInit {
   }
 
   async del(key: string): Promise<void> {
-    if (!this.connected) return;
-    try { await this.client.del(key); } catch {}
+    try {
+      await this.client.del(key);
+    } catch {
+      this.rememberMissedKey(key);
+    }
+  }
+
+  private rememberMissedKey(key: string): void {
+    this.missedKeys.delete(key);
+    this.missedKeys.add(key);
+    if (this.missedKeys.size <= MAX_MISSED_KEYS) return;
+    const [oldest] = this.missedKeys;
+    this.missedKeys.delete(oldest);
   }
 
   async delPattern(pattern: string): Promise<void> {
-    if (!this.connected) return;
     try {
       let cursor = '0';
       do {
@@ -121,8 +138,8 @@ export class RedisService implements OnModuleInit {
           await this.client.del(...keys);
         }
       } while (cursor !== '0');
-    } catch (err) {
-      this.logger.error(`Error in delPattern: ${(err as Error).message}`);
+    } catch {
+      this.missedPatterns.add(pattern);
     }
   }
 
@@ -248,51 +265,6 @@ export class RedisService implements OnModuleInit {
   }
 
   isReady(): boolean {
-    return this.connected && !!this.subscriber && this.subscriber.status === 'ready';
-  }
-
-  /** Wait until Redis is connected, or resolve after timeout */
-  async waitForReady(timeoutMs = 5000): Promise<void> {
-    if (this.connected) return;
-    return new Promise<void>((resolve) => {
-      const timer = setTimeout(resolve, timeoutMs);
-      const check = setInterval(() => {
-        if (this.connected) {
-          clearInterval(check);
-          clearTimeout(timer);
-          resolve();
-        }
-      }, 100);
-    });
-  }
-
-  // Pub/Sub operations
-  async publish(channel: string, message: any): Promise<void> {
-    if (!this.connected) return;
-    try { await this.publisher.publish(channel, JSON.stringify(message)); } catch {}
-  }
-
-  async subscribe(channel: string, callback: (message: any) => void): Promise<void> {
-    if (!this.connected || !this.subscriber) {
-      this.logger.warn(`Redis subscriber not ready, skipping subscribe for: ${channel}`);
-      return;
-    }
-    try {
-      await this.subscriber.subscribe(channel);
-      this.subscriber.on('message', (ch, msg) => {
-        if (ch === channel) {
-          try {
-            callback(JSON.parse(msg));
-          } catch (err) {
-            this.logger.error('Error parsing Redis message', err as Error);
-          }
-        }
-      });
-    } catch {}
-  }
-
-  async unsubscribe(channel: string): Promise<void> {
-    if (!this.connected) return;
-    try { await this.subscriber.unsubscribe(channel); } catch {}
+    return this.connected;
   }
 }
