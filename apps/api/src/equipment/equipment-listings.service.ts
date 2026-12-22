@@ -45,6 +45,8 @@ import {
 } from '../common/validation/listing-images.guard';
 import { UserBlocksService } from '../moderation/user-blocks.service';
 import { ContentFilterService } from '../moderation/content-filter.service';
+import { SearchService } from '../search/search.service';
+import { columnsTextWhere, sectionTextWhere } from '../search/search-text';
 
 @Injectable()
 export class EquipmentListingsService {
@@ -59,6 +61,7 @@ export class EquipmentListingsService {
     private readonly viewCounterService: EquipmentViewCounterService,
     @Optional() private readonly userBlocks?: UserBlocksService,
     @Optional() private readonly contentFilter?: ContentFilterService,
+    @Optional() private readonly search?: SearchService,
   ) {}
 
   private validateEquipmentBusinessRules(fields: {
@@ -259,9 +262,11 @@ export class EquipmentListingsService {
       ? (await this.userBlocks?.getBlockedIdsByBlocker(viewerId)) ?? []
       : [];
     const where: Prisma.EquipmentListingWhereInput = { status: 'ACTIVE', deletedAt: null, hiddenByOwnerStatus: false, hiddenByModeration: false };
-    if (blockedIds.length > 0) {
-      where.AND = [{ userId: { notIn: blockedIds } }];
-    }
+    const and: Prisma.EquipmentListingWhereInput[] = [];
+    if (blockedIds.length > 0) and.push({ userId: { notIn: blockedIds } });
+    const text = q.search?.trim();
+    if (text) and.push(await this.textWhere(text));
+    if (and.length > 0) where.AND = and;
 
     // ─── Existing filters ────────────────────────────────────────────────────
     if (q.equipmentType) where.equipmentType = q.equipmentType;
@@ -269,13 +274,6 @@ export class EquipmentListingsService {
     if (q.governorateId) where.governorateId = q.governorateId;
     if (q.wilayaId) where.wilayaId = q.wilayaId;
     if (q.userId) where.userId = q.userId;
-    if (q.search) {
-      where.OR = [
-        { title: { contains: q.search, mode: 'insensitive' } },
-        { description: { contains: q.search, mode: 'insensitive' } },
-      ];
-    }
-    // TODO: migrate to GIN index or Meilisearch for 50K+ records
 
     // ─── Rich filters ────────────────────────────────────────────────────────
     if (q.conditions && q.conditions.length > 0) {
@@ -350,6 +348,10 @@ export class EquipmentListingsService {
       items: items.map((item) => stripModerationFields(item as unknown as Record<string, unknown>)),
       meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
     };
+  }
+
+  private textWhere(text: string): Promise<Prisma.EquipmentListingWhereInput> {
+    return sectionTextWhere(this.search, 'equipment', text, () => columnsTextWhere('equipment', text));
   }
 
   async findOne(id: string, viewer?: VisibilityViewer | string | null, ip?: string) {

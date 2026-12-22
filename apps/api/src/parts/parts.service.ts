@@ -43,7 +43,7 @@ import {
 import { incrementViewCount } from '../common/utils/view-count.helper';
 import { PartMakesNormalizer } from './part-makes.normalizer';
 import { SearchService } from '../search/search.service';
-import { partsTextWhere } from '../search/search-text';
+import { partsTextWhere, sectionTextWhere } from '../search/search-text';
 import { assertSectionDealType, MAX_IMAGES_BY_SECTION } from '../common/options';
 import { executeOwnerStatusCommand } from '../common/listing-status/owner-status-write';
 
@@ -204,8 +204,8 @@ export class PartsService {
   }
 
   async findAll(query: QueryPartsDto, viewerId?: string) {
-    const page = parseInt(query.page ?? '1');
-    const limit = Math.min(parseInt(query.limit ?? '20'), 50);
+    const page = query.page ?? 1;
+    const limit = Math.min(query.limit ?? 20, 50);
     const skip = (page - 1) * limit;
 
     const blockedIds = viewerId
@@ -236,26 +236,22 @@ export class PartsService {
         hasSome: normalizedMake === 'all' ? ['all'] : [normalizedMake, 'all'],
       };
     }
-    if (query.governorateId) where.governorateId = parseInt(query.governorateId);
-    if (query.wilayaId) where.wilayaId = parseInt(query.wilayaId);
+    if (query.governorateId) where.governorateId = query.governorateId;
+    if (query.wilayaId) where.wilayaId = query.wilayaId;
     if (query.sellerId) where.sellerId = query.sellerId;
     if (query.hasWarranty !== undefined) where.hasWarranty = query.hasWarranty;
     if (query.compatibleVehicleType) where.compatibleVehicleTypes = { has: query.compatibleVehicleType };
     if (query.partNumber) where.partNumber = { contains: query.partNumber, mode: 'insensitive' };
-    if (query.isOriginal !== undefined) where.isOriginal = query.isOriginal === 'true';
+    if (query.isOriginal !== undefined) where.isOriginal = query.isOriginal;
     if (query.minPrice || query.maxPrice) {
       where.price = {};
       if (query.minPrice) where.price.gte = new Prisma.Decimal(query.minPrice);
       if (query.maxPrice) where.price.lte = new Prisma.Decimal(query.maxPrice);
     }
 
-    const sortOrder = (query.sortOrder?.toLowerCase() === 'asc' ? 'asc' : 'desc') as 'asc' | 'desc';
-    const orderBy: Prisma.SparePartOrderByWithRelationInput =
-      query.sortBy === 'price'
-        ? { price: sortOrder }
-        : query.sortBy === 'viewCount'
-          ? { viewCount: sortOrder }
-          : { createdAt: 'desc' };
+    const orderBy: Prisma.SparePartOrderByWithRelationInput = {
+      [query.sortBy ?? 'createdAt']: query.sortOrder ?? 'desc',
+    };
 
     const [items, total] = await Promise.all([
       this.prisma.sparePart.findMany({
@@ -279,10 +275,8 @@ export class PartsService {
     };
   }
 
-  /** Meilisearch decides which parts match a text; PostgreSQL when it is unavailable. */
-  private async textWhere(text: string): Promise<Prisma.SparePartWhereInput> {
-    const ids = await this.search?.matchingIds('parts', text);
-    return ids ? { id: { in: ids } } : partsTextWhere(text, this.partMakesNormalizer);
+  private textWhere(text: string): Promise<Prisma.SparePartWhereInput> {
+    return sectionTextWhere(this.search, 'parts', text, () => partsTextWhere(text, this.partMakesNormalizer));
   }
 
   async findSimilar(id: string, limit = 8, viewer?: VisibilityViewer | string | null) {

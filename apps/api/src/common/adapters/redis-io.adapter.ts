@@ -19,15 +19,13 @@ export class RedisIoAdapter extends IoAdapter {
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
-        const reconnectStrategy = (retries: number) => {
-          if (retries > 20) {
-            // Stop retrying after a reasonable ceiling to avoid infinite log spam;
-            // the app itself doesn't crash, Socket.IO just runs without the Redis
-            // adapter (single-instance mode) until a manual restart if this is hit.
-            return new Error('Redis reconnect attempts exhausted');
-          }
-          return Math.min(retries * 100, 3000); // exponential-ish backoff, capped at 3s
-        };
+        // At boot the server waits for this connection, so it gives up after a while and starts
+        // without it. A connection lost later is tried until Redis is back.
+        let isBooting = true;
+        const reconnectStrategy = (retries: number) =>
+          isBooting && retries > 20
+            ? new Error('Redis reconnect attempts exhausted')
+            : Math.min(retries * 100, 3000);
 
         const pubClient = redisUrl
           ? createClient({ url: redisUrl, socket: { reconnectStrategy } })
@@ -53,6 +51,7 @@ export class RedisIoAdapter extends IoAdapter {
         subClient.on('ready', () => this.logger.log('Redis IO Adapter subClient connection restored'));
 
         await Promise.all([pubClient.connect(), subClient.connect()]);
+        isBooting = false;
 
         this.pubClient = pubClient;
         this.subClient = subClient;

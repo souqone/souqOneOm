@@ -20,7 +20,7 @@ import { FEED_PROJECTION_QUEUE } from '../../src/home-feed/home-feed.constants';
 import { INDEX_TO_DELEGATE, INDEX_TO_ENTITY_TYPE, SearchableIndex } from '../../src/search/search-visibility';
 import type { HomeFeedResponse } from '../../src/home-feed/api/home-feed.contract';
 import { CONTRACT_HEADERS, createChainUser, getSeededLocation, waitForMeiliTasks } from './chain-helpers';
-import { MeiliGate } from './meili-gate';
+import { ServiceGate } from '../helpers/service-gate';
 
 type Seller = Awaited<ReturnType<typeof createChainUser>>;
 type Location = Awaited<ReturnType<typeof getSeededLocation>>;
@@ -134,14 +134,14 @@ const NOWHERE = { index: false, search: false, sections: false, suggestions: fal
 
 describe('Chain Test — a listing nobody may see is not found anywhere (Real Meilisearch)', () => {
   const realMeiliHost = process.env.MEILI_HOST;
-  let gate: MeiliGate;
+  let gate: ServiceGate;
   let app: INestApplication;
   let location: Location;
   let admin: Awaited<ReturnType<typeof registerAdmin>>;
 
   beforeAll(async () => {
     if (!realMeiliHost) throw new Error('MEILI_HOST is not set: chain tests need a real Meilisearch');
-    gate = new MeiliGate(new URL(realMeiliHost));
+    gate = new ServiceGate(new URL(realMeiliHost));
     await gate.open();
     process.env.MEILI_HOST = gate.url;
     app = await createTestApp({ useRealMeili: true, enforceClientContract: true });
@@ -438,22 +438,40 @@ describe('Chain Test — a listing nobody may see is not found anywhere (Real Me
     expect(await isIndexed('buses', 'left-behind')).toBe(false);
   });
 
-  describe('what the search boxes of parts and operators promise', () => {
-    let partId: string;
+  describe('what the search box of a section list promises', () => {
     let neighbourPartId: string;
-    let operatorId: string;
+    let ids: Record<SearchableIndex, string>;
 
     beforeAll(async () => {
       const seller = await createChainUser(getPrisma());
       await getPrisma().user.update({ where: { id: seller.user.id }, data: { displayName: 'سالم الحارثي' } });
-      partId = (await createListing(sectionOf('parts'), seller, { title: 'فحمات فرامل أمامية' })).id;
+      const idOf = async (index: SearchableIndex, title: string) =>
+        (await createListing(sectionOf(index), seller, { title })).id;
+      ids = {
+        listings: await idOf('listings', 'سيارة عائلية نظيفة'),
+        buses: await idOf('buses', 'حافلة مدرسية مكيفة'),
+        equipment: await idOf('equipment', 'حفار جنزير'),
+        operators: await idOf('operators', 'خبرة عشر سنوات'),
+        parts: await idOf('parts', 'فحمات فرامل أمامية'),
+        services: await idOf('services', 'صيانة دورية'),
+      };
       const oneDigitAway = { title: 'فحمات فرامل خلفية', partNumber: '04465-33472' };
       neighbourPartId = (await createListing(sectionOf('parts'), seller, oneDigitAway)).id;
-      operatorId = (await createListing(sectionOf('operators'), seller, { title: 'خبرة عشر سنوات' })).id;
       await syncEverything();
     });
 
-    const PROMISES: ['parts' | 'operators', string, string][] = [
+    const PROMISES: [SearchableIndex, string, string][] = [
+      ['listings', 'title', 'عائلية'],
+      ['listings', 'words from two fields', 'عائلية Toyota'],
+      ['buses', 'title', 'مدرسية'],
+      ['buses', 'make', 'Toyota'],
+      ['buses', 'model', 'Coaster'],
+      ['buses', 'words from two fields', 'مدرسية Coaster'],
+      ['equipment', 'title', 'جنزير'],
+      ['equipment', 'make', 'Caterpillar'],
+      ['equipment', 'model', '320D'],
+      ['services', 'title', 'دورية'],
+      ['services', 'provider', 'Garage'],
       ['parts', 'title', 'فحمات'],
       ['parts', 'part number', '04465-33471'],
       ['parts', 'Arabic make', 'تويوتا'],
@@ -472,11 +490,10 @@ describe('Chain Test — a listing nobody may see is not found anywhere (Real Me
       beforeEach(prepare);
 
       it.each(PROMISES)('%s are found by %s', async (index, _field, text) => {
-        const id = index === 'parts' ? partId : operatorId;
         const q = encodeURIComponent(text);
 
-        expect(await idsAt(`/api/search?q=${q}&entityType=${index}`)).toContain(id);
-        expect(await idsAt(`${sectionOf(index).path}?search=${q}`)).toContain(id);
+        expect(await idsAt(`/api/search?q=${q}&entityType=${index}`)).toContain(ids[index]);
+        expect(await idsAt(`${sectionOf(index).path}?search=${q}`)).toContain(ids[index]);
       });
 
       it('a part number brings only the parts that have it', async () => {

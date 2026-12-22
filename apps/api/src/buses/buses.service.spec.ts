@@ -67,6 +67,7 @@ const mockNotifications = {
 };
 
 const mockSearch = {
+  matchingIds: jest.fn().mockResolvedValue(['found-1']),
   indexDocument: jest.fn().mockResolvedValue(undefined),
   removeDocument: jest.fn().mockResolvedValue(undefined),
 };
@@ -699,7 +700,7 @@ describe('BusesService', () => {
       expect(findManyCall.where.AND).toEqual(
         expect.arrayContaining([
           { userId: { notIn: ['blocked-user-1'] } },
-          expect.objectContaining({ OR: expect.any(Array) }),
+          { id: { in: ['found-1'] } },
         ]),
       );
     });
@@ -709,7 +710,7 @@ describe('BusesService', () => {
       mockPrisma.busListing.findMany.mockResolvedValueOnce([]);
       mockPrisma.busListing.count.mockResolvedValueOnce(0);
 
-      await service.findAll(partialDto<QueryBusListingsDto>({ minPrice: '1000', maxPrice: '5000' }), 'viewer-1');
+      await service.findAll(partialDto<QueryBusListingsDto>({ minPrice: 1000, maxPrice: 5000 }), 'viewer-1');
 
       const findManyCall = mockPrisma.busListing.findMany.mock.calls[0][0];
       expect(findManyCall.where.AND).toEqual(
