@@ -42,6 +42,10 @@ describe('a list asked for something it cannot give (e2e)', () => {
     expect(await statusOf('operators?availableNow=maybe')).toBe(400);
   });
 
+  it.each(['ASC', 'DESC'])('/parts takes %s in capitals, as the installed app sends it', async (direction) => {
+    expect(await statusOf(`parts?sortBy=price&sortOrder=${direction}`)).toBe(200);
+  });
+
   it('/listings refuses a price in letters', async () => {
     expect(await statusOf('listings?priceMin=abc')).toBe(400);
   });
