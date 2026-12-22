@@ -10,7 +10,7 @@ import {
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { LISTING_EVENTS, ListingEventPayload } from '../common/events/listing.events';
-import { FuelType, Prisma, ListingStatus, ReportTargetType } from '@prisma/client';
+import { Prisma, ListingStatus, ReportTargetType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { GeoService } from '../locations/geo.service';
@@ -39,6 +39,8 @@ import { ActiveListingsLimitService } from '../common/services/active-listings-l
 import { stripDeprecatedContactFields } from '../common/utils/contact.utils';
 import { UserBlocksService } from '../moderation/user-blocks.service';
 import { ContentFilterService } from '../moderation/content-filter.service';
+import { SearchService } from '../search/search.service';
+import { columnsTextWhere, sectionTextWhere } from '../search/search-text';
 import { throwFieldValidationError } from '../common/validation/field-error.helper';
 import {
   areImagesOptional,
@@ -62,6 +64,7 @@ export class ListingsService {
     private readonly activeListingsLimitService: ActiveListingsLimitService,
     @Optional() private readonly userBlocks?: UserBlocksService,
     @Optional() private readonly contentFilter?: ContentFilterService,
+    @Optional() private readonly search?: SearchService,
   ) {}
 
   private validateCarBusinessRules(fields: {
@@ -419,9 +422,12 @@ export class ListingsService {
 
     const sanitizedQuery = { ...query, status: effectiveStatus };
 
-    // Generate cache key from sanitized query (bypass shared cache when blocker filter is active)
+    const text = query.search?.trim();
+    // The cache is shared, so a viewer's blocked sellers bypass it. So does a text: the search index
+    // follows a new listing by a second or two, and a cached answer would keep it out for minutes.
+    const isCacheable = blockedIds.length === 0 && !text;
     const cacheKey = `listings:${JSON.stringify(sanitizedQuery)}`;
-    if (blockedIds.length === 0) {
+    if (isCacheable) {
       const cached = await this.redis.get(cacheKey);
       if (cached) {
         return cached;
@@ -434,28 +440,15 @@ export class ListingsService {
 
     const where: Prisma.ListingWhereInput = {};
 
-    if (query.search) {
-      where.OR = [
-        { title: { contains: query.search, mode: 'insensitive' } },
-        { description: { contains: query.search, mode: 'insensitive' } },
-        { make: { contains: query.search, mode: 'insensitive' } },
-        { model: { contains: query.search, mode: 'insensitive' } },
-      ];
-    }
+    const and: Prisma.ListingWhereInput[] = [];
+    if (blockedIds.length > 0) and.push({ sellerId: { notIn: blockedIds } });
+    if (text) and.push(await this.textWhere(text, effectiveStatus));
+    if (and.length > 0) where.AND = and;
 
     if (query.make) where.make = { equals: query.make, mode: 'insensitive' };
     if (query.model) where.model = { equals: query.model, mode: 'insensitive' };
     if (query.trim) where.trim = { equals: query.trim, mode: 'insensitive' };
-    if (query.fuelType) {
-      const fuels = Array.isArray(query.fuelType)
-        ? query.fuelType
-        : String(query.fuelType).split(',').filter(Boolean);
-      if (fuels.length === 1) {
-        where.fuelType = fuels[0] as FuelType;
-      } else if (fuels.length > 1) {
-        where.fuelType = { in: fuels as FuelType[] };
-      }
-    }
+    if (query.fuelType?.length) where.fuelType = { in: query.fuelType };
     if (query.transmission) where.transmission = query.transmission;
     if (query.conditions && query.conditions.length > 0) {
       where.condition = { in: query.conditions };
@@ -477,12 +470,6 @@ export class ListingsService {
     where.status = effectiveStatus;
     where.hiddenByOwnerStatus = false;
     where.hiddenByModeration = false;
-    if (blockedIds.length > 0) {
-      where.AND = [
-        ...(Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : []),
-        { sellerId: { notIn: blockedIds } },
-      ];
-    }
 
     if (query.yearMin || query.yearMax) {
       where.year = {};
@@ -513,12 +500,19 @@ export class ListingsService {
       meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
     };
 
-    // Cache for 5 minutes (only when no blocker filter is active)
-    if (blockedIds.length === 0) {
+    if (isCacheable) {
       await this.redis.set(cacheKey, result, 300);
     }
 
     return result;
+  }
+
+  /** The search index holds active listings only: a text among sold or rented ones is matched in PostgreSQL. */
+  private async textWhere(text: string, status: ListingStatus): Promise<Prisma.ListingWhereInput> {
+    const inPostgres = () => columnsTextWhere('listings', text);
+    return status === ListingStatus.ACTIVE
+      ? sectionTextWhere(this.search, 'listings', text, inPostgres)
+      : inPostgres();
   }
 
   async findMyListings(query: QueryListingsDto) {

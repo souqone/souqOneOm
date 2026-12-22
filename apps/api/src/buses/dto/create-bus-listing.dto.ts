@@ -1,5 +1,6 @@
 import { IsInt, IsString, IsEnum, IsOptional, IsNumber, IsArray,
-  IsBoolean, IsIn, Min, MaxLength, MinLength, IsDateString, IsPositive, ArrayMinSize, ArrayMaxSize } from 'class-validator';
+  IsBoolean, IsIn, Min, MaxLength, MinLength, IsDateString, IsPositive, ArrayMinSize, ArrayMaxSize, Max
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import {
   BusType, ContractType,
@@ -8,6 +9,8 @@ import {
 import { DEAL_TYPE_BY_SECTION, DEAL_TYPE_INVALID_MESSAGE, MAX_IMAGES_BY_SECTION, MIN_LISTING_YEAR_BY_SECTION, minListingYearMessage } from '../../common/options';
 import { IsListingYear } from '../../common/validation/listing-year';
 import { IsTrustedImageUrl } from '../../common/validators/trusted-image-url.validator';
+import { MAX_INT } from '../../common/validation/column-limits';
+import { MAX_PRICE } from '../../common/validation/column-rules';
 
 export class CreateBusListingDto {
   @IsString()
@@ -50,15 +53,17 @@ export class CreateBusListingDto {
   @IsListingYear()
   year!: number;
 
-  @IsNumber()
+  @IsInt()
   @Type(() => Number)
   @Min(1)
+  @Max(MAX_INT)
   capacity!: number;
 
   @IsOptional()
-  @IsNumber()
+  @IsInt()
   @Type(() => Number)
   @Min(0)
+  @Max(MAX_INT)
   mileage?: number;
 
   @IsOptional()
@@ -87,6 +92,7 @@ export class CreateBusListingDto {
   @IsNumber()
   @Type(() => Number)
   @Min(0)
+  @Max(MAX_PRICE)
   price?: number;
 
   @IsOptional()
@@ -110,12 +116,14 @@ export class CreateBusListingDto {
   @IsNumber()
   @Type(() => Number)
   @Min(0)
+  @Max(MAX_PRICE)
   contractMonthly?: number;
 
   @IsOptional()
-  @IsNumber()
+  @IsInt()
   @Type(() => Number)
   @Min(1)
+  @Max(MAX_INT)
   contractDuration?: number;
 
   @IsOptional()
@@ -127,12 +135,14 @@ export class CreateBusListingDto {
   @IsNumber()
   @Type(() => Number)
   @Min(0)
+  @Max(MAX_PRICE)
   dailyPrice?: number;
 
   @IsOptional()
   @IsNumber()
   @Type(() => Number)
   @Min(0)
+  @Max(MAX_PRICE)
   monthlyPrice?: number;
 
   @IsOptional()
@@ -142,10 +152,12 @@ export class CreateBusListingDto {
   // ── Location ──
   @IsInt()
   @IsPositive()
+  @Max(MAX_INT)
   governorateId!: number;
 
   @IsInt()
   @IsPositive()
+  @Max(MAX_INT)
   wilayaId!: number;
 
   @IsOptional()

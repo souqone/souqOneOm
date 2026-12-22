@@ -43,7 +43,7 @@ import {
 import { incrementViewCount } from '../common/utils/view-count.helper';
 import { PartMakesNormalizer } from './part-makes.normalizer';
 import { SearchService } from '../search/search.service';
-import { partsTextWhere } from '../search/search-text';
+import { partsTextWhere, sectionTextWhere } from '../search/search-text';
 import { assertSectionDealType, MAX_IMAGES_BY_SECTION } from '../common/options';
 import { executeOwnerStatusCommand } from '../common/listing-status/owner-status-write';
 
@@ -204,8 +204,8 @@ export class PartsService {
   }
 
   async findAll(query: QueryPartsDto, viewerId?: string) {
-    const page = parseInt(query.page ?? '1');
-    const limit = Math.min(parseInt(query.limit ?? '20'), 50);
+    const page = query.page ?? 1;
+    const limit = Math.min(query.limit ?? 20, 50);
     const skip = (page - 1) * limit;
 
     const blockedIds = viewerId
@@ -236,26 +236,22 @@ export class PartsService {
         hasSome: normalizedMake === 'all' ? ['all'] : [normalizedMake, 'all'],
       };
     }
-    if (query.governorateId) where.governorateId = parseInt(query.governorateId);
-    if (query.wilayaId) where.wilayaId = parseInt(query.wilayaId);
+    if (query.governorateId) where.governorateId = query.governorateId;
+    if (query.wilayaId) where.wilayaId = query.wilayaId;
     if (query.sellerId) where.sellerId = query.sellerId;
     if (query.hasWarranty !== undefined) where.hasWarranty = query.hasWarranty;
     if (query.compatibleVehicleType) where.compatibleVehicleTypes = { has: query.compatibleVehicleType };
     if (query.partNumber) where.partNumber = { contains: query.partNumber, mode: 'insensitive' };
-    if (query.isOriginal !== undefined) where.isOriginal = query.isOriginal === 'true';
+    if (query.isOriginal !== undefined) where.isOriginal = query.isOriginal;
     if (query.minPrice || query.maxPrice) {
       where.price = {};
       if (query.minPrice) where.price.gte = new Prisma.Decimal(query.minPrice);
       if (query.maxPrice) where.price.lte = new Prisma.Decimal(query.maxPrice);
     }
 
-    const sortOrder = (query.sortOrder?.toLowerCase() === 'asc' ? 'asc' : 'desc') as 'asc' | 'desc';
-    const orderBy: Prisma.SparePartOrderByWithRelationInput =
-      query.sortBy === 'price'
-        ? { price: sortOrder }
-        : query.sortBy === 'viewCount'
-          ? { viewCount: sortOrder }
-          : { createdAt: 'desc' };
+    const orderBy: Prisma.SparePartOrderByWithRelationInput = {
+      [query.sortBy ?? 'createdAt']: query.sortOrder ?? 'desc',
+    };
 
     const [items, total] = await Promise.all([
       this.prisma.sparePart.findMany({
@@ -279,10 +275,8 @@ export class PartsService {
     };
   }
 
-  /** Meilisearch decides which parts match a text; PostgreSQL when it is unavailable. */
-  private async textWhere(text: string): Promise<Prisma.SparePartWhereInput> {
-    const ids = await this.search?.matchingIds('parts', text);
-    return ids ? { id: { in: ids } } : partsTextWhere(text, this.partMakesNormalizer);
+  private textWhere(text: string): Promise<Prisma.SparePartWhereInput> {
+    return sectionTextWhere(this.search, 'parts', text, () => partsTextWhere(text, this.partMakesNormalizer));
   }
 
   async findSimilar(id: string, limit = 8, viewer?: VisibilityViewer | string | null) {
@@ -402,19 +396,8 @@ export class PartsService {
       await this.geoService.validateLocationPair(nextGovId ?? undefined, nextWilayaId ?? undefined);
     }
 
-    const data: Record<string, unknown> = {};
-    if (dto.title !== undefined) data.title = dto.title;
-    if (dto.description !== undefined) data.description = dto.description;
-    if (dto.partCategory !== undefined) data.partCategory = dto.partCategory;
     const effectiveDealType = dto.dealType ?? part.dealType;
     assertSectionDealType('parts', effectiveDealType);
-    if (dto.dealType !== undefined) data.dealType = dto.dealType;
-    if (dto.condition !== undefined) data.condition = dto.condition;
-    if (dto.partNumber !== undefined) data.partNumber = dto.partNumber;
-    if (dto.compatibleMakes !== undefined) {
-      data.compatibleMakes = await this.partMakesNormalizer.normalize(dto.compatibleMakes);
-    }
-    if (dto.compatibleModels !== undefined) data.compatibleModels = dto.compatibleModels;
     const effectiveYearFrom = dto.yearFrom !== undefined ? dto.yearFrom : part.yearFrom;
     const effectiveYearTo = dto.yearTo !== undefined ? dto.yearTo : part.yearTo;
     if (effectiveYearFrom != null && effectiveYearTo != null && effectiveYearTo < effectiveYearFrom) {
@@ -424,27 +407,38 @@ export class PartsService {
         'سنة النهاية يجب أن تكون أكبر من أو تساوي سنة البداية',
       );
     }
-
-    if (dto.yearFrom !== undefined) data.yearFrom = dto.yearFrom;
-    if (dto.yearTo !== undefined) data.yearTo = dto.yearTo;
-    if (dto.isOriginal !== undefined) data.isOriginal = dto.isOriginal;
-    if (dto.price !== undefined) data.price = new Prisma.Decimal(dto.price);
-    if (dto.currency !== undefined) data.currency = dto.currency;
-    if (dto.isPriceNegotiable !== undefined) data.isPriceNegotiable = dto.isPriceNegotiable;
-    if (dto.governorateId !== undefined) data.governorateId = dto.governorateId;
-    if (dto.wilayaId !== undefined) data.wilayaId = dto.wilayaId;
-    if (dto.latitude !== undefined) data.latitude = dto.latitude;
-    if (dto.longitude !== undefined) data.longitude = dto.longitude;
-    if (dto.whatsappEnabled !== undefined) data.whatsappEnabled = dto.whatsappEnabled;
-    if (dto.hasWarranty !== undefined) data.hasWarranty = dto.hasWarranty;
-    if (dto.warrantyDuration !== undefined) data.warrantyDuration = dto.warrantyDuration;
-    if (dto.quantity !== undefined) data.quantity = dto.quantity;
-    if (dto.compatibleVehicleTypes !== undefined) data.compatibleVehicleTypes = dto.compatibleVehicleTypes;
+    const compatibleMakes = dto.compatibleMakes && (await this.partMakesNormalizer.normalize(dto.compatibleMakes));
 
     if (dto.version != null && part.version !== dto.version) {
       throw new ConflictException('تم تعديل الإعلان من قبل مستخدم آخر أو أن النسخة غير متطابقة.');
     }
-    data.version = { increment: 1 };
+
+    const data: Prisma.SparePartUncheckedUpdateInput = {
+      title: dto.title,
+      description: dto.description,
+      partCategory: dto.partCategory,
+      dealType: dto.dealType,
+      condition: dto.condition,
+      partNumber: dto.partNumber,
+      compatibleMakes,
+      compatibleModels: dto.compatibleModels,
+      yearFrom: dto.yearFrom,
+      yearTo: dto.yearTo,
+      isOriginal: dto.isOriginal,
+      price: dto.price !== undefined ? new Prisma.Decimal(dto.price) : undefined,
+      currency: dto.currency,
+      isPriceNegotiable: dto.isPriceNegotiable,
+      governorateId: dto.governorateId,
+      wilayaId: dto.wilayaId,
+      latitude: dto.latitude,
+      longitude: dto.longitude,
+      whatsappEnabled: dto.whatsappEnabled,
+      hasWarranty: dto.hasWarranty,
+      warrantyDuration: dto.warrantyDuration,
+      quantity: dto.quantity,
+      compatibleVehicleTypes: dto.compatibleVehicleTypes,
+      version: { increment: 1 },
+    };
 
     // The status in the filter stops an edit that races a mark-sold from reaching the sold part.
     const whereClause: Prisma.SparePartWhereUniqueInput = {

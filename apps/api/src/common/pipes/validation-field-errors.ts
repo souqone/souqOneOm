@@ -1,4 +1,5 @@
 import {
+  ArgumentMetadata,
   BadRequestException,
   HttpStatus,
   ValidationError,
@@ -581,12 +582,26 @@ export function createPartsValidationExceptionFactory(
   return createStructuredValidationExceptionFactory(partsDtos);
 }
 
+/** PostgreSQL text cannot hold the NUL character, so a request with one can only fail there. */
+function hasNulCharacter(value: unknown): boolean {
+  if (typeof value === 'string') return value.includes('\0');
+  return typeof value === 'object' && value !== null && Object.values(value).some(hasNulCharacter);
+}
+
+class AppValidationPipe extends ValidationPipe {
+  async transform(value: unknown, metadata: ArgumentMetadata): Promise<unknown> {
+    // An uploaded file and the signed-in user reach the pipe as `custom`: neither is typed text.
+    if (metadata.type !== 'custom' && hasNulCharacter(value)) throw new BadRequestException();
+    return super.transform(value, metadata);
+  }
+}
+
 export function createAppValidationPipe(
   dtoSpecs: ReadonlyArray<DtoConstructor | DtoAllowlistEntry> = ALL_STRUCTURED_VALIDATION_DTOS,
   overrides?: ValidationPipeOptions,
 ): ValidationPipe {
   const { validationError, ...restOverrides } = overrides ?? {};
-  return new ValidationPipe({
+  return new AppValidationPipe({
     whitelist: true,
     transform: true,
     forbidNonWhitelisted: true,

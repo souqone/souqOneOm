@@ -1,5 +1,6 @@
 import { IsInt, IsString, IsEnum, IsOptional, IsNumber, IsArray,
-  IsBoolean, IsIn, Min, MaxLength, MinLength, IsDateString, IsPositive } from 'class-validator';
+  IsBoolean, IsIn, Min, MaxLength, MinLength, IsDateString, IsPositive, Max
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import {
   BusType, ContractType,
@@ -7,6 +8,8 @@ import {
 } from '@prisma/client';
 import { DEAL_TYPE_BY_SECTION, DEAL_TYPE_INVALID_MESSAGE, MIN_LISTING_YEAR_BY_SECTION, minListingYearMessage } from '../../common/options';
 import { IsListingYear } from '../../common/validation/listing-year';
+import { MAX_INT } from '../../common/validation/column-limits';
+import { IsOmittable, MAX_PRICE } from '../../common/validation/column-rules';
 
 export class UpdateBusListingDto {
   /** Optimistic-concurrency token: the `version` the client last read. Mismatch -> 409. */
@@ -15,140 +18,147 @@ export class UpdateBusListingDto {
   @Type(() => Number)
   version!: number;
 
-  @IsOptional()
+  @IsOmittable()
   @IsString()
   @MaxLength(200, { message: 'العنوان يجب ألا يتجاوز 200 حرف' })
   @MinLength(3, { message: 'العنوان يجب أن يكون 3 أحرف على الأقل' })
   title?: string;
 
-  @IsOptional()
+  @IsOmittable()
   @IsString()
   @MaxLength(2000, { message: 'الوصف يجب ألا يتجاوز 2000 حرف' })
   @MinLength(10, { message: 'الوصف يجب أن يكون 10 أحرف على الأقل' })
   description?: string;
 
-  @IsOptional()
+  @IsOmittable()
   @IsIn(DEAL_TYPE_BY_SECTION.buses, { message: DEAL_TYPE_INVALID_MESSAGE })
   dealType?: ListingType;
 
-  @IsOptional()
+  @IsOmittable()
   @IsBoolean()
   hasContract?: boolean;
 
-  @IsOptional()
+  @IsOmittable()
   @IsEnum(BusType)
   busType?: BusType;
 
-  @IsOptional()
+  @IsOmittable()
   @IsString()
   make?: string;
 
-  @IsOptional()
+  @IsOmittable()
   @IsString()
   model?: string;
 
   @IsOptional()
   @IsString()
-  manufacturerId?: string;
+  manufacturerId?: string | null;
 
   @IsOptional()
   @IsString()
-  modelId?: string;
+  modelId?: string | null;
 
-  @IsOptional()
+  @IsOmittable()
   @IsNumber()
   @Type(() => Number)
   @Min(MIN_LISTING_YEAR_BY_SECTION.buses, { message: minListingYearMessage('buses') })
   @IsListingYear()
   year?: number;
 
-  @IsOptional()
-  @IsNumber()
+  @IsOmittable()
+  @IsInt()
   @Type(() => Number)
   @Min(1)
+  @Max(MAX_INT)
   capacity?: number;
 
   @IsOptional()
-  @IsNumber()
+  @IsInt()
   @Type(() => Number)
   @Min(0)
-  mileage?: number;
+  @Max(MAX_INT)
+  mileage?: number | null;
 
   @IsOptional()
   @IsEnum(FuelType)
-  fuelType?: FuelType;
+  fuelType?: FuelType | null;
 
   @IsOptional()
   @IsEnum(Transmission)
-  transmission?: Transmission;
+  transmission?: Transmission | null;
 
-  @IsOptional()
+  @IsOmittable()
   @IsEnum(ItemCondition)
   condition?: ItemCondition;
 
-  @IsOptional()
+  @IsOmittable()
   @IsArray()
   @IsString({ each: true })
   features?: string[];
 
   @IsOptional()
   @IsString()
-  plateNumber?: string;
+  plateNumber?: string | null;
 
   // ── Sale ──
   @IsOptional()
   @IsNumber()
   @Type(() => Number)
   @Min(0)
-  price?: number;
+  @Max(MAX_PRICE)
+  price?: number | null;
 
-  @IsOptional()
+  @IsOmittable()
   @IsString()
   currency?: string;
 
-  @IsOptional()
+  @IsOmittable()
   @IsBoolean()
   isPriceNegotiable?: boolean;
 
   // ── Contract (hasContract = true) ──
   @IsOptional()
   @IsEnum(ContractType)
-  contractType?: ContractType;
+  contractType?: ContractType | null;
 
   @IsOptional()
   @IsString()
-  contractClient?: string;
+  contractClient?: string | null;
 
   @IsOptional()
   @IsNumber()
   @Type(() => Number)
   @Min(0)
-  contractMonthly?: number;
+  @Max(MAX_PRICE)
+  contractMonthly?: number | null;
 
   @IsOptional()
-  @IsNumber()
+  @IsInt()
   @Type(() => Number)
   @Min(1)
-  contractDuration?: number;
+  @Max(MAX_INT)
+  contractDuration?: number | null;
 
   @IsOptional()
   @IsDateString()
-  contractExpiry?: string;
+  contractExpiry?: string | null;
 
   // ── Rental (سعر استرشادي) ──
   @IsOptional()
   @IsNumber()
   @Type(() => Number)
   @Min(0)
-  dailyPrice?: number;
+  @Max(MAX_PRICE)
+  dailyPrice?: number | null;
 
   @IsOptional()
   @IsNumber()
   @Type(() => Number)
   @Min(0)
-  monthlyPrice?: number;
+  @Max(MAX_PRICE)
+  monthlyPrice?: number | null;
 
-  @IsOptional()
+  @IsOmittable()
   @IsBoolean()
   withDriver?: boolean;
 
@@ -156,24 +166,26 @@ export class UpdateBusListingDto {
   @IsOptional()
   @IsInt()
   @IsPositive()
-  governorateId?: number;
+  @Max(MAX_INT)
+  governorateId?: number | null;
 
   @IsOptional()
   @IsInt()
   @IsPositive()
-  wilayaId?: number;
+  @Max(MAX_INT)
+  wilayaId?: number | null;
 
   @IsOptional()
   @IsNumber()
   @Type(() => Number)
-  latitude?: number;
+  latitude?: number | null;
 
   @IsOptional()
   @IsNumber()
   @Type(() => Number)
-  longitude?: number;
+  longitude?: number | null;
 
-  @IsOptional()
+  @IsOmittable()
   @IsBoolean()
   whatsappEnabled?: boolean;
 
@@ -188,7 +200,7 @@ export class UpdateBusListingDto {
   whatsapp?: string;
 
   // ── Status (validated by state machine in service) ──
-  @IsOptional()
+  @IsOmittable()
   @IsEnum(ListingStatus)
   status?: ListingStatus;
 }

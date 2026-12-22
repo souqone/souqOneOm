@@ -27,6 +27,8 @@ import { isPrismaUniqueError } from '../common/utils/prisma-error.util';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
 import { stripDeprecatedContactFields } from '../common/utils/contact.utils';
+import { throwFieldValidationError } from '../common/validation/field-error.helper';
+import { toDecimal } from '../common/utils/decimal.util';
 import {
   assertPublicOrOwner,
   stripModerationFields,
@@ -38,7 +40,7 @@ import { RedisService } from '../redis/redis.service';
 import { UserBlocksService } from '../moderation/user-blocks.service';
 import { ContentFilterService } from '../moderation/content-filter.service';
 import { SearchService } from '../search/search.service';
-import { operatorsTextWhere } from '../search/search-text';
+import { operatorsTextWhere, sectionTextWhere } from '../search/search-text';
 
 @Injectable()
 export class OperatorsService {
@@ -212,13 +214,10 @@ export class OperatorsService {
       };
     }
 
-    const allowedSortFields = ['createdAt', 'dailyRate', 'hourlyRate', 'experienceYears', 'viewCount'];
-    const sortField = allowedSortFields.includes(q.sortBy ?? '') ? q.sortBy! : 'createdAt';
-    const sortDirection: 'asc' | 'desc' = q.sortOrder === 'asc' ? 'asc' : 'desc';
     // Available operators come first under every sort; the id keeps pages stable on ties.
     const orderBy: Prisma.OperatorListingOrderByWithRelationInput[] = [
       { isAvailableForWork: 'desc' },
-      { [sortField]: sortDirection },
+      { [q.sortBy ?? 'createdAt']: q.sortOrder ?? 'desc' },
       { id: 'desc' },
     ];
 
@@ -245,10 +244,8 @@ export class OperatorsService {
     return { items: itemsWithPresence, meta: { total, page, limit, totalPages: Math.ceil(total / limit) } };
   }
 
-  /** Meilisearch decides which operators match a text; PostgreSQL when it is unavailable. */
-  private async textWhere(text: string): Promise<Prisma.OperatorListingWhereInput> {
-    const ids = await this.search?.matchingIds('operators', text);
-    return ids ? { id: { in: ids } } : operatorsTextWhere(text);
+  private textWhere(text: string): Promise<Prisma.OperatorListingWhereInput> {
+    return sectionTextWhere(this.search, 'operators', text, () => operatorsTextWhere(text));
   }
 
   async findOne(id: string, viewer?: VisibilityViewer | string | null, ip?: string) {
@@ -341,23 +338,31 @@ export class OperatorsService {
       }
     }
 
-    const data: Record<string, unknown> = {};
-    if (dto.title !== undefined) data.title = dto.title;
-    if (dto.description !== undefined) data.description = dto.description;
-    if (dto.specializations !== undefined) data.specializations = dto.specializations;
-    if (dto.experienceYears !== undefined) data.experienceYears = dto.experienceYears;
-    if (dto.equipmentTypes !== undefined) data.equipmentTypes = dto.equipmentTypes as EquipmentType[];
-    if (dto.certifications !== undefined) data.certifications = dto.certifications;
-    if (dto.dailyRate !== undefined) data.dailyRate = new Prisma.Decimal(dto.dailyRate);
-    if (dto.hourlyRate !== undefined) data.hourlyRate = new Prisma.Decimal(dto.hourlyRate);
-    if (dto.currency !== undefined) data.currency = dto.currency;
-    if (dto.isPriceNegotiable !== undefined) data.isPriceNegotiable = dto.isPriceNegotiable;
-    if (dto.profileImageUrl !== undefined) data.profileImageUrl = dto.profileImageUrl;
-    if (dto.governorateId !== undefined) data.governorateId = dto.governorateId;
-    if (dto.wilayaId !== undefined) data.wilayaId = dto.wilayaId;
-    if (dto.latitude !== undefined) data.latitude = dto.latitude;
-    if (dto.longitude !== undefined) data.longitude = dto.longitude;
-    if (dto.whatsappEnabled !== undefined) data.whatsappEnabled = dto.whatsappEnabled;
+    const dailyRate = dto.dailyRate !== undefined ? dto.dailyRate : item.dailyRate;
+    const hourlyRate = dto.hourlyRate !== undefined ? dto.hourlyRate : item.hourlyRate;
+    if ((dto.dailyRate === null || dto.hourlyRate === null) && dailyRate == null && hourlyRate == null) {
+      throwFieldValidationError('dailyRate', 'REQUIRED', 'أدخل الأجر اليومي أو الأجر بالساعة');
+    }
+
+    const data: Prisma.OperatorListingUncheckedUpdateInput = {
+      title: dto.title,
+      description: dto.description,
+      operatorType: dto.operatorType,
+      specializations: dto.specializations,
+      experienceYears: dto.experienceYears,
+      equipmentTypes: dto.equipmentTypes,
+      certifications: dto.certifications,
+      dailyRate: toDecimal(dto.dailyRate),
+      hourlyRate: toDecimal(dto.hourlyRate),
+      currency: dto.currency,
+      isPriceNegotiable: dto.isPriceNegotiable,
+      profileImageUrl: dto.profileImageUrl,
+      governorateId: dto.governorateId,
+      wilayaId: dto.wilayaId,
+      latitude: dto.latitude,
+      longitude: dto.longitude,
+      whatsappEnabled: dto.whatsappEnabled,
+    };
 
     const updated = await this.prisma.$transaction(async (tx) => {
       const res = await tx.operatorListing.update({
