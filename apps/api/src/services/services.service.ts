@@ -28,6 +28,7 @@ import { ContentFilterService } from '../moderation/content-filter.service';
 import { stripModerationFields, VisibilityViewer } from '../common/public-visibility';
 import { USER_SELECT_PUBLIC } from '../common/constants/user-select.constant';
 import { LIST_FIRST_IMAGE_AND_COUNT_INCLUDE } from '../common/utils/entity.utils';
+import { toDecimal } from '../common/utils/decimal.util';
 import {
   buildSimilarPriceWindow,
   executeSimilarListingsQuery,
@@ -64,7 +65,6 @@ export class ServicesService extends BaseListingService {
     meiliIndex: INDEXES.SERVICES,
     entityType: ENTITY_TYPES.CAR_SERVICE,
     notFoundMsg: 'الخدمة غير موجودة',
-    decimalFields: ['priceFrom', 'priceTo'],
     vertical: 'services',
   };
 
@@ -416,6 +416,31 @@ export class ServicesService extends BaseListingService {
       Math.sin(dLon / 2) * Math.sin(dLon / 2);
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     return R * c;
+  }
+
+  protected buildUpdateData(dto: UpdateServiceDto): Prisma.CarServiceUncheckedUpdateInput {
+    return {
+      title: dto.title,
+      description: dto.description,
+      serviceType: dto.serviceType,
+      providerType: dto.providerType,
+      providerName: dto.providerName,
+      specializations: dto.specializations,
+      priceFrom: dto.priceFrom !== undefined ? new Prisma.Decimal(dto.priceFrom) : undefined,
+      priceTo: toDecimal(dto.priceTo),
+      currency: dto.currency,
+      isHomeService: dto.isHomeService,
+      workingHoursOpen: dto.workingHoursOpen,
+      workingHoursClose: dto.workingHoursClose,
+      workingDays: dto.workingDays,
+      governorateId: dto.governorateId,
+      wilayaId: dto.wilayaId,
+      address: dto.address,
+      latitude: dto.latitude,
+      longitude: dto.longitude,
+      whatsappEnabled: dto.whatsappEnabled,
+      website: dto.website,
+    };
   }
 
   protected buildMeiliDoc(item: any) {

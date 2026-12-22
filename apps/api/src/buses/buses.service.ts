@@ -35,6 +35,7 @@ import { ActiveListingsLimitService } from '../common/services/active-listings-l
 import { UserBlocksService } from '../moderation/user-blocks.service';
 import { ContentFilterService } from '../moderation/content-filter.service';
 import { stripDeprecatedContactFields } from '../common/utils/contact.utils';
+import { toDecimal } from '../common/utils/decimal.util';
 
 const VIEW_COOLDOWN_SECONDS = 3600; // 1 view per IP per listing per hour
 const LIST_CACHE_TTL = 300;   // 5 min
@@ -191,6 +192,17 @@ export class BusesService {
     }
   }
 
+  /** The maker and the model picked from the bus catalog must be in it. */
+  private async assertCatalogIds(bus: { manufacturerId?: string | null; modelId?: string | null }): Promise<void> {
+    const { manufacturerId, modelId } = bus;
+    if (manufacturerId != null && (await this.prisma.busManufacturer.count({ where: { id: manufacturerId } })) === 0) {
+      throwFieldValidationError('manufacturerId', 'INVALID_CHOICE', 'الشركة المصنعة غير صالحة');
+    }
+    if (modelId != null && (await this.prisma.busModel.count({ where: { id: modelId } })) === 0) {
+      throwFieldValidationError('modelId', 'INVALID_CHOICE', 'موديل الحافلة غير صالح');
+    }
+  }
+
   async create(dto: CreateBusListingDto, userId: string) {
     const filterCheck = await this.contentFilter?.assertFieldsAllowed({
       title: dto.title,
@@ -244,6 +256,7 @@ export class BusesService {
       throw new ConflictException('تم نشر إعلان مشابه جداً مؤخراً. يرجى الانتظار قليلاً.');
     }
 
+    await this.assertCatalogIds(cleanDto);
     const slug = generateSlug(cleanDto.title);
 
     const bus = await this.prisma.$transaction(async (tx) => {
@@ -617,7 +630,7 @@ export class BusesService {
       features: dto.features,
     });
     const bus = await this.prisma.busListing.findUnique({ where: { id } });
-    if (!bus) throw new NotFoundException('إعلان الحافلة غير موجود');
+    if (!bus || bus.deletedAt) throw new NotFoundException('إعلان الحافلة غير موجود');
     if (bus.userId !== userId) throw new ForbiddenException('غير مصرح لك بتعديل هذا الإعلان');
 
     // Fail fast on a stale client; the version-guarded UPDATE below still protects against races.
@@ -697,20 +710,16 @@ export class BusesService {
       contractDuration: effectiveContractDuration,
     });
 
-    const DECIMAL_FIELDS = ['price', 'contractMonthly', 'dailyPrice', 'monthlyPrice'];
-    const DATE_FIELDS = ['contractExpiry'];
-
-    const data: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(cleanDto)) {
-      if (value === undefined || key === 'version') continue;
-      if (DECIMAL_FIELDS.includes(key)) {
-        data[key] = new Prisma.Decimal(value as number);
-      } else if (DATE_FIELDS.includes(key)) {
-        data[key] = new Date(value as string);
-      } else {
-        data[key] = value;
-      }
-    }
+    await this.assertCatalogIds(cleanDto);
+    const { version: _version, price, dailyPrice, monthlyPrice, contractMonthly, contractExpiry, ...fields } = cleanDto;
+    const data: Prisma.BusListingUncheckedUpdateInput = {
+      ...fields,
+      price: toDecimal(price),
+      dailyPrice: toDecimal(dailyPrice),
+      monthlyPrice: toDecimal(monthlyPrice),
+      contractMonthly: toDecimal(contractMonthly),
+      contractExpiry: contractExpiry && new Date(contractExpiry),
+    };
 
     let updated;
     try {
@@ -767,7 +776,7 @@ export class BusesService {
         data: {
           busListingId: id,
           oldPrice: bus.price,
-          newPrice: new Prisma.Decimal(dto.price),
+          newPrice: toDecimal(dto.price),
           changedBy: userId,
         },
       });

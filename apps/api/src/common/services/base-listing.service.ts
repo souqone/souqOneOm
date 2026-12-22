@@ -41,10 +41,6 @@ export interface ListingConfig {
   entityType: EntityType;
   /** 404 message */
   notFoundMsg: string;
-  /** Fields that need Prisma.Decimal conversion on update */
-  decimalFields?: string[];
-  /** Fields that need Date conversion on update */
-  dateFields?: string[];
   /** Optional vertical for rate limiting (defaults to 'services') */
   vertical?: ListingVertical;
 }
@@ -61,9 +57,10 @@ const DETAIL_CACHE_TTL = 600;  // 10 minutes
  * Subclasses only need to:
  *  1. Define `config` (model name, meili index, entity type, etc.)
  *  2. Implement `buildCreateData(dto, slug, userId)` — maps DTO → Prisma create data
- *  3. Implement `buildMeiliDoc(item)` — maps DB record → Meilisearch document
- *  4. Implement `buildWhereFilter(query)` — maps query DTO → Prisma where clause
- *  5. Optionally implement `getListInclude()` / `getDetailInclude()` for custom includes
+ *  3. Implement `buildUpdateData(dto)` — maps DTO → Prisma update data
+ *  4. Implement `buildMeiliDoc(item)` — maps DB record → Meilisearch document
+ *  5. Implement `buildWhereFilter(query)` — maps query DTO → Prisma where clause
+ *  6. Optionally implement `getListInclude()` / `getDetailInclude()` for custom includes
  */
 export type BaseListingRow = {
   id: string;
@@ -96,6 +93,7 @@ export abstract class BaseListingService {
   protected abstract readonly config: ListingConfig;
 
   protected abstract buildCreateData(dto: any, slug: string, userId: string): any;
+  protected abstract buildUpdateData(dto: any): object;
   protected abstract buildMeiliDoc(item: any): Record<string, any>;
   protected abstract buildWhereFilter(query: any): Promise<object>;
   protected abstract findUniqueInTx(
@@ -332,24 +330,8 @@ export abstract class BaseListingService {
     dto: Record<string, any>,
     hooks?: BaseListingUpdateHooks,
   ) {
-    const data: Record<string, unknown> = {};
-    const decimals = new Set(this.config.decimalFields ?? []);
-    const dates = new Set(this.config.dateFields ?? []);
-
     const cleanDto = stripDeprecatedContactFields(dto);
-    for (const [key, val] of Object.entries(cleanDto)) {
-      if (val === undefined || key === 'version') continue;
-      if (decimals.has(key)) {
-        // null clears an optional price; new Prisma.Decimal(null) would throw.
-        data[key] = val === null ? null : new Prisma.Decimal(val as number);
-      } else if (dates.has(key)) {
-        data[key] = new Date(val as string);
-      } else {
-        data[key] = val;
-      }
-    }
-
-    data.version = { increment: 1 };
+    const data = { ...this.buildUpdateData(cleanDto), version: { increment: 1 } };
 
     const guardVersion = cleanDto.version != null ? cleanDto.version : undefined;
     const whereClause = guardVersion != null

@@ -22,6 +22,7 @@ import { assertOwnerTransition } from '../common/listing-status/owner-status-pol
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
 import { stripDeprecatedContactFields } from '../common/utils/contact.utils';
+import { toDecimal } from '../common/utils/decimal.util';
 import {
   assertPublicOrOwner,
   stripModerationFields,
@@ -611,15 +612,15 @@ export class EquipmentListingsService {
     if (dto.weight !== undefined) data.weight = dto.weight;
     if (dto.hoursUsed !== undefined) data.hoursUsed = dto.hoursUsed;
     if (dto.features !== undefined) data.features = dto.features;
-    if (dto.price !== undefined) data.price = new Prisma.Decimal(dto.price);
-    if (dto.dailyPrice !== undefined) data.dailyPrice = new Prisma.Decimal(dto.dailyPrice);
-    if (dto.monthlyPrice !== undefined) data.monthlyPrice = new Prisma.Decimal(dto.monthlyPrice);
+    if (dto.price !== undefined) data.price = toDecimal(dto.price);
+    if (dto.dailyPrice !== undefined) data.dailyPrice = toDecimal(dto.dailyPrice);
+    if (dto.monthlyPrice !== undefined) data.monthlyPrice = toDecimal(dto.monthlyPrice);
     if (dto.currency !== undefined) data.currency = dto.currency;
     if (dto.isPriceNegotiable !== undefined) data.isPriceNegotiable = dto.isPriceNegotiable;
     if (dto.withOperator !== undefined) data.withOperator = dto.withOperator;
     if (dto.deliveryAvailable !== undefined) data.deliveryAvailable = dto.deliveryAvailable;
-    if (dto.budgetMin !== undefined) data.budgetMin = dto.budgetMin != null ? new Prisma.Decimal(dto.budgetMin) : null;
-    if (dto.budgetMax !== undefined) data.budgetMax = dto.budgetMax != null ? new Prisma.Decimal(dto.budgetMax) : null;
+    if (dto.budgetMin !== undefined) data.budgetMin = toDecimal(dto.budgetMin);
+    if (dto.budgetMax !== undefined) data.budgetMax = toDecimal(dto.budgetMax);
     if (dto.rentalDuration !== undefined) data.rentalDuration = dto.rentalDuration;
     if (dto.startDate !== undefined) data.startDate = dto.startDate ? new Date(dto.startDate) : null;
     if (dto.endDate !== undefined) data.endDate = dto.endDate ? new Date(dto.endDate) : null;
