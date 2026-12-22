@@ -91,7 +91,6 @@ m/                              ← Root (Turborepo)
 
 │   │   │   ├── schema.prisma
 
-│   │   │   ├── seed.ts         ← Entry point للـ seeding
 
 │   │   │   ├── seeds/
 
