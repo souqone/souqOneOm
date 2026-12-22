@@ -6,7 +6,8 @@ import { lockListingRow } from '../common/validation/listing-images.guard';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
-import { INDEXES } from '../search/search.service';
+import { INDEXES, SearchService } from '../search/search.service';
+import { columnsTextWhere, sectionTextWhere } from '../search/search-text';
 import {
   BaseListingRow,
   BaseListingService,
@@ -27,6 +28,7 @@ import { ContentFilterService } from '../moderation/content-filter.service';
 import { stripModerationFields, VisibilityViewer } from '../common/public-visibility';
 import { USER_SELECT_PUBLIC } from '../common/constants/user-select.constant';
 import { LIST_FIRST_IMAGE_AND_COUNT_INCLUDE } from '../common/utils/entity.utils';
+import { toDecimal } from '../common/utils/decimal.util';
 import {
   buildSimilarPriceWindow,
   executeSimilarListingsQuery,
@@ -63,7 +65,6 @@ export class ServicesService extends BaseListingService {
     meiliIndex: INDEXES.SERVICES,
     entityType: ENTITY_TYPES.CAR_SERVICE,
     notFoundMsg: 'الخدمة غير موجودة',
-    decimalFields: ['priceFrom', 'priceTo'],
     vertical: 'services',
   };
 
@@ -105,6 +106,7 @@ export class ServicesService extends BaseListingService {
     activeListingsLimitService: ActiveListingsLimitService,
     @Optional() userBlocks?: UserBlocksService,
     @Optional() private readonly contentFilter?: ContentFilterService,
+    @Optional() private readonly search?: SearchService,
   ) {
     super(prisma, redis, eventEmitter, sellerContactGate, activeListingsLimitService, userBlocks);
   }
@@ -289,8 +291,8 @@ export class ServicesService extends BaseListingService {
 
   async findAll(query: QueryServicesDto, viewerId?: string) {
     if (query.latitude && query.longitude) {
-      const page = parseInt(query.page ?? '1');
-      const limit = Math.min(parseInt(query.limit ?? '20'), 50);
+      const page = query.page ?? 1;
+      const limit = Math.min(query.limit ?? 20, 50);
       const skip = (page - 1) * limit;
 
       const blockedIds = await this.getBlockedUserIds(viewerId);
@@ -307,7 +309,7 @@ export class ServicesService extends BaseListingService {
       const cosLat = Math.max(Math.abs(Math.cos((query.latitude * Math.PI) / 180)), 0.01);
       const lngDelta = radius / (111 * cosLat);
 
-      const where = this.buildPublicListWhere(query, blockedIds);
+      const where = await this.buildPublicListWhere(query, blockedIds);
       where.latitude = { gte: query.latitude - latDelta, lte: query.latitude + latDelta };
       where.longitude = { gte: query.longitude - lngDelta, lte: query.longitude + lngDelta };
 
@@ -416,6 +418,31 @@ export class ServicesService extends BaseListingService {
     return R * c;
   }
 
+  protected buildUpdateData(dto: UpdateServiceDto): Prisma.CarServiceUncheckedUpdateInput {
+    return {
+      title: dto.title,
+      description: dto.description,
+      serviceType: dto.serviceType,
+      providerType: dto.providerType,
+      providerName: dto.providerName,
+      specializations: dto.specializations,
+      priceFrom: dto.priceFrom !== undefined ? new Prisma.Decimal(dto.priceFrom) : undefined,
+      priceTo: toDecimal(dto.priceTo),
+      currency: dto.currency,
+      isHomeService: dto.isHomeService,
+      workingHoursOpen: dto.workingHoursOpen,
+      workingHoursClose: dto.workingHoursClose,
+      workingDays: dto.workingDays,
+      governorateId: dto.governorateId,
+      wilayaId: dto.wilayaId,
+      address: dto.address,
+      latitude: dto.latitude,
+      longitude: dto.longitude,
+      whatsappEnabled: dto.whatsappEnabled,
+      website: dto.website,
+    };
+  }
+
   protected buildMeiliDoc(item: any) {
     return {
       id: item.id, title: item.title, slug: item.slug, description: item.description,
@@ -426,19 +453,15 @@ export class ServicesService extends BaseListingService {
     };
   }
 
-  protected buildWhereFilter(query: QueryServicesDto) {
-    const where: any = {};
-    if (query.search) {
-      where.OR = [
-        { title: { contains: query.search, mode: 'insensitive' } },
-        { description: { contains: query.search, mode: 'insensitive' } },
-        { providerName: { contains: query.search, mode: 'insensitive' } },
-      ];
-    }
+  protected async buildWhereFilter(query: QueryServicesDto): Promise<Prisma.CarServiceWhereInput> {
+    const where: Prisma.CarServiceWhereInput = {};
+    const and: Prisma.CarServiceWhereInput[] = [];
+    const text = query.search?.trim();
+    if (text) and.push(await sectionTextWhere(this.search, 'services', text, () => columnsTextWhere('services', text)));
     if (query.serviceType) where.serviceType = query.serviceType;
     if (query.providerType) where.providerType = query.providerType;
-    if (query.governorateId) where.governorateId = parseInt(query.governorateId);
-    if (query.wilayaId) where.wilayaId = parseInt(query.wilayaId);
+    if (query.governorateId) where.governorateId = query.governorateId;
+    if (query.wilayaId) where.wilayaId = query.wilayaId;
     if (query.isHomeService !== undefined) where.isHomeService = query.isHomeService;
     if (query.userId) where.userId = query.userId;
 
@@ -457,7 +480,7 @@ export class ServicesService extends BaseListingService {
       const currentTime = `${currentHour}:${currentMinute}`;
       const closeFieldRef = this.prisma.carService.fields.workingHoursClose;
 
-      const openNowCondition: Prisma.CarServiceWhereInput = {
+      and.push({
         OR: [
           // Same-day window (open <= t < close, which guarantees open < close)
           {
@@ -477,14 +500,10 @@ export class ServicesService extends BaseListingService {
             workingHoursClose: { gt: currentTime },
           },
         ],
-      };
-
-      where.AND = [
-        ...(Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : []),
-        openNowCondition,
-      ];
+      });
     }
 
+    if (and.length > 0) where.AND = and;
     return where;
   }
 }

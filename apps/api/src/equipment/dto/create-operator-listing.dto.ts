@@ -1,9 +1,11 @@
 import {
   IsString, IsOptional, IsEnum, IsInt, IsBoolean,
-  IsNumber, IsArray, Min, MinLength, MaxLength, IsPositive, ArrayMinSize, ValidateIf
+  IsNumber, IsArray, Min, MinLength, MaxLength, IsPositive, ArrayMinSize, ValidateIf, Max
 } from 'class-validator';
 import { EquipmentType, OperatorType } from '@prisma/client';
 import { IsTrustedImageUrl } from '../../common/validators/trusted-image-url.validator';
+import { MAX_INT } from '../../common/validation/column-limits';
+import { MAX_PRICE } from '../../common/validation/column-rules';
 
 export class CreateOperatorListingDto {
   @IsString() 
@@ -23,6 +25,7 @@ export class CreateOperatorListingDto {
   specializations?: string[];
 
   @IsInt() @Min(0)
+  @Max(MAX_INT)
   experienceYears!: number;
 
   @IsArray()
@@ -35,12 +38,15 @@ export class CreateOperatorListingDto {
   @IsString({ each: true })
   certifications!: string[];
 
-  @ValidateIf((o: any) => !o.hourlyRate)
+  // One of the two rates is required, and each one sent is checked.
+  @ValidateIf(({ dailyRate, hourlyRate }: CreateOperatorListingDto) => !hourlyRate || dailyRate != null)
   @IsNumber() @Min(1)
+  @Max(MAX_PRICE)
   dailyRate?: number;
 
-  @ValidateIf((o: any) => !o.dailyRate)
+  @ValidateIf(({ dailyRate, hourlyRate }: CreateOperatorListingDto) => !dailyRate || hourlyRate != null)
   @IsNumber() @Min(1)
+  @Max(MAX_PRICE)
   hourlyRate?: number;
 
   @IsOptional() @IsString()
@@ -51,10 +57,12 @@ export class CreateOperatorListingDto {
 
   @IsInt()
   @IsPositive()
+  @Max(MAX_INT)
   governorateId!: number;
 
   @IsInt()
   @IsPositive()
+  @Max(MAX_INT)
   wilayaId!: number;
 
   @IsOptional() @IsNumber()

@@ -25,7 +25,7 @@ import {
   getOwnerFieldForIndex,
 } from './search-visibility';
 import { findVisibleIds } from './search-source';
-import { containsText, operatorsTextWhere, partsTextWhere, searchWords, withExactNumbers } from './search-text';
+import { columnsTextWhere, operatorsTextWhere, partsTextWhere, searchWords, withExactNumbers } from './search-text';
 
 // Re-exported: many modules and specs import these from the search service.
 export { INDEXES, INDEX_TO_DELEGATE, getOwnerRelationForDelegate } from './search-visibility';
@@ -161,16 +161,12 @@ export function supportsRequestedFilters(indexName: IndexName, dto: SearchQueryD
   return true;
 }
 
-/** Text columns matched by the PostgreSQL fallback; parts and operators have their own rule in search-text. */
-const FALLBACK_TEXT_FIELDS: Record<Exclude<SearchableIndex, 'parts' | 'operators'>, readonly string[]> = {
-  listings: ['title', 'description', 'make', 'model'],
-  services: ['title', 'description'],
-  buses: ['title', 'description', 'make', 'model'],
-  equipment: ['title', 'description', 'make', 'model'],
-};
-
-/** Most listings one text can narrow a section list to (Meilisearch's own default ceiling). */
-const MATCHING_IDS_LIMIT = 1000;
+/**
+ * Most listings one text can narrow a section list to (Meilisearch's own default ceiling). When more
+ * than this many active ads of one section hold the text, the list and its total stop here: the
+ * SEARCH_TEXT_CUT log line says it happened, and pagination.maxTotalHits is the setting to raise.
+ */
+export const MATCHING_IDS_LIMIT = 1000;
 
 /** Who is searching: block filter + isOwn (anonymous: none). */
 interface ViewerContext {
@@ -611,6 +607,9 @@ export class SearchService implements OnModuleInit {
       attributesToRetrieve: ['id'],
       matchingStrategy: 'all',
     });
+    if (result.hits.length === MATCHING_IDS_LIMIT) {
+      this.logger.warn(`SEARCH_TEXT_CUT index=${indexName}: a text matches ${MATCHING_IDS_LIMIT} listings or more`);
+    }
     return result.hits.map((hit) => String(hit.id));
   }
 
@@ -618,8 +617,7 @@ export class SearchService implements OnModuleInit {
     if (searchWords(q).length === 0) return {};
     if (indexName === INDEXES.PARTS) return partsTextWhere(q, this.partMakesNormalizer);
     if (indexName === INDEXES.OPERATORS) return operatorsTextWhere(q);
-    const fields = FALLBACK_TEXT_FIELDS[indexName];
-    return { AND: searchWords(q).map((word) => ({ OR: fields.map((field) => ({ [field]: containsText(word) })) })) };
+    return columnsTextWhere(indexName, q);
   }
 
   /** PostgreSQL `where` = the shared visibility rule + text + the filters this index supports. */

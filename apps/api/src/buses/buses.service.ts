@@ -35,6 +35,7 @@ import { ActiveListingsLimitService } from '../common/services/active-listings-l
 import { UserBlocksService } from '../moderation/user-blocks.service';
 import { ContentFilterService } from '../moderation/content-filter.service';
 import { stripDeprecatedContactFields } from '../common/utils/contact.utils';
+import { toDecimal } from '../common/utils/decimal.util';
 
 const VIEW_COOLDOWN_SECONDS = 3600; // 1 view per IP per listing per hour
 const LIST_CACHE_TTL = 300;   // 5 min
@@ -71,6 +72,8 @@ export function stripMembersOnlyFields<T extends Record<string, any>>(bus: T): T
 }
 
 import { GeoService } from '../locations/geo.service';
+import { SearchService } from '../search/search.service';
+import { columnsTextWhere, sectionTextWhere } from '../search/search-text';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
 import { assertOwnerTransition } from '../common/listing-status/owner-status-policy';
 
@@ -87,6 +90,7 @@ export class BusesService {
     private readonly activeListingsLimitService: ActiveListingsLimitService,
     @Optional() private readonly userBlocks?: UserBlocksService,
     @Optional() private readonly contentFilter?: ContentFilterService,
+    @Optional() private readonly search?: SearchService,
   ) {}
 
   async getManufacturers() {
@@ -188,6 +192,17 @@ export class BusesService {
     }
   }
 
+  /** The maker and the model picked from the bus catalog must be in it. */
+  private async assertCatalogIds(bus: { manufacturerId?: string | null; modelId?: string | null }): Promise<void> {
+    const { manufacturerId, modelId } = bus;
+    if (manufacturerId != null && (await this.prisma.busManufacturer.count({ where: { id: manufacturerId } })) === 0) {
+      throwFieldValidationError('manufacturerId', 'INVALID_CHOICE', 'الشركة المصنعة غير صالحة');
+    }
+    if (modelId != null && (await this.prisma.busModel.count({ where: { id: modelId } })) === 0) {
+      throwFieldValidationError('modelId', 'INVALID_CHOICE', 'موديل الحافلة غير صالح');
+    }
+  }
+
   async create(dto: CreateBusListingDto, userId: string) {
     const filterCheck = await this.contentFilter?.assertFieldsAllowed({
       title: dto.title,
@@ -241,6 +256,7 @@ export class BusesService {
       throw new ConflictException('تم نشر إعلان مشابه جداً مؤخراً. يرجى الانتظار قليلاً.');
     }
 
+    await this.assertCatalogIds(cleanDto);
     const slug = generateSlug(cleanDto.title);
 
     const bus = await this.prisma.$transaction(async (tx) => {
@@ -341,17 +357,21 @@ export class BusesService {
   }
 
   async findAll(query: QueryBusListingsDto, viewerId?: string) {
-    const page = parseInt(query.page ?? '1');
-    const limit = Math.min(parseInt(query.limit ?? '20'), 50);
+    const page = query.page ?? 1;
+    const limit = Math.min(query.limit ?? 20, 50);
     const skip = (page - 1) * limit;
 
     const blockedIds = viewerId
       ? (await this.userBlocks?.getBlockedIdsByBlocker(viewerId)) ?? []
       : [];
 
+    const text = query.search?.trim();
+    // A text is matched by the search index, which follows a new listing by a second or two:
+    // a cached answer would keep the listing out for the life of the cache.
+    const isCacheable = blockedIds.length === 0 && !text;
     const queryHash = Buffer.from(JSON.stringify(query)).toString('base64url');
     const cKey = this.cacheKey(`list:${queryHash}`);
-    if (blockedIds.length === 0) {
+    if (isCacheable) {
       const cached = await this.redis.get<any>(cKey);
       if (cached) return cached;
     }
@@ -362,37 +382,25 @@ export class BusesService {
       andConditions.push({ userId: { notIn: blockedIds } });
     }
 
-    if (query.search) {
-      andConditions.push({
-        OR: [
-          { title: { contains: query.search, mode: 'insensitive' } },
-          { description: { contains: query.search, mode: 'insensitive' } },
-          { make: { contains: query.search, mode: 'insensitive' } },
-        ],
-      });
-    }
+    if (text) andConditions.push(await this.textWhere(text));
     if (query.dealType) {
       assertSectionDealType('buses', query.dealType);
       where.dealType = query.dealType;
     }
-    if (query.hasContract !== undefined) where.hasContract = query.hasContract === 'true';
+    if (query.hasContract !== undefined) where.hasContract = query.hasContract;
     if (query.busType) where.busType = query.busType;
     if (query.make) where.make = { contains: query.make, mode: 'insensitive' };
-    if (query.governorateId) where.governorateId = parseInt(query.governorateId);
-    if (query.wilayaId) where.wilayaId = parseInt(query.wilayaId);
+    if (query.governorateId) where.governorateId = query.governorateId;
+    if (query.wilayaId) where.wilayaId = query.wilayaId;
     if (query.userId) where.userId = query.userId;
-    if (query.isPremium !== undefined) {
-      where.isPremium = query.isPremium === 'true' || query.isPremium === (true as any);
-    }
+    if (query.isPremium !== undefined) where.isPremium = query.isPremium;
 
     const minPrice = query.minPrice || query.priceMin;
     const maxPrice = query.maxPrice || query.priceMax;
     if (minPrice || maxPrice) {
-      const minDec = minPrice ? new Prisma.Decimal(minPrice) : undefined;
-      const maxDec = maxPrice ? new Prisma.Decimal(maxPrice) : undefined;
       const priceRange: Prisma.DecimalFilter = {};
-      if (minDec) priceRange.gte = minDec;
-      if (maxDec) priceRange.lte = maxDec;
+      if (minPrice) priceRange.gte = new Prisma.Decimal(minPrice);
+      if (maxPrice) priceRange.lte = new Prisma.Decimal(maxPrice);
 
       andConditions.push({
         OR: [
@@ -411,25 +419,18 @@ export class BusesService {
     const maxCapacity = query.maxCapacity || query.capacityMax;
     if (minCapacity || maxCapacity) {
       where.capacity = {};
-      if (minCapacity) where.capacity.gte = parseInt(minCapacity);
-      if (maxCapacity) where.capacity.lte = parseInt(maxCapacity);
+      if (minCapacity) where.capacity.gte = minCapacity;
+      if (maxCapacity) where.capacity.lte = maxCapacity;
     }
 
-    if (query.condition) where.condition = query.condition as any;
-    if (query.transmission) where.transmission = query.transmission as any;
-    if (query.fuelType) {
-      const fuels = query.fuelType.split(',').filter(Boolean);
-      if (fuels.length === 1) {
-        where.fuelType = fuels[0] as any;
-      } else if (fuels.length > 1) {
-        where.fuelType = { in: fuels as any[] };
-      }
-    }
+    if (query.condition) where.condition = query.condition;
+    if (query.transmission) where.transmission = query.transmission;
+    if (query.fuelType?.length) where.fuelType = { in: query.fuelType };
 
     if (query.yearMin || query.yearMax) {
       where.year = {};
-      if (query.yearMin) where.year.gte = parseInt(query.yearMin);
-      if (query.yearMax) where.year.lte = parseInt(query.yearMax);
+      if (query.yearMin) where.year.gte = query.yearMin;
+      if (query.yearMax) where.year.lte = query.yearMax;
     }
 
     let orderBy:
@@ -460,10 +461,14 @@ export class BusesService {
       items: items.map((b) => stripModerationFields(stripMembersOnlyFields(b))),
       meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
     };
-    if (blockedIds.length === 0) {
+    if (isCacheable) {
       await this.redis.set(cKey, result, LIST_CACHE_TTL);
     }
     return result;
+  }
+
+  private textWhere(text: string): Promise<Prisma.BusListingWhereInput> {
+    return sectionTextWhere(this.search, 'buses', text, () => columnsTextWhere('buses', text));
   }
 
   /** Applies the visibility gate + viewer-dependent field stripping, then counts the view. */
@@ -625,7 +630,7 @@ export class BusesService {
       features: dto.features,
     });
     const bus = await this.prisma.busListing.findUnique({ where: { id } });
-    if (!bus) throw new NotFoundException('إعلان الحافلة غير موجود');
+    if (!bus || bus.deletedAt) throw new NotFoundException('إعلان الحافلة غير موجود');
     if (bus.userId !== userId) throw new ForbiddenException('غير مصرح لك بتعديل هذا الإعلان');
 
     // Fail fast on a stale client; the version-guarded UPDATE below still protects against races.
@@ -705,20 +710,16 @@ export class BusesService {
       contractDuration: effectiveContractDuration,
     });
 
-    const DECIMAL_FIELDS = ['price', 'contractMonthly', 'dailyPrice', 'monthlyPrice'];
-    const DATE_FIELDS = ['contractExpiry'];
-
-    const data: Record<string, unknown> = {};
-    for (const [key, value] of Object.entries(cleanDto)) {
-      if (value === undefined || key === 'version') continue;
-      if (DECIMAL_FIELDS.includes(key)) {
-        data[key] = new Prisma.Decimal(value as number);
-      } else if (DATE_FIELDS.includes(key)) {
-        data[key] = new Date(value as string);
-      } else {
-        data[key] = value;
-      }
-    }
+    await this.assertCatalogIds(cleanDto);
+    const { version: _version, price, dailyPrice, monthlyPrice, contractMonthly, contractExpiry, ...fields } = cleanDto;
+    const data: Prisma.BusListingUncheckedUpdateInput = {
+      ...fields,
+      price: toDecimal(price),
+      dailyPrice: toDecimal(dailyPrice),
+      monthlyPrice: toDecimal(monthlyPrice),
+      contractMonthly: toDecimal(contractMonthly),
+      contractExpiry: contractExpiry && new Date(contractExpiry),
+    };
 
     let updated;
     try {
@@ -775,7 +776,7 @@ export class BusesService {
         data: {
           busListingId: id,
           oldPrice: bus.price,
-          newPrice: new Prisma.Decimal(dto.price),
+          newPrice: toDecimal(dto.price),
           changedBy: userId,
         },
       });

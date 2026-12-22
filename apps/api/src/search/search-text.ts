@@ -1,6 +1,8 @@
 import { EquipmentType, OperatorType, Prisma } from '@prisma/client';
 import { EQUIPMENT_TYPE_LABELS, OPERATOR_TYPE_LABELS } from '../common/options/options-contract.builder';
 import type { PartMakesNormalizer } from '../parts/part-makes.normalizer';
+import type { SearchService } from './search.service';
+import type { SearchableIndex } from './search-visibility';
 
 /**
  * What a typed text matches when PostgreSQL answers instead of Meilisearch: the same fields as
@@ -19,6 +21,33 @@ export function withExactNumbers(text: string): string {
 
 export function containsText(text: string) {
   return { contains: text, mode: Prisma.QueryMode.insensitive };
+}
+
+/**
+ * The `search` of a section list: Meilisearch decides which listings match the text, and
+ * PostgreSQL when Meilisearch cannot answer.
+ */
+export async function sectionTextWhere<Where extends object>(
+  search: Pick<SearchService, 'matchingIds'> | undefined,
+  section: SearchableIndex,
+  text: string,
+  inPostgres: () => Where | Promise<Where>,
+): Promise<Where | { id: { in: string[] } }> {
+  const ids = await search?.matchingIds(section, text);
+  return ids ? { id: { in: ids } } : inPostgres();
+}
+
+const TEXT_COLUMNS = {
+  listings: ['title', 'description', 'make', 'model'],
+  services: ['title', 'description', 'providerName'],
+  buses: ['title', 'description', 'make', 'model'],
+  equipment: ['title', 'description', 'make', 'model'],
+} as const satisfies Partial<Record<SearchableIndex, readonly string[]>>;
+
+/** Cars, services, buses and equipment: every word of the text, each in any of the section's columns. */
+export function columnsTextWhere(section: keyof typeof TEXT_COLUMNS, text: string): object {
+  const anyColumn = (word: string) => TEXT_COLUMNS[section].map((column) => ({ [column]: containsText(word) }));
+  return { AND: searchWords(text).map((word) => ({ OR: anyColumn(word) })) };
 }
 
 /** Parts: title, description, part number, compatible models and makes (Arabic or English name). */

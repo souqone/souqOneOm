@@ -1,11 +1,13 @@
 import {
   IsString, IsOptional, IsEnum, IsIn, IsInt, IsBoolean,
-  IsNumber, IsArray, Min, MinLength, MaxLength, IsDateString, IsPositive, ValidateIf, ArrayMaxSize
+  IsNumber, IsArray, Min, MinLength, MaxLength, IsDateString, IsPositive, ValidateIf, ArrayMaxSize, Max
 } from 'class-validator';
 import { EquipmentType, ItemCondition, ListingType } from '@prisma/client';
 import { DEAL_TYPE_BY_SECTION, DEAL_TYPE_INVALID_MESSAGE, MAX_IMAGES_BY_SECTION, MIN_LISTING_YEAR_BY_SECTION, minListingYearMessage } from '../../common/options';
 import { IsListingYear } from '../../common/validation/listing-year';
 import { IsTrustedImageUrl } from '../../common/validators/trusted-image-url.validator';
+import { MAX_INT } from '../../common/validation/column-limits';
+import { MAX_PRICE } from '../../common/validation/column-rules';
 
 export class CreateEquipmentListingDto {
   @IsString() 
@@ -56,6 +58,7 @@ export class CreateEquipmentListingDto {
   weight?: string;
 
   @IsOptional() @IsInt() @Min(0)
+  @Max(MAX_INT)
   hoursUsed?: number;
 
   @IsOptional() @IsArray() @IsString({ each: true })
@@ -65,6 +68,7 @@ export class CreateEquipmentListingDto {
   @ValidateIf((o: CreateEquipmentListingDto) => o.dealType === 'SALE')
   @IsNumber() 
   @Min(1)
+  @Max(MAX_PRICE)
   price?: number;
 
   // ── سعر الإيجار الاسترشادي ──
@@ -72,12 +76,14 @@ export class CreateEquipmentListingDto {
   @IsOptional()
   @IsNumber() 
   @Min(1)
+  @Max(MAX_PRICE)
   dailyPrice?: number;
 
   @ValidateIf((o: CreateEquipmentListingDto) => o.dealType === 'RENTAL')
   @IsOptional()
   @IsNumber() 
   @Min(1)
+  @Max(MAX_PRICE)
   monthlyPrice?: number;
 
   @IsOptional() @IsString()
@@ -97,11 +103,13 @@ export class CreateEquipmentListingDto {
   @IsOptional()
   @IsNumber() 
   @Min(1)
+  @Max(MAX_PRICE)
   budgetMin?: number;
 
   @ValidateIf((o: CreateEquipmentListingDto) => o.dealType === 'WANTED')
   @IsNumber() 
   @Min(1)
+  @Max(MAX_PRICE)
   budgetMax?: number;
 
   @IsOptional() @IsString() @MaxLength(50)
@@ -116,6 +124,7 @@ export class CreateEquipmentListingDto {
   @ValidateIf((o: CreateEquipmentListingDto) => o.dealType === 'WANTED')
   @IsInt() 
   @Min(1)
+  @Max(MAX_INT)
   quantity?: number;
 
   @IsOptional() @IsString()
@@ -124,10 +133,12 @@ export class CreateEquipmentListingDto {
   // ── الموقع ──
   @IsInt()
   @IsPositive()
+  @Max(MAX_INT)
   governorateId!: number;
 
   @IsInt()
   @IsPositive()
+  @Max(MAX_INT)
   wilayaId!: number;
 
   @IsOptional() @IsNumber()

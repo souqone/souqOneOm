@@ -1,4 +1,4 @@
-import { IsString, IsNumber, IsOptional, IsEnum, IsBoolean, IsArray, Min, MaxLength, MinLength, IsInt, IsPositive, IsIn, ArrayMaxSize } from 'class-validator';
+import { IsString, IsNumber, IsOptional, IsEnum, IsBoolean, IsArray, Min, MaxLength, MinLength, IsInt, IsPositive, IsIn, ArrayMaxSize, Max } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ListingType, PartCategory, PartCondition } from '@prisma/client';
 import {
@@ -13,6 +13,8 @@ import {
 } from '../../common/options';
 import { IsListingYear } from '../../common/validation/listing-year';
 import { IsTrustedImageUrl } from '../../common/validators/trusted-image-url.validator';
+import { MAX_INT } from '../../common/validation/column-limits';
+import { MAX_PRICE } from '../../common/validation/column-rules';
 
 export class CreatePartDto {
   @IsString()
@@ -68,6 +70,7 @@ export class CreatePartDto {
   @IsNumber()
   @Type(() => Number)
   @IsPositive({ message: 'السعر يجب أن يكون أكبر من صفر' })
+  @Max(MAX_PRICE)
   price!: number;
 
   @IsOptional()
@@ -80,10 +83,12 @@ export class CreatePartDto {
 
   @IsInt()
   @IsPositive()
+  @Max(MAX_INT)
   governorateId!: number;
 
   @IsInt()
   @IsPositive()
+  @Max(MAX_INT)
   wilayaId!: number;
 
   @IsOptional()

@@ -22,6 +22,7 @@ import { assertOwnerTransition } from '../common/listing-status/owner-status-pol
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
 import { stripDeprecatedContactFields } from '../common/utils/contact.utils';
+import { toDecimal } from '../common/utils/decimal.util';
 import {
   assertPublicOrOwner,
   stripModerationFields,
@@ -44,6 +45,8 @@ import {
 } from '../common/validation/listing-images.guard';
 import { UserBlocksService } from '../moderation/user-blocks.service';
 import { ContentFilterService } from '../moderation/content-filter.service';
+import { SearchService } from '../search/search.service';
+import { columnsTextWhere, sectionTextWhere } from '../search/search-text';
 
 @Injectable()
 export class EquipmentListingsService {
@@ -58,6 +61,7 @@ export class EquipmentListingsService {
     private readonly viewCounterService: EquipmentViewCounterService,
     @Optional() private readonly userBlocks?: UserBlocksService,
     @Optional() private readonly contentFilter?: ContentFilterService,
+    @Optional() private readonly search?: SearchService,
   ) {}
 
   private validateEquipmentBusinessRules(fields: {
@@ -258,9 +262,11 @@ export class EquipmentListingsService {
       ? (await this.userBlocks?.getBlockedIdsByBlocker(viewerId)) ?? []
       : [];
     const where: Prisma.EquipmentListingWhereInput = { status: 'ACTIVE', deletedAt: null, hiddenByOwnerStatus: false, hiddenByModeration: false };
-    if (blockedIds.length > 0) {
-      where.AND = [{ userId: { notIn: blockedIds } }];
-    }
+    const and: Prisma.EquipmentListingWhereInput[] = [];
+    if (blockedIds.length > 0) and.push({ userId: { notIn: blockedIds } });
+    const text = q.search?.trim();
+    if (text) and.push(await this.textWhere(text));
+    if (and.length > 0) where.AND = and;
 
     // ─── Existing filters ────────────────────────────────────────────────────
     if (q.equipmentType) where.equipmentType = q.equipmentType;
@@ -268,13 +274,6 @@ export class EquipmentListingsService {
     if (q.governorateId) where.governorateId = q.governorateId;
     if (q.wilayaId) where.wilayaId = q.wilayaId;
     if (q.userId) where.userId = q.userId;
-    if (q.search) {
-      where.OR = [
-        { title: { contains: q.search, mode: 'insensitive' } },
-        { description: { contains: q.search, mode: 'insensitive' } },
-      ];
-    }
-    // TODO: migrate to GIN index or Meilisearch for 50K+ records
 
     // ─── Rich filters ────────────────────────────────────────────────────────
     if (q.conditions && q.conditions.length > 0) {
@@ -349,6 +348,10 @@ export class EquipmentListingsService {
       items: items.map((item) => stripModerationFields(item as unknown as Record<string, unknown>)),
       meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
     };
+  }
+
+  private textWhere(text: string): Promise<Prisma.EquipmentListingWhereInput> {
+    return sectionTextWhere(this.search, 'equipment', text, () => columnsTextWhere('equipment', text));
   }
 
   async findOne(id: string, viewer?: VisibilityViewer | string | null, ip?: string) {
@@ -609,15 +612,15 @@ export class EquipmentListingsService {
     if (dto.weight !== undefined) data.weight = dto.weight;
     if (dto.hoursUsed !== undefined) data.hoursUsed = dto.hoursUsed;
     if (dto.features !== undefined) data.features = dto.features;
-    if (dto.price !== undefined) data.price = new Prisma.Decimal(dto.price);
-    if (dto.dailyPrice !== undefined) data.dailyPrice = new Prisma.Decimal(dto.dailyPrice);
-    if (dto.monthlyPrice !== undefined) data.monthlyPrice = new Prisma.Decimal(dto.monthlyPrice);
+    if (dto.price !== undefined) data.price = toDecimal(dto.price);
+    if (dto.dailyPrice !== undefined) data.dailyPrice = toDecimal(dto.dailyPrice);
+    if (dto.monthlyPrice !== undefined) data.monthlyPrice = toDecimal(dto.monthlyPrice);
     if (dto.currency !== undefined) data.currency = dto.currency;
     if (dto.isPriceNegotiable !== undefined) data.isPriceNegotiable = dto.isPriceNegotiable;
     if (dto.withOperator !== undefined) data.withOperator = dto.withOperator;
     if (dto.deliveryAvailable !== undefined) data.deliveryAvailable = dto.deliveryAvailable;
-    if (dto.budgetMin !== undefined) data.budgetMin = dto.budgetMin != null ? new Prisma.Decimal(dto.budgetMin) : null;
-    if (dto.budgetMax !== undefined) data.budgetMax = dto.budgetMax != null ? new Prisma.Decimal(dto.budgetMax) : null;
+    if (dto.budgetMin !== undefined) data.budgetMin = toDecimal(dto.budgetMin);
+    if (dto.budgetMax !== undefined) data.budgetMax = toDecimal(dto.budgetMax);
     if (dto.rentalDuration !== undefined) data.rentalDuration = dto.rentalDuration;
     if (dto.startDate !== undefined) data.startDate = dto.startDate ? new Date(dto.startDate) : null;
     if (dto.endDate !== undefined) data.endDate = dto.endDate ? new Date(dto.endDate) : null;
