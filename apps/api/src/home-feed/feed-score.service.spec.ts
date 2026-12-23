@@ -1,4 +1,4 @@
-import { FeedScoreService, FEED_SCORE_LOCK_KEY, pickDuplicateLosers } from './feed-score.service';
+import { FeedScoreService, FEED_SCORE_LOCK_KEY } from './feed-score.service';
 import { FeedSellerStatsService, FEED_SELLER_STATS_LOCK_KEY } from './feed-seller-stats.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
@@ -59,7 +59,11 @@ describe('FeedScoreService.scoreAll batching', () => {
       .fn()
       .mockResolvedValueOnce(page(500, 0))
       .mockResolvedValueOnce(page(20, 500));
-    const prisma = { feedItem: { findMany } };
+    const prisma = {
+      feedItem: { findMany },
+      $queryRaw: jest.fn().mockResolvedValue([]),
+      $executeRaw: jest.fn().mockResolvedValue(0),
+    };
     const service = new FeedScoreService(
       prisma as unknown as PrismaService,
       redisMock() as unknown as RedisService,
@@ -67,29 +71,12 @@ describe('FeedScoreService.scoreAll batching', () => {
     const scoreBatch = jest
       .spyOn(service, 'scoreBatch')
       .mockImplementation(async (rows) => rows.length);
-    jest.spyOn(service, 'markDuplicates').mockResolvedValue(0);
 
     await expect(service.scoreAll()).resolves.toEqual({ scored: 520, duplicates: 0 });
     expect(findMany).toHaveBeenCalledTimes(2);
     expect(findMany.mock.calls[0][0].where).toEqual({ isVisible: true });
     expect(findMany.mock.calls[1][0].where).toEqual({ isVisible: true, id: { gt: 'id0499' } });
     expect(scoreBatch).toHaveBeenCalledTimes(2);
-  });
-});
-
-describe('pickDuplicateLosers', () => {
-  const at = (d: string) => new Date(d);
-
-  it('keeps the best row in each group and flags the rest', () => {
-    const losers = pickDuplicateLosers([
-      { id: 'a', dedupeKey: 'k1', baseScore: 0.4, publishedAt: at('2026-12-01') },
-      { id: 'b', dedupeKey: 'k1', baseScore: 0.6, publishedAt: at('2026-11-01') },
-      { id: 'c', dedupeKey: 'k1', baseScore: 0.6, publishedAt: at('2026-12-05') },
-      { id: 'd', dedupeKey: 'k2', baseScore: 0.1, publishedAt: at('2026-12-01') },
-      { id: 'e', dedupeKey: null, baseScore: 0.1, publishedAt: at('2026-12-01') },
-    ]);
-    // c wins k1 (same score as b, but newer); d is alone in k2.
-    expect(losers.sort()).toEqual(['a', 'b']);
   });
 });
 
