@@ -17,7 +17,7 @@ import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { MailService } from '../mail/mail.service';
 import { AccessTokenGate } from '../auth/access-token-gate.service';
 import { extractCloudinaryPublicId } from '../common/utils/cloudinary-url.util';
-import { deleteFeedPersonalData } from '../home-feed/feed-personal-data';
+import { deleteFeedPersonalData, deleteFeedRedisKeys } from '../home-feed/feed-personal-data';
 
 export const ACCOUNT_DELETION_LOCK_KEY = 'lock:account-deletion';
 export const ACCOUNT_DELETION_LOCK_TTL = 600; // 10 minutes in seconds
@@ -566,6 +566,8 @@ export class AccountDeletionJob {
               );
             }
 
+            await this.clearFeedRedisKeys(candidate.id);
+
             if (originalEmail && originalEmail.trim().length > 0) {
               try {
                 await this.mailService.sendFinalDeletionEmail(originalEmail, originalDisplayName);
@@ -630,6 +632,16 @@ export class AccountDeletionJob {
           this.logger.warn(`Failed to release account deletion lock: ${err.message}`);
         }
       }
+    }
+  }
+
+  /** Best effort, like the other steps after the commit: the account is already gone. */
+  private async clearFeedRedisKeys(userId: string): Promise<void> {
+    try {
+      await deleteFeedRedisKeys(this.redisService, userId);
+    } catch (err: unknown) {
+      const reason = err instanceof Error ? err.message : String(err);
+      this.logger.warn(`Failed to clear home feed Redis keys for user ${userId}: ${reason}`);
     }
   }
 

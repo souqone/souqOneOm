@@ -138,6 +138,7 @@ describe('AccountDeletionJob (PR 2B Unit Tests)', () => {
       isReady: jest.fn().mockReturnValue(true),
       setNX: jest.fn().mockResolvedValue(true),
       del: jest.fn().mockResolvedValue(undefined),
+      delPattern: jest.fn().mockResolvedValue(undefined),
     };
 
     mockVisibility = {
@@ -646,6 +647,21 @@ describe('AccountDeletionJob (PR 2B Unit Tests)', () => {
       expect(mockCloudinary.delete).toHaveBeenCalledWith('parts/part1');
       expect(mockCloudinary.delete).not.toHaveBeenCalledWith('resumes/cv');
       expect(mockCloudinary.delete).not.toHaveBeenCalledWith(expect.stringContaining('local-image'));
+    });
+
+    it('clears home feed Redis keys that name the deleted account after commit', async () => {
+      await job.runAccountDeletion();
+
+      expect(mockRedis.delPattern).toHaveBeenCalledWith('home:*user-media-1*');
+    });
+
+    it('does not fail the job when clearing home feed Redis keys fails', async () => {
+      mockRedis.delPattern.mockRejectedValueOnce(new Error('Redis down'));
+
+      const result = await job.runAccountDeletion();
+
+      expect(result.processedCount).toBe(1);
+      expect(mockCloudinary.delete).toHaveBeenCalled();
     });
 
     it('is best-effort: failure of one Cloudinary deletion does not stop others or fail the job', async () => {

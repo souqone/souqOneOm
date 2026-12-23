@@ -1,4 +1,20 @@
 import { FeedSubjectType, Prisma } from '@prisma/client';
+import type { RedisService } from '../redis/redis.service';
+
+/** Account ids are cuids; anything else could widen the SCAN pattern. */
+const SAFE_USER_ID = /^[A-Za-z0-9_-]{8,64}$/;
+
+/**
+ * Account deletion only, after the database delete has committed: without this
+ * the account id stays in the names of the home's Redis keys (event and merge
+ * marks, the interests cache) for up to 180 days.
+ * The personalisation clear doesn't call it: the favourite and chat marks stop
+ * the same account counting twice on a listing, and hold no interest.
+ */
+export async function deleteFeedRedisKeys(redis: RedisService, userId: string): Promise<void> {
+  if (!SAFE_USER_ID.test(userId)) return;
+  await redis.delPattern(`home:*${userId}*`);
+}
 
 export interface FeedPersonalDataDeleted {
   interests: number;
