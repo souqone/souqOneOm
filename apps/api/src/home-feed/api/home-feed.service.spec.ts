@@ -1,5 +1,5 @@
 import { feedAd, HOME_NOW } from '../../../test/helpers/home-feed-ads';
-import { homeAds, homeWorld, idsOf, moduleIds, several } from '../../../test/helpers/home-feed-world';
+import { homeAds, homeWorld, IN_MUSCAT, idsOf, moduleIds, several } from '../../../test/helpers/home-feed-world';
 import { ENTITY_TYPES } from '../../common/constants/entity-types.constants';
 import { CANDIDATE_POOLS } from '../ranking/feed-ranking.config';
 import { decodeFeedCursor, encodeFeedCursor } from '../session/feed-cursor';
@@ -161,6 +161,15 @@ describe('HomeFeedService', () => {
       expect.arrayContaining([['parts', null], ['cars', null]]),
     );
     expect(ownPools.map(([scope]) => scope)).not.toContain('operators');
+  });
+
+  it('says the phone is outside the service area on every page, with and without a session', async () => {
+    const { home, store } = homeWorld(homeAds(), { location: { ...IN_MUSCAT, outsideServiceArea: true } });
+    const first = await home();
+    const next = await home({ query: { cursor: first.nextCursor ?? undefined } });
+    store.available = false;
+    const withoutSession = await home();
+    for (const page of [first, next, withoutSession]) expect(page.location.outsideServiceArea).toBe(true);
   });
 
   it('marks isOwn and isFavorite for the signed-in viewer', async () => {

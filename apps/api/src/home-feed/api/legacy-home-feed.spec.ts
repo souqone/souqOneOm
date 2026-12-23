@@ -36,6 +36,12 @@ describe('home for apps before contract 4', () => {
     });
   });
 
+  it('never gets the word that the phone is outside the service area', async () => {
+    const outside: ResolvedLocation = { ...IN_MUSCAT, outsideServiceArea: true };
+    const page = await homeWorld(homeAds(), { location: outside }).legacyHome();
+    expect(Object.keys(page.location)).toEqual(['source', 'governorateId', 'governorateName', 'wilayaId', 'wilayaName']);
+  });
+
   it('sizes a photo by its card: 800 on a large one, 400 on a small one and in a strip', async () => {
     const page = await homeWorld(homeAds(), { engaged: ['cars-3'] }).legacyHome();
     const widths = (card: Record<string, unknown>) => JSON.stringify(card.images ?? card.profileImageUrl).match(/w_\d+/g);

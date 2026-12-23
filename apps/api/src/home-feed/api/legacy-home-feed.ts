@@ -24,7 +24,10 @@ export interface LegacyStripItem {
   };
 }
 
-export interface LegacyHomeFeedResponse extends Omit<HomeFeedResponse, 'items' | 'modules'> {
+type LegacyLocation = Omit<FeedLocationResponse, 'outsideServiceArea'>;
+
+export interface LegacyHomeFeedResponse extends Omit<HomeFeedResponse, 'items' | 'modules' | 'location'> {
+  location: LegacyLocation;
   items: Array<FeedCardItem | LegacyStripItem>;
 }
 
@@ -40,11 +43,15 @@ export function toLegacyResponse(page: HomeFeedResponse): LegacyHomeFeedResponse
     generatedAt: page.generatedAt,
     section: page.section,
     personalized: page.personalized,
-    location: page.location,
+    location: legacyLocation(page.location),
     items: withStrips(page),
     nextCursor: page.nextCursor,
     hasMore: page.hasMore,
   };
+}
+
+function legacyLocation({ source, governorateId, governorateName, wilayaId, wilayaName }: FeedLocationResponse): LegacyLocation {
+  return { source, governorateId, governorateName, wilayaId, wilayaName };
 }
 
 /** Index after which a strip goes: after `row` rows, never inside a pair of small cards. */

@@ -33,11 +33,10 @@ export function roundPoint(lat: number, lng: number): { latitude: number; longit
   return { latitude: Math.round(lat * 100) / 100, longitude: Math.round(lng * 100) / 100 };
 }
 
-/** Nearest wilaya centre within NEAREST_WILAYA_MAX_KM, or null. Pure, for tests. */
+/** The wilaya with the nearest centre, however far, or null when no wilaya has a centre. Pure, for tests. */
 export function nearestWilaya(
   wilayas: readonly WilayaPoint[],
-  latitude: number,
-  longitude: number,
+  { latitude, longitude }: { latitude: number; longitude: number },
 ): { wilaya: WilayaPoint; distanceKm: number } | null {
   let best: { wilaya: WilayaPoint; distanceKm: number } | null = null;
   for (const w of wilayas) {
@@ -45,7 +44,7 @@ export function nearestWilaya(
     const km = haversineKm(latitude, longitude, w.latitude, w.longitude);
     if (!best || km < best.distanceKm) best = { wilaya: w, distanceKm: km };
   }
-  return best && best.distanceKm <= NEAREST_WILAYA_MAX_KM ? best : null;
+  return best;
 }
 
 /**
@@ -53,7 +52,8 @@ export function nearestWilaya(
  * user picked in the header, then their GPS point, then their profile
  * governorate, else none. Until the wilaya centres are filled by their data
  * migration, a GPS point finds no wilaya and the next step is used, but the
- * point itself still feeds the "near you" strip.
+ * point itself still feeds the "near you" strip. A point outside the service
+ * area goes on to the next step too, and the answer says so.
  */
 @Injectable()
 export class FeedLocationService {
@@ -102,6 +102,8 @@ export class FeedLocationService {
   async resolve(input: LocationInput): Promise<ResolvedLocation> {
     const point =
       typeof input.lat === 'number' && typeof input.lng === 'number' ? roundPoint(input.lat, input.lng) : null;
+    // Kept out of the try, so a profile that can't be read doesn't hide it.
+    let outside: Pick<FeedLocationResponse, 'outsideServiceArea'> = {};
     try {
       const wilayas = await this.allWilayas();
 
@@ -111,8 +113,9 @@ export class FeedLocationService {
       }
 
       if (point) {
-        const hit = nearestWilaya(wilayas, point.latitude, point.longitude);
-        if (hit) return this.fromWilaya(hit.wilaya, 'gps', point);
+        const nearest = nearestWilaya(wilayas, point);
+        if (nearest && nearest.distanceKm <= NEAREST_WILAYA_MAX_KM) return this.fromWilaya(nearest.wilaya, 'gps', point);
+        if (nearest) outside = { outsideServiceArea: true };
       }
 
       if (input.userId) {
@@ -127,6 +130,7 @@ export class FeedLocationService {
             governorateName: user.governorateRef?.nameAr ?? null,
             wilayaId: null,
             wilayaName: null,
+            ...outside,
             point,
           };
         }
@@ -134,6 +138,6 @@ export class FeedLocationService {
     } catch (err) {
       this.logger.warn(`home location lookup failed: ${(err as Error).message}`);
     }
-    return { ...NO_LOCATION, point };
+    return { ...NO_LOCATION, ...outside, point };
   }
 }

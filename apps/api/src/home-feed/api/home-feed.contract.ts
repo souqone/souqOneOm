@@ -26,6 +26,11 @@ export interface FeedLocationResponse {
   governorateName: string | null;
   wilayaId: number | null;
   wilayaName: string | null;
+  /**
+   * The point sent is too far from every wilaya. Only there when it is so: a point with neither this
+   * nor a `gps` source could not be placed. Apps before contract 4 never get it.
+   */
+  outsideServiceArea?: true;
 }
 
 export const NO_LOCATION: FeedLocationResponse = {
