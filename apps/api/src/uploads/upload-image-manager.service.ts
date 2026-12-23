@@ -2,10 +2,11 @@ import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundEx
 import { PrismaService } from '../prisma/prisma.service';
 import { UploadFileStorageService } from './upload-file-storage.service';
 import { RedisService } from '../redis/redis.service';
-import { Prisma } from '@prisma/client';
+import { ListingStatus, Prisma } from '@prisma/client';
 import { ENTITY_TYPES, EntityType } from '../common/constants/entity-types.constants';
 import { searchSyncOutboxData } from '../search/search-documents';
 import { assertPublicOrOwner, VisibilityViewer } from '../common/public-visibility';
+import { assertOwnerCanEdit } from '../common/listing-status/owner-status-policy';
 import { MAX_IMAGES_BY_SECTION } from '../common/options';
 import { throwFieldValidationError } from '../common/validation/field-error.helper';
 import {
@@ -85,6 +86,7 @@ export class UploadImageManagerService {
     const listing = await this.prisma.listing.findUnique({ where: { id: listingId } });
     if (!listing) throw new NotFoundException('الإعلان غير موجود');
     if (listing.sellerId !== userId) throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
+    assertOwnerCanEdit(listing.status);
 
     const result = await this.prisma.$transaction(async (tx) => {
       // 1. Acquire row lock on the listing to serialize concurrent uploads
@@ -142,6 +144,7 @@ export class UploadImageManagerService {
       });
       if (!image) throw new NotFoundException('الصورة غير موجودة');
       if (image.listing.sellerId !== userId) throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
+      assertOwnerCanEdit(image.listing.status);
 
       const listingId = image.listing.id;
 
@@ -178,7 +181,7 @@ export class UploadImageManagerService {
     userId: string;
     imageIds: string[];
     notFoundMessage: string;
-    findParent: () => Promise<{ ownerId: string } | null>;
+    findParent: () => Promise<{ ownerId: string; status: ListingStatus } | null>;
     findImages: (ids: string[]) => Promise<Array<{ id: string; parentId: string }>>;
     resetOtherPrimary: () => Promise<unknown>;
     updateImageOrder: (id: string, order: number, isPrimary: boolean) => Promise<unknown>;
@@ -196,6 +199,7 @@ export class UploadImageManagerService {
     if (parent.ownerId !== params.userId) {
       throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
     }
+    assertOwnerCanEdit(parent.status);
 
     const images = await params.findImages(params.imageIds);
     if (images.length !== params.imageIds.length) {
@@ -229,7 +233,7 @@ export class UploadImageManagerService {
       notFoundMessage: 'الإعلان غير موجود',
       findParent: async () => {
         const listing = await this.prisma.listing.findUnique({ where: { id: listingId } });
-        return listing ? { ownerId: listing.sellerId } : null;
+        return listing ? { ownerId: listing.sellerId, status: listing.status } : null;
       },
       findImages: async (ids) => {
         const rows = await this.prisma.listingImage.findMany({
@@ -258,7 +262,7 @@ export class UploadImageManagerService {
       notFoundMessage: 'قطعة الغيار غير موجودة',
       findParent: async () => {
         const part = await this.prisma.sparePart.findFirst({ where: { id: partId, deletedAt: null } });
-        return part ? { ownerId: part.sellerId } : null;
+        return part ? { ownerId: part.sellerId, status: part.status } : null;
       },
       findImages: async (ids) => {
         const rows = await this.prisma.sparePartImage.findMany({
@@ -287,7 +291,7 @@ export class UploadImageManagerService {
       notFoundMessage: 'الخدمة غير موجودة',
       findParent: async () => {
         const svc = await this.prisma.carService.findFirst({ where: { id: serviceId, deletedAt: null } });
-        return svc ? { ownerId: svc.userId } : null;
+        return svc ? { ownerId: svc.userId, status: svc.status } : null;
       },
       findImages: async (ids) => {
         const rows = await this.prisma.carServiceImage.findMany({
@@ -316,7 +320,7 @@ export class UploadImageManagerService {
       notFoundMessage: 'إعلان الحافلة غير موجود',
       findParent: async () => {
         const bus = await this.prisma.busListing.findFirst({ where: { id: busId, deletedAt: null } });
-        return bus ? { ownerId: bus.userId } : null;
+        return bus ? { ownerId: bus.userId, status: bus.status } : null;
       },
       findImages: async (ids) => {
         const rows = await this.prisma.busListingImage.findMany({
@@ -345,7 +349,7 @@ export class UploadImageManagerService {
       notFoundMessage: 'إعلان المعدة غير موجود',
       findParent: async () => {
         const eq = await this.prisma.equipmentListing.findFirst({ where: { id: equipmentId, deletedAt: null } });
-        return eq ? { ownerId: eq.userId } : null;
+        return eq ? { ownerId: eq.userId, status: eq.status } : null;
       },
       findImages: async (ids) => {
         const rows = await this.prisma.equipmentListingImage.findMany({
@@ -390,6 +394,7 @@ export class UploadImageManagerService {
     const part = await this.prisma.sparePart.findFirst({ where: { id: partId, deletedAt: null } });
     if (!part) throw new NotFoundException('قطعة الغيار غير موجودة');
     if (part.sellerId !== userId) throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
+    assertOwnerCanEdit(part.status);
 
     const imageCount = await this.prisma.sparePartImage.count({ where: { sparePartId: partId } });
     if (imageCount >= MAX_IMAGES_BY_SECTION.parts) {
@@ -432,6 +437,7 @@ export class UploadImageManagerService {
       });
       if (!image || image.sparePart.deletedAt != null) throw new NotFoundException('الصورة غير موجودة');
       if (image.sparePart.sellerId !== userId) throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
+      assertOwnerCanEdit(image.sparePart.status);
 
       if (image.sparePart.status === 'ACTIVE' && !areImagesOptional('parts', image.sparePart.dealType)) {
         const count = await tx.sparePartImage.count({
@@ -466,6 +472,7 @@ export class UploadImageManagerService {
     const service = await this.prisma.carService.findFirst({ where: { id: serviceId, deletedAt: null } });
     if (!service) throw new NotFoundException('الخدمة غير موجودة');
     if (service.userId !== userId) throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
+    assertOwnerCanEdit(service.status);
 
     const imageCount = await this.prisma.carServiceImage.count({ where: { carServiceId: serviceId } });
     if (imageCount >= MAX_IMAGES_BY_SECTION.services) {
@@ -510,6 +517,7 @@ export class UploadImageManagerService {
       });
       if (!image || image.carService.deletedAt != null) throw new NotFoundException('الصورة غير موجودة');
       if (image.carService.userId !== userId) throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
+      assertOwnerCanEdit(image.carService.status);
 
       if (image.carService.status === 'ACTIVE') {
         const count = await tx.carServiceImage.count({
@@ -549,7 +557,7 @@ export class UploadImageManagerService {
     isPrimary: boolean;
     maxImages: number;
     notFoundMessage: string;
-    findParent: () => Promise<{ userId: string } | null>;
+    findParent: () => Promise<{ userId: string; status: ListingStatus } | null>;
     countImages: () => Promise<number>;
     getMaxOrder: () => Promise<number | null>;
     clearPrimary: () => Promise<unknown>;
@@ -559,6 +567,7 @@ export class UploadImageManagerService {
     const parent = await params.findParent();
     if (!parent) throw new NotFoundException(params.notFoundMessage);
     if (parent.userId !== params.userId) throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
+    assertOwnerCanEdit(parent.status);
 
     const imageCount = await params.countImages();
     if (imageCount >= params.maxImages) {
@@ -595,7 +604,7 @@ export class UploadImageManagerService {
         id: string;
         userId: string;
         deletedAt: Date | null;
-        status?: string;
+        status: ListingStatus;
         dealType?: string;
       };
     } | null>;
@@ -620,6 +629,7 @@ export class UploadImageManagerService {
       if (image.parent.userId !== params.userId) {
         throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
       }
+      assertOwnerCanEdit(image.parent.status);
 
       if (image.parent.status === 'ACTIVE' && !areImagesOptional(params.section, image.parent.dealType)) {
         const count = await params.countImagesInTx(tx, image.parent.id);

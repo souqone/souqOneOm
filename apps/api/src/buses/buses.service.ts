@@ -75,7 +75,11 @@ import { GeoService } from '../locations/geo.service';
 import { SearchService } from '../search/search.service';
 import { columnsTextWhere, sectionTextWhere } from '../search/search-text';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
-import { assertOwnerTransition } from '../common/listing-status/owner-status-policy';
+import {
+  assertOwnerCanEdit,
+  assertOwnerCanSetDealType,
+  assertOwnerTransition,
+} from '../common/listing-status/owner-status-policy';
 
 @Injectable()
 export class BusesService {
@@ -598,7 +602,7 @@ export class BusesService {
   async myListings(userId: string, page = 1, limit = 20) {
     limit = Math.min(limit, 50);
     const skip = (page - 1) * limit;
-    const where = { userId };
+    const where = { userId, deletedAt: null };
 
     const [items, total] = await Promise.all([
       this.prisma.busListing.findMany({
@@ -653,6 +657,9 @@ export class BusesService {
         await this.sellerContactGate.assertCanPublish(userId);
       }
     }
+    // After the transition check, so a refused status keeps its own answer.
+    assertOwnerCanEdit(bus.status);
+    assertOwnerCanSetDealType(bus, dto.dealType);
 
     // Log status transition
     const statusChanged = dto.status && dto.status !== bus.status;
@@ -831,8 +838,9 @@ export class BusesService {
 
   async addImages(id: string, userId: string, urls: string[]) {
     const bus = await this.prisma.busListing.findUnique({ where: { id } });
-    if (!bus) throw new NotFoundException('إعلان الحافلة غير موجود');
+    if (!bus || bus.deletedAt) throw new NotFoundException('إعلان الحافلة غير موجود');
     if (bus.userId !== userId) throw new ForbiddenException('غير مصرح');
+    assertOwnerCanEdit(bus.status);
 
     const existing = await this.prisma.busListingImage.count({ where: { busListingId: id } });
     if (existing + urls.length > MAX_IMAGES_BY_SECTION.buses) {
@@ -871,10 +879,11 @@ export class BusesService {
 
       const image = await tx.busListingImage.findUnique({
         where: { id: imageId },
-        include: { busListing: { select: { userId: true, status: true } } },
+        include: { busListing: { select: { userId: true, status: true, deletedAt: true } } },
       });
-      if (!image) throw new NotFoundException('الصورة غير موجودة');
+      if (!image || image.busListing.deletedAt) throw new NotFoundException('الصورة غير موجودة');
       if (image.busListing.userId !== userId) throw new ForbiddenException('غير مصرح');
+      assertOwnerCanEdit(image.busListing.status);
 
       if (image.busListing.status === 'ACTIVE') {
         const remainingCount = await tx.busListingImage.count({

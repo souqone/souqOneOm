@@ -37,7 +37,7 @@ describe('TASK 3a FIX 4: Services PATCH images & Parts PATCH forbid images', () 
   });
 
   describe('H1: Services PATCH images rules (ACTIVE vs non-ACTIVE, maxImages, transaction)', () => {
-    const setupService = (status: 'ACTIVE' | 'DRAFT' | 'SOLD') => {
+    const setupService = (status: 'ACTIVE' | 'DRAFT' | 'ARCHIVED') => {
       const txMock = {
         carServiceImage: {
           deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
@@ -103,7 +103,7 @@ describe('TASK 3a FIX 4: Services PATCH images & Parts PATCH forbid images', () 
       expect(txMock.carServiceImage.deleteMany).not.toHaveBeenCalled();
     });
 
-    it.each(['DRAFT', 'SOLD'] as const)(
+    it.each(['DRAFT', 'ARCHIVED'] as const)(
       'allows images: [] on non-ACTIVE (%s) service and deletes images in transaction',
       async (status) => {
         const { service, txMock } = setupService(status);
