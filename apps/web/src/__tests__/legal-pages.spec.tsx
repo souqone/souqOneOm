@@ -922,8 +922,8 @@ describe('D-441: EN legal sync, shared date/operator source, terms gaps', () => 
     );
 
   it('(1) last-updated comes from LEGAL_CONFIG for both locales (ديسمبر 2026 / December 2026)', () => {
-    expect(LEGAL_CONFIG.lastUpdated.ar).toBe('13 ديسمبر 2026');
-    expect(LEGAL_CONFIG.lastUpdated.en).toBe('13 December 2026');
+    expect(LEGAL_CONFIG.lastUpdated.ar).toBe('23 ديسمبر 2026');
+    expect(LEGAL_CONFIG.lastUpdated.en).toBe('23 December 2026');
     for (const file of ['LegalPageShell.tsx', 'LegalSheet.tsx']) {
       const src = fs.readFileSync(path.join(__dirname, '../components/legal', file), 'utf8');
       expect(src).toContain('LEGAL_CONFIG.lastUpdated[locale]');

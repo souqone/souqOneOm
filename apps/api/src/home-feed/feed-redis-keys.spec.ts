@@ -6,9 +6,7 @@ describe('deleteFeedRedisKeys', () => {
 
   it('deletes every home feed key that names the account', async () => {
     const r = redis();
-    await expect(
-      deleteFeedRedisKeys(r as unknown as RedisService, 'cmabc123def456ghi789'),
-    ).resolves.toBe(true);
+    await deleteFeedRedisKeys(r as unknown as RedisService, 'cmabc123def456ghi789');
     expect(r.delPattern).toHaveBeenCalledWith('home:*cmabc123def456ghi789*');
   });
 
@@ -16,7 +14,7 @@ describe('deleteFeedRedisKeys', () => {
     'refuses an id that could widen the pattern: %p',
     async (id) => {
       const r = redis();
-      await expect(deleteFeedRedisKeys(r as unknown as RedisService, id)).resolves.toBe(false);
+      await deleteFeedRedisKeys(r as unknown as RedisService, id);
       expect(r.delPattern).not.toHaveBeenCalled();
     },
   );

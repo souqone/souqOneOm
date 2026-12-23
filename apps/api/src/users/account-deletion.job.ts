@@ -566,14 +566,7 @@ export class AccountDeletionJob {
               );
             }
 
-            // Home feed Redis keys that hold the account id (once marks, merge marks, caches).
-            try {
-              await deleteFeedRedisKeys(this.redisService, candidate.id);
-            } catch (err: any) {
-              this.logger.warn(
-                `Failed to clear home feed Redis keys for user ${candidate.id}: ${err.message}`,
-              );
-            }
+            await this.clearFeedRedisKeys(candidate.id);
 
             if (originalEmail && originalEmail.trim().length > 0) {
               try {
@@ -639,6 +632,16 @@ export class AccountDeletionJob {
           this.logger.warn(`Failed to release account deletion lock: ${err.message}`);
         }
       }
+    }
+  }
+
+  /** Best effort, like the other steps after the commit: the account is already gone. */
+  private async clearFeedRedisKeys(userId: string): Promise<void> {
+    try {
+      await deleteFeedRedisKeys(this.redisService, userId);
+    } catch (err: unknown) {
+      const reason = err instanceof Error ? err.message : String(err);
+      this.logger.warn(`Failed to clear home feed Redis keys for user ${userId}: ${reason}`);
     }
   }
 
