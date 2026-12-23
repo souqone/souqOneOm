@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
+import { DUPLICATE_FLAG, markDuplicates } from './feed-duplicates';
 import {
   FEED_ENTITY_CONFIG,
   FeedEntityType,
@@ -138,7 +139,7 @@ export class FeedScoreService {
       cursor = rows[rows.length - 1].id;
       if (rows.length < FEED_SCORE_BATCH_SIZE) break;
     }
-    const duplicates = await this.markDuplicates();
+    const duplicates = await markDuplicates(this.prisma);
     return { scored, duplicates };
   }
 
@@ -204,14 +205,15 @@ export class FeedScoreService {
     }
     if (ids.length === 0) return 0;
 
-    // One UPDATE per batch. Rows hidden since they were read are left alone;
-    // DUPLICATE is cleared here and set again by markDuplicates().
+    // One UPDATE per batch. Rows hidden since they were read are left alone. DUPLICATE stays as it
+    // is until markDuplicates() has compared the new scores, or both copies would show meanwhile.
     return this.prisma.$executeRaw`
       UPDATE "feed_items" AS f
       SET "trustScore" = v.trust,
           "popularityScore" = v.popularity,
           "baseScore" = v.base,
-          "penaltyFlags" = CASE WHEN v.flags = '' THEN ARRAY[]::TEXT[] ELSE string_to_array(v.flags, ',') END,
+          "penaltyFlags" = CASE WHEN v.flags = '' THEN ARRAY[]::TEXT[] ELSE string_to_array(v.flags, ',') END
+            || CASE WHEN ${DUPLICATE_FLAG} = ANY(f."penaltyFlags") THEN ARRAY[${DUPLICATE_FLAG}] ELSE ARRAY[]::TEXT[] END,
           "scoredAt" = ${now}
       FROM unnest(
         ${ids}::text[],
@@ -373,58 +375,6 @@ export class FeedScoreService {
     }
     return result;
   }
-
-  /**
-   * Same seller + same title + same price: keep the best row (highest base
-   * score, then newest) and flag the rest DUPLICATE, so the page builder
-   * shows one of them (plan 4.1). The flag changes no score.
-   */
-  async markDuplicates(): Promise<number> {
-    const groups = await this.prisma.$queryRaw<{ dedupeKey: string }[]>`
-      SELECT "dedupeKey" FROM "feed_items"
-      WHERE "isVisible" = true AND "dedupeKey" IS NOT NULL
-      GROUP BY "dedupeKey" HAVING COUNT(*) > 1`;
-    let flagged = 0;
-    for (let i = 0; i < groups.length; i += FEED_SCORE_BATCH_SIZE) {
-      const keys = groups.slice(i, i + FEED_SCORE_BATCH_SIZE).map((g) => g.dedupeKey);
-      const rows = await this.prisma.feedItem.findMany({
-        where: { isVisible: true, dedupeKey: { in: keys } },
-        select: { id: true, dedupeKey: true, baseScore: true, publishedAt: true },
-      });
-      const losers = pickDuplicateLosers(rows);
-      if (losers.length === 0) continue;
-      flagged += await this.prisma.$executeRaw`
-        UPDATE "feed_items"
-        SET "penaltyFlags" = array_append("penaltyFlags", 'DUPLICATE')
-        WHERE "id" = ANY(${losers}::text[]) AND NOT ('DUPLICATE' = ANY("penaltyFlags"))`;
-    }
-    return flagged;
-  }
-}
-
-/** Ids that lose within their dedupe group: lower base score, then older, then larger id. */
-export function pickDuplicateLosers(
-  rows: { id: string; dedupeKey: string | null; baseScore: number; publishedAt: Date }[],
-): string[] {
-  const groups = new Map<string, typeof rows>();
-  for (const row of rows) {
-    if (!row.dedupeKey) continue;
-    const list = groups.get(row.dedupeKey) ?? [];
-    list.push(row);
-    groups.set(row.dedupeKey, list);
-  }
-  const losers: string[] = [];
-  for (const list of groups.values()) {
-    if (list.length < 2) continue;
-    list.sort(
-      (a, b) =>
-        b.baseScore - a.baseScore ||
-        b.publishedAt.getTime() - a.publishedAt.getTime() ||
-        a.id.localeCompare(b.id),
-    );
-    for (const row of list.slice(1)) losers.push(row.id);
-  }
-  return losers;
 }
 
 function emptySignals(): EntitySignals {

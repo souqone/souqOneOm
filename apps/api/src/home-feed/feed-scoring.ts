@@ -38,7 +38,7 @@ export const PENALTY_MULTIPLIERS = {
   NO_REPLY: 0.8,
   STALE: 0.6,
 } as const;
-export type PenaltyFlag = keyof typeof PENALTY_MULTIPLIERS | 'DUPLICATE';
+export type PenaltyFlag = keyof typeof PENALTY_MULTIPLIERS;
 
 const PRICE_FIELDS = [
   'price',
@@ -140,8 +140,8 @@ export function baseScore(input: BaseScoreInput): number {
 }
 
 /**
- * Same seller + same title (case and spaces ignored) + same price → same key,
- * so the page builder can keep near-duplicates apart.
+ * Same seller + same title (case and spaces ignored) + same price → same key. It finds ads that may
+ * be one ad posted twice; whether they are is for feed-duplicates.ts to say.
  */
 export function dedupeKey(sellerId: string, title: unknown, price: number | null): string {
   const normalizedTitle =
