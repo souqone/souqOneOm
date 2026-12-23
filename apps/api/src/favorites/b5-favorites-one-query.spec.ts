@@ -8,6 +8,8 @@
  * is built from the full record. The response must stay byte-identical.
  */
 import { FavoritesService } from './favorites.service';
+import { OPERATOR_NOT_LIVE } from '../operators/operator-live.service';
+import { nobodyLive } from '../../test/helpers/operator-live';
 
 type Row = Record<string, unknown> & { id: string; images?: Array<{ url: string; order: number }> };
 type Args = { where: { id: string }; select?: Record<string, unknown>; include?: Record<string, unknown> };
@@ -67,7 +69,7 @@ function setup(entityType: string, delegateName: string, entity: Row | null) {
     favorite: { findMany: jest.fn(), count: jest.fn() },
     $transaction: jest.fn().mockResolvedValue([[fav], 1]),
   };
-  return { delegates, service: new FavoritesService(prisma as never, {} as never), fav };
+  return { delegates, service: new FavoritesService(prisma as never, {} as never, nobodyLive), fav };
 }
 
 describe('B5: favorites fetch each entity once and keep the response identical', () => {
@@ -94,7 +96,7 @@ describe('B5: favorites fetch each entity once and keep the response identical',
             title: entity[summary.title],
             image: summary.image ? IMAGES[0].url : null,
           },
-          ...(key ? { [key]: entity } : {}),
+          ...(key ? { [key]: key === 'operatorListing' ? { ...entity, ...OPERATOR_NOT_LIVE } : entity } : {}),
         },
       ],
       meta: { total: 1, page: 1, limit: 20, totalPages: 1 },
@@ -171,7 +173,7 @@ describe('B5: favorites fetch each entity once and keep the response identical',
       favorite: { findMany: jest.fn(), count: jest.fn() },
       $transaction: jest.fn().mockResolvedValue([favs, 20]),
     };
-    const service = new FavoritesService(prisma as never, {} as never);
+    const service = new FavoritesService(prisma as never, {} as never, nobodyLive);
 
     const result = await service.getUserFavorites('user-1', undefined, 1, 20);
 

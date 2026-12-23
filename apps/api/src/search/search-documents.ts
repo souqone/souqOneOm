@@ -127,6 +127,7 @@ function buildService(s: ServiceRow): SearchDocument {
     id: s.id, title: s.title, slug: s.slug, description: s.description,
     serviceType: s.serviceType, providerName: s.providerName, providerType: s.providerType,
     priceFrom: s.priceFrom, priceTo: s.priceTo, currency: s.currency, isHomeService: s.isHomeService,
+    workingHoursOpen: s.workingHoursOpen, workingHoursClose: s.workingHoursClose, workingDays: s.workingDays,
     status: s.status, createdAt: s.createdAt,
     ...location(s), ...media(s),
     user: { isVerified: s.user?.isVerified ?? false },
@@ -167,6 +168,7 @@ function buildOperator(o: OperatorRow): SearchDocument {
   return {
     id: o.id, title: o.title, slug: o.slug, description: o.description,
     operatorType: o.operatorType, experienceYears: o.experienceYears,
+    equipmentTypes: o.equipmentTypes, certifications: o.certifications, whatsappEnabled: o.whatsappEnabled,
     dailyRate: o.dailyRate, hourlyRate: o.hourlyRate, currency: o.currency, isPriceNegotiable: o.isPriceNegotiable,
     profileImageUrl: o.profileImageUrl, isAvailableForWork: o.isAvailableForWork, status: o.status, viewCount: o.viewCount, createdAt: o.createdAt,
     ...location(o),

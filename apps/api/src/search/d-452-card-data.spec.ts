@@ -17,7 +17,8 @@ import { capturingMeili, noKnownMake, prismaWhereVisible } from '../../test/help
 import { PaymentsCronService } from '../payments/payments-cron.service';
 import { PaymentActivationService } from '../payments/payment-activation.service';
 import { UserBlocksService } from '../moderation/user-blocks.service';
-import { RedisService } from '../redis/redis.service';
+import { OperatorLiveService } from '../operators/operator-live.service';
+import { nobodyLive } from '../../test/helpers/operator-live';
 
 const FORBIDDEN = [
   'sellerId', 'userId', 'ownerId', 'latitude', 'longitude', 'contactPhone', 'whatsapp', 'contactEmail',
@@ -55,6 +56,7 @@ const FIXTURES: Record<SearchableIndex, Record<string, unknown>> = {
   services: {
     ...BASE, ...LOCATION, ...MEDIA, id: 's1', title: 'Wash', userId: 'owner-1', user: { isVerified: true },
     serviceType: 'WASH', providerName: 'Shop', providerType: 'COMPANY', priceFrom: dec('5'), isHomeService: true,
+    workingHoursOpen: '08:00', workingHoursClose: '22:00', workingDays: ['SAT', 'SUN'],
   },
   buses: {
     ...BASE, ...LOCATION, ...MEDIA, id: 'b1', title: 'Coaster', userId: 'owner-1', user: { isVerified: false },
@@ -69,7 +71,7 @@ const FIXTURES: Record<SearchableIndex, Record<string, unknown>> = {
     isPriceNegotiable: true, isPremium: false,
   },
   operators: {
-    ...BASE, ...LOCATION, id: 'o1', title: 'Driver', userId: 'owner-1', operatorType: 'DRIVER', specializations: ['حفر'], equipmentTypes: ['EXCAVATOR'], experienceYears: 7,
+    ...BASE, ...LOCATION, id: 'o1', title: 'Driver', userId: 'owner-1', operatorType: 'DRIVER', specializations: ['حفر'], equipmentTypes: ['EXCAVATOR'], certifications: ['رخصة رافعة'], whatsappEnabled: true, experienceYears: 7,
     dailyRate: dec('25'), hourlyRate: null, isPriceNegotiable: false, profileImageUrl: 'https://img/p.jpg',
     user: { displayName: 'Ali', avatarUrl: 'https://img/a.jpg', isVerified: true },
   },
@@ -79,11 +81,11 @@ const FIXTURES: Record<SearchableIndex, Record<string, unknown>> = {
 const MIN_FIELDS: Record<SearchableIndex, string[]> = {
   listings: ['dailyPrice', 'monthlyPrice', 'withDriver', 'isPriceNegotiable', 'seller', 'images', 'imageUrl', '_count'],
   parts: ['compatibleModels', 'yearFrom', 'yearTo', 'isPriceNegotiable', 'seller', 'images', 'imageUrl', '_count'],
-  services: ['images', 'imageUrl', '_count', 'user'],
+  services: ['images', 'imageUrl', '_count', 'user', 'workingHoursOpen', 'workingHoursClose', 'workingDays'],
   buses: ['dealType', 'hasContract', 'dailyPrice', 'monthlyPrice', 'mileage', 'transmission', 'condition', 'isPriceNegotiable',
     'user', 'images', 'imageUrl', '_count'],
   equipment: ['year', 'hoursUsed', 'budgetMin', 'budgetMax', 'isPriceNegotiable', 'user', 'images', 'imageUrl', '_count'],
-  operators: ['profileImageUrl', 'experienceYears', 'isPriceNegotiable', 'user'],
+  operators: ['profileImageUrl', 'experienceYears', 'isPriceNegotiable', 'user', 'equipmentTypes', 'certifications', 'whatsappEnabled'],
 };
 
 function prismaWith(index: SearchableIndex, row: Record<string, unknown>) {
@@ -114,13 +116,13 @@ describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
       const row = FIXTURES[index];
 
       const workerMeili = capturingMeili();
-      const workerSearch = new SearchService(workerMeili, prismaWith(index, row) as never, {} as never, createTypedMock<RedisService>());
+      const workerSearch = new SearchService(workerMeili, prismaWith(index, row) as never, {} as never, createTypedMock<OperatorLiveService>());
       await new SearchSyncWorker(prismaWith(index, row) as never, workerSearch).handleSync({
         data: { entityType: INDEX_TO_ENTITY_TYPE[index], entityId: row.id, action: 'UPSERT' },
       } as never);
 
       const reindexMeili = capturingMeili();
-      await new SearchService(reindexMeili, prismaWith(index, row) as never, {} as never, createTypedMock<RedisService>()).reindexAll();
+      await new SearchService(reindexMeili, prismaWith(index, row) as never, {} as never, createTypedMock<OperatorLiveService>()).reindexAll();
 
       expect(workerMeili.added[index]).toHaveLength(1);
       expect(JSON.stringify(workerMeili.added[index][0])).toBe(JSON.stringify(reindexMeili.added[index][0]));
@@ -165,7 +167,7 @@ describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
         })),
         index: () => ({ search: jest.fn().mockRejectedValue(new Error('down')) }),
       };
-      const service = new SearchService(meili, createMockPrisma<PrismaService>(prismaWith('parts', FIXTURES.parts)), noKnownMake, createTypedMock<RedisService>());
+      const service = new SearchService(meili, createMockPrisma<PrismaService>(prismaWith('parts', FIXTURES.parts)), noKnownMake, createTypedMock<OperatorLiveService>());
       const legacy = (await service.search({ q: 't' })) as { items: Record<string, unknown>[] };
       const sections = (await service.search({ q: 't', view: 'sections' })) as { sections: { items: Record<string, unknown>[] }[] };
       const fallback = (await service.search({ q: 't', entityType: 'parts' })) as { items: Record<string, unknown>[] };
@@ -180,7 +182,7 @@ describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
           results: [{ indexUid: 'parts', hits: [{ id: 'p1', title: 'Pump', ownerId: 'owner-1', _formatted: { title: 'Pump' } }] }],
         })),
       };
-      const result = await new SearchService(meili, prismaWith('parts', FIXTURES.parts) as never, {} as never, createTypedMock<RedisService>()).autocomplete('pu');
+      const result = await new SearchService(meili, prismaWith('parts', FIXTURES.parts) as never, {} as never, createTypedMock<OperatorLiveService>()).autocomplete('pu');
       expect(Object.keys(result[0]).sort()).toEqual(['entityType', 'highlighted', 'id', 'title']);
     });
   });
@@ -196,32 +198,31 @@ describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
         })),
       })),
     });
-    const nobodyOnline = createTypedMock<RedisService>({ getOnlineUserIds: async () => new Set<string>() });
     const blocks = (ids: string[]) => createTypedMock<UserBlocksService>({ getBlockedIdsByBlocker: async () => ids });
     const filtersOf = (meili: ReturnType<typeof meiliEcho>) =>
       (meili.multiSearch.mock.calls[0][0].queries as Q[]).map((q) => q.filter ?? '');
 
     it('blocked owners are excluded in search and autocomplete (escaped)', async () => {
       const searchMeili = meiliEcho();
-      await new SearchService(searchMeili, prismaWhereVisible(), noKnownMake, nobodyOnline, blocks(['bad"1'])).search({ q: 'x' }, 'viewer-1');
+      await new SearchService(searchMeili, prismaWhereVisible(), noKnownMake, nobodyLive, blocks(['bad"1'])).search({ q: 'x' }, 'viewer-1');
       expect(filtersOf(searchMeili).every((f) => f.includes('ownerId NOT IN ["bad\\"1"]'))).toBe(true);
 
       const autoMeili = meiliEcho();
-      await new SearchService(autoMeili, prismaWhereVisible(), noKnownMake, nobodyOnline, blocks(['bad'])).autocomplete('x', 8, 'viewer-1');
+      await new SearchService(autoMeili, prismaWhereVisible(), noKnownMake, nobodyLive, blocks(['bad'])).autocomplete('x', 8, 'viewer-1');
       expect(filtersOf(autoMeili).every((f) => f.includes('ownerId NOT IN ["bad"]'))).toBe(true);
     });
 
     it('fallback excludes blocked owners with notIn on the owner column', async () => {
       const prisma = prismaWith('services', FIXTURES.services);
       const meili = { index: () => ({ search: jest.fn().mockRejectedValue(new Error('down')) }) };
-      await new SearchService(meili, createMockPrisma<PrismaService>(prisma), noKnownMake, createTypedMock<RedisService>(), blocks(['bad'])).search({ entityType: 'services' }, 'viewer-1');
+      await new SearchService(meili, createMockPrisma<PrismaService>(prisma), noKnownMake, createTypedMock<OperatorLiveService>(), blocks(['bad'])).search({ entityType: 'services' }, 'viewer-1');
       const delegate = prisma.carService as { findMany: jest.Mock };
       expect(delegate.findMany.mock.calls[0][0].where.userId).toEqual({ notIn: ['bad'] });
     });
 
     it('isOwn is true only on the viewer hits; anonymous gets isOwn: false', async () => {
       const meili = meiliEcho();
-      const service = new SearchService(meili, prismaWhereVisible(), noKnownMake, nobodyOnline, blocks([]));
+      const service = new SearchService(meili, prismaWhereVisible(), noKnownMake, nobodyLive, blocks([]));
       const mine = (await service.search({ q: 'x' }, 'viewer-1')) as { items: Record<string, unknown>[] };
       expect(mine.items.filter((i) => i.isOwn === true).every((i) => String(i.id).endsWith('-mine'))).toBe(true);
       expect(mine.items.some((i) => i.isOwn === false)).toBe(true);
@@ -232,7 +233,7 @@ describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
     it('an empty blocked list adds no filter (never an invalid "NOT IN []")', async () => {
       expect(buildBlockedOwnersFilter([])).toBeNull();
       const meili = meiliEcho();
-      await new SearchService(meili, prismaWhereVisible(), noKnownMake, nobodyOnline, blocks([])).search({ q: 'x' }, 'viewer-1');
+      await new SearchService(meili, prismaWhereVisible(), noKnownMake, nobodyLive, blocks([])).search({ q: 'x' }, 'viewer-1');
       expect(filtersOf(meili).some((f) => f.includes('NOT IN'))).toBe(false);
     });
   });

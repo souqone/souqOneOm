@@ -14,7 +14,7 @@ import { SearchDriftCheckService, DRIFT_ENQUEUE_CAP, DRIFT_STALE_SCAN_CAP, DRIFT
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
 import { createMockPrisma, createTypedMock } from '../../test/helpers/mock-factory';
 import { PrismaService } from '../prisma/prisma.service';
-import { RedisService } from '../redis/redis.service';
+import { OperatorLiveService } from '../operators/operator-live.service';
 
 function job(data: Record<string, unknown>, attemptsMade = 0, attempts = SEARCH_SYNC_JOB_ATTEMPTS): Job {
   return { id: 1, data, attemptsMade, opts: { attempts } } as unknown as Job;
@@ -124,19 +124,19 @@ describe('D-445: search sync reliability', () => {
     it('removeDocumentOrThrow resolves when Meili accepts a delete of an unknown id (enqueued task shape)', async () => {
       const enqueued = { taskUid: 7, indexUid: 'listings', status: 'enqueued', type: 'documentDeletion', enqueuedAt: '2026-12-05T00:00:00Z' };
       const index = { deleteDocument: jest.fn().mockResolvedValue(enqueued) };
-      const service = new SearchService({ index: () => index } as never, {} as never, {} as never, createTypedMock<RedisService>());
+      const service = new SearchService({ index: () => index } as never, {} as never, {} as never, createTypedMock<OperatorLiveService>());
       await expect(service.removeDocumentOrThrow(INDEXES.LISTINGS, 'missing-id')).resolves.toBeUndefined();
       expect(index.deleteDocument).toHaveBeenCalledWith('missing-id');
     });
 
     it('indexDocumentOrThrow rethrows', async () => {
       const index = { addDocuments: jest.fn().mockRejectedValue(new Error('down')) };
-      const service = new SearchService({ index: () => index } as never, {} as never, {} as never, createTypedMock<RedisService>());
+      const service = new SearchService({ index: () => index } as never, {} as never, {} as never, createTypedMock<OperatorLiveService>());
       await expect(service.indexDocumentOrThrow(INDEXES.LISTINGS, { id: 'x' })).rejects.toThrow('down');
     });
 
     it('strict methods are no-ops when Meili is disabled (null client)', async () => {
-      const service = new SearchService(null as never, {} as never, {} as never, createTypedMock<RedisService>());
+      const service = new SearchService(null as never, {} as never, {} as never, createTypedMock<OperatorLiveService>());
       await expect(service.indexDocumentOrThrow(INDEXES.LISTINGS, { id: 'x' })).resolves.toBeUndefined();
       await expect(service.removeDocumentOrThrow(INDEXES.LISTINGS, 'x')).resolves.toBeUndefined();
     });
@@ -148,7 +148,7 @@ describe('D-445: search sync reliability', () => {
         addDocuments: jest.fn().mockRejectedValue(new Error('down')),
         deleteDocument: jest.fn().mockRejectedValue(new Error('down')),
       };
-      const service = new SearchService({ index: () => index } as never, {} as never, {} as never, createTypedMock<RedisService>());
+      const service = new SearchService({ index: () => index } as never, {} as never, {} as never, createTypedMock<OperatorLiveService>());
       await expect(service.indexDocument(INDEXES.LISTINGS, { id: 'x' })).resolves.toBeUndefined();
       await expect(service.removeDocument(INDEXES.LISTINGS, 'x')).resolves.toBeUndefined();
     });

@@ -6,7 +6,7 @@ import { createMockPrisma, createTypedMock } from '../../test/helpers/mock-facto
 import { prismaWhereVisible } from '../../test/helpers/search-mocks';
 import { PartMakesNormalizer } from '../parts/part-makes.normalizer';
 import { PrismaService } from '../prisma/prisma.service';
-import { RedisService } from '../redis/redis.service';
+import { nobodyLive, operatorLiveOf } from '../../test/helpers/operator-live';
 
 interface MeiliQuery {
   indexUid: string;
@@ -32,14 +32,15 @@ function setup() {
       estimatedTotalHits: 0,
     })),
   }));
-  const getOnlineUserIds = jest.fn(async (_ids: string[]) => new Set(['owner-online']));
+  const operatorLive = operatorLiveOf({ 'owner-online': { isOnline: true, averageRating: 4.5, reviewCount: 8 } });
+  const readLive = jest.spyOn(operatorLive, 'read');
   const service = new SearchService(
     { index: () => ({ search }), multiSearch },
     prismaWhereVisible(),
     createTypedMock<PartMakesNormalizer>(),
-    createTypedMock<RedisService>({ getOnlineUserIds }),
+    operatorLive,
   );
-  return { service, search, multiSearch, getOnlineUserIds };
+  return { service, search, multiSearch, readLive };
 }
 
 describe('operator availability in search', () => {
@@ -65,6 +66,14 @@ describe('operator availability in search', () => {
     expect(operators?.sort ?? []).not.toContain('isAvailableForWork:desc');
   });
 
+  it('reads no presence or rating for a search without operators', async () => {
+    const { service, readLive } = setup();
+
+    await service.search({ entityType: 'services' });
+
+    expect(readLive).not.toHaveBeenCalled();
+  });
+
   it('filters the operators index by availableNow', async () => {
     const { service, search } = setup();
 
@@ -82,17 +91,17 @@ describe('operator availability in search', () => {
     expect(search.mock.calls[0][1].filter).toContain('isAvailableForWork = true');
   });
 
-  it('marks each operator hit online or offline with one presence lookup, without its owner id', async () => {
-    const { service, getOnlineUserIds } = setup();
+  it('gives each operator hit its presence and rating with one lookup, without its owner id', async () => {
+    const { service, readLive } = setup();
 
     const result = await service.search({ entityType: 'operators' });
     if (!('items' in result)) throw new Error('expected a flat result');
 
-    expect(getOnlineUserIds).toHaveBeenCalledTimes(1);
-    expect(getOnlineUserIds).toHaveBeenCalledWith(['owner-online', 'owner-offline']);
-    expect(result.items.map((item) => [item.id, item.isOnline])).toEqual([
-      ['op-1', true],
-      ['op-2', false],
+    expect(readLive).toHaveBeenCalledTimes(1);
+    expect(readLive).toHaveBeenCalledWith(['owner-online', 'owner-offline']);
+    expect(result.items).toMatchObject([
+      { id: 'op-1', isOnline: true, averageRating: 4.5, reviewCount: 8 },
+      { id: 'op-2', isOnline: false, averageRating: null, reviewCount: 0 },
     ]);
     expect(result.items.some((item) => 'ownerId' in item)).toBe(false);
   });
@@ -103,7 +112,7 @@ describe('operator availability in search', () => {
       { index: () => ({ search: jest.fn().mockRejectedValue(new Error('down')) }) },
       createMockPrisma<PrismaService>({ operatorListing: { findMany, count: jest.fn(async () => 0) } }),
       createTypedMock<PartMakesNormalizer>(),
-      createTypedMock<RedisService>(),
+      nobodyLive,
     );
 
     await service.search({ entityType: 'operators', availableNow: true });

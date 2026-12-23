@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { createTypedMock } from '../../test/helpers/mock-factory';
 import { noKnownMake, prismaWhereVisible } from '../../test/helpers/search-mocks';
-import { RedisService } from '../redis/redis.service';
+import { OperatorLiveService } from '../operators/operator-live.service';
 import { MATCHING_IDS_LIMIT, SearchService } from './search.service';
 
 const HITS = [
@@ -16,7 +16,7 @@ function searchWithLateIndex() {
     index: () => ({ search: async () => partsResult }),
     multiSearch: async () => ({ results: [partsResult] }),
   };
-  return new SearchService(meili, prismaWhereVisible(['hidden']), noKnownMake, createTypedMock<RedisService>());
+  return new SearchService(meili, prismaWhereVisible(['hidden']), noKnownMake, createTypedMock<OperatorLiveService>());
 }
 
 describe('a listing hidden before the index caught up', () => {
@@ -41,7 +41,7 @@ describe('a listing hidden before the index caught up', () => {
 
 describe('matchingIds', () => {
   const searchOver = (meili: object | null) =>
-    new SearchService(meili, prismaWhereVisible(), noKnownMake, createTypedMock<RedisService>());
+    new SearchService(meili, prismaWhereVisible(), noKnownMake, createTypedMock<OperatorLiveService>());
 
   it('returns the ids of visible listings that match every word', async () => {
     const search = jest.fn().mockResolvedValue({ hits: HITS });

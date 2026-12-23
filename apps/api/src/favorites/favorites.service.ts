@@ -2,6 +2,7 @@ import { Injectable, Logger, NotFoundException, Optional } from '@nestjs/common'
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { OperatorLiveService } from '../operators/operator-live.service';
 import { IMAGE_COUNT_INCLUDE, USER_SELECT } from '../common/utils/entity.utils';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
 import { isEntityPubliclyVisible } from '../common/public-visibility';
@@ -39,6 +40,7 @@ export class FavoritesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
+    private readonly operatorLive: OperatorLiveService,
     @Optional() private readonly events?: EventEmitter2,
   ) {}
 
@@ -430,12 +432,14 @@ export class FavoritesService {
         include: { ...IMAGES_INCLUDE, ...USER_INCLUDE, ...LOCATION_INCLUDE },
       }),
     );
-    addBatch(ENTITY_TYPES.OPERATOR_LISTING, (ids) =>
-      this.prisma.operatorListing.findMany({
+    addBatch(ENTITY_TYPES.OPERATOR_LISTING, async (ids) => {
+      const operators = await this.prisma.operatorListing.findMany({
         where: { id: { in: ids } },
         include: { ...USER_INCLUDE, ...LOCATION_INCLUDE },
-      }),
-    );
+      });
+      const live = await this.operatorLive.read(operators.map((operator) => operator.userId));
+      return operators.map((operator) => ({ ...operator, ...live.get(operator.userId) }));
+    });
     addBatch(ENTITY_TYPES.SPARE_PART, (ids) =>
       this.prisma.sparePart.findMany({
         where: { id: { in: ids }, deletedAt: null },

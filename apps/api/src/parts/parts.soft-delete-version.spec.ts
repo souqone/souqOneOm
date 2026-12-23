@@ -15,6 +15,7 @@ import { SellerContactGate } from '../common/services/seller-contact-gate.servic
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
 import { createTypedMock } from '../../test/helpers/mock-factory';
 import { partialDto, partialEntity } from '../../test/helpers/dto-builders';
+import { nobodyLive } from '../../test/helpers/operator-live';
 
 describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
   let partsService: PartsService;
@@ -378,6 +379,7 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
       const favService = new FavoritesService(
         createTypedMock<PrismaService>(prismaMock),
         createTypedMock<ConstructorParameters<typeof FavoritesService>[1]>({ create: jest.fn() }),
+        nobodyLive,
       );
 
       // findFirst returns null for deletedAt: null

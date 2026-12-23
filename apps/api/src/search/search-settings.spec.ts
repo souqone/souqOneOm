@@ -1,5 +1,5 @@
 import type { PrismaService } from '../prisma/prisma.service';
-import type { RedisService } from '../redis/redis.service';
+import type { OperatorLiveService } from '../operators/operator-live.service';
 import { createMockPrisma, createTypedMock } from '../../test/helpers/mock-factory';
 import { meiliTask, noKnownMake } from '../../test/helpers/search-mocks';
 import { INDEX_CONFIGS, SearchService } from './search.service';
@@ -38,7 +38,7 @@ function searchServiceOn(meili: object) {
     brand: { findMany: async () => [{ name: 'Fiat', nameAr: 'فيات' }] },
     carModel: { findMany: async () => [{ name: 'Fiorino', nameAr: 'فيورينو' }] },
   });
-  return new SearchService(meili, prisma, noKnownMake, createTypedMock<RedisService>());
+  return new SearchService(meili, prisma, noKnownMake, createTypedMock<OperatorLiveService>());
 }
 
 describe('search index settings', () => {

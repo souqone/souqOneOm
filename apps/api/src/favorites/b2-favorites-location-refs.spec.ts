@@ -8,6 +8,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { FavoritesService } from './favorites.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { OperatorLiveService } from '../operators/operator-live.service';
+import { nobodyLive } from '../../test/helpers/operator-live';
 
 const GOVERNORATE = { id: 1, nameAr: 'مسقط', nameEn: 'Muscat', isActive: true };
 const WILAYA = { id: 11, nameAr: 'السيب', nameEn: 'Seeb', isActive: true, governorateId: 1 };
@@ -59,6 +61,7 @@ async function buildService(prisma: PrismaMock): Promise<FavoritesService> {
       FavoritesService,
       { provide: PrismaService, useValue: prisma },
       { provide: NotificationsService, useValue: { create: jest.fn() } },
+      { provide: OperatorLiveService, useValue: nobodyLive },
     ],
   }).compile();
   return module.get(FavoritesService);
