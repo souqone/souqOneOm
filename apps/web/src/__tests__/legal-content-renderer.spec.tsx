@@ -123,14 +123,14 @@ describe('renderLegalContent pure function unit tests', () => {
     expect(enContainer.querySelector('p')?.className).toContain('leading-[1.75]');
   });
 
-  describe('Real translations audit (Exact count: 48 privacy / 7 terms / 13 deleteAccount in ar and en)', () => {
+  describe('Real translations audit (Exact count: 49 privacy / 7 terms / 13 deleteAccount in ar and en)', () => {
     const translations = [
       { lang: 'ar', messages: ar },
       { lang: 'en', messages: en },
     ] as const;
 
     translations.forEach(({ lang, messages }) => {
-      it(`verifies privacy in ${lang} renders exactly 48 <li> elements and no raw "- " marks`, () => {
+      it(`verifies privacy in ${lang} renders exactly 49 <li> elements and no raw "- " marks`, () => {
         let totalLi = 0;
         const sections = messages.legalPages.privacy.sections as Record<string, { content: string }>;
 
@@ -146,7 +146,7 @@ describe('renderLegalContent pure function unit tests', () => {
           });
         }
 
-        expect(totalLi).toBe(48);
+        expect(totalLi).toBe(49);
       });
 
       it(`verifies terms in ${lang} renders exactly 7 <li> elements and no raw "- " marks`, () => {
