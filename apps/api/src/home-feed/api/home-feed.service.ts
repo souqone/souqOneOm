@@ -120,10 +120,15 @@ export class HomeFeedService {
     return isHomeFeedV2On(userId);
   }
 
-  async getFeed(req: HomeFeedRequest): Promise<HomeFeedResponse | LegacyHomeFeedResponse> {
-    if (!this.isEnabledFor(req.userId)) {
+  /** The flag is for the apps that can still show their old home. From contract 4 on, this home is the only one. */
+  assertOpenFor(userId: string | null, legacy: boolean): void {
+    if (legacy && !this.isEnabledFor(userId)) {
       throw new NotFoundException({ statusCode: 404, code: 'HOME_FEED_DISABLED', message: 'الصفحة غير متاحة' });
     }
+  }
+
+  async getFeed(req: HomeFeedRequest): Promise<HomeFeedResponse | LegacyHomeFeedResponse> {
+    this.assertOpenFor(req.userId, req.legacy);
     const started = Date.now();
     const now = req.now ?? new Date();
     const limit = req.query.limit ?? FEED_PAGE_LIMIT_DEFAULT;

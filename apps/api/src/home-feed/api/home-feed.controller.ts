@@ -1,4 +1,4 @@
-import { Controller, Get, Headers, Header, NotFoundException, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Headers, Header, Query, UseGuards } from '@nestjs/common';
 import { OptionalJwtAuthGuard } from '../../auth/optional-jwt-auth.guard';
 import type { JwtPayload } from '../../auth/auth.types';
 import { CLIENT_CONTRACT_HEADER } from '../../common/config/client-contract.config';
@@ -14,7 +14,10 @@ import { HomeFeedResponse } from './home-feed.contract';
 import { HomeFeedService } from './home-feed.service';
 import { isLegacyHomeClient, LegacyHomeFeedResponse } from './legacy-home-feed';
 
-/** Smart home feed (contract section 4). Off unless HOME_FEED_V2_ENABLED or the allowlist says so. */
+/**
+ * Smart home feed (contract section 4). Open to every app on client contract 4 or later; before it,
+ * off unless HOME_FEED_V2_ENABLED or the allowlist says so.
+ */
 @Controller('home/feed')
 @ThrottleGuestsByDevice()
 export class HomeFeedController {
@@ -24,7 +27,7 @@ export class HomeFeedController {
     private readonly merge: FeedDeviceMergeService,
   ) {}
 
-  /** The app asks this before it shows the new home (G15). */
+  /** An app before contract 4 asks this before it shows the new home (G15). */
   @Get('config')
   @UseGuards(OptionalJwtAuthGuard)
   @Header('Cache-Control', 'private, no-store')
@@ -65,10 +68,9 @@ export class HomeFeedController {
   ): Promise<NewCountResponse> {
     const userId = viewer?.sub ?? null;
     readDeviceIdHeader(deviceHeader);
-    if (!this.feed.isEnabledFor(userId)) {
-      throw new NotFoundException({ statusCode: 404, code: 'HOME_FEED_DISABLED', message: 'الصفحة غير متاحة' });
-    }
-    const scope = feedScopeOf(query.section ?? 'all', isLegacyHomeClient(contractHeader));
+    const legacy = isLegacyHomeClient(contractHeader);
+    this.feed.assertOpenFor(userId, legacy);
+    const scope = feedScopeOf(query.section ?? 'all', legacy);
     return this.newCount.count({ scope, since: query.since, userId });
   }
 }

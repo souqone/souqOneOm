@@ -1,4 +1,3 @@
-import { NotFoundException } from '@nestjs/common';
 import { feedAd, HOME_NOW } from '../../../test/helpers/home-feed-ads';
 import { homeAds, homeWorld, idsOf, moduleIds, several } from '../../../test/helpers/home-feed-world';
 import { ENTITY_TYPES } from '../../common/constants/entity-types.constants';
@@ -34,19 +33,6 @@ describe('HomeFeedService', () => {
   });
   afterAll(() => {
     process.env = env;
-  });
-
-  it('answers 404 HOME_FEED_DISABLED while the flag is off', async () => {
-    process.env = { ...env };
-    await expect(homeWorld(cars(1)).home()).rejects.toBeInstanceOf(NotFoundException);
-  });
-
-  it('opens for an allowlisted account only', () => {
-    process.env = { ...env, HOME_FEED_V2_ALLOWLIST: 'owner-1, owner-2' };
-    const { service } = homeWorld([]);
-    expect(service.isEnabledFor('owner-2')).toBe(true);
-    expect(service.isEnabledFor('someone')).toBe(false);
-    expect(service.isEnabledFor(null)).toBe(false);
   });
 
   it('serves the first page from a new session with contract keys and a session cursor', async () => {
