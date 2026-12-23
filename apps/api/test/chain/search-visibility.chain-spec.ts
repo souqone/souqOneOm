@@ -18,7 +18,7 @@ import { MEILI_CLIENT } from '../../src/search/meili.provider';
 import { SEARCH_SYNC_JOB_OPTIONS, SEARCH_SYNC_QUEUE } from '../../src/search/search.constants';
 import { FEED_PROJECTION_QUEUE } from '../../src/home-feed/home-feed.constants';
 import { INDEX_TO_DELEGATE, INDEX_TO_ENTITY_TYPE, SearchableIndex } from '../../src/search/search-visibility';
-import type { HomeFeedResponse } from '../../src/home-feed/api/home-feed.contract';
+import type { LegacyHomeFeedResponse } from '../../src/home-feed/api/legacy-home-feed';
 import { CONTRACT_HEADERS, createChainUser, getSeededLocation, waitForMeiliTasks } from './chain-helpers';
 import { ServiceGate } from '../helpers/service-gate';
 
@@ -209,7 +209,7 @@ describe('Chain Test — a listing nobody may see is not found anywhere (Real Me
 
   async function homeFeedIds(): Promise<string[]> {
     const response = await http().get('/api/home/feed').expect(200);
-    const feed: HomeFeedResponse = response.body;
+    const feed: LegacyHomeFeedResponse = response.body;
     return feed.items.flatMap((entry) =>
       entry.kind === 'card' ? [entry.id] : entry.strip.items.map((item) => item.id),
     );

@@ -8,7 +8,7 @@ import { MEILI_CLIENT } from '../../src/search/meili.provider';
 import { OutboxRelayService } from '../../src/search/outbox-relay.service';
 import { SEARCH_SYNC_QUEUE } from '../../src/search/search.constants';
 import { FEED_PROJECTION_QUEUE } from '../../src/home-feed/home-feed.constants';
-import type { HomeFeedResponse } from '../../src/home-feed/api/home-feed.contract';
+import type { LegacyHomeFeedResponse } from '../../src/home-feed/api/legacy-home-feed';
 import {
   CLIENT_CONTRACT_UPGRADE_MESSAGE,
   DEFAULT_MIN_CLIENT_CONTRACT,
@@ -196,7 +196,7 @@ export async function assertInHomeFeed(
     .get('/api/home/feed')
     .expect(200);
 
-  const body = feed.body as HomeFeedResponse;
+  const body = feed.body as LegacyHomeFeedResponse;
   expect(Array.isArray(body.items)).toBe(true);
   const found = body.items.some((entry) =>
     entry.kind === 'card'

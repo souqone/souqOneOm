@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../../redis/redis.service';
-import { FeedTab } from '../session/feed-session.constants';
+import { FeedScope, visibleInScope } from './feed-scope';
 
 /** Most the app shows; above this it writes "+99" (contract section 6). */
 export const NEW_COUNT_MAX = 99;
@@ -54,7 +54,7 @@ export class FeedNewCountService {
     private readonly redis: RedisService,
   ) {}
 
-  async count(input: { section: FeedTab; since: string; userId: string | null; now?: Date }): Promise<NewCountResponse> {
+  async count(input: { scope: FeedScope; since: string; userId: string | null; now?: Date }): Promise<NewCountResponse> {
     const now = input.now ?? new Date();
     const since = new Date(input.since).getTime();
     if (!Number.isFinite(since) || now.getTime() - since > NEW_COUNT_MAX_AGE_MS) {
@@ -64,7 +64,7 @@ export class FeedNewCountService {
         message: 'since لازم يكون خلال آخر 24 ساعة',
       });
     }
-    const list = await this.newest(input.section, now);
+    const list = await this.newest(input.scope, now);
     let count = 0;
     for (const row of list.rows) {
       if (row.t <= since) break;
@@ -75,8 +75,8 @@ export class FeedNewCountService {
     return { count: Math.min(count, NEW_COUNT_MAX), capped: count > NEW_COUNT_MAX, checkedAt: list.checkedAt };
   }
 
-  private async newest(section: FeedTab, now: Date): Promise<NewList> {
-    const key = `${CACHE_PREFIX}:${section}`;
+  private async newest(scope: FeedScope, now: Date): Promise<NewList> {
+    const key = `${CACHE_PREFIX}:${scope}`;
     try {
       const hit = await this.redis.get<NewList>(key);
       if (hit && Array.isArray(hit.rows) && typeof hit.checkedAt === 'string') return hit;
@@ -85,8 +85,7 @@ export class FeedNewCountService {
     }
     const rows = await this.prisma.feedItem.findMany({
       where: {
-        isVisible: true,
-        ...(section === 'all' ? {} : { section }),
+        ...visibleInScope(scope),
         publishedAt: { gt: new Date(now.getTime() - NEW_COUNT_MAX_AGE_MS) },
       },
       orderBy: [{ publishedAt: 'desc' }, { entityType: 'asc' }, { entityId: 'asc' }],

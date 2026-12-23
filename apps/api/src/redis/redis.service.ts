@@ -152,25 +152,6 @@ export class RedisService implements OnModuleInit {
   }
 
   /**
-   * Checks whether a single user is currently online in Redis.
-   * Never throws: logs once at warn and returns false when Redis is unavailable.
-   */
-  async isUserOnline(userId: string): Promise<boolean> {
-    if (!userId) return false;
-    if (!this.connected || !this.client) {
-      this.warnPresenceOnce('Redis unavailable for presence check — defaulting isOnline to false');
-      return false;
-    }
-    try {
-      const result = await this.client.exists(userOnlineKey(userId));
-      return result === 1;
-    } catch (err) {
-      this.warnPresenceOnce(`Presence check failed — defaulting isOnline to false: ${(err as Error).message}`);
-      return false;
-    }
-  }
-
-  /**
    * Checks online presence for many userIds in ONE Redis pipeline round trip.
    * Never throws: logs once at warn and returns an empty Set when Redis is unavailable.
    */

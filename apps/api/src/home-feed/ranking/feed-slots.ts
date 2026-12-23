@@ -1,5 +1,5 @@
-import { SLOT_RULES, STRIP_RULES } from './feed-ranking.config';
-import { haversineKm, ScoredCandidate } from './feed-personalization';
+import { MODULE_RULES, SLOT_RULES } from './feed-ranking.config';
+import { haversineKm, RankCandidate, ScoredCandidate } from './feed-personalization';
 
 /**
  * Slot order for the home feed (plan 4.4, decision D7, G20, G28). Pure: takes
@@ -38,7 +38,9 @@ export interface ArrangeOptions {
   now: Date;
   /** Most cards to place. */
   limit: number;
-  /** Keys never to place: cards already shown in the session, strip cards. */
+  /** False inside one section, where the rules that keep sections apart have nothing to choose between. */
+  mixSections: boolean;
+  /** Keys never to place: cards already shown in the session, module cards. */
   exclude?: ReadonlySet<string>;
   state?: ArrangeState;
 }
@@ -83,7 +85,8 @@ function breaksSellerWindow(c: ScoredCandidate, recent: ArrangeState['recent']):
  * very last block of the whole feed can end on a single small card.
  *
  * Diversity is kept whenever some card allows it: no more than two cards in a
- * row from one section, one seller at most once in any six cards. When every
+ * row from one section and no two large cards running from the same one (when
+ * sections mix), one seller at most once in any six cards. When every
  * card left breaks a rule, the best one is placed anyway, so no card is dropped.
  * One card in every ten is a fresh listing (under 24 hours, G28 seller) when
  * one is left.
@@ -123,15 +126,16 @@ export function arrangeFeed(scored: readonly ScoredCandidate[], opts: ArrangeOpt
     if (layout === 'large') state.lastLargeSection = c.section;
   };
 
+  const { mixSections } = opts;
   const diverse = (c: ScoredCandidate) =>
-    !breaksSectionRun(c, state.recent) && !breaksSellerWindow(c, state.recent);
+    !(mixSections && breaksSectionRun(c, state.recent)) && !breaksSellerWindow(c, state.recent);
+  const mayBeLarge = (c: ScoredCandidate) =>
+    isLargeEligible(c) && !(mixSections && c.section === state.lastLargeSection) && diverse(c);
 
   while (cards.length < opts.limit && remaining > 0) {
     if (state.smallsLeftInBlock === 0) {
       // Start of a block: try a large card, never relaxing its rules.
-      const large = find(
-        (c) => isLargeEligible(c) && c.section !== state.lastLargeSection && diverse(c),
-      );
+      const large = find(mayBeLarge);
       state.smallsLeftInBlock = SMALLS_PER_BLOCK;
       if (large >= 0) {
         place(large, 'large');
@@ -154,58 +158,49 @@ export function arrangeFeed(scored: readonly ScoredCandidate[], opts: ArrangeOpt
 }
 
 /**
- * "Quick picks" (plan 4.5): the candidates come ordered by favorites and chats
- * of the last 7 days; at most two per seller.
+ * "Quick picks" (plan 4.5): the first ones of a list that comes in its own order, at most two per
+ * seller. Called again with what it returned to fill the places left from another list.
  */
 export function pickQuickPicks(
-  ordered: readonly ScoredCandidate[],
+  ordered: readonly RankCandidate[],
   exclude: ReadonlySet<string> = new Set(),
-): ScoredCandidate[] {
+  picked: readonly RankCandidate[] = [],
+): RankCandidate[] {
   const perSeller = new Map<string, number>();
-  const out: ScoredCandidate[] = [];
+  for (const c of picked) perSeller.set(c.sellerId, (perSeller.get(c.sellerId) ?? 0) + 1);
+  const out = [...picked];
   for (const c of ordered) {
-    if (out.length >= STRIP_RULES.quickPicksSize) break;
+    if (out.length >= MODULE_RULES.size) break;
     if (exclude.has(c.key)) continue;
     const n = perSeller.get(c.sellerId) ?? 0;
-    if (n >= STRIP_RULES.quickPicksMaxPerSeller) continue;
+    if (n >= MODULE_RULES.quickPicksMaxPerSeller) continue;
     perSeller.set(c.sellerId, n + 1);
     out.push(c);
   }
   return out;
 }
 
-export interface NearYouViewer {
-  latitude: number | null;
-  longitude: number | null;
-  governorateId: number | null;
+export interface GeoPoint {
+  latitude: number;
+  longitude: number;
 }
 
-/**
- * "Near you" (plan 4.5): services nearest to the viewer's point within the
- * radius; with no point, services in the viewer's governorate by score; with
- * neither, nothing.
- */
-export function pickNearYou(
-  services: readonly ScoredCandidate[],
-  viewer: NearYouViewer,
-  exclude: ReadonlySet<string> = new Set(),
-): ScoredCandidate[] {
-  const pool = services.filter((c) => !exclude.has(c.key));
-  if (viewer.latitude !== null && viewer.longitude !== null) {
-    const lat = viewer.latitude;
-    const lng = viewer.longitude;
-    const near = pool
-      .filter((c) => c.latitude !== null && c.longitude !== null)
-      .map((c) => ({ c, km: haversineKm(lat, lng, c.latitude as number, c.longitude as number) }))
-      .filter((x) => x.km <= STRIP_RULES.nearYouRadiusKm)
-      .sort((a, b) => a.km - b.km || b.c.finalScore - a.c.finalScore || a.c.key.localeCompare(b.c.key))
-      .map((x) => x.c);
-    if (near.length > 0) return near.slice(0, STRIP_RULES.nearYouSize);
-  }
-  if (viewer.governorateId !== null) {
-    return pool
-      .filter((c) => c.governorateId === viewer.governorateId)
-      .slice(0, STRIP_RULES.nearYouSize);
-  }
-  return [];
+/** "Near you" with a point (plan 4.5): the nearest listings within the radius, nearest first. */
+export function pickNearest(candidates: readonly RankCandidate[], point: GeoPoint): RankCandidate[] {
+  return candidates
+    .flatMap((c) =>
+      c.latitude === null || c.longitude === null
+        ? []
+        : [{ c, km: haversineKm(point.latitude, point.longitude, c.latitude, c.longitude) }],
+    )
+    .filter(({ km }) => km <= MODULE_RULES.nearbyRadiusKm)
+    .sort((a, b) => a.km - b.km || b.c.baseScore - a.c.baseScore || a.c.key.localeCompare(b.c.key))
+    .slice(0, MODULE_RULES.size)
+    .map(({ c }) => c);
+}
+
+/** "Near you" without a point: the viewer's wilaya first, each part in the order it came. */
+export function pickInWilayaFirst(candidates: readonly RankCandidate[], wilayaId: number | null): RankCandidate[] {
+  const inWilaya = (c: RankCandidate) => wilayaId !== null && c.wilayaId === wilayaId;
+  return [...candidates.filter(inWilaya), ...candidates.filter((c) => !inWilaya(c))].slice(0, MODULE_RULES.size);
 }

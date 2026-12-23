@@ -1,0 +1,3341 @@
+{
+  "contractVersion": 2,
+  "sessionId": "session_000000000001",
+  "generatedAt": "2026-12-13T12:00:00.000Z",
+  "section": "all",
+  "personalized": false,
+  "location": {
+    "source": "profile",
+    "governorateId": 1,
+    "governorateName": "مسقط",
+    "wilayaId": null,
+    "wilayaName": null
+  },
+  "modules": {
+    "nearbyServices": [
+      {
+        "key": "SERVICE:services-1",
+        "entityType": "SERVICE",
+        "id": "services-1",
+        "card": {
+          "id": "services-1",
+          "slug": "slug-services-1",
+          "currency": "OMR",
+          "governorateId": 1,
+          "wilayaId": 11,
+          "whatsappEnabled": true,
+          "status": "ACTIVE",
+          "hiddenByOwnerStatus": false,
+          "hiddenByModeration": false,
+          "viewCount": 12,
+          "createdAt": "2026-12-08T12:00:00.000Z",
+          "updatedAt": "2026-12-08T12:00:00.000Z",
+          "version": 1,
+          "deletedAt": null,
+          "userId": "seller-of-services-1",
+          "title": "غسيل سيارات متنقل",
+          "serviceType": "CLEANING",
+          "providerType": "WORKSHOP",
+          "providerName": "مغسلة النور",
+          "priceFrom": 5,
+          "priceTo": 15,
+          "isHomeService": true,
+          "workingHoursOpen": "08:00",
+          "workingHoursClose": "20:00",
+          "workingDays": [
+            "SUN",
+            "MON"
+          ],
+          "website": null,
+          "specializations": [
+            "غسيل"
+          ],
+          "governorateRef": {
+            "id": 1,
+            "nameAr": "مسقط",
+            "nameEn": "Muscat",
+            "isActive": true
+          },
+          "wilayaRef": {
+            "id": 11,
+            "nameAr": "بوشر",
+            "nameEn": "Bawshar",
+            "isActive": true,
+            "governorateId": 1,
+            "latitude": 23.55,
+            "longitude": 58.4
+          },
+          "user": {
+            "id": "seller-of-services-1",
+            "username": "user-services-1",
+            "displayName": "سالم",
+            "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+            "isVerified": true,
+            "governorate": "مسقط",
+            "createdAt": "2025-01-01T00:00:00.000Z"
+          },
+          "images": [
+            {
+              "id": "img-services-1",
+              "url": "https://res.cloudinary.com/demo/image/upload/v1/services-1.jpg",
+              "order": 0
+            }
+          ],
+          "_count": {
+            "images": 4
+          },
+          "isOwn": false,
+          "isFavorite": false
+        }
+      },
+      {
+        "key": "SERVICE:services-2",
+        "entityType": "SERVICE",
+        "id": "services-2",
+        "card": {
+          "id": "services-2",
+          "slug": "slug-services-2",
+          "currency": "OMR",
+          "governorateId": 1,
+          "wilayaId": 11,
+          "whatsappEnabled": true,
+          "status": "ACTIVE",
+          "hiddenByOwnerStatus": false,
+          "hiddenByModeration": false,
+          "viewCount": 12,
+          "createdAt": "2026-12-08T12:00:00.000Z",
+          "updatedAt": "2026-12-08T12:00:00.000Z",
+          "version": 1,
+          "deletedAt": null,
+          "userId": "seller-of-services-2",
+          "title": "غسيل سيارات متنقل",
+          "serviceType": "CLEANING",
+          "providerType": "WORKSHOP",
+          "providerName": "مغسلة النور",
+          "priceFrom": 5,
+          "priceTo": 15,
+          "isHomeService": true,
+          "workingHoursOpen": "08:00",
+          "workingHoursClose": "20:00",
+          "workingDays": [
+            "SUN",
+            "MON"
+          ],
+          "website": null,
+          "specializations": [
+            "غسيل"
+          ],
+          "governorateRef": {
+            "id": 1,
+            "nameAr": "مسقط",
+            "nameEn": "Muscat",
+            "isActive": true
+          },
+          "wilayaRef": {
+            "id": 11,
+            "nameAr": "بوشر",
+            "nameEn": "Bawshar",
+            "isActive": true,
+            "governorateId": 1,
+            "latitude": 23.55,
+            "longitude": 58.4
+          },
+          "user": {
+            "id": "seller-of-services-2",
+            "username": "user-services-2",
+            "displayName": "سالم",
+            "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+            "isVerified": true,
+            "governorate": "مسقط",
+            "createdAt": "2025-01-01T00:00:00.000Z"
+          },
+          "images": [
+            {
+              "id": "img-services-2",
+              "url": "https://res.cloudinary.com/demo/image/upload/v1/services-2.jpg",
+              "order": 0
+            }
+          ],
+          "_count": {
+            "images": 4
+          },
+          "isOwn": false,
+          "isFavorite": false
+        }
+      },
+      {
+        "key": "SERVICE:services-3",
+        "entityType": "SERVICE",
+        "id": "services-3",
+        "card": {
+          "id": "services-3",
+          "slug": "slug-services-3",
+          "currency": "OMR",
+          "governorateId": 1,
+          "wilayaId": 11,
+          "whatsappEnabled": true,
+          "status": "ACTIVE",
+          "hiddenByOwnerStatus": false,
+          "hiddenByModeration": false,
+          "viewCount": 12,
+          "createdAt": "2026-12-08T12:00:00.000Z",
+          "updatedAt": "2026-12-08T12:00:00.000Z",
+          "version": 1,
+          "deletedAt": null,
+          "userId": "seller-of-services-3",
+          "title": "غسيل سيارات متنقل",
+          "serviceType": "CLEANING",
+          "providerType": "WORKSHOP",
+          "providerName": "مغسلة النور",
+          "priceFrom": 5,
+          "priceTo": 15,
+          "isHomeService": true,
+          "workingHoursOpen": "08:00",
+          "workingHoursClose": "20:00",
+          "workingDays": [
+            "SUN",
+            "MON"
+          ],
+          "website": null,
+          "specializations": [
+            "غسيل"
+          ],
+          "governorateRef": {
+            "id": 1,
+            "nameAr": "مسقط",
+            "nameEn": "Muscat",
+            "isActive": true
+          },
+          "wilayaRef": {
+            "id": 11,
+            "nameAr": "بوشر",
+            "nameEn": "Bawshar",
+            "isActive": true,
+            "governorateId": 1,
+            "latitude": 23.55,
+            "longitude": 58.4
+          },
+          "user": {
+            "id": "seller-of-services-3",
+            "username": "user-services-3",
+            "displayName": "سالم",
+            "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+            "isVerified": true,
+            "governorate": "مسقط",
+            "createdAt": "2025-01-01T00:00:00.000Z"
+          },
+          "images": [
+            {
+              "id": "img-services-3",
+              "url": "https://res.cloudinary.com/demo/image/upload/v1/services-3.jpg",
+              "order": 0
+            }
+          ],
+          "_count": {
+            "images": 4
+          },
+          "isOwn": false,
+          "isFavorite": false
+        }
+      },
+      {
+        "key": "SERVICE:services-4",
+        "entityType": "SERVICE",
+        "id": "services-4",
+        "card": {
+          "id": "services-4",
+          "slug": "slug-services-4",
+          "currency": "OMR",
+          "governorateId": 1,
+          "wilayaId": 11,
+          "whatsappEnabled": true,
+          "status": "ACTIVE",
+          "hiddenByOwnerStatus": false,
+          "hiddenByModeration": false,
+          "viewCount": 12,
+          "createdAt": "2026-12-08T12:00:00.000Z",
+          "updatedAt": "2026-12-08T12:00:00.000Z",
+          "version": 1,
+          "deletedAt": null,
+          "userId": "seller-of-services-4",
+          "title": "غسيل سيارات متنقل",
+          "serviceType": "CLEANING",
+          "providerType": "WORKSHOP",
+          "providerName": "مغسلة النور",
+          "priceFrom": 5,
+          "priceTo": 15,
+          "isHomeService": true,
+          "workingHoursOpen": "08:00",
+          "workingHoursClose": "20:00",
+          "workingDays": [
+            "SUN",
+            "MON"
+          ],
+          "website": null,
+          "specializations": [
+            "غسيل"
+          ],
+          "governorateRef": {
+            "id": 1,
+            "nameAr": "مسقط",
+            "nameEn": "Muscat",
+            "isActive": true
+          },
+          "wilayaRef": {
+            "id": 11,
+            "nameAr": "بوشر",
+            "nameEn": "Bawshar",
+            "isActive": true,
+            "governorateId": 1,
+            "latitude": 23.55,
+            "longitude": 58.4
+          },
+          "user": {
+            "id": "seller-of-services-4",
+            "username": "user-services-4",
+            "displayName": "سالم",
+            "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+            "isVerified": true,
+            "governorate": "مسقط",
+            "createdAt": "2025-01-01T00:00:00.000Z"
+          },
+          "images": [
+            {
+              "id": "img-services-4",
+              "url": "https://res.cloudinary.com/demo/image/upload/v1/services-4.jpg",
+              "order": 0
+            }
+          ],
+          "_count": {
+            "images": 4
+          },
+          "isOwn": false,
+          "isFavorite": false
+        }
+      },
+      {
+        "key": "SERVICE:services-5",
+        "entityType": "SERVICE",
+        "id": "services-5",
+        "card": {
+          "id": "services-5",
+          "slug": "slug-services-5",
+          "currency": "OMR",
+          "governorateId": 1,
+          "wilayaId": 11,
+          "whatsappEnabled": true,
+          "status": "ACTIVE",
+          "hiddenByOwnerStatus": false,
+          "hiddenByModeration": false,
+          "viewCount": 12,
+          "createdAt": "2026-12-08T12:00:00.000Z",
+          "updatedAt": "2026-12-08T12:00:00.000Z",
+          "version": 1,
+          "deletedAt": null,
+          "userId": "seller-of-services-5",
+          "title": "غسيل سيارات متنقل",
+          "serviceType": "CLEANING",
+          "providerType": "WORKSHOP",
+          "providerName": "مغسلة النور",
+          "priceFrom": 5,
+          "priceTo": 15,
+          "isHomeService": true,
+          "workingHoursOpen": "08:00",
+          "workingHoursClose": "20:00",
+          "workingDays": [
+            "SUN",
+            "MON"
+          ],
+          "website": null,
+          "specializations": [
+            "غسيل"
+          ],
+          "governorateRef": {
+            "id": 1,
+            "nameAr": "مسقط",
+            "nameEn": "Muscat",
+            "isActive": true
+          },
+          "wilayaRef": {
+            "id": 11,
+            "nameAr": "بوشر",
+            "nameEn": "Bawshar",
+            "isActive": true,
+            "governorateId": 1,
+            "latitude": 23.55,
+            "longitude": 58.4
+          },
+          "user": {
+            "id": "seller-of-services-5",
+            "username": "user-services-5",
+            "displayName": "سالم",
+            "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+            "isVerified": true,
+            "governorate": "مسقط",
+            "createdAt": "2025-01-01T00:00:00.000Z"
+          },
+          "images": [
+            {
+              "id": "img-services-5",
+              "url": "https://res.cloudinary.com/demo/image/upload/v1/services-5.jpg",
+              "order": 0
+            }
+          ],
+          "_count": {
+            "images": 4
+          },
+          "isOwn": false,
+          "isFavorite": false
+        }
+      }
+    ],
+    "quickPicks": [
+      {
+        "key": "CAR:cars-3",
+        "entityType": "CAR",
+        "id": "cars-3",
+        "card": {
+          "id": "cars-3",
+          "slug": "slug-cars-3",
+          "currency": "OMR",
+          "governorateId": 1,
+          "wilayaId": 11,
+          "whatsappEnabled": true,
+          "status": "ACTIVE",
+          "hiddenByOwnerStatus": false,
+          "hiddenByModeration": false,
+          "viewCount": 12,
+          "createdAt": "2026-12-08T12:00:00.000Z",
+          "updatedAt": "2026-12-08T12:00:00.000Z",
+          "governorate": "مسقط",
+          "city": "بوشر",
+          "dailyPrice": null,
+          "monthlyPrice": null,
+          "isPremium": false,
+          "featuredUntil": null,
+          "isPriceNegotiable": true,
+          "features": [
+            "كاميرا خلفية",
+            "مكيف"
+          ],
+          "version": 1,
+          "sellerId": "seller-of-cars-3",
+          "title": "تويوتا كامري 2020",
+          "make": "Toyota",
+          "model": "Camry",
+          "trim": "GLE",
+          "year": 2020,
+          "mileage": 85000,
+          "fuelType": "PETROL",
+          "transmission": "AUTOMATIC",
+          "bodyType": "SEDAN",
+          "exteriorColor": "أبيض",
+          "interior": "جلد",
+          "engineSize": "2.5",
+          "horsepower": 203,
+          "doors": 4,
+          "seats": 5,
+          "driveType": "FWD",
+          "dealType": "SALE",
+          "price": 4500,
+          "withDriver": false,
+          "depositAmount": null,
+          "minRentalDays": null,
+          "kmLimitPerDay": null,
+          "cancellationPolicy": null,
+          "deliveryAvailable": false,
+          "insuranceIncluded": false,
+          "condition": "USED",
+          "brandId": "brand-1",
+          "carModelId": "model-1",
+          "carTrimId": null,
+          "governorateRef": {
+            "id": 1,
+            "nameAr": "مسقط",
+            "nameEn": "Muscat",
+            "isActive": true
+          },
+          "wilayaRef": {
+            "id": 11,
+            "nameAr": "بوشر",
+            "nameEn": "Bawshar",
+            "isActive": true,
+            "governorateId": 1,
+            "latitude": 23.55,
+            "longitude": 58.4
+          },
+          "seller": {
+            "id": "seller-of-cars-3",
+            "username": "user-cars-3",
+            "displayName": "سالم",
+            "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+            "isVerified": true,
+            "governorate": "مسقط",
+            "createdAt": "2025-01-01T00:00:00.000Z"
+          },
+          "images": [
+            {
+              "id": "img-cars-3",
+              "url": "https://res.cloudinary.com/demo/image/upload/v1/cars-3.jpg",
+              "order": 0
+            }
+          ],
+          "_count": {
+            "images": 4
+          },
+          "isOwn": false,
+          "isFavorite": false
+        }
+      },
+      {
+        "key": "PART:parts-2",
+        "entityType": "PART",
+        "id": "parts-2",
+        "card": {
+          "id": "parts-2",
+          "slug": "slug-parts-2",
+          "currency": "OMR",
+          "governorateId": 1,
+          "wilayaId": 11,
+          "whatsappEnabled": true,
+          "status": "ACTIVE",
+          "hiddenByOwnerStatus": false,
+          "hiddenByModeration": false,
+          "viewCount": 12,
+          "createdAt": "2026-12-08T12:00:00.000Z",
+          "updatedAt": "2026-12-08T12:00:00.000Z",
+          "governorate": "مسقط",
+          "city": "بوشر",
+          "isPriceNegotiable": true,
+          "version": 1,
+          "deletedAt": null,
+          "sellerId": "seller-of-parts-2",
+          "title": "مضخة ماء كامري",
+          "partCategory": "ENGINE",
+          "dealType": "SALE",
+          "condition": "NEW",
+          "partNumber": "PN-16100",
+          "compatibleMakes": [
+            "Toyota"
+          ],
+          "compatibleModels": [
+            "Camry"
+          ],
+          "compatibleVehicleTypes": [
+            "CAR"
+          ],
+          "yearFrom": 2015,
+          "yearTo": 2020,
+          "isOriginal": true,
+          "price": 40,
+          "hasWarranty": true,
+          "warrantyDuration": "6 أشهر",
+          "quantity": "2",
+          "governorateRef": {
+            "id": 1,
+            "nameAr": "مسقط",
+            "nameEn": "Muscat",
+            "isActive": true
+          },
+          "wilayaRef": {
+            "id": 11,
+            "nameAr": "بوشر",
+            "nameEn": "Bawshar",
+            "isActive": true,
+            "governorateId": 1,
+            "latitude": 23.55,
+            "longitude": 58.4
+          },
+          "seller": {
+            "id": "seller-of-parts-2",
+            "username": "user-parts-2",
+            "displayName": "سالم",
+            "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+            "isVerified": true,
+            "governorate": "مسقط",
+            "createdAt": "2025-01-01T00:00:00.000Z"
+          },
+          "images": [
+            {
+              "id": "img-parts-2",
+              "url": "https://res.cloudinary.com/demo/image/upload/v1/parts-2.jpg",
+              "order": 0
+            }
+          ],
+          "_count": {
+            "images": 1
+          },
+          "isOwn": false,
+          "isFavorite": false
+        }
+      },
+      {
+        "key": "CAR:cars-1",
+        "entityType": "CAR",
+        "id": "cars-1",
+        "card": {
+          "id": "cars-1",
+          "slug": "slug-cars-1",
+          "currency": "OMR",
+          "governorateId": 1,
+          "wilayaId": 11,
+          "whatsappEnabled": true,
+          "status": "ACTIVE",
+          "hiddenByOwnerStatus": false,
+          "hiddenByModeration": false,
+          "viewCount": 12,
+          "createdAt": "2026-12-08T12:00:00.000Z",
+          "updatedAt": "2026-12-08T12:00:00.000Z",
+          "governorate": "مسقط",
+          "city": "بوشر",
+          "dailyPrice": null,
+          "monthlyPrice": null,
+          "isPremium": false,
+          "featuredUntil": null,
+          "isPriceNegotiable": true,
+          "features": [
+            "كاميرا خلفية",
+            "مكيف"
+          ],
+          "version": 1,
+          "sellerId": "seller-of-cars-1",
+          "title": "تويوتا كامري 2020",
+          "make": "Toyota",
+          "model": "Camry",
+          "trim": "GLE",
+          "year": 2020,
+          "mileage": 85000,
+          "fuelType": "PETROL",
+          "transmission": "AUTOMATIC",
+          "bodyType": "SEDAN",
+          "exteriorColor": "أبيض",
+          "interior": "جلد",
+          "engineSize": "2.5",
+          "horsepower": 203,
+          "doors": 4,
+          "seats": 5,
+          "driveType": "FWD",
+          "dealType": "SALE",
+          "price": 4500,
+          "withDriver": false,
+          "depositAmount": null,
+          "minRentalDays": null,
+          "kmLimitPerDay": null,
+          "cancellationPolicy": null,
+          "deliveryAvailable": false,
+          "insuranceIncluded": false,
+          "condition": "USED",
+          "brandId": "brand-1",
+          "carModelId": "model-1",
+          "carTrimId": null,
+          "governorateRef": {
+            "id": 1,
+            "nameAr": "مسقط",
+            "nameEn": "Muscat",
+            "isActive": true
+          },
+          "wilayaRef": {
+            "id": 11,
+            "nameAr": "بوشر",
+            "nameEn": "Bawshar",
+            "isActive": true,
+            "governorateId": 1,
+            "latitude": 23.55,
+            "longitude": 58.4
+          },
+          "seller": {
+            "id": "seller-of-cars-1",
+            "username": "user-cars-1",
+            "displayName": "سالم",
+            "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+            "isVerified": true,
+            "governorate": "مسقط",
+            "createdAt": "2025-01-01T00:00:00.000Z"
+          },
+          "images": [
+            {
+              "id": "img-cars-1",
+              "url": "https://res.cloudinary.com/demo/image/upload/v1/cars-1.jpg",
+              "order": 0
+            }
+          ],
+          "_count": {
+            "images": 4
+          },
+          "isOwn": false,
+          "isFavorite": false
+        }
+      },
+      {
+        "key": "CAR:cars-2",
+        "entityType": "CAR",
+        "id": "cars-2",
+        "card": {
+          "id": "cars-2",
+          "slug": "slug-cars-2",
+          "currency": "OMR",
+          "governorateId": 1,
+          "wilayaId": 11,
+          "whatsappEnabled": true,
+          "status": "ACTIVE",
+          "hiddenByOwnerStatus": false,
+          "hiddenByModeration": false,
+          "viewCount": 12,
+          "createdAt": "2026-12-08T12:00:00.000Z",
+          "updatedAt": "2026-12-08T12:00:00.000Z",
+          "governorate": "مسقط",
+          "city": "بوشر",
+          "dailyPrice": null,
+          "monthlyPrice": null,
+          "isPremium": false,
+          "featuredUntil": null,
+          "isPriceNegotiable": true,
+          "features": [
+            "كاميرا خلفية",
+            "مكيف"
+          ],
+          "version": 1,
+          "sellerId": "seller-of-cars-2",
+          "title": "تويوتا كامري 2020",
+          "make": "Toyota",
+          "model": "Camry",
+          "trim": "GLE",
+          "year": 2020,
+          "mileage": 85000,
+          "fuelType": "PETROL",
+          "transmission": "AUTOMATIC",
+          "bodyType": "SEDAN",
+          "exteriorColor": "أبيض",
+          "interior": "جلد",
+          "engineSize": "2.5",
+          "horsepower": 203,
+          "doors": 4,
+          "seats": 5,
+          "driveType": "FWD",
+          "dealType": "SALE",
+          "price": 4500,
+          "withDriver": false,
+          "depositAmount": null,
+          "minRentalDays": null,
+          "kmLimitPerDay": null,
+          "cancellationPolicy": null,
+          "deliveryAvailable": false,
+          "insuranceIncluded": false,
+          "condition": "USED",
+          "brandId": "brand-1",
+          "carModelId": "model-1",
+          "carTrimId": null,
+          "governorateRef": {
+            "id": 1,
+            "nameAr": "مسقط",
+            "nameEn": "Muscat",
+            "isActive": true
+          },
+          "wilayaRef": {
+            "id": 11,
+            "nameAr": "بوشر",
+            "nameEn": "Bawshar",
+            "isActive": true,
+            "governorateId": 1,
+            "latitude": 23.55,
+            "longitude": 58.4
+          },
+          "seller": {
+            "id": "seller-of-cars-2",
+            "username": "user-cars-2",
+            "displayName": "سالم",
+            "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+            "isVerified": true,
+            "governorate": "مسقط",
+            "createdAt": "2025-01-01T00:00:00.000Z"
+          },
+          "images": [
+            {
+              "id": "img-cars-2",
+              "url": "https://res.cloudinary.com/demo/image/upload/v1/cars-2.jpg",
+              "order": 0
+            }
+          ],
+          "_count": {
+            "images": 4
+          },
+          "isOwn": false,
+          "isFavorite": false
+        }
+      },
+      {
+        "key": "BUS:buses-1",
+        "entityType": "BUS",
+        "id": "buses-1",
+        "card": {
+          "id": "buses-1",
+          "slug": "slug-buses-1",
+          "currency": "OMR",
+          "governorateId": 1,
+          "wilayaId": 11,
+          "whatsappEnabled": true,
+          "status": "ACTIVE",
+          "hiddenByOwnerStatus": false,
+          "hiddenByModeration": false,
+          "viewCount": 12,
+          "createdAt": "2026-12-08T12:00:00.000Z",
+          "updatedAt": "2026-12-08T12:00:00.000Z",
+          "isPremium": false,
+          "featuredUntil": null,
+          "isPriceNegotiable": true,
+          "features": [
+            "كاميرا خلفية",
+            "مكيف"
+          ],
+          "version": 1,
+          "deletedAt": null,
+          "userId": "seller-of-buses-1",
+          "title": "تويوتا كوستر 30 راكب",
+          "dealType": "RENTAL",
+          "hasContract": true,
+          "busType": "COASTER",
+          "make": "Toyota",
+          "model": "Coaster",
+          "manufacturerId": null,
+          "modelId": null,
+          "year": 2018,
+          "capacity": 30,
+          "mileage": 120000,
+          "fuelType": "DIESEL",
+          "transmission": "MANUAL",
+          "condition": "USED",
+          "plateNumber": null,
+          "price": null,
+          "contractType": "SCHOOL",
+          "dailyPrice": 60,
+          "monthlyPrice": 1200,
+          "withDriver": true,
+          "governorateRef": {
+            "id": 1,
+            "nameAr": "مسقط",
+            "nameEn": "Muscat",
+            "isActive": true
+          },
+          "wilayaRef": {
+            "id": 11,
+            "nameAr": "بوشر",
+            "nameEn": "Bawshar",
+            "isActive": true,
+            "governorateId": 1,
+            "latitude": 23.55,
+            "longitude": 58.4
+          },
+          "user": {
+            "id": "seller-of-buses-1",
+            "username": "user-buses-1",
+            "displayName": "سالم",
+            "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+            "isVerified": true,
+            "governorate": "مسقط",
+            "createdAt": "2025-01-01T00:00:00.000Z"
+          },
+          "images": [
+            {
+              "id": "img-buses-1",
+              "url": "https://res.cloudinary.com/demo/image/upload/v1/buses-1.jpg",
+              "order": 0
+            }
+          ],
+          "_count": {
+            "images": 4
+          },
+          "isOwn": false,
+          "isFavorite": false
+        }
+      },
+      {
+        "key": "BUS:buses-2",
+        "entityType": "BUS",
+        "id": "buses-2",
+        "card": {
+          "id": "buses-2",
+          "slug": "slug-buses-2",
+          "currency": "OMR",
+          "governorateId": 1,
+          "wilayaId": 11,
+          "whatsappEnabled": true,
+          "status": "ACTIVE",
+          "hiddenByOwnerStatus": false,
+          "hiddenByModeration": false,
+          "viewCount": 12,
+          "createdAt": "2026-12-08T12:00:00.000Z",
+          "updatedAt": "2026-12-08T12:00:00.000Z",
+          "isPremium": false,
+          "featuredUntil": null,
+          "isPriceNegotiable": true,
+          "features": [
+            "كاميرا خلفية",
+            "مكيف"
+          ],
+          "version": 1,
+          "deletedAt": null,
+          "userId": "seller-of-buses-2",
+          "title": "تويوتا كوستر 30 راكب",
+          "dealType": "RENTAL",
+          "hasContract": true,
+          "busType": "COASTER",
+          "make": "Toyota",
+          "model": "Coaster",
+          "manufacturerId": null,
+          "modelId": null,
+          "year": 2018,
+          "capacity": 30,
+          "mileage": 120000,
+          "fuelType": "DIESEL",
+          "transmission": "MANUAL",
+          "condition": "USED",
+          "plateNumber": null,
+          "price": null,
+          "contractType": "SCHOOL",
+          "dailyPrice": 60,
+          "monthlyPrice": 1200,
+          "withDriver": true,
+          "governorateRef": {
+            "id": 1,
+            "nameAr": "مسقط",
+            "nameEn": "Muscat",
+            "isActive": true
+          },
+          "wilayaRef": {
+            "id": 11,
+            "nameAr": "بوشر",
+            "nameEn": "Bawshar",
+            "isActive": true,
+            "governorateId": 1,
+            "latitude": 23.55,
+            "longitude": 58.4
+          },
+          "user": {
+            "id": "seller-of-buses-2",
+            "username": "user-buses-2",
+            "displayName": "سالم",
+            "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+            "isVerified": true,
+            "governorate": "مسقط",
+            "createdAt": "2025-01-01T00:00:00.000Z"
+          },
+          "images": [
+            {
+              "id": "img-buses-2",
+              "url": "https://res.cloudinary.com/demo/image/upload/v1/buses-2.jpg",
+              "order": 0
+            }
+          ],
+          "_count": {
+            "images": 4
+          },
+          "isOwn": false,
+          "isFavorite": false
+        }
+      },
+      {
+        "key": "CAR:cars-4",
+        "entityType": "CAR",
+        "id": "cars-4",
+        "card": {
+          "id": "cars-4",
+          "slug": "slug-cars-4",
+          "currency": "OMR",
+          "governorateId": 1,
+          "wilayaId": 11,
+          "whatsappEnabled": true,
+          "status": "ACTIVE",
+          "hiddenByOwnerStatus": false,
+          "hiddenByModeration": false,
+          "viewCount": 12,
+          "createdAt": "2026-12-08T12:00:00.000Z",
+          "updatedAt": "2026-12-08T12:00:00.000Z",
+          "governorate": "مسقط",
+          "city": "بوشر",
+          "dailyPrice": null,
+          "monthlyPrice": null,
+          "isPremium": false,
+          "featuredUntil": null,
+          "isPriceNegotiable": true,
+          "features": [
+            "كاميرا خلفية",
+            "مكيف"
+          ],
+          "version": 1,
+          "sellerId": "seller-of-cars-4",
+          "title": "تويوتا كامري 2020",
+          "make": "Toyota",
+          "model": "Camry",
+          "trim": "GLE",
+          "year": 2020,
+          "mileage": 85000,
+          "fuelType": "PETROL",
+          "transmission": "AUTOMATIC",
+          "bodyType": "SEDAN",
+          "exteriorColor": "أبيض",
+          "interior": "جلد",
+          "engineSize": "2.5",
+          "horsepower": 203,
+          "doors": 4,
+          "seats": 5,
+          "driveType": "FWD",
+          "dealType": "SALE",
+          "price": 4500,
+          "withDriver": false,
+          "depositAmount": null,
+          "minRentalDays": null,
+          "kmLimitPerDay": null,
+          "cancellationPolicy": null,
+          "deliveryAvailable": false,
+          "insuranceIncluded": false,
+          "condition": "USED",
+          "brandId": "brand-1",
+          "carModelId": "model-1",
+          "carTrimId": null,
+          "governorateRef": {
+            "id": 1,
+            "nameAr": "مسقط",
+            "nameEn": "Muscat",
+            "isActive": true
+          },
+          "wilayaRef": {
+            "id": 11,
+            "nameAr": "بوشر",
+            "nameEn": "Bawshar",
+            "isActive": true,
+            "governorateId": 1,
+            "latitude": 23.55,
+            "longitude": 58.4
+          },
+          "seller": {
+            "id": "seller-of-cars-4",
+            "username": "user-cars-4",
+            "displayName": "سالم",
+            "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+            "isVerified": true,
+            "governorate": "مسقط",
+            "createdAt": "2025-01-01T00:00:00.000Z"
+          },
+          "images": [
+            {
+              "id": "img-cars-4",
+              "url": "https://res.cloudinary.com/demo/image/upload/v1/cars-4.jpg",
+              "order": 0
+            }
+          ],
+          "_count": {
+            "images": 4
+          },
+          "isOwn": false,
+          "isFavorite": false
+        }
+      },
+      {
+        "key": "BUS:buses-3",
+        "entityType": "BUS",
+        "id": "buses-3",
+        "card": {
+          "id": "buses-3",
+          "slug": "slug-buses-3",
+          "currency": "OMR",
+          "governorateId": 1,
+          "wilayaId": 11,
+          "whatsappEnabled": true,
+          "status": "ACTIVE",
+          "hiddenByOwnerStatus": false,
+          "hiddenByModeration": false,
+          "viewCount": 12,
+          "createdAt": "2026-12-08T12:00:00.000Z",
+          "updatedAt": "2026-12-08T12:00:00.000Z",
+          "isPremium": false,
+          "featuredUntil": null,
+          "isPriceNegotiable": true,
+          "features": [
+            "كاميرا خلفية",
+            "مكيف"
+          ],
+          "version": 1,
+          "deletedAt": null,
+          "userId": "seller-of-buses-3",
+          "title": "تويوتا كوستر 30 راكب",
+          "dealType": "RENTAL",
+          "hasContract": true,
+          "busType": "COASTER",
+          "make": "Toyota",
+          "model": "Coaster",
+          "manufacturerId": null,
+          "modelId": null,
+          "year": 2018,
+          "capacity": 30,
+          "mileage": 120000,
+          "fuelType": "DIESEL",
+          "transmission": "MANUAL",
+          "condition": "USED",
+          "plateNumber": null,
+          "price": null,
+          "contractType": "SCHOOL",
+          "dailyPrice": 60,
+          "monthlyPrice": 1200,
+          "withDriver": true,
+          "governorateRef": {
+            "id": 1,
+            "nameAr": "مسقط",
+            "nameEn": "Muscat",
+            "isActive": true
+          },
+          "wilayaRef": {
+            "id": 11,
+            "nameAr": "بوشر",
+            "nameEn": "Bawshar",
+            "isActive": true,
+            "governorateId": 1,
+            "latitude": 23.55,
+            "longitude": 58.4
+          },
+          "user": {
+            "id": "seller-of-buses-3",
+            "username": "user-buses-3",
+            "displayName": "سالم",
+            "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+            "isVerified": true,
+            "governorate": "مسقط",
+            "createdAt": "2025-01-01T00:00:00.000Z"
+          },
+          "images": [
+            {
+              "id": "img-buses-3",
+              "url": "https://res.cloudinary.com/demo/image/upload/v1/buses-3.jpg",
+              "order": 0
+            }
+          ],
+          "_count": {
+            "images": 4
+          },
+          "isOwn": false,
+          "isFavorite": false
+        }
+      },
+      {
+        "key": "EQUIPMENT:equipment-1",
+        "entityType": "EQUIPMENT",
+        "id": "equipment-1",
+        "card": {
+          "id": "equipment-1",
+          "slug": "slug-equipment-1",
+          "currency": "OMR",
+          "governorateId": 1,
+          "wilayaId": 11,
+          "whatsappEnabled": true,
+          "status": "ACTIVE",
+          "hiddenByOwnerStatus": false,
+          "hiddenByModeration": false,
+          "viewCount": 12,
+          "createdAt": "2026-12-08T12:00:00.000Z",
+          "updatedAt": "2026-12-08T12:00:00.000Z",
+          "governorate": "مسقط",
+          "city": "بوشر",
+          "dailyPrice": null,
+          "monthlyPrice": null,
+          "isPremium": false,
+          "featuredUntil": null,
+          "isPriceNegotiable": true,
+          "features": [
+            "كاميرا خلفية",
+            "مكيف"
+          ],
+          "version": 1,
+          "deletedAt": null,
+          "userId": "seller-of-equipment-1",
+          "title": "شيول كاتربيلر 950",
+          "equipmentType": "LOADER",
+          "dealType": "SALE",
+          "make": "CAT",
+          "model": "950",
+          "year": 2012,
+          "condition": "USED",
+          "capacity": null,
+          "power": null,
+          "weight": null,
+          "hoursUsed": 8000,
+          "price": 25000,
+          "withOperator": false,
+          "deliveryAvailable": true,
+          "budgetMin": null,
+          "budgetMax": null,
+          "rentalDuration": null,
+          "startDate": null,
+          "endDate": null,
+          "quantity": null,
+          "siteDetails": null,
+          "governorateRef": {
+            "id": 1,
+            "nameAr": "مسقط",
+            "nameEn": "Muscat",
+            "isActive": true
+          },
+          "wilayaRef": {
+            "id": 11,
+            "nameAr": "بوشر",
+            "nameEn": "Bawshar",
+            "isActive": true,
+            "governorateId": 1,
+            "latitude": 23.55,
+            "longitude": 58.4
+          },
+          "user": {
+            "id": "seller-of-equipment-1",
+            "username": "user-equipment-1",
+            "displayName": "سالم",
+            "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+            "isVerified": true,
+            "governorate": "مسقط",
+            "createdAt": "2025-01-01T00:00:00.000Z"
+          },
+          "images": [
+            {
+              "id": "img-equipment-1",
+              "url": "https://res.cloudinary.com/demo/image/upload/v1/equipment-1.jpg",
+              "order": 0
+            }
+          ],
+          "_count": {
+            "images": 4
+          },
+          "isOwn": false,
+          "isFavorite": false
+        }
+      },
+      {
+        "key": "CAR:cars-5",
+        "entityType": "CAR",
+        "id": "cars-5",
+        "card": {
+          "id": "cars-5",
+          "slug": "slug-cars-5",
+          "currency": "OMR",
+          "governorateId": 1,
+          "wilayaId": 11,
+          "whatsappEnabled": true,
+          "status": "ACTIVE",
+          "hiddenByOwnerStatus": false,
+          "hiddenByModeration": false,
+          "viewCount": 12,
+          "createdAt": "2026-12-08T12:00:00.000Z",
+          "updatedAt": "2026-12-08T12:00:00.000Z",
+          "governorate": "مسقط",
+          "city": "بوشر",
+          "dailyPrice": null,
+          "monthlyPrice": null,
+          "isPremium": false,
+          "featuredUntil": null,
+          "isPriceNegotiable": true,
+          "features": [
+            "كاميرا خلفية",
+            "مكيف"
+          ],
+          "version": 1,
+          "sellerId": "seller-of-cars-5",
+          "title": "تويوتا كامري 2020",
+          "make": "Toyota",
+          "model": "Camry",
+          "trim": "GLE",
+          "year": 2020,
+          "mileage": 85000,
+          "fuelType": "PETROL",
+          "transmission": "AUTOMATIC",
+          "bodyType": "SEDAN",
+          "exteriorColor": "أبيض",
+          "interior": "جلد",
+          "engineSize": "2.5",
+          "horsepower": 203,
+          "doors": 4,
+          "seats": 5,
+          "driveType": "FWD",
+          "dealType": "SALE",
+          "price": 4500,
+          "withDriver": false,
+          "depositAmount": null,
+          "minRentalDays": null,
+          "kmLimitPerDay": null,
+          "cancellationPolicy": null,
+          "deliveryAvailable": false,
+          "insuranceIncluded": false,
+          "condition": "USED",
+          "brandId": "brand-1",
+          "carModelId": "model-1",
+          "carTrimId": null,
+          "governorateRef": {
+            "id": 1,
+            "nameAr": "مسقط",
+            "nameEn": "Muscat",
+            "isActive": true
+          },
+          "wilayaRef": {
+            "id": 11,
+            "nameAr": "بوشر",
+            "nameEn": "Bawshar",
+            "isActive": true,
+            "governorateId": 1,
+            "latitude": 23.55,
+            "longitude": 58.4
+          },
+          "seller": {
+            "id": "seller-of-cars-5",
+            "username": "user-cars-5",
+            "displayName": "سالم",
+            "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+            "isVerified": true,
+            "governorate": "مسقط",
+            "createdAt": "2025-01-01T00:00:00.000Z"
+          },
+          "images": [
+            {
+              "id": "img-cars-5",
+              "url": "https://res.cloudinary.com/demo/image/upload/v1/cars-5.jpg",
+              "order": 0
+            }
+          ],
+          "_count": {
+            "images": 4
+          },
+          "isOwn": false,
+          "isFavorite": false
+        }
+      }
+    ],
+    "operators": [
+      {
+        "key": "OPERATOR:operators-1",
+        "entityType": "OPERATOR",
+        "id": "operators-1",
+        "card": {
+          "id": "operators-1",
+          "slug": "slug-operators-1",
+          "currency": "OMR",
+          "governorateId": 1,
+          "wilayaId": 11,
+          "whatsappEnabled": true,
+          "status": "ACTIVE",
+          "hiddenByOwnerStatus": false,
+          "hiddenByModeration": false,
+          "viewCount": 12,
+          "createdAt": "2026-12-08T12:00:00.000Z",
+          "updatedAt": "2026-12-08T12:00:00.000Z",
+          "governorate": "مسقط",
+          "city": "بوشر",
+          "isPriceNegotiable": true,
+          "userId": "seller-of-operators-1",
+          "title": "سائق معدات ثقيلة",
+          "operatorType": "OPERATOR",
+          "specializations": [
+            "حفر"
+          ],
+          "experienceYears": 7,
+          "equipmentTypes": [
+            "EXCAVATOR"
+          ],
+          "certifications": [
+            "HEAVY_LICENSE"
+          ],
+          "dailyRate": 25,
+          "hourlyRate": null,
+          "isAvailableForWork": true,
+          "profileImageUrl": "https://res.cloudinary.com/demo/image/upload/v1/operators-1.jpg",
+          "governorateRef": {
+            "id": 1,
+            "nameAr": "مسقط",
+            "nameEn": "Muscat",
+            "isActive": true
+          },
+          "wilayaRef": {
+            "id": 11,
+            "nameAr": "بوشر",
+            "nameEn": "Bawshar",
+            "isActive": true,
+            "governorateId": 1,
+            "latitude": 23.55,
+            "longitude": 58.4
+          },
+          "user": {
+            "id": "seller-of-operators-1",
+            "username": "user-operators-1",
+            "displayName": "سالم",
+            "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+            "isVerified": true,
+            "governorate": "مسقط",
+            "createdAt": "2025-01-01T00:00:00.000Z"
+          },
+          "isOnline": true,
+          "averageRating": 4.8,
+          "reviewCount": 12,
+          "isOwn": false,
+          "isFavorite": false
+        }
+      },
+      {
+        "key": "OPERATOR:operators-2",
+        "entityType": "OPERATOR",
+        "id": "operators-2",
+        "card": {
+          "id": "operators-2",
+          "slug": "slug-operators-2",
+          "currency": "OMR",
+          "governorateId": 1,
+          "wilayaId": 11,
+          "whatsappEnabled": true,
+          "status": "ACTIVE",
+          "hiddenByOwnerStatus": false,
+          "hiddenByModeration": false,
+          "viewCount": 12,
+          "createdAt": "2026-12-08T12:00:00.000Z",
+          "updatedAt": "2026-12-08T12:00:00.000Z",
+          "governorate": "مسقط",
+          "city": "بوشر",
+          "isPriceNegotiable": true,
+          "userId": "seller-of-operators-2",
+          "title": "سائق معدات ثقيلة",
+          "operatorType": "OPERATOR",
+          "specializations": [
+            "حفر"
+          ],
+          "experienceYears": 7,
+          "equipmentTypes": [
+            "EXCAVATOR"
+          ],
+          "certifications": [
+            "HEAVY_LICENSE"
+          ],
+          "dailyRate": 25,
+          "hourlyRate": null,
+          "isAvailableForWork": true,
+          "profileImageUrl": "https://res.cloudinary.com/demo/image/upload/v1/operators-2.jpg",
+          "governorateRef": {
+            "id": 1,
+            "nameAr": "مسقط",
+            "nameEn": "Muscat",
+            "isActive": true
+          },
+          "wilayaRef": {
+            "id": 11,
+            "nameAr": "بوشر",
+            "nameEn": "Bawshar",
+            "isActive": true,
+            "governorateId": 1,
+            "latitude": 23.55,
+            "longitude": 58.4
+          },
+          "user": {
+            "id": "seller-of-operators-2",
+            "username": "user-operators-2",
+            "displayName": "سالم",
+            "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+            "isVerified": true,
+            "governorate": "مسقط",
+            "createdAt": "2025-01-01T00:00:00.000Z"
+          },
+          "isOnline": false,
+          "averageRating": null,
+          "reviewCount": 0,
+          "isOwn": false,
+          "isFavorite": false
+        }
+      },
+      {
+        "key": "OPERATOR:operators-3",
+        "entityType": "OPERATOR",
+        "id": "operators-3",
+        "card": {
+          "id": "operators-3",
+          "slug": "slug-operators-3",
+          "currency": "OMR",
+          "governorateId": 1,
+          "wilayaId": 11,
+          "whatsappEnabled": true,
+          "status": "ACTIVE",
+          "hiddenByOwnerStatus": false,
+          "hiddenByModeration": false,
+          "viewCount": 12,
+          "createdAt": "2026-12-08T12:00:00.000Z",
+          "updatedAt": "2026-12-08T12:00:00.000Z",
+          "governorate": "مسقط",
+          "city": "بوشر",
+          "isPriceNegotiable": true,
+          "userId": "seller-of-operators-3",
+          "title": "سائق معدات ثقيلة",
+          "operatorType": "OPERATOR",
+          "specializations": [
+            "حفر"
+          ],
+          "experienceYears": 7,
+          "equipmentTypes": [
+            "EXCAVATOR"
+          ],
+          "certifications": [
+            "HEAVY_LICENSE"
+          ],
+          "dailyRate": 25,
+          "hourlyRate": null,
+          "isAvailableForWork": true,
+          "profileImageUrl": "https://res.cloudinary.com/demo/image/upload/v1/operators-3.jpg",
+          "governorateRef": {
+            "id": 1,
+            "nameAr": "مسقط",
+            "nameEn": "Muscat",
+            "isActive": true
+          },
+          "wilayaRef": {
+            "id": 11,
+            "nameAr": "بوشر",
+            "nameEn": "Bawshar",
+            "isActive": true,
+            "governorateId": 1,
+            "latitude": 23.55,
+            "longitude": 58.4
+          },
+          "user": {
+            "id": "seller-of-operators-3",
+            "username": "user-operators-3",
+            "displayName": "سالم",
+            "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+            "isVerified": true,
+            "governorate": "مسقط",
+            "createdAt": "2025-01-01T00:00:00.000Z"
+          },
+          "isOnline": false,
+          "averageRating": null,
+          "reviewCount": 0,
+          "isOwn": false,
+          "isFavorite": false
+        }
+      }
+    ],
+    "operatorsOnline": 1
+  },
+  "items": [
+    {
+      "key": "CAR:cars-6",
+      "kind": "card",
+      "layout": "large",
+      "entityType": "CAR",
+      "id": "cars-6",
+      "card": {
+        "id": "cars-6",
+        "slug": "slug-cars-6",
+        "currency": "OMR",
+        "governorateId": 1,
+        "wilayaId": 11,
+        "whatsappEnabled": true,
+        "status": "ACTIVE",
+        "hiddenByOwnerStatus": false,
+        "hiddenByModeration": false,
+        "viewCount": 12,
+        "createdAt": "2026-12-08T12:00:00.000Z",
+        "updatedAt": "2026-12-08T12:00:00.000Z",
+        "governorate": "مسقط",
+        "city": "بوشر",
+        "dailyPrice": null,
+        "monthlyPrice": null,
+        "isPremium": false,
+        "featuredUntil": null,
+        "isPriceNegotiable": true,
+        "features": [
+          "كاميرا خلفية",
+          "مكيف"
+        ],
+        "version": 1,
+        "sellerId": "seller-of-cars-6",
+        "title": "تويوتا كامري 2020",
+        "make": "Toyota",
+        "model": "Camry",
+        "trim": "GLE",
+        "year": 2020,
+        "mileage": 85000,
+        "fuelType": "PETROL",
+        "transmission": "AUTOMATIC",
+        "bodyType": "SEDAN",
+        "exteriorColor": "أبيض",
+        "interior": "جلد",
+        "engineSize": "2.5",
+        "horsepower": 203,
+        "doors": 4,
+        "seats": 5,
+        "driveType": "FWD",
+        "dealType": "SALE",
+        "price": 4500,
+        "withDriver": false,
+        "depositAmount": null,
+        "minRentalDays": null,
+        "kmLimitPerDay": null,
+        "cancellationPolicy": null,
+        "deliveryAvailable": false,
+        "insuranceIncluded": false,
+        "condition": "USED",
+        "brandId": "brand-1",
+        "carModelId": "model-1",
+        "carTrimId": null,
+        "governorateRef": {
+          "id": 1,
+          "nameAr": "مسقط",
+          "nameEn": "Muscat",
+          "isActive": true
+        },
+        "wilayaRef": {
+          "id": 11,
+          "nameAr": "بوشر",
+          "nameEn": "Bawshar",
+          "isActive": true,
+          "governorateId": 1,
+          "latitude": 23.55,
+          "longitude": 58.4
+        },
+        "seller": {
+          "id": "seller-of-cars-6",
+          "username": "user-cars-6",
+          "displayName": "سالم",
+          "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+          "isVerified": true,
+          "governorate": "مسقط",
+          "createdAt": "2025-01-01T00:00:00.000Z"
+        },
+        "images": [
+          {
+            "id": "img-cars-6",
+            "url": "https://res.cloudinary.com/demo/image/upload/v1/cars-6.jpg",
+            "order": 0
+          }
+        ],
+        "_count": {
+          "images": 4
+        },
+        "isOwn": false,
+        "isFavorite": false
+      }
+    },
+    {
+      "key": "BUS:buses-4",
+      "kind": "card",
+      "layout": "small",
+      "entityType": "BUS",
+      "id": "buses-4",
+      "card": {
+        "id": "buses-4",
+        "slug": "slug-buses-4",
+        "currency": "OMR",
+        "governorateId": 1,
+        "wilayaId": 11,
+        "whatsappEnabled": true,
+        "status": "ACTIVE",
+        "hiddenByOwnerStatus": false,
+        "hiddenByModeration": false,
+        "viewCount": 12,
+        "createdAt": "2026-12-08T12:00:00.000Z",
+        "updatedAt": "2026-12-08T12:00:00.000Z",
+        "isPremium": false,
+        "featuredUntil": null,
+        "isPriceNegotiable": true,
+        "features": [
+          "كاميرا خلفية",
+          "مكيف"
+        ],
+        "version": 1,
+        "deletedAt": null,
+        "userId": "seller-of-buses-4",
+        "title": "تويوتا كوستر 30 راكب",
+        "dealType": "RENTAL",
+        "hasContract": true,
+        "busType": "COASTER",
+        "make": "Toyota",
+        "model": "Coaster",
+        "manufacturerId": null,
+        "modelId": null,
+        "year": 2018,
+        "capacity": 30,
+        "mileage": 120000,
+        "fuelType": "DIESEL",
+        "transmission": "MANUAL",
+        "condition": "USED",
+        "plateNumber": null,
+        "price": null,
+        "contractType": "SCHOOL",
+        "dailyPrice": 60,
+        "monthlyPrice": 1200,
+        "withDriver": true,
+        "governorateRef": {
+          "id": 1,
+          "nameAr": "مسقط",
+          "nameEn": "Muscat",
+          "isActive": true
+        },
+        "wilayaRef": {
+          "id": 11,
+          "nameAr": "بوشر",
+          "nameEn": "Bawshar",
+          "isActive": true,
+          "governorateId": 1,
+          "latitude": 23.55,
+          "longitude": 58.4
+        },
+        "user": {
+          "id": "seller-of-buses-4",
+          "username": "user-buses-4",
+          "displayName": "سالم",
+          "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+          "isVerified": true,
+          "governorate": "مسقط",
+          "createdAt": "2025-01-01T00:00:00.000Z"
+        },
+        "images": [
+          {
+            "id": "img-buses-4",
+            "url": "https://res.cloudinary.com/demo/image/upload/v1/buses-4.jpg",
+            "order": 0
+          }
+        ],
+        "_count": {
+          "images": 4
+        },
+        "isOwn": false,
+        "isFavorite": false
+      }
+    },
+    {
+      "key": "EQUIPMENT:equipment-2",
+      "kind": "card",
+      "layout": "small",
+      "entityType": "EQUIPMENT",
+      "id": "equipment-2",
+      "card": {
+        "id": "equipment-2",
+        "slug": "slug-equipment-2",
+        "currency": "OMR",
+        "governorateId": 1,
+        "wilayaId": 11,
+        "whatsappEnabled": true,
+        "status": "ACTIVE",
+        "hiddenByOwnerStatus": false,
+        "hiddenByModeration": false,
+        "viewCount": 12,
+        "createdAt": "2026-12-08T12:00:00.000Z",
+        "updatedAt": "2026-12-08T12:00:00.000Z",
+        "governorate": "مسقط",
+        "city": "بوشر",
+        "dailyPrice": null,
+        "monthlyPrice": null,
+        "isPremium": false,
+        "featuredUntil": null,
+        "isPriceNegotiable": true,
+        "features": [
+          "كاميرا خلفية",
+          "مكيف"
+        ],
+        "version": 1,
+        "deletedAt": null,
+        "userId": "seller-of-equipment-2",
+        "title": "شيول كاتربيلر 950",
+        "equipmentType": "LOADER",
+        "dealType": "SALE",
+        "make": "CAT",
+        "model": "950",
+        "year": 2012,
+        "condition": "USED",
+        "capacity": null,
+        "power": null,
+        "weight": null,
+        "hoursUsed": 8000,
+        "price": 25000,
+        "withOperator": false,
+        "deliveryAvailable": true,
+        "budgetMin": null,
+        "budgetMax": null,
+        "rentalDuration": null,
+        "startDate": null,
+        "endDate": null,
+        "quantity": null,
+        "siteDetails": null,
+        "governorateRef": {
+          "id": 1,
+          "nameAr": "مسقط",
+          "nameEn": "Muscat",
+          "isActive": true
+        },
+        "wilayaRef": {
+          "id": 11,
+          "nameAr": "بوشر",
+          "nameEn": "Bawshar",
+          "isActive": true,
+          "governorateId": 1,
+          "latitude": 23.55,
+          "longitude": 58.4
+        },
+        "user": {
+          "id": "seller-of-equipment-2",
+          "username": "user-equipment-2",
+          "displayName": "سالم",
+          "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+          "isVerified": true,
+          "governorate": "مسقط",
+          "createdAt": "2025-01-01T00:00:00.000Z"
+        },
+        "images": [
+          {
+            "id": "img-equipment-2",
+            "url": "https://res.cloudinary.com/demo/image/upload/v1/equipment-2.jpg",
+            "order": 0
+          }
+        ],
+        "_count": {
+          "images": 4
+        },
+        "isOwn": false,
+        "isFavorite": false
+      }
+    },
+    {
+      "key": "CAR:cars-7",
+      "kind": "card",
+      "layout": "small",
+      "entityType": "CAR",
+      "id": "cars-7",
+      "card": {
+        "id": "cars-7",
+        "slug": "slug-cars-7",
+        "currency": "OMR",
+        "governorateId": 1,
+        "wilayaId": 11,
+        "whatsappEnabled": true,
+        "status": "ACTIVE",
+        "hiddenByOwnerStatus": false,
+        "hiddenByModeration": false,
+        "viewCount": 12,
+        "createdAt": "2026-12-08T12:00:00.000Z",
+        "updatedAt": "2026-12-08T12:00:00.000Z",
+        "governorate": "مسقط",
+        "city": "بوشر",
+        "dailyPrice": null,
+        "monthlyPrice": null,
+        "isPremium": false,
+        "featuredUntil": null,
+        "isPriceNegotiable": true,
+        "features": [
+          "كاميرا خلفية",
+          "مكيف"
+        ],
+        "version": 1,
+        "sellerId": "seller-of-cars-7",
+        "title": "تويوتا كامري 2020",
+        "make": "Toyota",
+        "model": "Camry",
+        "trim": "GLE",
+        "year": 2020,
+        "mileage": 85000,
+        "fuelType": "PETROL",
+        "transmission": "AUTOMATIC",
+        "bodyType": "SEDAN",
+        "exteriorColor": "أبيض",
+        "interior": "جلد",
+        "engineSize": "2.5",
+        "horsepower": 203,
+        "doors": 4,
+        "seats": 5,
+        "driveType": "FWD",
+        "dealType": "SALE",
+        "price": 4500,
+        "withDriver": false,
+        "depositAmount": null,
+        "minRentalDays": null,
+        "kmLimitPerDay": null,
+        "cancellationPolicy": null,
+        "deliveryAvailable": false,
+        "insuranceIncluded": false,
+        "condition": "USED",
+        "brandId": "brand-1",
+        "carModelId": "model-1",
+        "carTrimId": null,
+        "governorateRef": {
+          "id": 1,
+          "nameAr": "مسقط",
+          "nameEn": "Muscat",
+          "isActive": true
+        },
+        "wilayaRef": {
+          "id": 11,
+          "nameAr": "بوشر",
+          "nameEn": "Bawshar",
+          "isActive": true,
+          "governorateId": 1,
+          "latitude": 23.55,
+          "longitude": 58.4
+        },
+        "seller": {
+          "id": "seller-of-cars-7",
+          "username": "user-cars-7",
+          "displayName": "سالم",
+          "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+          "isVerified": true,
+          "governorate": "مسقط",
+          "createdAt": "2025-01-01T00:00:00.000Z"
+        },
+        "images": [
+          {
+            "id": "img-cars-7",
+            "url": "https://res.cloudinary.com/demo/image/upload/v1/cars-7.jpg",
+            "order": 0
+          }
+        ],
+        "_count": {
+          "images": 4
+        },
+        "isOwn": false,
+        "isFavorite": false
+      }
+    },
+    {
+      "key": "BUS:buses-5",
+      "kind": "card",
+      "layout": "small",
+      "entityType": "BUS",
+      "id": "buses-5",
+      "card": {
+        "id": "buses-5",
+        "slug": "slug-buses-5",
+        "currency": "OMR",
+        "governorateId": 1,
+        "wilayaId": 11,
+        "whatsappEnabled": true,
+        "status": "ACTIVE",
+        "hiddenByOwnerStatus": false,
+        "hiddenByModeration": false,
+        "viewCount": 12,
+        "createdAt": "2026-12-08T12:00:00.000Z",
+        "updatedAt": "2026-12-08T12:00:00.000Z",
+        "isPremium": false,
+        "featuredUntil": null,
+        "isPriceNegotiable": true,
+        "features": [
+          "كاميرا خلفية",
+          "مكيف"
+        ],
+        "version": 1,
+        "deletedAt": null,
+        "userId": "seller-of-buses-5",
+        "title": "تويوتا كوستر 30 راكب",
+        "dealType": "RENTAL",
+        "hasContract": true,
+        "busType": "COASTER",
+        "make": "Toyota",
+        "model": "Coaster",
+        "manufacturerId": null,
+        "modelId": null,
+        "year": 2018,
+        "capacity": 30,
+        "mileage": 120000,
+        "fuelType": "DIESEL",
+        "transmission": "MANUAL",
+        "condition": "USED",
+        "plateNumber": null,
+        "price": null,
+        "contractType": "SCHOOL",
+        "dailyPrice": 60,
+        "monthlyPrice": 1200,
+        "withDriver": true,
+        "governorateRef": {
+          "id": 1,
+          "nameAr": "مسقط",
+          "nameEn": "Muscat",
+          "isActive": true
+        },
+        "wilayaRef": {
+          "id": 11,
+          "nameAr": "بوشر",
+          "nameEn": "Bawshar",
+          "isActive": true,
+          "governorateId": 1,
+          "latitude": 23.55,
+          "longitude": 58.4
+        },
+        "user": {
+          "id": "seller-of-buses-5",
+          "username": "user-buses-5",
+          "displayName": "سالم",
+          "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+          "isVerified": true,
+          "governorate": "مسقط",
+          "createdAt": "2025-01-01T00:00:00.000Z"
+        },
+        "images": [
+          {
+            "id": "img-buses-5",
+            "url": "https://res.cloudinary.com/demo/image/upload/v1/buses-5.jpg",
+            "order": 0
+          }
+        ],
+        "_count": {
+          "images": 4
+        },
+        "isOwn": false,
+        "isFavorite": false
+      }
+    },
+    {
+      "key": "EQUIPMENT:equipment-3",
+      "kind": "card",
+      "layout": "large",
+      "entityType": "EQUIPMENT",
+      "id": "equipment-3",
+      "card": {
+        "id": "equipment-3",
+        "slug": "slug-equipment-3",
+        "currency": "OMR",
+        "governorateId": 1,
+        "wilayaId": 11,
+        "whatsappEnabled": true,
+        "status": "ACTIVE",
+        "hiddenByOwnerStatus": false,
+        "hiddenByModeration": false,
+        "viewCount": 12,
+        "createdAt": "2026-12-08T12:00:00.000Z",
+        "updatedAt": "2026-12-08T12:00:00.000Z",
+        "governorate": "مسقط",
+        "city": "بوشر",
+        "dailyPrice": null,
+        "monthlyPrice": null,
+        "isPremium": false,
+        "featuredUntil": null,
+        "isPriceNegotiable": true,
+        "features": [
+          "كاميرا خلفية",
+          "مكيف"
+        ],
+        "version": 1,
+        "deletedAt": null,
+        "userId": "seller-of-equipment-3",
+        "title": "شيول كاتربيلر 950",
+        "equipmentType": "LOADER",
+        "dealType": "SALE",
+        "make": "CAT",
+        "model": "950",
+        "year": 2012,
+        "condition": "USED",
+        "capacity": null,
+        "power": null,
+        "weight": null,
+        "hoursUsed": 8000,
+        "price": 25000,
+        "withOperator": false,
+        "deliveryAvailable": true,
+        "budgetMin": null,
+        "budgetMax": null,
+        "rentalDuration": null,
+        "startDate": null,
+        "endDate": null,
+        "quantity": null,
+        "siteDetails": null,
+        "governorateRef": {
+          "id": 1,
+          "nameAr": "مسقط",
+          "nameEn": "Muscat",
+          "isActive": true
+        },
+        "wilayaRef": {
+          "id": 11,
+          "nameAr": "بوشر",
+          "nameEn": "Bawshar",
+          "isActive": true,
+          "governorateId": 1,
+          "latitude": 23.55,
+          "longitude": 58.4
+        },
+        "user": {
+          "id": "seller-of-equipment-3",
+          "username": "user-equipment-3",
+          "displayName": "سالم",
+          "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+          "isVerified": true,
+          "governorate": "مسقط",
+          "createdAt": "2025-01-01T00:00:00.000Z"
+        },
+        "images": [
+          {
+            "id": "img-equipment-3",
+            "url": "https://res.cloudinary.com/demo/image/upload/v1/equipment-3.jpg",
+            "order": 0
+          }
+        ],
+        "_count": {
+          "images": 4
+        },
+        "isOwn": false,
+        "isFavorite": false
+      }
+    },
+    {
+      "key": "PART:parts-1",
+      "kind": "card",
+      "layout": "small",
+      "entityType": "PART",
+      "id": "parts-1",
+      "card": {
+        "id": "parts-1",
+        "slug": "slug-parts-1",
+        "currency": "OMR",
+        "governorateId": 1,
+        "wilayaId": 11,
+        "whatsappEnabled": true,
+        "status": "ACTIVE",
+        "hiddenByOwnerStatus": false,
+        "hiddenByModeration": false,
+        "viewCount": 12,
+        "createdAt": "2026-12-08T12:00:00.000Z",
+        "updatedAt": "2026-12-08T12:00:00.000Z",
+        "governorate": "مسقط",
+        "city": "بوشر",
+        "isPriceNegotiable": true,
+        "version": 1,
+        "deletedAt": null,
+        "sellerId": "seller-of-parts-1",
+        "title": "مضخة ماء كامري",
+        "partCategory": "ENGINE",
+        "dealType": "SALE",
+        "condition": "NEW",
+        "partNumber": "PN-16100",
+        "compatibleMakes": [
+          "Toyota"
+        ],
+        "compatibleModels": [
+          "Camry"
+        ],
+        "compatibleVehicleTypes": [
+          "CAR"
+        ],
+        "yearFrom": 2015,
+        "yearTo": 2020,
+        "isOriginal": true,
+        "price": 40,
+        "hasWarranty": true,
+        "warrantyDuration": "6 أشهر",
+        "quantity": "2",
+        "governorateRef": {
+          "id": 1,
+          "nameAr": "مسقط",
+          "nameEn": "Muscat",
+          "isActive": true
+        },
+        "wilayaRef": {
+          "id": 11,
+          "nameAr": "بوشر",
+          "nameEn": "Bawshar",
+          "isActive": true,
+          "governorateId": 1,
+          "latitude": 23.55,
+          "longitude": 58.4
+        },
+        "seller": {
+          "id": "seller-of-parts-1",
+          "username": "user-parts-1",
+          "displayName": "سالم",
+          "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+          "isVerified": true,
+          "governorate": "مسقط",
+          "createdAt": "2025-01-01T00:00:00.000Z"
+        },
+        "images": [
+          {
+            "id": "img-parts-1",
+            "url": "https://res.cloudinary.com/demo/image/upload/v1/parts-1.jpg",
+            "order": 0
+          }
+        ],
+        "_count": {
+          "images": 1
+        },
+        "isOwn": false,
+        "isFavorite": false
+      }
+    },
+    {
+      "key": "BUS:buses-6",
+      "kind": "card",
+      "layout": "small",
+      "entityType": "BUS",
+      "id": "buses-6",
+      "card": {
+        "id": "buses-6",
+        "slug": "slug-buses-6",
+        "currency": "OMR",
+        "governorateId": 1,
+        "wilayaId": 11,
+        "whatsappEnabled": true,
+        "status": "ACTIVE",
+        "hiddenByOwnerStatus": false,
+        "hiddenByModeration": false,
+        "viewCount": 12,
+        "createdAt": "2026-12-08T12:00:00.000Z",
+        "updatedAt": "2026-12-08T12:00:00.000Z",
+        "isPremium": false,
+        "featuredUntil": null,
+        "isPriceNegotiable": true,
+        "features": [
+          "كاميرا خلفية",
+          "مكيف"
+        ],
+        "version": 1,
+        "deletedAt": null,
+        "userId": "seller-of-buses-6",
+        "title": "تويوتا كوستر 30 راكب",
+        "dealType": "RENTAL",
+        "hasContract": true,
+        "busType": "COASTER",
+        "make": "Toyota",
+        "model": "Coaster",
+        "manufacturerId": null,
+        "modelId": null,
+        "year": 2018,
+        "capacity": 30,
+        "mileage": 120000,
+        "fuelType": "DIESEL",
+        "transmission": "MANUAL",
+        "condition": "USED",
+        "plateNumber": null,
+        "price": null,
+        "contractType": "SCHOOL",
+        "dailyPrice": 60,
+        "monthlyPrice": 1200,
+        "withDriver": true,
+        "governorateRef": {
+          "id": 1,
+          "nameAr": "مسقط",
+          "nameEn": "Muscat",
+          "isActive": true
+        },
+        "wilayaRef": {
+          "id": 11,
+          "nameAr": "بوشر",
+          "nameEn": "Bawshar",
+          "isActive": true,
+          "governorateId": 1,
+          "latitude": 23.55,
+          "longitude": 58.4
+        },
+        "user": {
+          "id": "seller-of-buses-6",
+          "username": "user-buses-6",
+          "displayName": "سالم",
+          "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+          "isVerified": true,
+          "governorate": "مسقط",
+          "createdAt": "2025-01-01T00:00:00.000Z"
+        },
+        "images": [
+          {
+            "id": "img-buses-6",
+            "url": "https://res.cloudinary.com/demo/image/upload/v1/buses-6.jpg",
+            "order": 0
+          }
+        ],
+        "_count": {
+          "images": 4
+        },
+        "isOwn": false,
+        "isFavorite": false
+      }
+    },
+    {
+      "key": "CAR:cars-8",
+      "kind": "card",
+      "layout": "small",
+      "entityType": "CAR",
+      "id": "cars-8",
+      "card": {
+        "id": "cars-8",
+        "slug": "slug-cars-8",
+        "currency": "OMR",
+        "governorateId": 1,
+        "wilayaId": 11,
+        "whatsappEnabled": true,
+        "status": "ACTIVE",
+        "hiddenByOwnerStatus": false,
+        "hiddenByModeration": false,
+        "viewCount": 12,
+        "createdAt": "2026-12-08T12:00:00.000Z",
+        "updatedAt": "2026-12-08T12:00:00.000Z",
+        "governorate": "مسقط",
+        "city": "بوشر",
+        "dailyPrice": null,
+        "monthlyPrice": null,
+        "isPremium": false,
+        "featuredUntil": null,
+        "isPriceNegotiable": true,
+        "features": [
+          "كاميرا خلفية",
+          "مكيف"
+        ],
+        "version": 1,
+        "sellerId": "seller-of-cars-8",
+        "title": "تويوتا كامري 2020",
+        "make": "Toyota",
+        "model": "Camry",
+        "trim": "GLE",
+        "year": 2020,
+        "mileage": 85000,
+        "fuelType": "PETROL",
+        "transmission": "AUTOMATIC",
+        "bodyType": "SEDAN",
+        "exteriorColor": "أبيض",
+        "interior": "جلد",
+        "engineSize": "2.5",
+        "horsepower": 203,
+        "doors": 4,
+        "seats": 5,
+        "driveType": "FWD",
+        "dealType": "SALE",
+        "price": 4500,
+        "withDriver": false,
+        "depositAmount": null,
+        "minRentalDays": null,
+        "kmLimitPerDay": null,
+        "cancellationPolicy": null,
+        "deliveryAvailable": false,
+        "insuranceIncluded": false,
+        "condition": "USED",
+        "brandId": "brand-1",
+        "carModelId": "model-1",
+        "carTrimId": null,
+        "governorateRef": {
+          "id": 1,
+          "nameAr": "مسقط",
+          "nameEn": "Muscat",
+          "isActive": true
+        },
+        "wilayaRef": {
+          "id": 11,
+          "nameAr": "بوشر",
+          "nameEn": "Bawshar",
+          "isActive": true,
+          "governorateId": 1,
+          "latitude": 23.55,
+          "longitude": 58.4
+        },
+        "seller": {
+          "id": "seller-of-cars-8",
+          "username": "user-cars-8",
+          "displayName": "سالم",
+          "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+          "isVerified": true,
+          "governorate": "مسقط",
+          "createdAt": "2025-01-01T00:00:00.000Z"
+        },
+        "images": [
+          {
+            "id": "img-cars-8",
+            "url": "https://res.cloudinary.com/demo/image/upload/v1/cars-8.jpg",
+            "order": 0
+          }
+        ],
+        "_count": {
+          "images": 4
+        },
+        "isOwn": false,
+        "isFavorite": false
+      }
+    },
+    {
+      "key": "CAR:cars-90",
+      "kind": "card",
+      "layout": "small",
+      "entityType": "CAR",
+      "id": "cars-90",
+      "card": {
+        "id": "cars-90",
+        "slug": "slug-cars-90",
+        "currency": "OMR",
+        "governorateId": 1,
+        "wilayaId": 11,
+        "whatsappEnabled": true,
+        "status": "ACTIVE",
+        "hiddenByOwnerStatus": false,
+        "hiddenByModeration": false,
+        "viewCount": 12,
+        "createdAt": "2026-12-13T10:00:00.000Z",
+        "updatedAt": "2026-12-13T10:00:00.000Z",
+        "governorate": "مسقط",
+        "city": "بوشر",
+        "dailyPrice": null,
+        "monthlyPrice": null,
+        "isPremium": false,
+        "featuredUntil": null,
+        "isPriceNegotiable": true,
+        "features": [
+          "كاميرا خلفية",
+          "مكيف"
+        ],
+        "version": 1,
+        "sellerId": "seller-of-cars-90",
+        "title": "تويوتا كامري 2020",
+        "make": "Toyota",
+        "model": "Camry",
+        "trim": "GLE",
+        "year": 2020,
+        "mileage": 85000,
+        "fuelType": "PETROL",
+        "transmission": "AUTOMATIC",
+        "bodyType": "SEDAN",
+        "exteriorColor": "أبيض",
+        "interior": "جلد",
+        "engineSize": "2.5",
+        "horsepower": 203,
+        "doors": 4,
+        "seats": 5,
+        "driveType": "FWD",
+        "dealType": "SALE",
+        "price": 4500,
+        "withDriver": false,
+        "depositAmount": null,
+        "minRentalDays": null,
+        "kmLimitPerDay": null,
+        "cancellationPolicy": null,
+        "deliveryAvailable": false,
+        "insuranceIncluded": false,
+        "condition": "USED",
+        "brandId": "brand-1",
+        "carModelId": "model-1",
+        "carTrimId": null,
+        "governorateRef": {
+          "id": 1,
+          "nameAr": "مسقط",
+          "nameEn": "Muscat",
+          "isActive": true
+        },
+        "wilayaRef": {
+          "id": 11,
+          "nameAr": "بوشر",
+          "nameEn": "Bawshar",
+          "isActive": true,
+          "governorateId": 1,
+          "latitude": 23.55,
+          "longitude": 58.4
+        },
+        "seller": {
+          "id": "seller-of-cars-90",
+          "username": "user-cars-90",
+          "displayName": "سالم",
+          "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+          "isVerified": true,
+          "governorate": "مسقط",
+          "createdAt": "2025-01-01T00:00:00.000Z"
+        },
+        "images": [
+          {
+            "id": "img-cars-90",
+            "url": "https://res.cloudinary.com/demo/image/upload/v1/cars-90.jpg",
+            "order": 0
+          }
+        ],
+        "_count": {
+          "images": 4
+        },
+        "isOwn": false,
+        "isFavorite": false
+      }
+    },
+    {
+      "key": "BUS:buses-7",
+      "kind": "card",
+      "layout": "large",
+      "entityType": "BUS",
+      "id": "buses-7",
+      "card": {
+        "id": "buses-7",
+        "slug": "slug-buses-7",
+        "currency": "OMR",
+        "governorateId": 1,
+        "wilayaId": 11,
+        "whatsappEnabled": true,
+        "status": "ACTIVE",
+        "hiddenByOwnerStatus": false,
+        "hiddenByModeration": false,
+        "viewCount": 12,
+        "createdAt": "2026-12-08T12:00:00.000Z",
+        "updatedAt": "2026-12-08T12:00:00.000Z",
+        "isPremium": false,
+        "featuredUntil": null,
+        "isPriceNegotiable": true,
+        "features": [
+          "كاميرا خلفية",
+          "مكيف"
+        ],
+        "version": 1,
+        "deletedAt": null,
+        "userId": "seller-of-buses-7",
+        "title": "تويوتا كوستر 30 راكب",
+        "dealType": "RENTAL",
+        "hasContract": true,
+        "busType": "COASTER",
+        "make": "Toyota",
+        "model": "Coaster",
+        "manufacturerId": null,
+        "modelId": null,
+        "year": 2018,
+        "capacity": 30,
+        "mileage": 120000,
+        "fuelType": "DIESEL",
+        "transmission": "MANUAL",
+        "condition": "USED",
+        "plateNumber": null,
+        "price": null,
+        "contractType": "SCHOOL",
+        "dailyPrice": 60,
+        "monthlyPrice": 1200,
+        "withDriver": true,
+        "governorateRef": {
+          "id": 1,
+          "nameAr": "مسقط",
+          "nameEn": "Muscat",
+          "isActive": true
+        },
+        "wilayaRef": {
+          "id": 11,
+          "nameAr": "بوشر",
+          "nameEn": "Bawshar",
+          "isActive": true,
+          "governorateId": 1,
+          "latitude": 23.55,
+          "longitude": 58.4
+        },
+        "user": {
+          "id": "seller-of-buses-7",
+          "username": "user-buses-7",
+          "displayName": "سالم",
+          "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+          "isVerified": true,
+          "governorate": "مسقط",
+          "createdAt": "2025-01-01T00:00:00.000Z"
+        },
+        "images": [
+          {
+            "id": "img-buses-7",
+            "url": "https://res.cloudinary.com/demo/image/upload/v1/buses-7.jpg",
+            "order": 0
+          }
+        ],
+        "_count": {
+          "images": 4
+        },
+        "isOwn": false,
+        "isFavorite": false
+      }
+    },
+    {
+      "key": "EQUIPMENT:equipment-4",
+      "kind": "card",
+      "layout": "small",
+      "entityType": "EQUIPMENT",
+      "id": "equipment-4",
+      "card": {
+        "id": "equipment-4",
+        "slug": "slug-equipment-4",
+        "currency": "OMR",
+        "governorateId": 1,
+        "wilayaId": 11,
+        "whatsappEnabled": true,
+        "status": "ACTIVE",
+        "hiddenByOwnerStatus": false,
+        "hiddenByModeration": false,
+        "viewCount": 12,
+        "createdAt": "2026-12-08T12:00:00.000Z",
+        "updatedAt": "2026-12-08T12:00:00.000Z",
+        "governorate": "مسقط",
+        "city": "بوشر",
+        "dailyPrice": null,
+        "monthlyPrice": null,
+        "isPremium": false,
+        "featuredUntil": null,
+        "isPriceNegotiable": true,
+        "features": [
+          "كاميرا خلفية",
+          "مكيف"
+        ],
+        "version": 1,
+        "deletedAt": null,
+        "userId": "seller-of-equipment-4",
+        "title": "شيول كاتربيلر 950",
+        "equipmentType": "LOADER",
+        "dealType": "SALE",
+        "make": "CAT",
+        "model": "950",
+        "year": 2012,
+        "condition": "USED",
+        "capacity": null,
+        "power": null,
+        "weight": null,
+        "hoursUsed": 8000,
+        "price": 25000,
+        "withOperator": false,
+        "deliveryAvailable": true,
+        "budgetMin": null,
+        "budgetMax": null,
+        "rentalDuration": null,
+        "startDate": null,
+        "endDate": null,
+        "quantity": null,
+        "siteDetails": null,
+        "governorateRef": {
+          "id": 1,
+          "nameAr": "مسقط",
+          "nameEn": "Muscat",
+          "isActive": true
+        },
+        "wilayaRef": {
+          "id": 11,
+          "nameAr": "بوشر",
+          "nameEn": "Bawshar",
+          "isActive": true,
+          "governorateId": 1,
+          "latitude": 23.55,
+          "longitude": 58.4
+        },
+        "user": {
+          "id": "seller-of-equipment-4",
+          "username": "user-equipment-4",
+          "displayName": "سالم",
+          "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+          "isVerified": true,
+          "governorate": "مسقط",
+          "createdAt": "2025-01-01T00:00:00.000Z"
+        },
+        "images": [
+          {
+            "id": "img-equipment-4",
+            "url": "https://res.cloudinary.com/demo/image/upload/v1/equipment-4.jpg",
+            "order": 0
+          }
+        ],
+        "_count": {
+          "images": 4
+        },
+        "isOwn": false,
+        "isFavorite": false
+      }
+    },
+    {
+      "key": "CAR:cars-9",
+      "kind": "card",
+      "layout": "small",
+      "entityType": "CAR",
+      "id": "cars-9",
+      "card": {
+        "id": "cars-9",
+        "slug": "slug-cars-9",
+        "currency": "OMR",
+        "governorateId": 1,
+        "wilayaId": 11,
+        "whatsappEnabled": true,
+        "status": "ACTIVE",
+        "hiddenByOwnerStatus": false,
+        "hiddenByModeration": false,
+        "viewCount": 12,
+        "createdAt": "2026-12-08T12:00:00.000Z",
+        "updatedAt": "2026-12-08T12:00:00.000Z",
+        "governorate": "مسقط",
+        "city": "بوشر",
+        "dailyPrice": null,
+        "monthlyPrice": null,
+        "isPremium": false,
+        "featuredUntil": null,
+        "isPriceNegotiable": true,
+        "features": [
+          "كاميرا خلفية",
+          "مكيف"
+        ],
+        "version": 1,
+        "sellerId": "seller-of-cars-9",
+        "title": "تويوتا كامري 2020",
+        "make": "Toyota",
+        "model": "Camry",
+        "trim": "GLE",
+        "year": 2020,
+        "mileage": 85000,
+        "fuelType": "PETROL",
+        "transmission": "AUTOMATIC",
+        "bodyType": "SEDAN",
+        "exteriorColor": "أبيض",
+        "interior": "جلد",
+        "engineSize": "2.5",
+        "horsepower": 203,
+        "doors": 4,
+        "seats": 5,
+        "driveType": "FWD",
+        "dealType": "SALE",
+        "price": 4500,
+        "withDriver": false,
+        "depositAmount": null,
+        "minRentalDays": null,
+        "kmLimitPerDay": null,
+        "cancellationPolicy": null,
+        "deliveryAvailable": false,
+        "insuranceIncluded": false,
+        "condition": "USED",
+        "brandId": "brand-1",
+        "carModelId": "model-1",
+        "carTrimId": null,
+        "governorateRef": {
+          "id": 1,
+          "nameAr": "مسقط",
+          "nameEn": "Muscat",
+          "isActive": true
+        },
+        "wilayaRef": {
+          "id": 11,
+          "nameAr": "بوشر",
+          "nameEn": "Bawshar",
+          "isActive": true,
+          "governorateId": 1,
+          "latitude": 23.55,
+          "longitude": 58.4
+        },
+        "seller": {
+          "id": "seller-of-cars-9",
+          "username": "user-cars-9",
+          "displayName": "سالم",
+          "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+          "isVerified": true,
+          "governorate": "مسقط",
+          "createdAt": "2025-01-01T00:00:00.000Z"
+        },
+        "images": [
+          {
+            "id": "img-cars-9",
+            "url": "https://res.cloudinary.com/demo/image/upload/v1/cars-9.jpg",
+            "order": 0
+          }
+        ],
+        "_count": {
+          "images": 4
+        },
+        "isOwn": false,
+        "isFavorite": false
+      }
+    },
+    {
+      "key": "EQUIPMENT:equipment-5",
+      "kind": "card",
+      "layout": "small",
+      "entityType": "EQUIPMENT",
+      "id": "equipment-5",
+      "card": {
+        "id": "equipment-5",
+        "slug": "slug-equipment-5",
+        "currency": "OMR",
+        "governorateId": 1,
+        "wilayaId": 11,
+        "whatsappEnabled": true,
+        "status": "ACTIVE",
+        "hiddenByOwnerStatus": false,
+        "hiddenByModeration": false,
+        "viewCount": 12,
+        "createdAt": "2026-12-08T12:00:00.000Z",
+        "updatedAt": "2026-12-08T12:00:00.000Z",
+        "governorate": "مسقط",
+        "city": "بوشر",
+        "dailyPrice": null,
+        "monthlyPrice": null,
+        "isPremium": false,
+        "featuredUntil": null,
+        "isPriceNegotiable": true,
+        "features": [
+          "كاميرا خلفية",
+          "مكيف"
+        ],
+        "version": 1,
+        "deletedAt": null,
+        "userId": "seller-of-equipment-5",
+        "title": "شيول كاتربيلر 950",
+        "equipmentType": "LOADER",
+        "dealType": "SALE",
+        "make": "CAT",
+        "model": "950",
+        "year": 2012,
+        "condition": "USED",
+        "capacity": null,
+        "power": null,
+        "weight": null,
+        "hoursUsed": 8000,
+        "price": 25000,
+        "withOperator": false,
+        "deliveryAvailable": true,
+        "budgetMin": null,
+        "budgetMax": null,
+        "rentalDuration": null,
+        "startDate": null,
+        "endDate": null,
+        "quantity": null,
+        "siteDetails": null,
+        "governorateRef": {
+          "id": 1,
+          "nameAr": "مسقط",
+          "nameEn": "Muscat",
+          "isActive": true
+        },
+        "wilayaRef": {
+          "id": 11,
+          "nameAr": "بوشر",
+          "nameEn": "Bawshar",
+          "isActive": true,
+          "governorateId": 1,
+          "latitude": 23.55,
+          "longitude": 58.4
+        },
+        "user": {
+          "id": "seller-of-equipment-5",
+          "username": "user-equipment-5",
+          "displayName": "سالم",
+          "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+          "isVerified": true,
+          "governorate": "مسقط",
+          "createdAt": "2025-01-01T00:00:00.000Z"
+        },
+        "images": [
+          {
+            "id": "img-equipment-5",
+            "url": "https://res.cloudinary.com/demo/image/upload/v1/equipment-5.jpg",
+            "order": 0
+          }
+        ],
+        "_count": {
+          "images": 4
+        },
+        "isOwn": false,
+        "isFavorite": false
+      }
+    },
+    {
+      "key": "PART:parts-3",
+      "kind": "card",
+      "layout": "small",
+      "entityType": "PART",
+      "id": "parts-3",
+      "card": {
+        "id": "parts-3",
+        "slug": "slug-parts-3",
+        "currency": "OMR",
+        "governorateId": 1,
+        "wilayaId": 11,
+        "whatsappEnabled": true,
+        "status": "ACTIVE",
+        "hiddenByOwnerStatus": false,
+        "hiddenByModeration": false,
+        "viewCount": 12,
+        "createdAt": "2026-12-08T12:00:00.000Z",
+        "updatedAt": "2026-12-08T12:00:00.000Z",
+        "governorate": "مسقط",
+        "city": "بوشر",
+        "isPriceNegotiable": true,
+        "version": 1,
+        "deletedAt": null,
+        "sellerId": "seller-of-parts-3",
+        "title": "مضخة ماء كامري",
+        "partCategory": "ENGINE",
+        "dealType": "SALE",
+        "condition": "NEW",
+        "partNumber": "PN-16100",
+        "compatibleMakes": [
+          "Toyota"
+        ],
+        "compatibleModels": [
+          "Camry"
+        ],
+        "compatibleVehicleTypes": [
+          "CAR"
+        ],
+        "yearFrom": 2015,
+        "yearTo": 2020,
+        "isOriginal": true,
+        "price": 40,
+        "hasWarranty": true,
+        "warrantyDuration": "6 أشهر",
+        "quantity": "2",
+        "governorateRef": {
+          "id": 1,
+          "nameAr": "مسقط",
+          "nameEn": "Muscat",
+          "isActive": true
+        },
+        "wilayaRef": {
+          "id": 11,
+          "nameAr": "بوشر",
+          "nameEn": "Bawshar",
+          "isActive": true,
+          "governorateId": 1,
+          "latitude": 23.55,
+          "longitude": 58.4
+        },
+        "seller": {
+          "id": "seller-of-parts-3",
+          "username": "user-parts-3",
+          "displayName": "سالم",
+          "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+          "isVerified": true,
+          "governorate": "مسقط",
+          "createdAt": "2025-01-01T00:00:00.000Z"
+        },
+        "images": [
+          {
+            "id": "img-parts-3",
+            "url": "https://res.cloudinary.com/demo/image/upload/v1/parts-3.jpg",
+            "order": 0
+          }
+        ],
+        "_count": {
+          "images": 1
+        },
+        "isOwn": false,
+        "isFavorite": false
+      }
+    },
+    {
+      "key": "EQUIPMENT:equipment-6",
+      "kind": "card",
+      "layout": "large",
+      "entityType": "EQUIPMENT",
+      "id": "equipment-6",
+      "card": {
+        "id": "equipment-6",
+        "slug": "slug-equipment-6",
+        "currency": "OMR",
+        "governorateId": 1,
+        "wilayaId": 11,
+        "whatsappEnabled": true,
+        "status": "ACTIVE",
+        "hiddenByOwnerStatus": false,
+        "hiddenByModeration": false,
+        "viewCount": 12,
+        "createdAt": "2026-12-08T12:00:00.000Z",
+        "updatedAt": "2026-12-08T12:00:00.000Z",
+        "governorate": "مسقط",
+        "city": "بوشر",
+        "dailyPrice": null,
+        "monthlyPrice": null,
+        "isPremium": false,
+        "featuredUntil": null,
+        "isPriceNegotiable": true,
+        "features": [
+          "كاميرا خلفية",
+          "مكيف"
+        ],
+        "version": 1,
+        "deletedAt": null,
+        "userId": "seller-of-equipment-6",
+        "title": "شيول كاتربيلر 950",
+        "equipmentType": "LOADER",
+        "dealType": "SALE",
+        "make": "CAT",
+        "model": "950",
+        "year": 2012,
+        "condition": "USED",
+        "capacity": null,
+        "power": null,
+        "weight": null,
+        "hoursUsed": 8000,
+        "price": 25000,
+        "withOperator": false,
+        "deliveryAvailable": true,
+        "budgetMin": null,
+        "budgetMax": null,
+        "rentalDuration": null,
+        "startDate": null,
+        "endDate": null,
+        "quantity": null,
+        "siteDetails": null,
+        "governorateRef": {
+          "id": 1,
+          "nameAr": "مسقط",
+          "nameEn": "Muscat",
+          "isActive": true
+        },
+        "wilayaRef": {
+          "id": 11,
+          "nameAr": "بوشر",
+          "nameEn": "Bawshar",
+          "isActive": true,
+          "governorateId": 1,
+          "latitude": 23.55,
+          "longitude": 58.4
+        },
+        "user": {
+          "id": "seller-of-equipment-6",
+          "username": "user-equipment-6",
+          "displayName": "سالم",
+          "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+          "isVerified": true,
+          "governorate": "مسقط",
+          "createdAt": "2025-01-01T00:00:00.000Z"
+        },
+        "images": [
+          {
+            "id": "img-equipment-6",
+            "url": "https://res.cloudinary.com/demo/image/upload/v1/equipment-6.jpg",
+            "order": 0
+          }
+        ],
+        "_count": {
+          "images": 4
+        },
+        "isOwn": false,
+        "isFavorite": false
+      }
+    },
+    {
+      "key": "PART:parts-4",
+      "kind": "card",
+      "layout": "small",
+      "entityType": "PART",
+      "id": "parts-4",
+      "card": {
+        "id": "parts-4",
+        "slug": "slug-parts-4",
+        "currency": "OMR",
+        "governorateId": 1,
+        "wilayaId": 11,
+        "whatsappEnabled": true,
+        "status": "ACTIVE",
+        "hiddenByOwnerStatus": false,
+        "hiddenByModeration": false,
+        "viewCount": 12,
+        "createdAt": "2026-12-08T12:00:00.000Z",
+        "updatedAt": "2026-12-08T12:00:00.000Z",
+        "governorate": "مسقط",
+        "city": "بوشر",
+        "isPriceNegotiable": true,
+        "version": 1,
+        "deletedAt": null,
+        "sellerId": "seller-of-parts-4",
+        "title": "مضخة ماء كامري",
+        "partCategory": "ENGINE",
+        "dealType": "SALE",
+        "condition": "NEW",
+        "partNumber": "PN-16100",
+        "compatibleMakes": [
+          "Toyota"
+        ],
+        "compatibleModels": [
+          "Camry"
+        ],
+        "compatibleVehicleTypes": [
+          "CAR"
+        ],
+        "yearFrom": 2015,
+        "yearTo": 2020,
+        "isOriginal": true,
+        "price": 40,
+        "hasWarranty": true,
+        "warrantyDuration": "6 أشهر",
+        "quantity": "2",
+        "governorateRef": {
+          "id": 1,
+          "nameAr": "مسقط",
+          "nameEn": "Muscat",
+          "isActive": true
+        },
+        "wilayaRef": {
+          "id": 11,
+          "nameAr": "بوشر",
+          "nameEn": "Bawshar",
+          "isActive": true,
+          "governorateId": 1,
+          "latitude": 23.55,
+          "longitude": 58.4
+        },
+        "seller": {
+          "id": "seller-of-parts-4",
+          "username": "user-parts-4",
+          "displayName": "سالم",
+          "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+          "isVerified": true,
+          "governorate": "مسقط",
+          "createdAt": "2025-01-01T00:00:00.000Z"
+        },
+        "images": [
+          {
+            "id": "img-parts-4",
+            "url": "https://res.cloudinary.com/demo/image/upload/v1/parts-4.jpg",
+            "order": 0
+          }
+        ],
+        "_count": {
+          "images": 1
+        },
+        "isOwn": false,
+        "isFavorite": false
+      }
+    },
+    {
+      "key": "EQUIPMENT:equipment-7",
+      "kind": "card",
+      "layout": "small",
+      "entityType": "EQUIPMENT",
+      "id": "equipment-7",
+      "card": {
+        "id": "equipment-7",
+        "slug": "slug-equipment-7",
+        "currency": "OMR",
+        "governorateId": 1,
+        "wilayaId": 11,
+        "whatsappEnabled": true,
+        "status": "ACTIVE",
+        "hiddenByOwnerStatus": false,
+        "hiddenByModeration": false,
+        "viewCount": 12,
+        "createdAt": "2026-12-08T12:00:00.000Z",
+        "updatedAt": "2026-12-08T12:00:00.000Z",
+        "governorate": "مسقط",
+        "city": "بوشر",
+        "dailyPrice": null,
+        "monthlyPrice": null,
+        "isPremium": false,
+        "featuredUntil": null,
+        "isPriceNegotiable": true,
+        "features": [
+          "كاميرا خلفية",
+          "مكيف"
+        ],
+        "version": 1,
+        "deletedAt": null,
+        "userId": "seller-of-equipment-7",
+        "title": "شيول كاتربيلر 950",
+        "equipmentType": "LOADER",
+        "dealType": "SALE",
+        "make": "CAT",
+        "model": "950",
+        "year": 2012,
+        "condition": "USED",
+        "capacity": null,
+        "power": null,
+        "weight": null,
+        "hoursUsed": 8000,
+        "price": 25000,
+        "withOperator": false,
+        "deliveryAvailable": true,
+        "budgetMin": null,
+        "budgetMax": null,
+        "rentalDuration": null,
+        "startDate": null,
+        "endDate": null,
+        "quantity": null,
+        "siteDetails": null,
+        "governorateRef": {
+          "id": 1,
+          "nameAr": "مسقط",
+          "nameEn": "Muscat",
+          "isActive": true
+        },
+        "wilayaRef": {
+          "id": 11,
+          "nameAr": "بوشر",
+          "nameEn": "Bawshar",
+          "isActive": true,
+          "governorateId": 1,
+          "latitude": 23.55,
+          "longitude": 58.4
+        },
+        "user": {
+          "id": "seller-of-equipment-7",
+          "username": "user-equipment-7",
+          "displayName": "سالم",
+          "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+          "isVerified": true,
+          "governorate": "مسقط",
+          "createdAt": "2025-01-01T00:00:00.000Z"
+        },
+        "images": [
+          {
+            "id": "img-equipment-7",
+            "url": "https://res.cloudinary.com/demo/image/upload/v1/equipment-7.jpg",
+            "order": 0
+          }
+        ],
+        "_count": {
+          "images": 4
+        },
+        "isOwn": false,
+        "isFavorite": false
+      }
+    },
+    {
+      "key": "PART:parts-5",
+      "kind": "card",
+      "layout": "small",
+      "entityType": "PART",
+      "id": "parts-5",
+      "card": {
+        "id": "parts-5",
+        "slug": "slug-parts-5",
+        "currency": "OMR",
+        "governorateId": 1,
+        "wilayaId": 11,
+        "whatsappEnabled": true,
+        "status": "ACTIVE",
+        "hiddenByOwnerStatus": false,
+        "hiddenByModeration": false,
+        "viewCount": 12,
+        "createdAt": "2026-12-08T12:00:00.000Z",
+        "updatedAt": "2026-12-08T12:00:00.000Z",
+        "governorate": "مسقط",
+        "city": "بوشر",
+        "isPriceNegotiable": true,
+        "version": 1,
+        "deletedAt": null,
+        "sellerId": "seller-of-parts-5",
+        "title": "مضخة ماء كامري",
+        "partCategory": "ENGINE",
+        "dealType": "SALE",
+        "condition": "NEW",
+        "partNumber": "PN-16100",
+        "compatibleMakes": [
+          "Toyota"
+        ],
+        "compatibleModels": [
+          "Camry"
+        ],
+        "compatibleVehicleTypes": [
+          "CAR"
+        ],
+        "yearFrom": 2015,
+        "yearTo": 2020,
+        "isOriginal": true,
+        "price": 40,
+        "hasWarranty": true,
+        "warrantyDuration": "6 أشهر",
+        "quantity": "2",
+        "governorateRef": {
+          "id": 1,
+          "nameAr": "مسقط",
+          "nameEn": "Muscat",
+          "isActive": true
+        },
+        "wilayaRef": {
+          "id": 11,
+          "nameAr": "بوشر",
+          "nameEn": "Bawshar",
+          "isActive": true,
+          "governorateId": 1,
+          "latitude": 23.55,
+          "longitude": 58.4
+        },
+        "seller": {
+          "id": "seller-of-parts-5",
+          "username": "user-parts-5",
+          "displayName": "سالم",
+          "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+          "isVerified": true,
+          "governorate": "مسقط",
+          "createdAt": "2025-01-01T00:00:00.000Z"
+        },
+        "images": [
+          {
+            "id": "img-parts-5",
+            "url": "https://res.cloudinary.com/demo/image/upload/v1/parts-5.jpg",
+            "order": 0
+          }
+        ],
+        "_count": {
+          "images": 1
+        },
+        "isOwn": false,
+        "isFavorite": false
+      }
+    },
+    {
+      "key": "EQUIPMENT:equipment-8",
+      "kind": "card",
+      "layout": "small",
+      "entityType": "EQUIPMENT",
+      "id": "equipment-8",
+      "card": {
+        "id": "equipment-8",
+        "slug": "slug-equipment-8",
+        "currency": "OMR",
+        "governorateId": 1,
+        "wilayaId": 11,
+        "whatsappEnabled": true,
+        "status": "ACTIVE",
+        "hiddenByOwnerStatus": false,
+        "hiddenByModeration": false,
+        "viewCount": 12,
+        "createdAt": "2026-12-08T12:00:00.000Z",
+        "updatedAt": "2026-12-08T12:00:00.000Z",
+        "governorate": "مسقط",
+        "city": "بوشر",
+        "dailyPrice": null,
+        "monthlyPrice": null,
+        "isPremium": false,
+        "featuredUntil": null,
+        "isPriceNegotiable": true,
+        "features": [
+          "كاميرا خلفية",
+          "مكيف"
+        ],
+        "version": 1,
+        "deletedAt": null,
+        "userId": "seller-of-equipment-8",
+        "title": "شيول كاتربيلر 950",
+        "equipmentType": "LOADER",
+        "dealType": "SALE",
+        "make": "CAT",
+        "model": "950",
+        "year": 2012,
+        "condition": "USED",
+        "capacity": null,
+        "power": null,
+        "weight": null,
+        "hoursUsed": 8000,
+        "price": 25000,
+        "withOperator": false,
+        "deliveryAvailable": true,
+        "budgetMin": null,
+        "budgetMax": null,
+        "rentalDuration": null,
+        "startDate": null,
+        "endDate": null,
+        "quantity": null,
+        "siteDetails": null,
+        "governorateRef": {
+          "id": 1,
+          "nameAr": "مسقط",
+          "nameEn": "Muscat",
+          "isActive": true
+        },
+        "wilayaRef": {
+          "id": 11,
+          "nameAr": "بوشر",
+          "nameEn": "Bawshar",
+          "isActive": true,
+          "governorateId": 1,
+          "latitude": 23.55,
+          "longitude": 58.4
+        },
+        "user": {
+          "id": "seller-of-equipment-8",
+          "username": "user-equipment-8",
+          "displayName": "سالم",
+          "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+          "isVerified": true,
+          "governorate": "مسقط",
+          "createdAt": "2025-01-01T00:00:00.000Z"
+        },
+        "images": [
+          {
+            "id": "img-equipment-8",
+            "url": "https://res.cloudinary.com/demo/image/upload/v1/equipment-8.jpg",
+            "order": 0
+          }
+        ],
+        "_count": {
+          "images": 4
+        },
+        "isOwn": false,
+        "isFavorite": false
+      }
+    }
+  ],
+  "nextCursor": "eyJ2IjoxLCJrIjoicyIsImkiOiJzZXNzaW9uXzAwMDAwMDAwMDAwMSIsImMiOiJhbGwiLCJvIjoyMH0",
+  "hasMore": true
+}

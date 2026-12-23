@@ -1,0 +1,229 @@
+{
+  "contractVersion": 2,
+  "sessionId": "session_000000000001",
+  "generatedAt": "2026-12-13T12:00:00.000Z",
+  "section": "operators",
+  "personalized": false,
+  "location": {
+    "source": "profile",
+    "governorateId": 1,
+    "governorateName": "مسقط",
+    "wilayaId": null,
+    "wilayaName": null
+  },
+  "modules": null,
+  "items": [
+    {
+      "key": "OPERATOR:operators-1",
+      "kind": "card",
+      "layout": "small",
+      "entityType": "OPERATOR",
+      "id": "operators-1",
+      "card": {
+        "id": "operators-1",
+        "slug": "slug-operators-1",
+        "currency": "OMR",
+        "governorateId": 1,
+        "wilayaId": 11,
+        "whatsappEnabled": true,
+        "status": "ACTIVE",
+        "hiddenByOwnerStatus": false,
+        "hiddenByModeration": false,
+        "viewCount": 12,
+        "createdAt": "2026-12-08T12:00:00.000Z",
+        "updatedAt": "2026-12-08T12:00:00.000Z",
+        "governorate": "مسقط",
+        "city": "بوشر",
+        "isPriceNegotiable": true,
+        "userId": "seller-of-operators-1",
+        "title": "سائق معدات ثقيلة",
+        "operatorType": "OPERATOR",
+        "specializations": [
+          "حفر"
+        ],
+        "experienceYears": 7,
+        "equipmentTypes": [
+          "EXCAVATOR"
+        ],
+        "certifications": [
+          "HEAVY_LICENSE"
+        ],
+        "dailyRate": 25,
+        "hourlyRate": null,
+        "isAvailableForWork": true,
+        "profileImageUrl": "https://res.cloudinary.com/demo/image/upload/v1/operators-1.jpg",
+        "governorateRef": {
+          "id": 1,
+          "nameAr": "مسقط",
+          "nameEn": "Muscat",
+          "isActive": true
+        },
+        "wilayaRef": {
+          "id": 11,
+          "nameAr": "بوشر",
+          "nameEn": "Bawshar",
+          "isActive": true,
+          "governorateId": 1,
+          "latitude": 23.55,
+          "longitude": 58.4
+        },
+        "user": {
+          "id": "seller-of-operators-1",
+          "username": "user-operators-1",
+          "displayName": "سالم",
+          "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+          "isVerified": true,
+          "governorate": "مسقط",
+          "createdAt": "2025-01-01T00:00:00.000Z"
+        },
+        "isOnline": true,
+        "averageRating": 4.8,
+        "reviewCount": 12,
+        "isOwn": false,
+        "isFavorite": false
+      }
+    },
+    {
+      "key": "OPERATOR:operators-2",
+      "kind": "card",
+      "layout": "small",
+      "entityType": "OPERATOR",
+      "id": "operators-2",
+      "card": {
+        "id": "operators-2",
+        "slug": "slug-operators-2",
+        "currency": "OMR",
+        "governorateId": 1,
+        "wilayaId": 11,
+        "whatsappEnabled": true,
+        "status": "ACTIVE",
+        "hiddenByOwnerStatus": false,
+        "hiddenByModeration": false,
+        "viewCount": 12,
+        "createdAt": "2026-12-08T12:00:00.000Z",
+        "updatedAt": "2026-12-08T12:00:00.000Z",
+        "governorate": "مسقط",
+        "city": "بوشر",
+        "isPriceNegotiable": true,
+        "userId": "seller-of-operators-2",
+        "title": "سائق معدات ثقيلة",
+        "operatorType": "OPERATOR",
+        "specializations": [
+          "حفر"
+        ],
+        "experienceYears": 7,
+        "equipmentTypes": [
+          "EXCAVATOR"
+        ],
+        "certifications": [
+          "HEAVY_LICENSE"
+        ],
+        "dailyRate": 25,
+        "hourlyRate": null,
+        "isAvailableForWork": true,
+        "profileImageUrl": "https://res.cloudinary.com/demo/image/upload/v1/operators-2.jpg",
+        "governorateRef": {
+          "id": 1,
+          "nameAr": "مسقط",
+          "nameEn": "Muscat",
+          "isActive": true
+        },
+        "wilayaRef": {
+          "id": 11,
+          "nameAr": "بوشر",
+          "nameEn": "Bawshar",
+          "isActive": true,
+          "governorateId": 1,
+          "latitude": 23.55,
+          "longitude": 58.4
+        },
+        "user": {
+          "id": "seller-of-operators-2",
+          "username": "user-operators-2",
+          "displayName": "سالم",
+          "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+          "isVerified": true,
+          "governorate": "مسقط",
+          "createdAt": "2025-01-01T00:00:00.000Z"
+        },
+        "isOnline": false,
+        "averageRating": null,
+        "reviewCount": 0,
+        "isOwn": false,
+        "isFavorite": false
+      }
+    },
+    {
+      "key": "OPERATOR:operators-3",
+      "kind": "card",
+      "layout": "small",
+      "entityType": "OPERATOR",
+      "id": "operators-3",
+      "card": {
+        "id": "operators-3",
+        "slug": "slug-operators-3",
+        "currency": "OMR",
+        "governorateId": 1,
+        "wilayaId": 11,
+        "whatsappEnabled": true,
+        "status": "ACTIVE",
+        "hiddenByOwnerStatus": false,
+        "hiddenByModeration": false,
+        "viewCount": 12,
+        "createdAt": "2026-12-08T12:00:00.000Z",
+        "updatedAt": "2026-12-08T12:00:00.000Z",
+        "governorate": "مسقط",
+        "city": "بوشر",
+        "isPriceNegotiable": true,
+        "userId": "seller-of-operators-3",
+        "title": "سائق معدات ثقيلة",
+        "operatorType": "OPERATOR",
+        "specializations": [
+          "حفر"
+        ],
+        "experienceYears": 7,
+        "equipmentTypes": [
+          "EXCAVATOR"
+        ],
+        "certifications": [
+          "HEAVY_LICENSE"
+        ],
+        "dailyRate": 25,
+        "hourlyRate": null,
+        "isAvailableForWork": true,
+        "profileImageUrl": "https://res.cloudinary.com/demo/image/upload/v1/operators-3.jpg",
+        "governorateRef": {
+          "id": 1,
+          "nameAr": "مسقط",
+          "nameEn": "Muscat",
+          "isActive": true
+        },
+        "wilayaRef": {
+          "id": 11,
+          "nameAr": "بوشر",
+          "nameEn": "Bawshar",
+          "isActive": true,
+          "governorateId": 1,
+          "latitude": 23.55,
+          "longitude": 58.4
+        },
+        "user": {
+          "id": "seller-of-operators-3",
+          "username": "user-operators-3",
+          "displayName": "سالم",
+          "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+          "isVerified": true,
+          "governorate": "مسقط",
+          "createdAt": "2025-01-01T00:00:00.000Z"
+        },
+        "isOnline": false,
+        "averageRating": null,
+        "reviewCount": 0,
+        "isOwn": false,
+        "isFavorite": false
+      }
+    }
+  ],
+  "nextCursor": null,
+  "hasMore": false
+}

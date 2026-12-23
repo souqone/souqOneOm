@@ -1,0 +1,279 @@
+{
+  "contractVersion": 2,
+  "sessionId": "session_000000000001",
+  "generatedAt": "2026-12-13T12:00:00.000Z",
+  "section": "all",
+  "personalized": false,
+  "location": {
+    "source": "profile",
+    "governorateId": 1,
+    "governorateName": "مسقط",
+    "wilayaId": null,
+    "wilayaName": null
+  },
+  "modules": null,
+  "items": [
+    {
+      "key": "PART:parts-6",
+      "kind": "card",
+      "layout": "small",
+      "entityType": "PART",
+      "id": "parts-6",
+      "card": {
+        "id": "parts-6",
+        "slug": "slug-parts-6",
+        "currency": "OMR",
+        "governorateId": 1,
+        "wilayaId": 11,
+        "whatsappEnabled": true,
+        "status": "ACTIVE",
+        "hiddenByOwnerStatus": false,
+        "hiddenByModeration": false,
+        "viewCount": 12,
+        "createdAt": "2026-12-08T12:00:00.000Z",
+        "updatedAt": "2026-12-08T12:00:00.000Z",
+        "governorate": "مسقط",
+        "city": "بوشر",
+        "isPriceNegotiable": true,
+        "version": 1,
+        "deletedAt": null,
+        "sellerId": "seller-of-parts-6",
+        "title": "مضخة ماء كامري",
+        "partCategory": "ENGINE",
+        "dealType": "SALE",
+        "condition": "NEW",
+        "partNumber": "PN-16100",
+        "compatibleMakes": [
+          "Toyota"
+        ],
+        "compatibleModels": [
+          "Camry"
+        ],
+        "compatibleVehicleTypes": [
+          "CAR"
+        ],
+        "yearFrom": 2015,
+        "yearTo": 2020,
+        "isOriginal": true,
+        "price": 40,
+        "hasWarranty": true,
+        "warrantyDuration": "6 أشهر",
+        "quantity": "2",
+        "governorateRef": {
+          "id": 1,
+          "nameAr": "مسقط",
+          "nameEn": "Muscat",
+          "isActive": true
+        },
+        "wilayaRef": {
+          "id": 11,
+          "nameAr": "بوشر",
+          "nameEn": "Bawshar",
+          "isActive": true,
+          "governorateId": 1,
+          "latitude": 23.55,
+          "longitude": 58.4
+        },
+        "seller": {
+          "id": "seller-of-parts-6",
+          "username": "user-parts-6",
+          "displayName": "سالم",
+          "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+          "isVerified": true,
+          "governorate": "مسقط",
+          "createdAt": "2025-01-01T00:00:00.000Z"
+        },
+        "images": [
+          {
+            "id": "img-parts-6",
+            "url": "https://res.cloudinary.com/demo/image/upload/v1/parts-6.jpg",
+            "order": 0
+          }
+        ],
+        "_count": {
+          "images": 1
+        },
+        "isOwn": false,
+        "isFavorite": false
+      }
+    },
+    {
+      "key": "EQUIPMENT:equipment-9",
+      "kind": "card",
+      "layout": "small",
+      "entityType": "EQUIPMENT",
+      "id": "equipment-9",
+      "card": {
+        "id": "equipment-9",
+        "slug": "slug-equipment-9",
+        "currency": "OMR",
+        "governorateId": 1,
+        "wilayaId": 11,
+        "whatsappEnabled": true,
+        "status": "ACTIVE",
+        "hiddenByOwnerStatus": false,
+        "hiddenByModeration": false,
+        "viewCount": 12,
+        "createdAt": "2026-12-08T12:00:00.000Z",
+        "updatedAt": "2026-12-08T12:00:00.000Z",
+        "governorate": "مسقط",
+        "city": "بوشر",
+        "dailyPrice": null,
+        "monthlyPrice": null,
+        "isPremium": false,
+        "featuredUntil": null,
+        "isPriceNegotiable": true,
+        "features": [
+          "كاميرا خلفية",
+          "مكيف"
+        ],
+        "version": 1,
+        "deletedAt": null,
+        "userId": "seller-of-equipment-9",
+        "title": "شيول كاتربيلر 950",
+        "equipmentType": "LOADER",
+        "dealType": "SALE",
+        "make": "CAT",
+        "model": "950",
+        "year": 2012,
+        "condition": "USED",
+        "capacity": null,
+        "power": null,
+        "weight": null,
+        "hoursUsed": 8000,
+        "price": 25000,
+        "withOperator": false,
+        "deliveryAvailable": true,
+        "budgetMin": null,
+        "budgetMax": null,
+        "rentalDuration": null,
+        "startDate": null,
+        "endDate": null,
+        "quantity": null,
+        "siteDetails": null,
+        "governorateRef": {
+          "id": 1,
+          "nameAr": "مسقط",
+          "nameEn": "Muscat",
+          "isActive": true
+        },
+        "wilayaRef": {
+          "id": 11,
+          "nameAr": "بوشر",
+          "nameEn": "Bawshar",
+          "isActive": true,
+          "governorateId": 1,
+          "latitude": 23.55,
+          "longitude": 58.4
+        },
+        "user": {
+          "id": "seller-of-equipment-9",
+          "username": "user-equipment-9",
+          "displayName": "سالم",
+          "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+          "isVerified": true,
+          "governorate": "مسقط",
+          "createdAt": "2025-01-01T00:00:00.000Z"
+        },
+        "images": [
+          {
+            "id": "img-equipment-9",
+            "url": "https://res.cloudinary.com/demo/image/upload/v1/equipment-9.jpg",
+            "order": 0
+          }
+        ],
+        "_count": {
+          "images": 4
+        },
+        "isOwn": false,
+        "isFavorite": false
+      }
+    },
+    {
+      "key": "PART:parts-7",
+      "kind": "card",
+      "layout": "small",
+      "entityType": "PART",
+      "id": "parts-7",
+      "card": {
+        "id": "parts-7",
+        "slug": "slug-parts-7",
+        "currency": "OMR",
+        "governorateId": 1,
+        "wilayaId": 11,
+        "whatsappEnabled": true,
+        "status": "ACTIVE",
+        "hiddenByOwnerStatus": false,
+        "hiddenByModeration": false,
+        "viewCount": 12,
+        "createdAt": "2026-12-08T12:00:00.000Z",
+        "updatedAt": "2026-12-08T12:00:00.000Z",
+        "governorate": "مسقط",
+        "city": "بوشر",
+        "isPriceNegotiable": true,
+        "version": 1,
+        "deletedAt": null,
+        "sellerId": "seller-of-parts-7",
+        "title": "مضخة ماء كامري",
+        "partCategory": "ENGINE",
+        "dealType": "SALE",
+        "condition": "NEW",
+        "partNumber": "PN-16100",
+        "compatibleMakes": [
+          "Toyota"
+        ],
+        "compatibleModels": [
+          "Camry"
+        ],
+        "compatibleVehicleTypes": [
+          "CAR"
+        ],
+        "yearFrom": 2015,
+        "yearTo": 2020,
+        "isOriginal": true,
+        "price": 40,
+        "hasWarranty": true,
+        "warrantyDuration": "6 أشهر",
+        "quantity": "2",
+        "governorateRef": {
+          "id": 1,
+          "nameAr": "مسقط",
+          "nameEn": "Muscat",
+          "isActive": true
+        },
+        "wilayaRef": {
+          "id": 11,
+          "nameAr": "بوشر",
+          "nameEn": "Bawshar",
+          "isActive": true,
+          "governorateId": 1,
+          "latitude": 23.55,
+          "longitude": 58.4
+        },
+        "seller": {
+          "id": "seller-of-parts-7",
+          "username": "user-parts-7",
+          "displayName": "سالم",
+          "avatarUrl": "https://res.cloudinary.com/demo/image/upload/w_96,f_auto,q_auto/v1/avatar.jpg",
+          "isVerified": true,
+          "governorate": "مسقط",
+          "createdAt": "2025-01-01T00:00:00.000Z"
+        },
+        "images": [
+          {
+            "id": "img-parts-7",
+            "url": "https://res.cloudinary.com/demo/image/upload/v1/parts-7.jpg",
+            "order": 0
+          }
+        ],
+        "_count": {
+          "images": 1
+        },
+        "isOwn": false,
+        "isFavorite": false
+      }
+    }
+  ],
+  "nextCursor": null,
+  "hasMore": false
+}
