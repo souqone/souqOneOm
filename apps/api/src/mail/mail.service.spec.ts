@@ -1,20 +1,15 @@
 import { Logger } from '@nestjs/common';
+import * as nodemailer from 'nodemailer';
+import type { Transporter } from 'nodemailer';
 import { MailService } from './mail.service';
-
-const mockSendMail = jest.fn();
-const mockCreateTransport = jest.fn().mockReturnValue({
-  sendMail: mockSendMail,
-});
-
-jest.mock('nodemailer', () => ({
-  createTransport: (...args: any[]) => mockCreateTransport(...args),
-}));
 
 describe('MailService', () => {
   const originalEnv = process.env;
   let loggerLogSpy: jest.SpyInstance;
   let loggerWarnSpy: jest.SpyInstance;
   let loggerErrorSpy: jest.SpyInstance;
+  let createTransportSpy: jest.SpyInstance;
+  let sendMailSpy: jest.SpyInstance;
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -28,6 +23,12 @@ describe('MailService', () => {
     delete process.env.MAIL_FROM;
     delete process.env.MAIL_REPLY_TO;
 
+    const jsonTransport: Transporter = nodemailer.createTransport({ jsonTransport: true });
+    createTransportSpy = jest
+      .spyOn(nodemailer, 'createTransport')
+      .mockImplementation(() => jsonTransport);
+    sendMailSpy = jest.spyOn(jsonTransport, 'sendMail');
+
     loggerLogSpy = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
     loggerWarnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
     loggerErrorSpy = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
@@ -38,26 +39,32 @@ describe('MailService', () => {
     jest.restoreAllMocks();
   });
 
-  it('should initialize transporter with correct credentials and defaults', () => {
-    new MailService();
+  it.each([
+    { port: '465', expectedPort: 465, expectedSecure: true },
+    { port: '587', expectedPort: 587, expectedSecure: false },
+  ])(
+    'should initialize transporter with correct credentials and secure=$expectedSecure for MAIL_PORT=$port',
+    ({ port, expectedPort, expectedSecure }) => {
+      process.env.MAIL_PORT = port;
+      new MailService();
 
-    expect(mockCreateTransport).toHaveBeenCalledWith({
-      host: 'smtp.resend.com',
-      port: 465,
-      secure: true,
-      auth: { user: 'resend', pass: 'test-pass' },
-    });
-  });
+      expect(createTransportSpy).toHaveBeenCalledWith({
+        host: 'smtp.resend.com',
+        port: expectedPort,
+        secure: expectedSecure,
+        auth: { user: 'resend', pass: 'test-pass' },
+      });
+    },
+  );
 
   it('should send verification email with default sender and replyTo', async () => {
-    mockSendMail.mockResolvedValueOnce({ messageId: 'msg-1' });
     const service = new MailService();
     const testCode = '654321';
 
     await service.sendVerificationEmail('test@example.com', testCode);
 
-    expect(mockSendMail).toHaveBeenCalledTimes(1);
-    const callArgs = mockSendMail.mock.calls[0][0];
+    expect(sendMailSpy).toHaveBeenCalledTimes(1);
+    const callArgs = sendMailSpy.mock.calls[0][0];
 
     expect(callArgs.from).toBe('"SouqOne" <noreply@mail.souqoneom.com>');
     expect(callArgs.to).toBe('test@example.com');
@@ -67,18 +74,29 @@ describe('MailService', () => {
     expect(typeof callArgs.text).toBe('string');
     expect(callArgs.html).toContain(testCode);
     expect(callArgs.text).toContain(testCode);
+
+    const transportResult = await sendMailSpy.mock.results[0].value;
+    const parsedMessage = JSON.parse(transportResult.message);
+    expect(parsedMessage.from).toEqual({
+      name: 'SouqOne',
+      address: 'noreply@mail.souqoneom.com',
+    });
+    expect(parsedMessage.to).toEqual([{ address: 'test@example.com', name: '' }]);
+    expect(parsedMessage.replyTo).toEqual([{ address: 'support@souqoneom.com', name: '' }]);
+    expect(parsedMessage.subject).toBe('رمز التحقق من البريد الإلكتروني — SouqOne');
+    expect(parsedMessage.html).toBe(callArgs.html);
+    expect(parsedMessage.text).toBe(callArgs.text);
   });
 
   it('should honor custom MAIL_FROM and MAIL_REPLY_TO', async () => {
     process.env.MAIL_FROM = 'alerts@mail.souqoneom.com';
     process.env.MAIL_REPLY_TO = 'help@souqoneom.com';
-    mockSendMail.mockResolvedValueOnce({ messageId: 'msg-2' });
 
     const service = new MailService();
     await service.sendPasswordResetEmail('reset@example.com', '123456');
 
-    expect(mockSendMail).toHaveBeenCalledTimes(1);
-    const callArgs = mockSendMail.mock.calls[0][0];
+    expect(sendMailSpy).toHaveBeenCalledTimes(1);
+    const callArgs = sendMailSpy.mock.calls[0][0];
 
     expect(callArgs.from).toBe('"SouqOne" <alerts@mail.souqoneom.com>');
     expect(callArgs.to).toBe('reset@example.com');
@@ -90,7 +108,7 @@ describe('MailService', () => {
 
   it('should rethrow errors when sendMail fails and never log secret code', async () => {
     const error = new Error('SMTP connection timeout');
-    mockSendMail.mockRejectedValueOnce(error);
+    sendMailSpy.mockRejectedValueOnce(error);
     const service = new MailService();
     const secretCode = '987654';
 
@@ -119,7 +137,7 @@ describe('MailService', () => {
     const service = new MailService();
     await service.sendVerificationEmail('dev@example.com', '112233');
 
-    expect(mockSendMail).not.toHaveBeenCalled();
+    expect(sendMailSpy).not.toHaveBeenCalled();
     expect(loggerWarnSpy).toHaveBeenCalledWith(
       expect.stringContaining('[DEV] Email to d***@example.com'),
     );
@@ -132,13 +150,12 @@ describe('MailService', () => {
     const fixedDate = new Date('2026-10-23T12:00:00Z');
 
     it('should send deletion request email with Oman formatted date and cancellation guidance', async () => {
-      mockSendMail.mockResolvedValueOnce({ messageId: 'msg-del-req' });
       const service = new MailService();
 
       await service.sendDeletionRequestEmail('user@example.com', fixedDate, 'أحمد العماني');
 
-      expect(mockSendMail).toHaveBeenCalledTimes(1);
-      const callArgs = mockSendMail.mock.calls[0][0];
+      expect(sendMailSpy).toHaveBeenCalledTimes(1);
+      const callArgs = sendMailSpy.mock.calls[0][0];
 
       expect(callArgs.to).toBe('user@example.com');
       expect(callArgs.from).toBe('"SouqOne" <noreply@mail.souqoneom.com>');
@@ -151,7 +168,7 @@ describe('MailService', () => {
     });
 
     it('should be fail-safe when sendDeletionRequestEmail fails (warns, does not throw)', async () => {
-      mockSendMail.mockRejectedValueOnce(new Error('SMTP connection dropped'));
+      sendMailSpy.mockRejectedValueOnce(new Error('SMTP connection dropped'));
       const service = new MailService();
 
       await expect(
@@ -164,13 +181,12 @@ describe('MailService', () => {
     });
 
     it('should send deletion cancelled email with restored listings notice', async () => {
-      mockSendMail.mockResolvedValueOnce({ messageId: 'msg-del-cancel' });
       const service = new MailService();
 
       await service.sendDeletionCancelledEmail('user@example.com', 'أحمد العماني');
 
-      expect(mockSendMail).toHaveBeenCalledTimes(1);
-      const callArgs = mockSendMail.mock.calls[0][0];
+      expect(sendMailSpy).toHaveBeenCalledTimes(1);
+      const callArgs = sendMailSpy.mock.calls[0][0];
 
       expect(callArgs.to).toBe('user@example.com');
       expect(callArgs.subject).toBe('تم إلغاء طلب حذف حسابك بنجاح — SouqOne');
@@ -180,7 +196,7 @@ describe('MailService', () => {
     });
 
     it('should be fail-safe when sendDeletionCancelledEmail fails (warns, does not throw)', async () => {
-      mockSendMail.mockRejectedValueOnce(new Error('Network timeout'));
+      sendMailSpy.mockRejectedValueOnce(new Error('Network timeout'));
       const service = new MailService();
 
       await expect(
@@ -193,13 +209,12 @@ describe('MailService', () => {
     });
 
     it('should send final deletion email with accounting/security notice', async () => {
-      mockSendMail.mockResolvedValueOnce({ messageId: 'msg-del-final' });
       const service = new MailService();
 
       await service.sendFinalDeletionEmail('user@example.com', 'أحمد العماني');
 
-      expect(mockSendMail).toHaveBeenCalledTimes(1);
-      const callArgs = mockSendMail.mock.calls[0][0];
+      expect(sendMailSpy).toHaveBeenCalledTimes(1);
+      const callArgs = sendMailSpy.mock.calls[0][0];
 
       expect(callArgs.to).toBe('user@example.com');
       expect(callArgs.subject).toBe('تم حذف حسابك — SouqOne');
@@ -210,7 +225,7 @@ describe('MailService', () => {
     });
 
     it('should be fail-safe when sendFinalDeletionEmail fails (warns, does not throw)', async () => {
-      mockSendMail.mockRejectedValueOnce(new Error('SMTP down'));
+      sendMailSpy.mockRejectedValueOnce(new Error('SMTP down'));
       const service = new MailService();
 
       await expect(
@@ -227,13 +242,12 @@ describe('MailService', () => {
     const fixedDate = new Date('2026-10-23T12:00:00Z');
 
     it('should send password changed email with Muscat formatted date', async () => {
-      mockSendMail.mockResolvedValueOnce({ messageId: 'msg-pwd' });
       const service = new MailService();
 
       await service.sendPasswordChangedEmail('user@example.com', fixedDate, 'أحمد الحارثي');
 
-      expect(mockSendMail).toHaveBeenCalledTimes(1);
-      const callArgs = mockSendMail.mock.calls[0][0];
+      expect(sendMailSpy).toHaveBeenCalledTimes(1);
+      const callArgs = sendMailSpy.mock.calls[0][0];
 
       expect(callArgs.to).toBe('user@example.com');
       expect(callArgs.subject).toBe('تم تغيير كلمة المرور — SouqOne');
@@ -244,7 +258,7 @@ describe('MailService', () => {
     });
 
     it('should be fail-safe when sendPasswordChangedEmail fails (warns, does not throw)', async () => {
-      mockSendMail.mockRejectedValueOnce(new Error('SMTP connection dropped'));
+      sendMailSpy.mockRejectedValueOnce(new Error('SMTP connection dropped'));
       const service = new MailService();
 
       await expect(
@@ -257,13 +271,12 @@ describe('MailService', () => {
     });
 
     it('should send welcome email with platform categories', async () => {
-      mockSendMail.mockResolvedValueOnce({ messageId: 'msg-wel' });
       const service = new MailService();
 
       await service.sendWelcomeEmail('user@example.com', 'سارة');
 
-      expect(mockSendMail).toHaveBeenCalledTimes(1);
-      const callArgs = mockSendMail.mock.calls[0][0];
+      expect(sendMailSpy).toHaveBeenCalledTimes(1);
+      const callArgs = sendMailSpy.mock.calls[0][0];
 
       expect(callArgs.to).toBe('user@example.com');
       expect(callArgs.subject).toBe('مرحباً بكم في SouqOne');
@@ -273,7 +286,7 @@ describe('MailService', () => {
     });
 
     it('should be fail-safe when sendWelcomeEmail fails (warns, does not throw)', async () => {
-      mockSendMail.mockRejectedValueOnce(new Error('Network error'));
+      sendMailSpy.mockRejectedValueOnce(new Error('Network error'));
       const service = new MailService();
 
       await expect(
@@ -286,13 +299,12 @@ describe('MailService', () => {
     });
 
     it('should send account suspended email with optional date', async () => {
-      mockSendMail.mockResolvedValueOnce({ messageId: 'msg-susp' });
       const service = new MailService();
 
       await service.sendAccountSuspendedEmail('user@example.com', fixedDate, 'علي');
 
-      expect(mockSendMail).toHaveBeenCalledTimes(1);
-      const callArgs = mockSendMail.mock.calls[0][0];
+      expect(sendMailSpy).toHaveBeenCalledTimes(1);
+      const callArgs = sendMailSpy.mock.calls[0][0];
 
       expect(callArgs.to).toBe('user@example.com');
       expect(callArgs.subject).toBe('إشعار إيقاف الحساب مؤقتاً — SouqOne');
@@ -302,7 +314,7 @@ describe('MailService', () => {
     });
 
     it('should be fail-safe when sendAccountSuspendedEmail fails (warns, does not throw)', async () => {
-      mockSendMail.mockRejectedValueOnce(new Error('SMTP timeout'));
+      sendMailSpy.mockRejectedValueOnce(new Error('SMTP timeout'));
       const service = new MailService();
 
       await expect(
@@ -315,13 +327,12 @@ describe('MailService', () => {
     });
 
     it('should send account banned email with neutral wording and no admin notes', async () => {
-      mockSendMail.mockResolvedValueOnce({ messageId: 'msg-ban' });
       const service = new MailService();
 
       await service.sendAccountBannedEmail('user@example.com', 'ماجد');
 
-      expect(mockSendMail).toHaveBeenCalledTimes(1);
-      const callArgs = mockSendMail.mock.calls[0][0];
+      expect(sendMailSpy).toHaveBeenCalledTimes(1);
+      const callArgs = sendMailSpy.mock.calls[0][0];
 
       expect(callArgs.to).toBe('user@example.com');
       expect(callArgs.subject).toBe('إشعار حظر الحساب — SouqOne');
@@ -331,7 +342,7 @@ describe('MailService', () => {
     });
 
     it('should be fail-safe when sendAccountBannedEmail fails (warns, does not throw)', async () => {
-      mockSendMail.mockRejectedValueOnce(new Error('Connection reset'));
+      sendMailSpy.mockRejectedValueOnce(new Error('Connection reset'));
       const service = new MailService();
 
       await expect(
@@ -365,7 +376,6 @@ describe('MailService', () => {
     };
 
     it('never logs raw email on success paths', async () => {
-      mockSendMail.mockResolvedValue({ messageId: 'test-id' });
       const service = new MailService();
 
       await service.sendVerificationEmail(rawTargetEmail, '123456');
@@ -382,7 +392,7 @@ describe('MailService', () => {
     });
 
     it('never logs raw email on failure / rejection paths, even if error message contains email', async () => {
-      mockSendMail.mockRejectedValue(
+      sendMailSpy.mockRejectedValue(
         new Error(`SMTP 553 error sending to ${rawTargetEmail}: recipient rejected`),
       );
       const service = new MailService();

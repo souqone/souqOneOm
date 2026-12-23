@@ -11,6 +11,7 @@ import { GeoService } from '../locations/geo.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { SearchService } from '../search/search.service';
+import { columnsTextWhere } from '../search/search-text';
 import { ListingsRepository } from './listings.repository';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
@@ -24,7 +25,15 @@ const mockListing = {
   make: 'Toyota',
   model: 'Camry',
   year: 2024,
-  price: { toNumber: () => 12000 },
+  dealType: 'SALE',
+  condition: 'USED',
+  fuelType: 'PETROL',
+  bodyType: 'SEDAN',
+  driveType: 'FWD',
+  transmission: 'AUTOMATIC',
+  exteriorColor: 'أبيض',
+  mileage: 10000,
+  price: { toNumber: () => 12000, valueOf: () => 12000 },
   status: 'ACTIVE',
   currency: 'OMR',
   images: [],
@@ -65,6 +74,7 @@ const mockRedis = {
 const mockSearchService = {
   indexDocument: jest.fn().mockResolvedValue(undefined),
   removeDocument: jest.fn().mockResolvedValue(undefined),
+  matchingIds: jest.fn().mockResolvedValue(['listing-1']),
 };
 
 const mockRepo = {
@@ -118,10 +128,19 @@ describe('ListingsService', () => {
         partialDto<CreateListingDto>({
           title: 'تويوتا كامري 2024',
           description: 'سيارة ممتازة',
+          dealType: 'SALE',
+          condition: 'USED',
+          fuelType: 'PETROL',
+          bodyType: 'SEDAN',
+          driveType: 'FWD',
+          transmission: 'AUTOMATIC',
+          exteriorColor: 'أبيض',
+          mileage: 10000,
           brandId: 'brand-1',
           carModelId: 'model-1',
           year: 2024,
           price: 12000,
+          images: ['https://example.com/car.jpg'],
         }),
         'seller-1',
       );
@@ -139,27 +158,35 @@ describe('ListingsService', () => {
         carModelId: 'model-1',
         year: 2024,
         price: 50,
-        listingType: 'RENTAL',
+        dealType: 'RENTAL',
+        condition: 'USED',
+        fuelType: 'PETROL',
+        bodyType: 'SEDAN',
+        driveType: 'FWD',
+        transmission: 'AUTOMATIC',
+        exteriorColor: 'أبيض',
+        mileage: 10000,
         dailyPrice: 50,
         monthlyPrice: 1200,
         depositAmount: 0,
         minRentalDays: 2,
         kmLimitPerDay: 0,
-        cancellationPolicy: 'مرنة حتى 24 ساعة',
+        cancellationPolicy: 'FLEXIBLE',
         deliveryAvailable: true,
         insuranceIncluded: true,
         governorateId: 1,
         wilayaId: 1,
+        images: ['https://example.com/car.jpg'],
       });
 
       await service.create(dto, 'seller-1');
 
       const createArg = mockRepo.create.mock.calls[mockRepo.create.mock.calls.length - 1][0];
-      expect(createArg.listingType).toBe('RENTAL');
+      expect(createArg.dealType).toBe('RENTAL');
       expect(createArg.depositAmount?.toNumber()).toBe(0);
       expect(createArg.minRentalDays).toBe(2);
       expect(createArg.kmLimitPerDay).toBe(0);
-      expect(createArg.cancellationPolicy).toBe('مرنة حتى 24 ساعة');
+      expect(createArg.cancellationPolicy).toBe('FLEXIBLE');
       expect(createArg.deliveryAvailable).toBe(true);
       expect(createArg.insuranceIncluded).toBe(true);
     });
@@ -172,7 +199,14 @@ describe('ListingsService', () => {
         carModelId: 'model-1',
         year: 2024,
         price: 12000,
-        listingType: 'SALE',
+        dealType: 'SALE',
+        condition: 'USED',
+        fuelType: 'PETROL',
+        bodyType: 'SEDAN',
+        driveType: 'FWD',
+        transmission: 'AUTOMATIC',
+        exteriorColor: 'أبيض',
+        mileage: 10000,
         dailyPrice: 50,
         depositAmount: 100,
         minRentalDays: 3,
@@ -182,12 +216,13 @@ describe('ListingsService', () => {
         insuranceIncluded: true,
         governorateId: 1,
         wilayaId: 1,
+        images: ['https://example.com/car.jpg'],
       });
 
       await service.create(dto, 'seller-1');
 
       const createArg = mockRepo.create.mock.calls[mockRepo.create.mock.calls.length - 1][0];
-      expect(createArg.listingType).toBe('SALE');
+      expect(createArg.dealType).toBe('SALE');
       expect(createArg.dailyPrice).toBeUndefined();
       expect(createArg.depositAmount).toBeUndefined();
       expect(createArg.minRentalDays).toBeUndefined();
@@ -197,18 +232,26 @@ describe('ListingsService', () => {
       expect(createArg.insuranceIncluded).toBe(false);
     });
 
-    it('should throw BadRequestException on RENTAL create without positive dailyPrice', async () => {
+    it('should throw BadRequestException on RENTAL create without positive dailyPrice or monthlyPrice', async () => {
       const dto = partialDto<CreateListingDto>({
         title: 'تويوتا كامري إيجار',
         brandId: 'brand-1',
         carModelId: 'model-1',
         year: 2024,
         price: 0,
-        listingType: 'RENTAL',
+        dealType: 'RENTAL',
+        condition: 'USED',
+        fuelType: 'PETROL',
+        bodyType: 'SEDAN',
+        driveType: 'FWD',
+        transmission: 'AUTOMATIC',
+        exteriorColor: 'أبيض',
+        mileage: 10000,
         dailyPrice: 0,
+        images: ['https://example.com/car.jpg'],
       });
 
-      await expect(service.create(dto, 'seller-1')).rejects.toThrow('سعر الإيجار اليومي مطلوب لإعلانات الإيجار');
+      await expect(service.create(dto, 'seller-1')).rejects.toThrow('سعر الإيجار اليومي أو الشهري مطلوب لإعلانات الإيجار');
     });
 
     it('should persist whatsappEnabled: true when specified on create', async () => {
@@ -218,9 +261,18 @@ describe('ListingsService', () => {
         carModelId: 'model-1',
         year: 2024,
         price: 12000,
+        dealType: 'SALE',
+        condition: 'USED',
+        fuelType: 'PETROL',
+        bodyType: 'SEDAN',
+        driveType: 'FWD',
+        transmission: 'AUTOMATIC',
+        exteriorColor: 'أبيض',
+        mileage: 10000,
         whatsappEnabled: true,
         governorateId: 1,
         wilayaId: 1,
+        images: ['https://example.com/car.jpg'],
       });
 
       await service.create(dto, 'seller-1');
@@ -236,8 +288,17 @@ describe('ListingsService', () => {
         carModelId: 'model-1',
         year: 2024,
         price: 12000,
+        dealType: 'SALE',
+        condition: 'USED',
+        fuelType: 'PETROL',
+        bodyType: 'SEDAN',
+        driveType: 'FWD',
+        transmission: 'AUTOMATIC',
+        exteriorColor: 'أبيض',
+        mileage: 10000,
         governorateId: 1,
         wilayaId: 1,
+        images: ['https://example.com/car.jpg'],
       });
 
       await service.create(dto, 'seller-1');
@@ -256,6 +317,7 @@ describe('ListingsService', () => {
 
       const dto = partialDto<CreateListingDto>({
         title: 'سيارة',
+        dealType: 'WANTED',
         price: 12000,
         governorateId: 1, // Muscat
         wilayaId: 10, // Salalah (Mismatch!)
@@ -570,7 +632,7 @@ describe('ListingsService', () => {
         model: 'Camry',
         year: 2022,
         price: 10000,
-        listingType: 'SALE',
+        dealType: 'SALE',
       });
       const candidate = {
         id: 'sim-1',
@@ -579,7 +641,7 @@ describe('ListingsService', () => {
         year: 2022,
         price: 10500,
         status: 'ACTIVE',
-        listingType: 'SALE',
+        dealType: 'SALE',
         createdAt: new Date(),
       };
       mockRepo.findMany
@@ -592,7 +654,7 @@ describe('ListingsService', () => {
         expect.objectContaining({
           id: { not: 'orig-1' },
           status: 'ACTIVE',
-          listingType: 'SALE',
+          dealType: 'SALE',
           make: { equals: 'Toyota', mode: 'insensitive' },
           model: { equals: 'Camry', mode: 'insensitive' },
           year: { gte: 2019, lte: 2025 },
@@ -618,7 +680,7 @@ describe('ListingsService', () => {
         year: 2022,
         dailyPrice: 50,
         price: 0,
-        listingType: 'RENTAL',
+        dealType: 'RENTAL',
       });
       mockRepo.findMany.mockResolvedValueOnce([[], 0]);
       mockRepo.findMany.mockResolvedValueOnce([[], 0]);
@@ -630,7 +692,7 @@ describe('ListingsService', () => {
       expect(narrowWhere).not.toHaveProperty('price');
     });
 
-    it('skips price boundary for listings with zero/null price or WANTED listingType', async () => {
+    it('skips price boundary for listings with zero/null price or WANTED dealType', async () => {
       mockRepo.findById.mockResolvedValueOnce({
         ...mockListing,
         id: 'orig-wanted',
@@ -639,7 +701,7 @@ describe('ListingsService', () => {
         year: 2022,
         price: 0,
         dailyPrice: null,
-        listingType: 'WANTED',
+        dealType: 'WANTED',
       });
       mockRepo.findMany.mockResolvedValueOnce([[], 0]);
       mockRepo.findMany.mockResolvedValueOnce([[], 0]);
@@ -659,7 +721,7 @@ describe('ListingsService', () => {
         model: 'Camry',
         year: 2022,
         price: 10000,
-        listingType: 'SALE',
+        dealType: 'SALE',
       });
       const narrowItem = {
         id: 'narrow-1',
@@ -668,7 +730,7 @@ describe('ListingsService', () => {
         year: 2023,
         price: 10200,
         status: 'ACTIVE',
-        listingType: 'SALE',
+        dealType: 'SALE',
         createdAt: new Date(),
       };
       const broadItem = {
@@ -678,7 +740,7 @@ describe('ListingsService', () => {
         year: 2021,
         price: 8500,
         status: 'ACTIVE',
-        listingType: 'SALE',
+        dealType: 'SALE',
         createdAt: new Date(),
       };
       mockRepo.findMany.mockResolvedValueOnce([[narrowItem], 1]);
@@ -693,7 +755,7 @@ describe('ListingsService', () => {
         status: 'ACTIVE',
         hiddenByOwnerStatus: false,
         hiddenByModeration: false,
-        listingType: 'SALE',
+        dealType: 'SALE',
         make: { equals: 'Toyota', mode: 'insensitive' },
       });
       expect(broaderCall[1]).toEqual({ createdAt: 'desc' });
@@ -710,7 +772,7 @@ describe('ListingsService', () => {
         model: 'Camry',
         year: 2022,
         price: 10000,
-        listingType: 'SALE',
+        dealType: 'SALE',
       });
       const farItem = {
         id: 'far-1',
@@ -752,6 +814,33 @@ describe('ListingsService', () => {
       });
 
       await expect(service.findSimilar('orig-draft', 8)).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('findAll with a search text', () => {
+    const textConditionOf = () => mockRepo.findMany.mock.calls[0][0].AND;
+
+    beforeEach(() => mockRepo.findMany.mockResolvedValueOnce([[mockListing], 1]));
+
+    it('lists the active cars the search index matched', async () => {
+      await service.findAll({ search: ' كامري ' });
+
+      expect(mockSearchService.matchingIds).toHaveBeenCalledWith('listings', 'كامري');
+      expect(textConditionOf()).toEqual([{ id: { in: ['listing-1'] } }]);
+    });
+
+    it('looks for sold cars in PostgreSQL, because the index holds active ones only', async () => {
+      await service.findAll({ search: 'كامري', status: ListingStatus.SOLD });
+
+      expect(mockSearchService.matchingIds).not.toHaveBeenCalled();
+      expect(textConditionOf()).toEqual([columnsTextWhere('listings', 'كامري')]);
+    });
+
+    it('is not cached, so a listing shows as soon as the index has it', async () => {
+      await service.findAll({ search: 'كامري' });
+
+      expect(mockRedis.get).not.toHaveBeenCalled();
+      expect(mockRedis.set).not.toHaveBeenCalled();
     });
   });
 

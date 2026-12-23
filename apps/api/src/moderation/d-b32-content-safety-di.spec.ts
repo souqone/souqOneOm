@@ -19,8 +19,10 @@ import { BusesService } from '../buses/buses.service';
 import { EquipmentListingsService } from '../equipment/equipment-listings.service';
 import { EquipmentViewCounterService } from '../equipment/equipment-view-counter.service';
 import { OperatorsService } from '../operators/operators.service';
+import { OperatorLiveService } from '../operators/operator-live.service';
 import { OperatorViewCounterService } from '../operators/operator-view-counter.service';
 import { PartsService } from '../parts/parts.service';
+import { PartMakesNormalizer } from '../parts/part-makes.normalizer';
 import { ServicesService } from '../services/services.service';
 import { UsersService } from '../users/users.service';
 import { AuthService } from '../auth/auth.service';
@@ -55,7 +57,9 @@ describe('M-333 FIX-6: ContentFilterService & TermsAcceptedGuard real DI wiring'
         BusesService,
         EquipmentListingsService,
         OperatorsService,
+        OperatorLiveService,
         PartsService,
+        PartMakesNormalizer,
         ServicesService,
         UsersService,
         AuthService,

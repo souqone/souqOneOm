@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { EntityType } from '../common/constants/entity-types.constants';
 import { SearchableIndex } from './search-visibility';
+import { operatorSearchTerms } from './search-text';
 
 /**
  * ONE registry of search documents (D-452): the worker, reindexAll and the
@@ -8,12 +9,12 @@ import { SearchableIndex } from './search-visibility';
  * Field names mirror the INPUT the mobile card mappers read
  * (souqoneapp src/utils/mappers.ts), so the app needs no adapters.
  *
- * `ownerId` is stored for server-side filtering (blocked owners, isOwn) and is
- * stripped by stripServerOnlyFields before any response.
+ * `ownerId` (blocked owners, isOwn) and `searchTerms` (words to match an operator by) are
+ * stored for the server only: stripServerOnlyFields removes them before any response.
  */
 
 /** Outbox action that asks SearchSyncWorker to rebuild a document. */
-export const SEARCH_SYNC_UPSERT = 'UPSERT';
+const SEARCH_SYNC_UPSERT = 'UPSERT';
 
 /** The existing outbox row shape, for callers that must re-sync a document. */
 export function searchSyncOutboxData(entityType: EntityType, entityId: string) {
@@ -95,7 +96,7 @@ function buildListing(l: ListingRow): SearchDocument {
   return {
     id: l.id, title: l.title, slug: l.slug, description: l.description,
     make: l.make, model: l.model, year: l.year, mileage: l.mileage,
-    fuelType: l.fuelType, transmission: l.transmission, condition: l.condition, listingType: l.listingType,
+    fuelType: l.fuelType, transmission: l.transmission, condition: l.condition, dealType: l.dealType,
     price: l.price, dailyPrice: l.dailyPrice, monthlyPrice: l.monthlyPrice, currency: l.currency,
     isPriceNegotiable: l.isPriceNegotiable, withDriver: l.withDriver,
     isPremium: l.isPremium, status: l.status, viewCount: l.viewCount, createdAt: l.createdAt,
@@ -108,7 +109,7 @@ function buildListing(l: ListingRow): SearchDocument {
 function buildPart(p: PartRow): SearchDocument {
   return {
     id: p.id, title: p.title, slug: p.slug, description: p.description,
-    partCategory: p.partCategory, condition: p.condition, partNumber: p.partNumber,
+    partCategory: p.partCategory, dealType: p.dealType, condition: p.condition, partNumber: p.partNumber,
     compatibleMakes: p.compatibleMakes, compatibleModels: p.compatibleModels ?? [],
     yearFrom: p.yearFrom, yearTo: p.yearTo,
     price: p.price, currency: p.currency, isPriceNegotiable: p.isPriceNegotiable,
@@ -126,6 +127,7 @@ function buildService(s: ServiceRow): SearchDocument {
     id: s.id, title: s.title, slug: s.slug, description: s.description,
     serviceType: s.serviceType, providerName: s.providerName, providerType: s.providerType,
     priceFrom: s.priceFrom, priceTo: s.priceTo, currency: s.currency, isHomeService: s.isHomeService,
+    workingHoursOpen: s.workingHoursOpen, workingHoursClose: s.workingHoursClose, workingDays: s.workingDays,
     status: s.status, createdAt: s.createdAt,
     ...location(s), ...media(s),
     user: { isVerified: s.user?.isVerified ?? false },
@@ -136,7 +138,7 @@ function buildService(s: ServiceRow): SearchDocument {
 function buildBus(b: BusRow): SearchDocument {
   return {
     id: b.id, title: b.title, slug: b.slug, description: b.description,
-    busListingType: b.busListingType, busType: b.busType, make: b.make, model: b.model, year: b.year,
+    dealType: b.dealType, hasContract: b.hasContract, busType: b.busType, make: b.make, model: b.model, year: b.year,
     condition: b.condition, mileage: b.mileage, transmission: b.transmission, capacity: b.capacity,
     price: b.price, dailyPrice: b.dailyPrice, monthlyPrice: b.monthlyPrice, currency: b.currency,
     isPriceNegotiable: b.isPriceNegotiable, withDriver: b.withDriver,
@@ -150,7 +152,7 @@ function buildBus(b: BusRow): SearchDocument {
 function buildEquipment(e: EquipmentRow): SearchDocument {
   return {
     id: e.id, title: e.title, slug: e.slug, description: e.description,
-    equipmentType: e.equipmentType, listingType: e.listingType, make: e.make, model: e.model, year: e.year,
+    equipmentType: e.equipmentType, dealType: e.dealType, make: e.make, model: e.model, year: e.year,
     condition: e.condition, hoursUsed: e.hoursUsed,
     price: e.price, dailyPrice: e.dailyPrice, monthlyPrice: e.monthlyPrice,
     budgetMin: e.budgetMin, budgetMax: e.budgetMax, currency: e.currency, isPriceNegotiable: e.isPriceNegotiable,
@@ -166,20 +168,22 @@ function buildOperator(o: OperatorRow): SearchDocument {
   return {
     id: o.id, title: o.title, slug: o.slug, description: o.description,
     operatorType: o.operatorType, experienceYears: o.experienceYears,
+    equipmentTypes: o.equipmentTypes, certifications: o.certifications, whatsappEnabled: o.whatsappEnabled,
     dailyRate: o.dailyRate, hourlyRate: o.hourlyRate, currency: o.currency, isPriceNegotiable: o.isPriceNegotiable,
-    profileImageUrl: o.profileImageUrl, status: o.status, viewCount: o.viewCount, createdAt: o.createdAt,
+    profileImageUrl: o.profileImageUrl, isAvailableForWork: o.isAvailableForWork, status: o.status, viewCount: o.viewCount, createdAt: o.createdAt,
     ...location(o),
     user: {
       displayName: o.user?.displayName ?? null,
       avatarUrl: o.user?.avatarUrl ?? null,
       isVerified: o.user?.isVerified ?? false,
     },
+    searchTerms: operatorSearchTerms(o),
     ownerId: o.userId,
   };
 }
 
 /** One pure builder per searchable vertical. Rows must be loaded with SEARCH_DOCUMENT_INCLUDE. */
-export const SEARCH_DOCUMENT_BUILDERS: { [K in SearchableIndex]: (row: never) => SearchDocument } = {
+const SEARCH_DOCUMENT_BUILDERS: { [K in SearchableIndex]: (row: never) => SearchDocument } = {
   listings: buildListing as (row: never) => SearchDocument,
   parts: buildPart as (row: never) => SearchDocument,
   services: buildService as (row: never) => SearchDocument,
@@ -224,10 +228,11 @@ function sanitizeFormatted(raw: unknown): Record<string, unknown> | undefined {
   return clean;
 }
 
-/** Removes server-only fields (ownerId, Meilisearch meta) and always emits boolean isOwn. */
+/** Removes server-only fields (ownerId, searchTerms, Meilisearch meta) and always emits boolean isOwn. */
 export function stripServerOnlyFields(hit: SearchDocument, viewerId?: string): SearchDocument {
   const {
     ownerId,
+    searchTerms: _searchTerms,
     _formatted,
     _matchesPosition,
     _rankingScore,

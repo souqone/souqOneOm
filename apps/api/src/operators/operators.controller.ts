@@ -2,6 +2,7 @@ import {
   Controller, Get, Post, Patch, Delete, Body, Param, Query,
   UseGuards, Req,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { Request } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { TermsAcceptedGuard } from '../moderation/terms-accepted.guard';
@@ -13,17 +14,21 @@ import { CreateOperatorListingDto } from './dto/create-operator-listing.dto';
 import { UpdateOperatorListingDto } from './dto/update-operator-listing.dto';
 import { QueryOperatorListingsDto } from './dto/query-operator-listings.dto';
 import { RequestDeletionDto } from './dto/request-deletion.dto';
+import { UpdateOperatorAvailabilityDto } from './dto/update-operator-availability.dto';
+import { RequireClientContract } from '../common/decorators/require-client-contract.decorator';
 
 @Controller('operators')
 export class OperatorsController {
   constructor(private readonly svc: OperatorsService) {}
 
+  @RequireClientContract()
   @UseGuards(JwtAuthGuard, TermsAcceptedGuard)
   @Post()
   create(@Body() dto: CreateOperatorListingDto, @CurrentUser() user: JwtPayload) {
     return this.svc.create(dto, user.sub);
   }
 
+  @RequireClientContract()
   @UseGuards(OptionalJwtAuthGuard)
   @Get()
   findAll(@Query() query: QueryOperatorListingsDto, @CurrentUser() viewer?: JwtPayload) {
@@ -46,10 +51,22 @@ export class OperatorsController {
     return this.svc.findOne(id, user, req.ip);
   }
 
+  @RequireClientContract()
   @UseGuards(JwtAuthGuard)
   @Patch(':id')
   update(@Param('id') id: string, @Body() dto: UpdateOperatorListingDto, @CurrentUser() user: JwtPayload) {
     return this.svc.update(id, user.sub, dto);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Patch(':id/availability')
+  setAvailability(
+    @Param('id') id: string,
+    @Body() dto: UpdateOperatorAvailabilityDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.svc.setAvailability(id, user.sub, dto.isAvailableForWork);
   }
 
   @UseGuards(JwtAuthGuard)

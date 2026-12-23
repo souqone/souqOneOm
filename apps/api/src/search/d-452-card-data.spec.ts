@@ -9,9 +9,16 @@ import { INDEX_TO_DELEGATE, INDEX_TO_ENTITY_TYPE, SEARCHABLE_INDEXES, Searchable
 import { buildSearchDocument, searchSyncOutboxData, stripServerOnlyFields } from './search-documents';
 import { UploadImageManagerService } from '../uploads/upload-image-manager.service';
 import { ServicesService } from '../services/services.service';
-import { BaseListingService } from '../common/services/base-listing.service';
+import { UpdateServiceDto } from '../services/dto/update-service.dto';
+import { PrismaService } from '../prisma/prisma.service';
+import { partialDto } from '../../test/helpers/dto-builders';
+import { createMockPrisma, createTypedMock } from '../../test/helpers/mock-factory';
+import { capturingMeili, noKnownMake, prismaWhereVisible } from '../../test/helpers/search-mocks';
 import { PaymentsCronService } from '../payments/payments-cron.service';
 import { PaymentActivationService } from '../payments/payment-activation.service';
+import { UserBlocksService } from '../moderation/user-blocks.service';
+import { OperatorLiveService } from '../operators/operator-live.service';
+import { nobodyLive } from '../../test/helpers/operator-live';
 
 const FORBIDDEN = [
   'sellerId', 'userId', 'ownerId', 'latitude', 'longitude', 'contactPhone', 'whatsapp', 'contactEmail',
@@ -37,7 +44,7 @@ const FIXTURES: Record<SearchableIndex, Record<string, unknown>> = {
   listings: {
     ...BASE, ...LOCATION, ...MEDIA, id: 'l1', title: 'Camry', sellerId: 'owner-1', seller: { isVerified: true },
     make: 'Toyota', model: 'Camry', year: 2020, mileage: 50000, fuelType: 'PETROL', transmission: 'AUTOMATIC',
-    condition: 'USED', listingType: 'RENTAL', price: dec('0'), dailyPrice: dec('15.5'), monthlyPrice: dec('300'),
+    condition: 'USED', dealType: 'RENTAL', price: dec('0'), dailyPrice: dec('15.5'), monthlyPrice: dec('300'),
     isPriceNegotiable: true, withDriver: true, isPremium: false,
   },
   parts: {
@@ -49,21 +56,22 @@ const FIXTURES: Record<SearchableIndex, Record<string, unknown>> = {
   services: {
     ...BASE, ...LOCATION, ...MEDIA, id: 's1', title: 'Wash', userId: 'owner-1', user: { isVerified: true },
     serviceType: 'WASH', providerName: 'Shop', providerType: 'COMPANY', priceFrom: dec('5'), isHomeService: true,
+    workingHoursOpen: '08:00', workingHoursClose: '22:00', workingDays: ['SAT', 'SUN'],
   },
   buses: {
     ...BASE, ...LOCATION, ...MEDIA, id: 'b1', title: 'Coaster', userId: 'owner-1', user: { isVerified: false },
-    busListingType: 'BUS_RENT', busType: 'COASTER', make: 'Toyota', model: 'Coaster', year: 2018, condition: 'USED',
+    dealType: 'RENTAL', hasContract: false, busType: 'COASTER', make: 'Toyota', model: 'Coaster', year: 2018, condition: 'USED',
     mileage: 120000, transmission: 'MANUAL', capacity: 30, price: null, dailyPrice: dec('60'), monthlyPrice: dec('1200'),
     isPriceNegotiable: false, withDriver: true, isPremium: true,
   },
   equipment: {
     ...BASE, ...LOCATION, ...MEDIA, id: 'e1', title: 'Loader', userId: 'owner-1', user: { isVerified: true },
-    equipmentType: 'LOADER', listingType: 'EQUIPMENT_WANTED', make: 'CAT', model: '950', year: 2012, condition: 'USED',
+    equipmentType: 'LOADER', dealType: 'WANTED', make: 'CAT', model: '950', year: 2012, condition: 'USED',
     hoursUsed: 8000, price: null, dailyPrice: null, monthlyPrice: null, budgetMin: dec('1000'), budgetMax: dec('5000'),
     isPriceNegotiable: true, isPremium: false,
   },
   operators: {
-    ...BASE, ...LOCATION, id: 'o1', title: 'Driver', userId: 'owner-1', operatorType: 'DRIVER', experienceYears: 7,
+    ...BASE, ...LOCATION, id: 'o1', title: 'Driver', userId: 'owner-1', operatorType: 'DRIVER', specializations: ['حفر'], equipmentTypes: ['EXCAVATOR'], certifications: ['رخصة رافعة'], whatsappEnabled: true, experienceYears: 7,
     dailyRate: dec('25'), hourlyRate: null, isPriceNegotiable: false, profileImageUrl: 'https://img/p.jpg',
     user: { displayName: 'Ali', avatarUrl: 'https://img/a.jpg', isVerified: true },
   },
@@ -73,11 +81,11 @@ const FIXTURES: Record<SearchableIndex, Record<string, unknown>> = {
 const MIN_FIELDS: Record<SearchableIndex, string[]> = {
   listings: ['dailyPrice', 'monthlyPrice', 'withDriver', 'isPriceNegotiable', 'seller', 'images', 'imageUrl', '_count'],
   parts: ['compatibleModels', 'yearFrom', 'yearTo', 'isPriceNegotiable', 'seller', 'images', 'imageUrl', '_count'],
-  services: ['images', 'imageUrl', '_count', 'user'],
-  buses: ['busListingType', 'dailyPrice', 'monthlyPrice', 'mileage', 'transmission', 'condition', 'isPriceNegotiable',
+  services: ['images', 'imageUrl', '_count', 'user', 'workingHoursOpen', 'workingHoursClose', 'workingDays'],
+  buses: ['dealType', 'hasContract', 'dailyPrice', 'monthlyPrice', 'mileage', 'transmission', 'condition', 'isPriceNegotiable',
     'user', 'images', 'imageUrl', '_count'],
   equipment: ['year', 'hoursUsed', 'budgetMin', 'budgetMax', 'isPriceNegotiable', 'user', 'images', 'imageUrl', '_count'],
-  operators: ['profileImageUrl', 'experienceYears', 'isPriceNegotiable', 'user'],
+  operators: ['profileImageUrl', 'experienceYears', 'isPriceNegotiable', 'user', 'equipmentTypes', 'certifications', 'whatsappEnabled'],
 };
 
 function prismaWith(index: SearchableIndex, row: Record<string, unknown>) {
@@ -94,18 +102,6 @@ function prismaWith(index: SearchableIndex, row: Record<string, unknown>) {
   return mock;
 }
 
-function capturingMeili() {
-  const added: Record<string, unknown[]> = {};
-  return {
-    added,
-    index: (name: string) => ({
-      addDocuments: jest.fn(async (docs: unknown[]) => {
-        added[name] = [...(added[name] ?? []), ...docs];
-      }),
-    }),
-  };
-}
-
 describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
   beforeEach(() => {
     jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
@@ -120,13 +116,13 @@ describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
       const row = FIXTURES[index];
 
       const workerMeili = capturingMeili();
-      const workerSearch = new SearchService(workerMeili, prismaWith(index, row) as never);
+      const workerSearch = new SearchService(workerMeili, prismaWith(index, row) as never, {} as never, createTypedMock<OperatorLiveService>());
       await new SearchSyncWorker(prismaWith(index, row) as never, workerSearch).handleSync({
         data: { entityType: INDEX_TO_ENTITY_TYPE[index], entityId: row.id, action: 'UPSERT' },
       } as never);
 
       const reindexMeili = capturingMeili();
-      await new SearchService(reindexMeili, prismaWith(index, row) as never).reindexAll();
+      await new SearchService(reindexMeili, prismaWith(index, row) as never, {} as never, createTypedMock<OperatorLiveService>()).reindexAll();
 
       expect(workerMeili.added[index]).toHaveLength(1);
       expect(JSON.stringify(workerMeili.added[index][0])).toBe(JSON.stringify(reindexMeili.added[index][0]));
@@ -171,7 +167,7 @@ describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
         })),
         index: () => ({ search: jest.fn().mockRejectedValue(new Error('down')) }),
       };
-      const service = new SearchService(meili, prismaWith('parts', FIXTURES.parts) as never);
+      const service = new SearchService(meili, createMockPrisma<PrismaService>(prismaWith('parts', FIXTURES.parts)), noKnownMake, createTypedMock<OperatorLiveService>());
       const legacy = (await service.search({ q: 't' })) as { items: Record<string, unknown>[] };
       const sections = (await service.search({ q: 't', view: 'sections' })) as { sections: { items: Record<string, unknown>[] }[] };
       const fallback = (await service.search({ q: 't', entityType: 'parts' })) as { items: Record<string, unknown>[] };
@@ -186,7 +182,7 @@ describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
           results: [{ indexUid: 'parts', hits: [{ id: 'p1', title: 'Pump', ownerId: 'owner-1', _formatted: { title: 'Pump' } }] }],
         })),
       };
-      const result = await new SearchService(meili, prismaWith('parts', FIXTURES.parts) as never).autocomplete('pu');
+      const result = await new SearchService(meili, prismaWith('parts', FIXTURES.parts) as never, {} as never, createTypedMock<OperatorLiveService>()).autocomplete('pu');
       expect(Object.keys(result[0]).sort()).toEqual(['entityType', 'highlighted', 'id', 'title']);
     });
   });
@@ -202,31 +198,31 @@ describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
         })),
       })),
     });
-    const blocks = (ids: string[]) => ({ getBlockedIdsByBlocker: jest.fn().mockResolvedValue(ids) });
+    const blocks = (ids: string[]) => createTypedMock<UserBlocksService>({ getBlockedIdsByBlocker: async () => ids });
     const filtersOf = (meili: ReturnType<typeof meiliEcho>) =>
       (meili.multiSearch.mock.calls[0][0].queries as Q[]).map((q) => q.filter ?? '');
 
     it('blocked owners are excluded in search and autocomplete (escaped)', async () => {
       const searchMeili = meiliEcho();
-      await new SearchService(searchMeili, {} as never, blocks(['bad"1']) as never).search({ q: 'x' }, 'viewer-1');
+      await new SearchService(searchMeili, prismaWhereVisible(), noKnownMake, nobodyLive, blocks(['bad"1'])).search({ q: 'x' }, 'viewer-1');
       expect(filtersOf(searchMeili).every((f) => f.includes('ownerId NOT IN ["bad\\"1"]'))).toBe(true);
 
       const autoMeili = meiliEcho();
-      await new SearchService(autoMeili, {} as never, blocks(['bad']) as never).autocomplete('x', 8, 'viewer-1');
+      await new SearchService(autoMeili, prismaWhereVisible(), noKnownMake, nobodyLive, blocks(['bad'])).autocomplete('x', 8, 'viewer-1');
       expect(filtersOf(autoMeili).every((f) => f.includes('ownerId NOT IN ["bad"]'))).toBe(true);
     });
 
     it('fallback excludes blocked owners with notIn on the owner column', async () => {
       const prisma = prismaWith('services', FIXTURES.services);
       const meili = { index: () => ({ search: jest.fn().mockRejectedValue(new Error('down')) }) };
-      await new SearchService(meili, prisma as never, blocks(['bad']) as never).search({ entityType: 'services' }, 'viewer-1');
+      await new SearchService(meili, createMockPrisma<PrismaService>(prisma), noKnownMake, createTypedMock<OperatorLiveService>(), blocks(['bad'])).search({ entityType: 'services' }, 'viewer-1');
       const delegate = prisma.carService as { findMany: jest.Mock };
       expect(delegate.findMany.mock.calls[0][0].where.userId).toEqual({ notIn: ['bad'] });
     });
 
     it('isOwn is true only on the viewer hits; anonymous gets isOwn: false', async () => {
       const meili = meiliEcho();
-      const service = new SearchService(meili, {} as never, blocks([]) as never);
+      const service = new SearchService(meili, prismaWhereVisible(), noKnownMake, nobodyLive, blocks([]));
       const mine = (await service.search({ q: 'x' }, 'viewer-1')) as { items: Record<string, unknown>[] };
       expect(mine.items.filter((i) => i.isOwn === true).every((i) => String(i.id).endsWith('-mine'))).toBe(true);
       expect(mine.items.some((i) => i.isOwn === false)).toBe(true);
@@ -237,7 +233,7 @@ describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
     it('an empty blocked list adds no filter (never an invalid "NOT IN []")', async () => {
       expect(buildBlockedOwnersFilter([])).toBeNull();
       const meili = meiliEcho();
-      await new SearchService(meili, {} as never, blocks([]) as never).search({ q: 'x' }, 'viewer-1');
+      await new SearchService(meili, prismaWhereVisible(), noKnownMake, nobodyLive, blocks([])).search({ q: 'x' }, 'viewer-1');
       expect(filtersOf(meili).some((f) => f.includes('NOT IN'))).toBe(false);
     });
   });
@@ -279,7 +275,7 @@ describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
       const prisma = uploadsPrisma();
       const svc = uploads(prisma);
       await svc.addImageToListing('l1', 'u1', '/uploads/a.jpg', false);
-      prisma.listingImage.findUnique.mockResolvedValue({ id: 'img-1', url: '/uploads/a.jpg', isPrimary: true, listing: { sellerId: 'u1', id: 'l1' } });
+      prisma.listingImage.findUnique.mockResolvedValue({ id: 'img-1', listingId: 'l1', url: '/uploads/a.jpg', isPrimary: true, listing: { sellerId: 'u1', id: 'l1' } });
       await svc.removeImageFromListing('img-1', 'u1');
       prisma.listingImage.findMany.mockResolvedValue([{ id: 'i1', listingId: 'l1' }]);
       await svc.reorderImages('l1', 'u1', ['i1']);
@@ -294,7 +290,7 @@ describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
       const svc = uploads(prisma);
       await svc.addImageToBus('b1', 'u1', '/uploads/b.jpg', false);
       prisma.busListingImage.findUnique.mockResolvedValue({
-        id: 'bi', url: '/uploads/b.jpg', isPrimary: false, busListing: { userId: 'u1', id: 'b1', deletedAt: null },
+        id: 'bi', busListingId: 'b1', url: '/uploads/b.jpg', isPrimary: false, busListing: { userId: 'u1', id: 'b1', deletedAt: null },
       });
       await svc.removeImageFromBus('bi', 'u1');
       expect(prisma.outboxEvent.create).toHaveBeenCalledTimes(2);
@@ -302,19 +298,40 @@ describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
     });
 
     it('service image replace writes an UPSERT inside the image transaction', async () => {
-      jest.spyOn(BaseListingService.prototype, 'update').mockResolvedValue({ id: 's1' } as never);
+      const existingService = {
+        id: 's1',
+        userId: 'u1',
+        status: 'DRAFT',
+        version: 1,
+        deletedAt: null,
+        hiddenByOwnerStatus: false,
+      };
       const tx = {
+        carService: {
+          findUnique: jest.fn().mockResolvedValue(existingService),
+          update: jest.fn().mockResolvedValue({ ...existingService, version: 2 }),
+        },
         carServiceImage: { deleteMany: jest.fn(), createMany: jest.fn() },
         outboxEvent: { create: jest.fn().mockResolvedValue({}) },
+        $executeRaw: jest.fn().mockResolvedValue(1),
       };
       const prisma = {
         carService: { findUnique: jest.fn().mockResolvedValue(null) },
         $transaction: jest.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
       };
       const svc = new ServicesService(
-        {} as never, prisma as never, { del: jest.fn(), delPattern: jest.fn() } as never, {} as never, {} as never, {} as never,
+        createTypedMock<ConstructorParameters<typeof ServicesService>[0]>({}),
+        createMockPrisma<PrismaService>(prisma),
+        createTypedMock<ConstructorParameters<typeof ServicesService>[2]>({
+          del: jest.fn(),
+          delPattern: jest.fn(),
+        }),
+        createTypedMock<ConstructorParameters<typeof ServicesService>[3]>({ emit: jest.fn() }),
+        createTypedMock<ConstructorParameters<typeof ServicesService>[4]>({}),
+        createTypedMock<ConstructorParameters<typeof ServicesService>[5]>({}),
       );
-      await svc.update('s1', 'u1', { images: ['/uploads/s.jpg'] } as never);
+      await svc.update('s1', 'u1', partialDto<UpdateServiceDto>({ images: ['/uploads/s.jpg'] }));
+      expect(tx.outboxEvent.create).toHaveBeenCalledTimes(1);
       expect(tx.outboxEvent.create).toHaveBeenCalledWith(upsert(ENTITY_TYPES.CAR_SERVICE, 's1'));
     });
 
@@ -350,7 +367,7 @@ describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
     /** The allowed query params of GET /search (mobile copies this list). */
     const ALLOWED_PARAMS = {
       q: 'x', entityType: 'parts', view: 'sections', minPrice: '1', maxPrice: '9', category: 'ENGINE',
-      governorateId: '3', wilayaId: '31', make: 'Toyota', condition: 'USED', listingType: 'SALE',
+      governorateId: '3', wilayaId: '31', make: 'Toyota', condition: 'USED', dealType: 'SALE',
       sortBy: 'newest', page: '2', limit: '6',
     };
     const pipe = createAppValidationPipe();

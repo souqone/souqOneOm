@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
 import { USER_SELECT_LISTING_PUBLIC } from '../common/constants/user-select.constant';
+import type { OwnerStatusRowChange } from '../common/listing-status/owner-status-write';
 
 const PUBLIC_LISTING_INCLUDE = {
   seller: { select: USER_SELECT_LISTING_PUBLIC },
@@ -46,7 +47,9 @@ export class ListingsRepository {
   ) {
     return this.prisma.$transaction([
       this.prisma.listing.findMany({
-        where, skip, take, orderBy,
+        where, skip, take,
+        // The id keeps pages stable on ties.
+        orderBy: [orderBy, { id: 'desc' }],
         include: PUBLIC_LISTING_INCLUDE,
       }),
       this.prisma.listing.count({ where }),
@@ -94,6 +97,15 @@ export class ListingsRepository {
     }
 
     return this.prisma.$transaction(execute, { maxWait: 15000, timeout: 20000 });
+  }
+
+  /** The owner status write. The caller owns the transaction and the outbox row. */
+  async writeOwnerStatus(tx: Prisma.TransactionClient, change: OwnerStatusRowChange) {
+    return tx.listing.update({
+      where: { id: change.id, version: change.version, status: change.from },
+      data: { status: change.to, version: { increment: 1 } },
+      include: PUBLIC_LISTING_INCLUDE,
+    });
   }
 
   async delete(id: string) {

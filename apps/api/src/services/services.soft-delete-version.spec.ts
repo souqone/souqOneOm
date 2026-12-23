@@ -15,6 +15,7 @@ import { SellerContactGate } from '../common/services/seller-contact-gate.servic
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
 import { createTypedMock } from '../../test/helpers/mock-factory';
 import { partialDto, partialEntity } from '../../test/helpers/dto-builders';
+import { nobodyLive } from '../../test/helpers/operator-live';
 
 describe('CarServices - Soft Delete, Versioning & Image Cache (Task D-105 / PB-1)', () => {
   let servicesService: ServicesService;
@@ -101,6 +102,7 @@ describe('CarServices - Soft Delete, Versioning & Image Cache (Task D-105 / PB-1
         create: jest.fn().mockResolvedValue({ id: 'outbox-srv-1' }),
       },
       cleanupPolymorphicOrphans: jest.fn().mockResolvedValue(undefined),
+      $executeRaw: jest.fn().mockResolvedValue(1),
       $transaction: jest.fn().mockImplementation(async (callback: any) => {
         if (typeof callback === 'function') {
           return callback(prismaMock);
@@ -114,8 +116,6 @@ describe('CarServices - Soft Delete, Versioning & Image Cache (Task D-105 / PB-1
     };
 
     geoServiceMock = {
-      syncLocation: jest.fn().mockResolvedValue(undefined),
-      clearLocation: jest.fn().mockResolvedValue(undefined),
     };
 
     servicesService = new ServicesService(
@@ -217,13 +217,13 @@ describe('CarServices - Soft Delete, Versioning & Image Cache (Task D-105 / PB-1
       );
     });
 
-    it('toggleStatus throws NotFoundException when service is soft-deleted', async () => {
+    it('archive throws NotFoundException when service is soft-deleted', async () => {
       prismaMock.carService.findUnique.mockResolvedValueOnce({
         ...mockService,
         deletedAt: new Date(),
       });
 
-      await expect(servicesService.toggleStatus(mockService.id, mockService.userId)).rejects.toThrow(
+      await expect(servicesService.archive(mockService.id, mockService.userId, 1)).rejects.toThrow(
         NotFoundException,
       );
     });
@@ -392,6 +392,7 @@ describe('CarServices - Soft Delete, Versioning & Image Cache (Task D-105 / PB-1
     });
 
     it('removeImageFromService invalidates carService:detail:<id> and carService:list:* cache', async () => {
+      prismaMock.carServiceImage.count.mockResolvedValueOnce(2);
       const uploadService = new UploadImageManagerService(
         createTypedMock<PrismaService>(prismaMock),
         createTypedMock<ConstructorParameters<typeof UploadImageManagerService>[1]>({ deleteFile: jest.fn() }),
@@ -422,11 +423,15 @@ describe('CarServices - Soft Delete, Versioning & Image Cache (Task D-105 / PB-1
     });
 
     it('removeImageFromService throws NotFoundException for soft-deleted service', async () => {
-      prismaMock.carServiceImage.findUnique.mockResolvedValueOnce({
+      const deletedServiceImage = {
         id: 'img-srv-1',
+        carServiceId: mockService.id,
         url: 'https://cdn.example.com/srv1.jpg',
-        carService: { id: mockService.id, userId: mockService.userId, deletedAt: new Date() },
-      });
+        carService: { id: mockService.id, userId: mockService.userId, deletedAt: new Date(), status: 'ACTIVE' },
+      };
+      prismaMock.carServiceImage.findUnique
+        .mockResolvedValueOnce(deletedServiceImage)
+        .mockResolvedValueOnce(deletedServiceImage);
 
       const uploadService = new UploadImageManagerService(
         createTypedMock<PrismaService>(prismaMock),
@@ -445,6 +450,7 @@ describe('CarServices - Soft Delete, Versioning & Image Cache (Task D-105 / PB-1
       const favService = new FavoritesService(
         createTypedMock<PrismaService>(prismaMock),
         createTypedMock<ConstructorParameters<typeof FavoritesService>[1]>({ create: jest.fn() }),
+        nobodyLive,
       );
 
       prismaMock.carService.findFirst.mockResolvedValue(null);
@@ -483,7 +489,7 @@ describe('CarServices - Soft Delete, Versioning & Image Cache (Task D-105 / PB-1
         createTypedMock<ConstructorParameters<typeof SearchSyncWorker>[1]>(searchServiceMock),
       );
 
-      prismaMock.carService.findUnique.mockResolvedValueOnce({
+      prismaMock.carService.findUnique.mockResolvedValue({
         ...mockService,
         deletedAt: new Date(),
       });

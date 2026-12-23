@@ -45,6 +45,7 @@ const mockPrisma = {
     create: jest.fn(),
   },
   outboxEvent: { create: jest.fn() },
+  $executeRaw: jest.fn().mockResolvedValue(1),
   $transaction: jest.fn(),
   cleanupPolymorphicOrphans: jest.fn(),
 };
@@ -66,6 +67,7 @@ const mockNotifications = {
 };
 
 const mockSearch = {
+  matchingIds: jest.fn().mockResolvedValue(['found-1']),
   indexDocument: jest.fn().mockResolvedValue(undefined),
   removeDocument: jest.fn().mockResolvedValue(undefined),
 };
@@ -85,7 +87,11 @@ const mockBus = {
   title: 'حافلة تويوتا كوستر',
   slug: 'test-bus-slug',
   description: 'حافلة ممتازة للنقل',
-  busListingType: 'BUS_SALE',
+  dealType: 'SALE',
+  hasContract: false,
+  price: 10000,
+  condition: 'USED',
+  mileage: 1000,
   busType: 'COASTER',
   make: 'Toyota',
   model: 'Coaster',
@@ -243,30 +249,34 @@ describe('BusesService', () => {
   // ════════════════════════════════════════════
 
   describe('update — status state machine', () => {
-    const validTransitions = [
-      { from: 'DRAFT', to: 'ACTIVE' },
-      { from: 'ACTIVE', to: 'SOLD' },
-      { from: 'ACTIVE', to: 'RENTED' },
-      { from: 'ACTIVE', to: 'ARCHIVED' },
-      { from: 'ACTIVE', to: 'SUSPENDED' },
-      { from: 'ARCHIVED', to: 'ACTIVE' },
-      { from: 'RENTED', to: 'ACTIVE' },
+    type Transition = { from: string; to: string; dealType: string };
+    const validTransitions: Transition[] = [
+      { from: 'DRAFT', to: 'ACTIVE', dealType: 'SALE' },
+      { from: 'ACTIVE', to: 'SOLD', dealType: 'SALE' },
+      { from: 'ACTIVE', to: 'RENTED', dealType: 'RENTAL' },
+      { from: 'ACTIVE', to: 'ARCHIVED', dealType: 'SALE' },
+      { from: 'ARCHIVED', to: 'ACTIVE', dealType: 'SALE' },
+      { from: 'RENTED', to: 'ACTIVE', dealType: 'RENTAL' },
     ];
 
-    const invalidTransitions = [
-      { from: 'SOLD', to: 'ACTIVE' },
-      { from: 'SOLD', to: 'DRAFT' },
-      { from: 'SUSPENDED', to: 'ACTIVE' },
-      { from: 'DRAFT', to: 'SOLD' },
-      { from: 'DRAFT', to: 'RENTED' },
-      { from: 'RENTED', to: 'SOLD' },
-      { from: 'ARCHIVED', to: 'SOLD' },
+    const invalidTransitions: Transition[] = [
+      { from: 'SOLD', to: 'ACTIVE', dealType: 'SALE' },
+      { from: 'SOLD', to: 'DRAFT', dealType: 'SALE' },
+      { from: 'SUSPENDED', to: 'ACTIVE', dealType: 'SALE' },
+      { from: 'ACTIVE', to: 'SUSPENDED', dealType: 'SALE' },
+      { from: 'ACTIVE', to: 'SOLD', dealType: 'RENTAL' },
+      { from: 'ACTIVE', to: 'RENTED', dealType: 'SALE' },
+      { from: 'DRAFT', to: 'SOLD', dealType: 'SALE' },
+      { from: 'DRAFT', to: 'RENTED', dealType: 'RENTAL' },
+      { from: 'RENTED', to: 'SOLD', dealType: 'SALE' },
+      { from: 'ARCHIVED', to: 'SOLD', dealType: 'SALE' },
     ];
 
     it.each(validTransitions)(
-      'should allow $from → $to',
-      async ({ from, to }) => {
-        mockPrisma.busListing.findUnique.mockResolvedValue({ ...mockBus, status: from });
+      'should allow $from → $to ($dealType)',
+      async ({ from, to, dealType }) => {
+        const rentalPrice = dealType === 'RENTAL' ? { dailyPrice: 40 } : {};
+        mockPrisma.busListing.findUnique.mockResolvedValue({ ...mockBus, ...rentalPrice, status: from, dealType });
         mockPrisma.busListing.update.mockResolvedValue({ ...mockBus, status: to });
 
         await service.update('bus-1', 'user-1', partialDto<UpdateBusListingDto>({ version: 1, status: to as ListingStatus }));
@@ -276,9 +286,9 @@ describe('BusesService', () => {
     );
 
     it.each(invalidTransitions)(
-      'should reject $from → $to',
-      async ({ from, to }) => {
-        mockPrisma.busListing.findUnique.mockResolvedValue({ ...mockBus, status: from });
+      'should reject $from → $to ($dealType)',
+      async ({ from, to, dealType }) => {
+        mockPrisma.busListing.findUnique.mockResolvedValue({ ...mockBus, status: from, dealType });
 
         await expect(
           service.update('bus-1', 'user-1', partialDto<UpdateBusListingDto>({ version: 1, status: invalidInput<ListingStatus>(to, 'invalid transition status') })),
@@ -359,12 +369,12 @@ describe('BusesService', () => {
   describe('removeImage — reindex', () => {
     it('should reindex remaining images after deletion', async () => {
       mockPrisma.busListingImage.findUnique.mockResolvedValue(mockImage);
+      mockPrisma.busListingImage.count.mockResolvedValue(3);
       mockPrisma.busListingImage.delete.mockResolvedValue(mockImage);
       mockPrisma.busListingImage.findMany.mockResolvedValue([
         { id: 'img-2', order: 2, busListingId: 'bus-1' },
         { id: 'img-3', order: 3, busListingId: 'bus-1' },
       ]);
-      mockPrisma.$transaction.mockResolvedValueOnce([]);
 
       await service.removeImage('img-1', 'user-1');
 
@@ -372,18 +382,29 @@ describe('BusesService', () => {
       expect(mockPrisma.$transaction).toHaveBeenCalled();
 
       // Verify reindex: first remaining becomes order=0/isPrimary=true
-      const txArg = mockPrisma.$transaction.mock.calls[0][0];
-      expect(txArg).toHaveLength(2);
+      expect(mockPrisma.busListingImage.update).toHaveBeenNthCalledWith(1, {
+        where: { id: 'img-2' },
+        data: { order: 0, isPrimary: true },
+      });
+      expect(mockPrisma.busListingImage.update).toHaveBeenNthCalledWith(2, {
+        where: { id: 'img-3' },
+        data: { order: 1, isPrimary: false },
+      });
     });
 
     it('should skip reindex when no remaining images', async () => {
-      mockPrisma.busListingImage.findUnique.mockResolvedValue(mockImage);
+      mockPrisma.busListingImage.findUnique.mockResolvedValue({
+        ...mockImage,
+        busListing: { ...mockImage.busListing, status: 'ARCHIVED' },
+      });
+      mockPrisma.busListingImage.count.mockResolvedValue(1);
       mockPrisma.busListingImage.delete.mockResolvedValue(mockImage);
       mockPrisma.busListingImage.findMany.mockResolvedValue([]);
 
       await service.removeImage('img-1', 'user-1');
 
-      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+      expect(mockPrisma.$transaction).toHaveBeenCalled();
+      expect(mockPrisma.busListingImage.update).not.toHaveBeenCalled();
     });
 
     it('should reject removeImage by non-owner', async () => {
@@ -535,9 +556,13 @@ describe('BusesService', () => {
       await service.create(invalidInput<CreateBusListingDto>({
         title: 'حافلة جديدة',
         description: 'وصف',
-        busListingType: 'BUS_SALE',
+        dealType: 'SALE',
+        price: 10000,
+        condition: 'USED',
+        mileage: 1000,
         busType: 'COASTER',
         governorate: 'مسقط',
+        images: ['https://example.com/bus.jpg'],
       }, 'legacy governorate field in test'), 'user-1');
 
       expect(mockRedis.delPattern).toHaveBeenCalledWith('busListing:list:*');
@@ -572,7 +597,16 @@ describe('BusesService', () => {
   describe('cross-validation for locations (RED)', () => {
     it('should fail on create if wilaya mismatch', async () => {
       mockGeoService.validateLocationPair.mockRejectedValueOnce(new Error('Mismatch'));
-      const dto = partialDto<CreateBusListingDto>({ title: 'Bus', governorateId: 1, wilayaId: 10 });
+      const dto = partialDto<CreateBusListingDto>({
+        title: 'Bus',
+        dealType: 'SALE',
+        price: 10000,
+        condition: 'USED',
+        mileage: 1000,
+        governorateId: 1,
+        wilayaId: 10,
+        images: ['https://example.com/bus.jpg'],
+      });
       await expect(service.create(dto, 'user-1')).rejects.toThrow('Mismatch');
     });
 
@@ -591,7 +625,10 @@ describe('BusesService', () => {
       const dto = partialDto<CreateBusListingDto>({
         title: 'حافلة للإيجار',
         description: 'حافلة 30 راكب مع سائق',
-        busListingType: 'BUS_RENT',
+        dealType: 'RENTAL',
+        dailyPrice: 80,
+        condition: 'USED',
+        mileage: 1000,
         busType: 'COASTER',
         make: 'Toyota',
         model: 'Coaster',
@@ -599,6 +636,7 @@ describe('BusesService', () => {
         capacity: 30,
         governorateId: 1,
         wilayaId: 101,
+        images: ['https://example.com/bus.jpg'],
       });
 
       await expect(service.create(dto, 'user-1')).rejects.toThrow(
@@ -609,7 +647,7 @@ describe('BusesService', () => {
           userId: 'user-1',
           title: 'حافلة للإيجار',
           description: 'حافلة 30 راكب مع سائق',
-          busListingType: 'BUS_RENT',
+          dealType: 'RENTAL',
           price: null,
           deletedAt: null,
           createdAt: { gte: expect.any(Date) },
@@ -625,7 +663,9 @@ describe('BusesService', () => {
       const dto = partialDto<CreateBusListingDto>({
         title: 'حافلة للبيع',
         description: 'حافلة نظيفة جداً',
-        busListingType: 'BUS_SALE',
+        dealType: 'SALE',
+        condition: 'USED',
+        mileage: 1000,
         busType: 'COASTER',
         make: 'Toyota',
         model: 'Coaster',
@@ -634,6 +674,7 @@ describe('BusesService', () => {
         price: 8500,
         governorateId: 1,
         wilayaId: 101,
+        images: ['https://example.com/bus.jpg'],
       });
 
       await expect(service.create(dto, 'user-1')).resolves.toBeDefined();
@@ -659,7 +700,7 @@ describe('BusesService', () => {
       expect(findManyCall.where.AND).toEqual(
         expect.arrayContaining([
           { userId: { notIn: ['blocked-user-1'] } },
-          expect.objectContaining({ OR: expect.any(Array) }),
+          { id: { in: ['found-1'] } },
         ]),
       );
     });
@@ -669,7 +710,7 @@ describe('BusesService', () => {
       mockPrisma.busListing.findMany.mockResolvedValueOnce([]);
       mockPrisma.busListing.count.mockResolvedValueOnce(0);
 
-      await service.findAll(partialDto<QueryBusListingsDto>({ minPrice: '1000', maxPrice: '5000' }), 'viewer-1');
+      await service.findAll(partialDto<QueryBusListingsDto>({ minPrice: 1000, maxPrice: 5000 }), 'viewer-1');
 
       const findManyCall = mockPrisma.busListing.findMany.mock.calls[0][0];
       expect(findManyCall.where.AND).toEqual(

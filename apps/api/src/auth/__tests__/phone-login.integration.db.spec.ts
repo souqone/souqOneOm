@@ -7,6 +7,7 @@ import { PhoneAuthService } from '../phone-auth.service';
 import { PhoneOtpService } from '../../whatsapp/phone-otp.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { createTypedMock } from '../../../test/helpers/mock-factory';
+import { requireLocalDb } from '../../test-support/real-services';
 
 function getLocalDbUrls(): { testDbName: string; baseUrl: string; testDbUrl: string } | null {
   const rawUrl = process.env.DATABASE_URL;
@@ -40,11 +41,9 @@ function getLocalDbUrls(): { testDbName: string; baseUrl: string; testDbUrl: str
   };
 }
 
-const dbConfig = getLocalDbUrls();
-const shouldRun = process.env.RUN_DB_CONCURRENCY_TESTS === '1' && dbConfig !== null;
-const describeOrSkip = shouldRun ? describe : describe.skip;
+const dbConfig = requireLocalDb(getLocalDbUrls(), 'phone-login.integration.db.spec.ts');
 
-describeOrSkip('Phone Login & Signup v2 Real PostgreSQL Integration & Concurrency', () => {
+describe('Phone Login & Signup v2 Real PostgreSQL Integration & Concurrency', () => {
   const { testDbName: TEST_DB_NAME, baseUrl: BASE_URL, testDbUrl: TEST_DB_URL } = dbConfig || {
     testDbName: 'integration_phone_login_test_db',
     baseUrl: '',

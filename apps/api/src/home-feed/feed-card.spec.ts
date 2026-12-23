@@ -75,7 +75,7 @@ describe('buildFeedCard', () => {
       mileage: 50000,
       transmission: 'AUTOMATIC',
       condition: 'USED',
-      listingType: 'RENTAL',
+      dealType: 'RENTAL',
       price: dec('0'),
       dailyPrice: dec('15.5'),
       monthlyPrice: dec('300'),
@@ -102,7 +102,7 @@ describe('buildFeedCard', () => {
       mileage: 50000,
       transmission: 'AUTOMATIC',
       condition: 'USED',
-      listingType: 'RENTAL',
+      dealType: 'RENTAL',
       price: 0,
       dailyPrice: 15.5,
       monthlyPrice: 300,
@@ -138,7 +138,8 @@ describe('buildFeedCard', () => {
       ...LOCATION,
       ...IMAGES,
       _count: { images: 2 },
-      busListingType: 'BUS_SALE_WITH_CONTRACT',
+      dealType: 'SALE',
+      hasContract: true,
       busType: 'COASTER',
       capacity: 30,
       price: dec('9000'),
@@ -153,7 +154,8 @@ describe('buildFeedCard', () => {
       expect(card).not.toHaveProperty(key);
     }
     expect(card).toMatchObject({
-      busListingType: 'BUS_SALE_WITH_CONTRACT',
+      dealType: 'SALE',
+      hasContract: true,
       capacity: 30,
       price: 9000,
     });

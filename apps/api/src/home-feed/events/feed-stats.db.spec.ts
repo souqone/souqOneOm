@@ -1,7 +1,7 @@
 /**
  * Real PostgreSQL check of the minute flush from the Redis buffer into
- * listing_daily_stats, which uses raw SQL. Runs only with
- * RUN_DB_CONCURRENCY_TESTS=1 or a local DATABASE_URL on port 5433.
+ * listing_daily_stats, which uses raw SQL. Runs with
+ * npm run test:db against a local PostgreSQL.
  */
 import { execSync } from 'child_process';
 import * as path from 'path';
@@ -11,6 +11,7 @@ import { RedisService } from '../../redis/redis.service';
 import { FeedInterestsWriter } from './feed-interests.writer';
 import { FeedStatsBuffer } from './feed-stats.buffer';
 import { fakeRedisService } from './__tests__/fake-redis';
+import { requireLocalDb } from '../../test-support/real-services';
 
 const TEST_DB_NAME = 'home_feed_stats_test_db';
 
@@ -31,13 +32,9 @@ function getLocalDbUrls() {
   return { baseUrl: base.toString(), testDbUrl: test.toString() };
 }
 
-const dbConfig = getLocalDbUrls();
-const shouldRun =
-  (process.env.RUN_DB_CONCURRENCY_TESTS === '1' || process.env.DATABASE_URL?.includes('5433')) &&
-  dbConfig !== null;
-const describeOrSkip = shouldRun ? describe : describe.skip;
+const dbConfig = requireLocalDb(getLocalDbUrls(), 'feed-stats.db.spec.ts');
 
-describeOrSkip('Home stats flush on real PostgreSQL', () => {
+describe('Home stats flush on real PostgreSQL', () => {
   let prisma: PrismaClient;
   let buffer: FeedStatsBuffer;
   let writer: FeedInterestsWriter;

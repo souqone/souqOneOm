@@ -1,0 +1,23 @@
+{
+  "contractVersion": 2,
+  "sessionId": "session_000000000001",
+  "generatedAt": "2026-12-13T12:00:00.000Z",
+  "section": "all",
+  "personalized": false,
+  "location": {
+    "source": "profile",
+    "governorateId": 1,
+    "governorateName": "مسقط",
+    "wilayaId": null,
+    "wilayaName": null
+  },
+  "modules": {
+    "nearbyServices": [],
+    "quickPicks": [],
+    "operators": [],
+    "operatorsOnline": 0
+  },
+  "items": [],
+  "nextCursor": null,
+  "hasMore": false
+}

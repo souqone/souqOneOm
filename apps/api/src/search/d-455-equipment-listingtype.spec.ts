@@ -1,92 +1,82 @@
-import { SearchService, toIndexListingType } from './search.service';
-import { SEARCHABLE_INDEXES } from './search-visibility';
+import { SearchService } from './search.service';
+import { createTypedMock } from '../../test/helpers/mock-factory';
+import { OperatorLiveService } from '../operators/operator-live.service';
 
-describe('D-455: map public listingType (SALE/RENTAL) to equipment enum values', () => {
-  describe('toIndexListingType unit', () => {
-    it('maps equipment SALE/RENTAL to EQUIPMENT_SALE/EQUIPMENT_RENT and leaves other indexes unchanged', () => {
-      expect(toIndexListingType('equipment', 'SALE')).toBe('EQUIPMENT_SALE');
-      expect(toIndexListingType('equipment', 'RENTAL')).toBe('EQUIPMENT_RENT');
+describe('TASK 3a: unified dealType (SALE/RENTAL/WANTED) across listings, buses, equipment, and parts', () => {
+  it('single-index Meilisearch filter uses dealType uniformly across listings, buses, equipment, and parts', async () => {
+    const searchFn = jest.fn(async () => ({ hits: [], estimatedTotalHits: 0, processingTimeMs: 1 }));
+    const meili = {
+      index: jest.fn(() => ({ search: searchFn })),
+    };
+    const service = new SearchService(meili as never, {} as never, {} as never, createTypedMock<OperatorLiveService>());
 
-      for (const idx of SEARCHABLE_INDEXES) {
-        if (idx === 'equipment') continue;
-        expect(toIndexListingType(idx, 'SALE')).toBe('SALE');
-        expect(toIndexListingType(idx, 'RENTAL')).toBe('RENTAL');
-      }
-    });
+    await service.search({ entityType: 'equipment', dealType: 'SALE' });
+    expect((searchFn.mock.calls[0] as unknown as [string, { filter: string }])[1].filter).toContain(
+      'dealType = "SALE"',
+    );
+
+    await service.search({ entityType: 'buses', dealType: 'RENTAL' });
+    expect((searchFn.mock.calls[1] as unknown as [string, { filter: string }])[1].filter).toContain(
+      'dealType = "RENTAL"',
+    );
+
+    await service.search({ entityType: 'parts', dealType: 'WANTED' });
+    expect((searchFn.mock.calls[2] as unknown as [string, { filter: string }])[1].filter).toContain(
+      'dealType = "WANTED"',
+    );
+
+    await service.search({ entityType: 'listings', dealType: 'SALE' });
+    expect((searchFn.mock.calls[3] as unknown as [string, { filter: string }])[1].filter).toContain(
+      'dealType = "SALE"',
+    );
   });
 
-  describe('SearchService Meilisearch & DB fallback filters', () => {
-    it('single-index Meilisearch filter maps SALE/RENTAL for equipment and keeps SALE/RENTAL for listings', async () => {
-      const eqSearch = jest.fn(async () => ({ hits: [], estimatedTotalHits: 0, processingTimeMs: 1 }));
-      const listSearch = jest.fn(async () => ({ hits: [], estimatedTotalHits: 0, processingTimeMs: 1 }));
-      const meili = {
-        index: jest.fn((name: string) => ({
-          search: name === 'equipment' ? eqSearch : listSearch,
-        })),
-      };
-      const service = new SearchService(meili as never, {} as never);
+  it('DB fallback where.dealType uses SALE/RENTAL/WANTED uniformly across sections', async () => {
+    const eqFindMany = jest.fn(async () => []);
+    const eqCount = jest.fn(async () => 0);
+    const busFindMany = jest.fn(async () => []);
+    const busCount = jest.fn(async () => 0);
+    const partFindMany = jest.fn(async () => []);
+    const partCount = jest.fn(async () => 0);
+    const listFindMany = jest.fn(async () => []);
+    const listCount = jest.fn(async () => 0);
+    const meiliDown = {
+      index: jest.fn(() => ({ search: jest.fn().mockRejectedValue(new Error('down')) })),
+    };
+    const prisma = {
+      equipmentListing: { findMany: eqFindMany, count: eqCount },
+      busListing: { findMany: busFindMany, count: busCount },
+      sparePart: { findMany: partFindMany, count: partCount },
+      listing: { findMany: listFindMany, count: listCount },
+    };
+    const service = new SearchService(meiliDown as never, prisma as never, {} as never, createTypedMock<OperatorLiveService>());
 
-      await service.search({ entityType: 'equipment', listingType: 'SALE' });
-      expect((eqSearch.mock.calls[0] as unknown as [string, { filter: string }])[1].filter).toContain(
-        'listingType = "EQUIPMENT_SALE"',
-      );
+    await service.search({ entityType: 'equipment', dealType: 'SALE' });
+    expect((eqFindMany.mock.calls[0] as unknown as [{ where: { dealType?: string } }])[0].where.dealType).toBe('SALE');
 
-      await service.search({ entityType: 'equipment', listingType: 'RENTAL' });
-      expect((eqSearch.mock.calls[1] as unknown as [string, { filter: string }])[1].filter).toContain(
-        'listingType = "EQUIPMENT_RENT"',
-      );
+    await service.search({ entityType: 'buses', dealType: 'RENTAL' });
+    expect((busFindMany.mock.calls[0] as unknown as [{ where: { dealType?: string } }])[0].where.dealType).toBe('RENTAL');
 
-      await service.search({ entityType: 'listings', listingType: 'SALE' });
-      expect((listSearch.mock.calls[0] as unknown as [string, { filter: string }])[1].filter).toContain(
-        'listingType = "SALE"',
-      );
-    });
+    await service.search({ entityType: 'parts', dealType: 'WANTED' });
+    expect((partFindMany.mock.calls[0] as unknown as [{ where: { dealType?: string } }])[0].where.dealType).toBe('WANTED');
 
-    it('DB fallback where.listingType maps SALE/RENTAL for equipment and keeps SALE for listings', async () => {
-      const eqFindMany = jest.fn(async () => []);
-      const eqCount = jest.fn(async () => 0);
-      const listFindMany = jest.fn(async () => []);
-      const listCount = jest.fn(async () => 0);
-      const meiliDown = {
-        index: jest.fn(() => ({ search: jest.fn().mockRejectedValue(new Error('down')) })),
-      };
-      const prisma = {
-        equipmentListing: { findMany: eqFindMany, count: eqCount },
-        listing: { findMany: listFindMany, count: listCount },
-      };
-      const service = new SearchService(meiliDown as never, prisma as never);
+    await service.search({ entityType: 'listings', dealType: 'SALE' });
+    expect((listFindMany.mock.calls[0] as unknown as [{ where: { dealType?: string } }])[0].where.dealType).toBe('SALE');
+  });
 
-      await service.search({ entityType: 'equipment', listingType: 'SALE' });
-      expect((eqFindMany.mock.calls[0] as unknown as [{ where: { listingType?: string } }])[0].where.listingType).toBe(
-        'EQUIPMENT_SALE',
-      );
+  it('view=sections with dealType=SALE includes listings, buses, equipment, and parts with dealType = "SALE"', async () => {
+    const multiSearch = jest.fn(async ({ queries }: { queries: { indexUid: string; filter: string }[] }) => ({
+      results: queries.map((q) => ({ indexUid: q.indexUid, hits: [], estimatedTotalHits: 0, processingTimeMs: 1 })),
+    }));
+    const service = new SearchService({ multiSearch } as never, {} as never, {} as never, createTypedMock<OperatorLiveService>());
 
-      await service.search({ entityType: 'equipment', listingType: 'RENTAL' });
-      expect((eqFindMany.mock.calls[1] as unknown as [{ where: { listingType?: string } }])[0].where.listingType).toBe(
-        'EQUIPMENT_RENT',
-      );
-
-      await service.search({ entityType: 'listings', listingType: 'SALE' });
-      expect((listFindMany.mock.calls[0] as unknown as [{ where: { listingType?: string } }])[0].where.listingType).toBe(
-        'SALE',
-      );
-    });
-
-    it('view=sections with listingType=SALE maps equipment to EQUIPMENT_SALE and keeps listings as SALE', async () => {
-      const multiSearch = jest.fn(async ({ queries }: { queries: { indexUid: string; filter: string }[] }) => ({
-        results: queries.map((q) => ({ indexUid: q.indexUid, hits: [], estimatedTotalHits: 0, processingTimeMs: 1 })),
-      }));
-      const service = new SearchService({ multiSearch } as never, {} as never);
-
-      await service.search({ q: 'a', view: 'sections', listingType: 'SALE' });
-      const queries = (multiSearch.mock.calls[0] as unknown as [{ queries: { indexUid: string; filter: string }[] }])[0]
-        .queries;
-      const eqQ = queries.find((q) => q.indexUid === 'equipment');
-      const listQ = queries.find((q) => q.indexUid === 'listings');
-      expect(eqQ).toBeDefined();
-      expect(listQ).toBeDefined();
-      expect(eqQ!.filter).toContain('listingType = "EQUIPMENT_SALE"');
-      expect(listQ!.filter).toContain('listingType = "SALE"');
-    });
+    await service.search({ q: 'a', view: 'sections', dealType: 'SALE' });
+    const queries = (multiSearch.mock.calls[0] as unknown as [{ queries: { indexUid: string; filter: string }[] }])[0]
+      .queries;
+    for (const uid of ['listings', 'buses', 'equipment', 'parts']) {
+      const q = queries.find((item) => item.indexUid === uid);
+      expect(q).toBeDefined();
+      expect(q!.filter).toContain('dealType = "SALE"');
+    }
   });
 });

@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { createTypedMock } from '../../test/helpers/mock-factory';
 import { partialDto } from '../../test/helpers/dto-builders';
 import { invalidInput } from '../../test/helpers/invalid-input';
+import { requireLocalDb } from '../test-support/real-services';
 
 function getLocalDbUrls() {
   const rawUrl = process.env.DATABASE_URL || 'postgresql://postgres:postgres@127.0.0.1:5433/postgres';
@@ -36,11 +37,9 @@ function getLocalDbUrls() {
   };
 }
 
-const dbConfig = getLocalDbUrls();
-const shouldRun = (process.env.RUN_DB_CONCURRENCY_TESTS === '1' || process.env.DATABASE_URL?.includes('5433')) && dbConfig !== null;
-const describeOrSkip = shouldRun ? describe : describe.skip;
+const dbConfig = requireLocalDb(getLocalDbUrls(), 'operator-unique.concurrency.db.spec.ts');
 
-describeOrSkip('Operator Profile Uniqueness Real PostgreSQL Concurrency (D-222)', () => {
+describe('Operator Profile Uniqueness Real PostgreSQL Concurrency (D-222)', () => {
   const { testDbName: TEST_DB_NAME, baseUrl: BASE_URL, testDbUrl: TEST_DB_URL } = dbConfig || {
     testDbName: 'concurrency_operator_unique_test_db',
     baseUrl: '',
@@ -92,11 +91,6 @@ describeOrSkip('Operator Profile Uniqueness Real PostgreSQL Concurrency (D-222)'
       recordView: jest.fn(),
     };
 
-    const mockRedisService = {
-      isUserOnline: jest.fn().mockResolvedValue(false),
-      getOnlineUserIds: jest.fn().mockResolvedValue(new Set()),
-    };
-
     service = new OperatorsService(
       createTypedMock<ConstructorParameters<typeof OperatorsService>[0]>(mockGeoService),
       createTypedMock<PrismaService>(prisma),
@@ -104,7 +98,7 @@ describeOrSkip('Operator Profile Uniqueness Real PostgreSQL Concurrency (D-222)'
       createTypedMock<ConstructorParameters<typeof OperatorsService>[3]>(mockSellerGate),
       createTypedMock<ConstructorParameters<typeof OperatorsService>[4]>(mockLimitService),
       createTypedMock<ConstructorParameters<typeof OperatorsService>[5]>(mockViewCounter),
-      createTypedMock<ConstructorParameters<typeof OperatorsService>[6]>(mockRedisService),
+      createTypedMock<ConstructorParameters<typeof OperatorsService>[6]>({}),
     );
 
     // 5. Seed test user
@@ -160,7 +154,7 @@ describeOrSkip('Operator Profile Uniqueness Real PostgreSQL Concurrency (D-222)'
     const createDto = {
       title: 'مشغل رافعة معتمد',
       description: 'وصف تفصيلي لخبرة المشغل في قيادة الرافعات الثقيلة والمعدات',
-      operatorType: 'OPERATOR',
+      operatorType: 'OPERATOR' as const,
       equipmentTypes: ['CRANE'],
       skills: ['HEAVY_LIFT'],
       experienceYears: 7,
@@ -215,7 +209,7 @@ describeOrSkip('Operator Profile Uniqueness Real PostgreSQL Concurrency (D-222)'
             title: `Duplicate Operator ${i}`,
             slug: `dup-op-${i}-${Date.now()}-${Math.random()}`,
             description: `وصف تفصيلي للمشغل المكرر رقم ${i} لاختبار القيد`,
-            operatorType: 'OPERATOR',
+            operatorType: 'OPERATOR' as const,
             equipmentTypes: ['CRANE'],
             specializations: ['HEAVY_LIFT'],
             experienceYears: 5,
@@ -256,7 +250,7 @@ describeOrSkip('Operator Profile Uniqueness Real PostgreSQL Concurrency (D-222)'
           title: `Duplicate Operator Row ${i}`,
           slug: `dup-op-migration-${i}-${Date.now()}-${Math.random()}`,
           description: `وصف المشغل المكرر رقم ${i} لاختبار فشل الميغريشن`,
-          operatorType: 'OPERATOR',
+          operatorType: 'OPERATOR' as const,
           equipmentTypes: ['CRANE'],
           specializations: ['HEAVY_LIFT'],
           experienceYears: 5,

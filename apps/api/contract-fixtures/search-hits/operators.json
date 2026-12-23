@@ -6,11 +6,19 @@
     "description": "وصف الإعلان",
     "operatorType": "DRIVER",
     "experienceYears": 7,
+    "equipmentTypes": [
+      "EXCAVATOR"
+    ],
+    "certifications": [
+      "رخصة رافعة"
+    ],
+    "whatsappEnabled": true,
     "dailyRate": 25,
     "hourlyRate": null,
     "currency": "OMR",
     "isPriceNegotiable": false,
     "profileImageUrl": "https://img.example/profile.jpg",
+    "isAvailableForWork": true,
     "status": "ACTIVE",
     "viewCount": 12,
     "createdAt": 1796119200000,
@@ -29,6 +37,9 @@
       "avatarUrl": "https://img.example/avatar.jpg",
       "isVerified": true
     },
+    "isOnline": true,
+    "averageRating": 4.8,
+    "reviewCount": 12,
     "isOwn": false,
     "_entityType": "operators"
   },
@@ -39,11 +50,19 @@
     "description": "وصف الإعلان",
     "operatorType": "DRIVER",
     "experienceYears": 7,
+    "equipmentTypes": [
+      "EXCAVATOR"
+    ],
+    "certifications": [
+      "رخصة رافعة"
+    ],
+    "whatsappEnabled": true,
     "dailyRate": 25,
     "hourlyRate": null,
     "currency": "OMR",
     "isPriceNegotiable": false,
     "profileImageUrl": "https://img.example/profile.jpg",
+    "isAvailableForWork": true,
     "status": "ACTIVE",
     "viewCount": 12,
     "createdAt": 1796119200000,
@@ -62,6 +81,9 @@
       "avatarUrl": "https://img.example/avatar.jpg",
       "isVerified": true
     },
+    "isOnline": true,
+    "averageRating": 4.8,
+    "reviewCount": 12,
     "isOwn": true,
     "_entityType": "operators"
   }

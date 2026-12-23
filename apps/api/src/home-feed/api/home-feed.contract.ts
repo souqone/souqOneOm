@@ -1,8 +1,9 @@
 import { ENTITY_TYPES } from '../../common/constants/entity-types.constants';
 import { FeedEntityType } from '../home-feed.constants';
+import { CardLayout } from '../ranking/feed-slots';
 
-/** Contract version in every home response (contract section 3). */
-export const HOME_FEED_CONTRACT_VERSION = 1;
+/** Contract version in every home response (contract section 3). The old one is in legacy-home-feed.ts. */
+export const HOME_FEED_CONTRACT_VERSION = 2;
 
 /**
  * Contract entityType per feed entity type (contract section 5). Session
@@ -25,6 +26,11 @@ export interface FeedLocationResponse {
   governorateName: string | null;
   wilayaId: number | null;
   wilayaName: string | null;
+  /**
+   * The point sent is too far from every wilaya. Only there when it is so: a point with neither this
+   * nor a `gps` source could not be placed. Apps before contract 4 never get it.
+   */
+  outsideServiceArea?: true;
 }
 
 export const NO_LOCATION: FeedLocationResponse = {
@@ -35,27 +41,27 @@ export const NO_LOCATION: FeedLocationResponse = {
   wilayaName: null,
 };
 
-export interface FeedCardItem {
+/** One listing, ready to draw. The same in the list and in the modules. */
+export interface FeedCard {
   key: string;
-  kind: 'card';
-  layout: 'large' | 'small';
   entityType: string;
   id: string;
   card: Record<string, unknown>;
 }
 
-export interface FeedStripItem {
-  key: string;
-  kind: 'strip';
-  strip: {
-    type: 'nearby_services' | 'quick_picks';
-    title: string;
-    items: Array<{ entityType: string; id: string; card: Record<string, unknown> }>;
-    seeAll?: Record<string, unknown>;
-  };
+export interface FeedCardItem extends FeedCard {
+  kind: 'card';
+  layout: CardLayout;
 }
 
-export type FeedResponseItem = FeedCardItem | FeedStripItem;
+/** The parts of the home above the list. Their listings never appear in the list as well. */
+export interface HomeFeedModules {
+  nearbyServices: FeedCard[];
+  quickPicks: FeedCard[];
+  operators: FeedCard[];
+  /** How many of the best operators who are available for work are connected now. */
+  operatorsOnline: number;
+}
 
 export interface HomeFeedResponse {
   contractVersion: number;
@@ -64,7 +70,9 @@ export interface HomeFeedResponse {
   section: string;
   personalized: boolean;
   location: FeedLocationResponse;
-  items: FeedResponseItem[];
+  /** On the first page of the "all" tab. Null on every other page, or when they could not be read. */
+  modules: HomeFeedModules | null;
+  items: FeedCardItem[];
   nextCursor: string | null;
   hasMore: boolean;
 }

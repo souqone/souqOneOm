@@ -25,61 +25,8 @@ export interface VisibilityViewer {
   role?: string;
 }
 
-/**
- * Builds the where clause condition for public lists across all 11 models.
- * Rule: Adds hiddenByOwnerStatus: false (and deletedAt: null for busListing).
- * Does NOT alter or enforce status filters here, preserving each vertical's existing list queries.
- */
-export function getPublicListBaseCondition(
-  model: VisibilityPrismaDelegateName,
-): Record<string, any> {
-  if (
-    model === 'busListing' ||
-    model === 'equipmentListing' ||
-    model === 'sparePart' ||
-    model === 'carService'
-  ) {
-    return {
-      hiddenByOwnerStatus: false,
-      hiddenByModeration: false,
-      deletedAt: null,
-    };
-  }
-  if (LISTING_STATUS_MODELS.includes(model)) {
-    return {
-      hiddenByOwnerStatus: false,
-      hiddenByModeration: false,
-    };
-  }
-  return {
-    hiddenByOwnerStatus: false,
-  };
-}
-
-/**
- * Safely merges the public list condition with an existing Prisma where clause.
- * Uses AND array so existing keys or existing AND clauses are preserved without overwriting.
- */
-export function buildPublicVisibilityWhere<T extends Record<string, any>>(
-  model: VisibilityPrismaDelegateName,
-  existingWhere?: T,
-): T & { AND?: any[] } {
-  const baseCondition = getPublicListBaseCondition(model);
-
-  if (!existingWhere || Object.keys(existingWhere).length === 0) {
-    return { ...baseCondition } as any;
-  }
-
-  const existingAnd = Array.isArray(existingWhere.AND)
-    ? existingWhere.AND
-    : existingWhere.AND
-      ? [existingWhere.AND]
-      : [];
-
-  return {
-    ...existingWhere,
-    AND: [...existingAnd, baseCondition],
-  };
+export function viewerIdOf(viewer?: VisibilityViewer | string | null): string | undefined {
+  return typeof viewer === 'string' ? viewer : viewer?.sub;
 }
 
 /**
@@ -154,7 +101,7 @@ export function assertPublicOrOwner(
   viewer?: VisibilityViewer | string | null,
   notFoundMessage = 'العنصر غير موجود',
 ): void {
-  const viewerId = typeof viewer === 'string' ? viewer : viewer?.sub;
+  const viewerId = viewerIdOf(viewer);
   const viewerRole = typeof viewer === 'object' ? viewer?.role : undefined;
 
   // 1. Owner can always view
@@ -198,7 +145,7 @@ export function stripModerationFieldsIfPublic<T extends Record<string, unknown>>
   ownerId: string,
   viewer?: VisibilityViewer | string | null,
 ): T {
-  const viewerId = typeof viewer === 'string' ? viewer : viewer?.sub;
+  const viewerId = viewerIdOf(viewer);
   const viewerRole = typeof viewer === 'object' ? viewer?.role : undefined;
 
   if (

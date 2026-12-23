@@ -1,23 +1,40 @@
-import { IsString, IsNumber, IsOptional, IsEnum, IsBoolean, IsArray, Min, MaxLength, MinLength, IsInt, IsPositive, IsIn } from 'class-validator';
+import { IsString, IsNumber, IsOptional, IsEnum, IsBoolean, IsArray, Min, MaxLength, MinLength, IsInt, IsPositive, IsIn, ArrayMaxSize, Max } from 'class-validator';
 import { Type } from 'class-transformer';
-import { PartCategory, PartCondition } from '@prisma/client';
+import { ListingType, PartCategory, PartCondition } from '@prisma/client';
+import {
+  COMPATIBLE_VEHICLE_TYPES,
+  DEAL_TYPE_BY_SECTION,
+  DEAL_TYPE_INVALID_MESSAGE,
+  MAX_IMAGES_BY_SECTION,
+  MIN_LISTING_YEAR_BY_SECTION,
+  minListingYearMessage,
+  PART_QUANTITIES,
+  WARRANTY_DURATIONS,
+} from '../../common/options';
+import { IsListingYear } from '../../common/validation/listing-year';
+import { IsTrustedImageUrl } from '../../common/validators/trusted-image-url.validator';
+import { MAX_INT } from '../../common/validation/column-limits';
+import { MAX_PRICE } from '../../common/validation/column-rules';
 
 export class CreatePartDto {
   @IsString()
-  @MinLength(3)
-  @MaxLength(200)
+  @MaxLength(200, { message: 'العنوان يجب ألا يتجاوز 200 حرف' })
+  @MinLength(3, { message: 'العنوان يجب أن يكون 3 أحرف على الأقل' })
   title!: string;
 
   @IsString()
-  @MinLength(10)
+  @MaxLength(2000, { message: 'الوصف يجب ألا يتجاوز 2000 حرف' })
+  @MinLength(10, { message: 'الوصف يجب أن يكون 10 أحرف على الأقل' })
   description!: string;
 
   @IsEnum(PartCategory)
   partCategory!: PartCategory;
 
-  @IsOptional()
-  @IsEnum(PartCondition)
-  condition?: PartCondition;
+  @IsIn(DEAL_TYPE_BY_SECTION.parts, { message: DEAL_TYPE_INVALID_MESSAGE })
+  dealType!: ListingType;
+
+  @IsEnum(PartCondition, { message: 'حالة القطعة غير صالحة' })
+  condition!: PartCondition;
 
   @IsOptional()
   @IsString()
@@ -34,23 +51,26 @@ export class CreatePartDto {
   compatibleModels?: string[];
 
   @IsOptional()
-  @IsNumber()
+  @IsInt()
   @Type(() => Number)
-  @Min(1900)
+  @Min(MIN_LISTING_YEAR_BY_SECTION.parts, { message: minListingYearMessage('parts') })
+  @IsListingYear()
   yearFrom?: number;
 
   @IsOptional()
-  @IsNumber()
+  @IsInt()
   @Type(() => Number)
+  @Min(MIN_LISTING_YEAR_BY_SECTION.parts, { message: minListingYearMessage('parts') })
+  @IsListingYear()
   yearTo?: number;
 
-  @IsOptional()
-  @IsBoolean()
-  isOriginal?: boolean;
+  @IsBoolean({ message: 'حقل أصلي/تجاري مطلوب' })
+  isOriginal!: boolean;
 
   @IsNumber()
   @Type(() => Number)
-  @Min(0)
+  @IsPositive({ message: 'السعر يجب أن يكون أكبر من صفر' })
+  @Max(MAX_PRICE)
   price!: number;
 
   @IsOptional()
@@ -63,10 +83,12 @@ export class CreatePartDto {
 
   @IsInt()
   @IsPositive()
+  @Max(MAX_INT)
   governorateId!: number;
 
   @IsInt()
   @IsPositive()
+  @Max(MAX_INT)
   wilayaId!: number;
 
   @IsOptional()
@@ -94,8 +116,10 @@ export class CreatePartDto {
   whatsappEnabled?: boolean;
 
   @IsOptional()
-  @IsArray()
-  @IsString({ each: true })
+  @IsArray({ message: 'الصور يجب أن تكون قائمة' })
+  @ArrayMaxSize(MAX_IMAGES_BY_SECTION.parts, { message: `لا يمكن تجاوز ${MAX_IMAGES_BY_SECTION.parts} صور` })
+  @IsString({ each: true, message: 'رابط الصورة يجب أن يكون نصاً' })
+  @IsTrustedImageUrl({ each: true })
   images?: string[];
 
   @IsOptional()
@@ -103,16 +127,16 @@ export class CreatePartDto {
   hasWarranty?: boolean;
 
   @IsOptional()
-  @IsIn(['ONE_MONTH', 'THREE_MONTHS', 'SIX_MONTHS', 'ONE_YEAR', 'TWO_YEARS'])
+  @IsIn(WARRANTY_DURATIONS)
   warrantyDuration?: string;
 
   @IsOptional()
-  @IsIn(['ONE', 'TWO_TO_FIVE', 'SIX_TO_TEN', 'ELEVEN_TO_TWENTY', 'TWENTY_TO_FIFTY', 'FIFTY_TO_HUNDRED', 'OVER_HUNDRED'])
+  @IsIn(PART_QUANTITIES)
   quantity?: string;
 
   @IsOptional()
   @IsArray()
   @IsString({ each: true })
-  @IsIn(['CAR', 'BUS', 'EQUIPMENT'], { each: true })
+  @IsIn(COMPATIBLE_VEHICLE_TYPES, { each: true })
   compatibleVehicleTypes?: string[];
 }

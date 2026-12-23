@@ -26,10 +26,14 @@ const mockPrisma = {
     update: jest.fn(),
     delete: jest.fn(),
   },
+  carServiceImage: {
+    count: jest.fn().mockResolvedValue(1),
+  },
   outboxEvent: {
     create: jest.fn(),
   },
   cleanupPolymorphicOrphans: jest.fn(),
+  $executeRaw: jest.fn().mockResolvedValue(1),
   $transaction: jest.fn().mockImplementation(async (callback) => {
     return await callback(mockPrisma);
   }),
@@ -46,6 +50,7 @@ const mockRedis = {
 };
 
 const mockSearch = {
+  matchingIds: jest.fn().mockResolvedValue(['found-1']),
   indexDocument: jest.fn().mockResolvedValue(undefined),
   removeDocument: jest.fn().mockResolvedValue(undefined),
 };
@@ -154,7 +159,7 @@ describe('ServicesService', () => {
       mockPrisma.carService.count.mockResolvedValue(1);
       mockRedis.get.mockResolvedValue(null);
 
-      const result = await service.findAll({ page: '1', limit: '20' });
+      const result = await service.findAll({ page: 1, limit: 20 });
 
       expect(result.items).toHaveLength(1);
       expect(result.meta.total).toBe(1);
@@ -179,13 +184,13 @@ describe('ServicesService', () => {
       await service.findAll(partialDto<Parameters<ServicesService['findAll']>[0]>({
         search: 'زيت',
         serviceType: invalidInput('MAINTENANCE', 'raw serviceType string'),
-        governorateId: invalidInput('1', 'query string governorateId'),
-        page: invalidInput(1, 'numeric page'),
-        limit: invalidInput(20, 'numeric limit'),
+        governorateId: 1,
+        page: 1,
+        limit: 20,
       }));
 
       const callArgs = mockPrisma.carService.findMany.mock.calls[0][0];
-      expect(callArgs.where.OR).toBeDefined();
+      expect(callArgs.where.AND).toEqual([{ id: { in: ['found-1'] } }]);
       expect(callArgs.where.serviceType).toBe('MAINTENANCE');
       expect(callArgs.where.governorateId).toBe(1);
     });
@@ -369,36 +374,61 @@ describe('ServicesService', () => {
   });
 
   // ══════════════════════════════════════
-  // TOGGLE STATUS
+  // ARCHIVE / RESTORE
   // ══════════════════════════════════════
-  describe('toggleStatus', () => {
-    it('should toggle ACTIVE to INACTIVE', async () => {
+  describe('archive and restore', () => {
+    const archivedItem = { ...mockItem, status: 'ARCHIVED' };
+
+    it('archives an ACTIVE service and bumps the version it was sent', async () => {
       mockPrisma.carService.findUnique.mockResolvedValue(mockItem);
-      mockPrisma.carService.update.mockResolvedValue({ ...mockItem, status: 'INACTIVE' });
+      mockPrisma.carService.update.mockResolvedValue(archivedItem);
 
-      const result = await service.toggleStatus('svc-1', 'user-1');
+      const result = await service.archive('svc-1', 'user-1', 4);
 
-      expect(result.status).toBe('INACTIVE');
-      expect(mockPrisma.carService.update).toHaveBeenCalledWith(
-        expect.objectContaining({ data: { status: 'INACTIVE' } }),
-      );
+      expect(result).toBe(archivedItem);
+      expect(mockPrisma.carService.update).toHaveBeenCalledWith({
+        where: { id: 'svc-1', version: 4, status: 'ACTIVE', deletedAt: null },
+        data: { status: 'ARCHIVED', version: { increment: 1 } },
+      });
     });
 
-    it('should toggle INACTIVE to ACTIVE', async () => {
-      const inactiveItem = { ...mockItem, status: 'INACTIVE' };
-      mockPrisma.carService.findUnique.mockResolvedValue(inactiveItem);
-      mockPrisma.carService.update.mockResolvedValue({ ...inactiveItem, status: 'ACTIVE' });
+    it('restores an ARCHIVED service within the services publish limit', async () => {
+      mockPrisma.carService.findUnique.mockResolvedValue(archivedItem);
+      mockPrisma.carService.update.mockResolvedValue(mockItem);
 
-      const result = await service.toggleStatus('svc-1', 'user-1');
+      const result = await service.restore('svc-1', 'user-1', 4);
 
       expect(result.status).toBe('ACTIVE');
-      expect(mockLimitService.assertWithinLimit).toHaveBeenCalledWith('user-1', expect.anything(), 'services');
+      expect(mockLimitService.assertWithinLimit).toHaveBeenCalledWith('user-1', mockPrisma, 'services');
+    });
+
+    it('answers 409 when the versioned write matches no row', async () => {
+      mockPrisma.carService.findUnique.mockResolvedValue(mockItem);
+      mockPrisma.carService.update.mockRejectedValueOnce(
+        new Prisma.PrismaClientKnownRequestError('no row', { code: 'P2025', clientVersion: 'test' }),
+      );
+
+      await expect(service.archive('svc-1', 'user-1', 1)).rejects.toThrow(ConflictException);
+    });
+
+    it.each<[string, 'archive' | 'restore', string]>([
+      ['archiving an ARCHIVED service', 'archive', 'ARCHIVED'],
+      ['restoring an ACTIVE service', 'restore', 'ACTIVE'],
+      ['restoring a SUSPENDED service', 'restore', 'SUSPENDED'],
+    ])('refuses %s without writing', async (_case, command, status) => {
+      mockPrisma.carService.findUnique.mockResolvedValue({ ...mockItem, status });
+      mockPrisma.carService.update.mockClear();
+
+      await expect(service[command]('svc-1', 'user-1', 1)).rejects.toMatchObject({
+        response: { code: 'INVALID_STATUS_TRANSITION' },
+      });
+      expect(mockPrisma.carService.update).not.toHaveBeenCalled();
     });
 
     it('should throw ForbiddenException if not owner', async () => {
       mockPrisma.carService.findUnique.mockResolvedValue(mockItem);
 
-      await expect(service.toggleStatus('svc-1', 'other-user')).rejects.toThrow(ForbiddenException);
+      await expect(service.archive('svc-1', 'other-user', 1)).rejects.toThrow(ForbiddenException);
     });
   });
 
@@ -426,11 +456,11 @@ describe('ServicesService', () => {
       expect(mockEventEmitter.emit).toHaveBeenCalledWith('listing.deleted', expect.objectContaining({ listingId: 'svc-1' }));
     });
 
-    it('should emit listing.status_changed on toggleStatus', async () => {
+    it('should emit listing.status_changed on archive', async () => {
       mockPrisma.carService.findUnique.mockResolvedValue(mockItem);
-      mockPrisma.carService.update.mockResolvedValue({ ...mockItem, status: 'INACTIVE' });
-      await service.toggleStatus('svc-1', 'user-1');
-      expect(mockEventEmitter.emit).toHaveBeenCalledWith('listing.status_changed', expect.objectContaining({ status: 'INACTIVE' }));
+      mockPrisma.carService.update.mockResolvedValue({ ...mockItem, status: 'ARCHIVED' });
+      await service.archive('svc-1', 'user-1', 1);
+      expect(mockEventEmitter.emit).toHaveBeenCalledWith('listing.status_changed', expect.objectContaining({ status: 'ARCHIVED' }));
     });
   });
 

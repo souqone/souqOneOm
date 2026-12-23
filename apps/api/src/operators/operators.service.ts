@@ -3,7 +3,6 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
-  Logger,
   NotFoundException,
   Optional,
 } from '@nestjs/common';
@@ -27,6 +26,8 @@ import { isPrismaUniqueError } from '../common/utils/prisma-error.util';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
 import { stripDeprecatedContactFields } from '../common/utils/contact.utils';
+import { throwFieldValidationError } from '../common/validation/field-error.helper';
+import { toDecimal } from '../common/utils/decimal.util';
 import {
   assertPublicOrOwner,
   stripModerationFields,
@@ -34,14 +35,14 @@ import {
   VisibilityViewer,
 } from '../common/public-visibility';
 import { OperatorViewCounterService } from './operator-view-counter.service';
-import { RedisService } from '../redis/redis.service';
+import { OperatorLiveService } from './operator-live.service';
 import { UserBlocksService } from '../moderation/user-blocks.service';
 import { ContentFilterService } from '../moderation/content-filter.service';
+import { SearchService } from '../search/search.service';
+import { operatorsTextWhere, sectionTextWhere } from '../search/search-text';
 
 @Injectable()
 export class OperatorsService {
-  private readonly logger = new Logger(OperatorsService.name);
-
   constructor(
     private readonly geoService: GeoService,
     private readonly prisma: PrismaService,
@@ -49,30 +50,11 @@ export class OperatorsService {
     private readonly sellerContactGate: SellerContactGate,
     private readonly activeListingsLimitService: ActiveListingsLimitService,
     private readonly viewCounterService: OperatorViewCounterService,
-    private readonly redis: RedisService,
+    private readonly operatorLive: OperatorLiveService,
     @Optional() private readonly userBlocks?: UserBlocksService,
     @Optional() private readonly contentFilter?: ContentFilterService,
+    @Optional() private readonly search?: SearchService,
   ) {}
-
-  private async resolveOnlineUserIds(userIds: string[]): Promise<Set<string>> {
-    if (userIds.length === 0) return new Set();
-    try {
-      return await this.redis.getOnlineUserIds(userIds);
-    } catch (err) {
-      this.logger.warn(`Failed to batch-check operator presence — defaulting isOnline to false: ${(err as Error).message}`);
-      return new Set();
-    }
-  }
-
-  private async resolveIsUserOnline(userId: string): Promise<boolean> {
-    if (!userId) return false;
-    try {
-      return await this.redis.isUserOnline(userId);
-    } catch (err) {
-      this.logger.warn(`Failed to check operator presence — defaulting isOnline to false: ${(err as Error).message}`);
-      return false;
-    }
-  }
 
   async create(dto: CreateOperatorListingDto, userId: string) {
     const filterCheck = await this.contentFilter?.assertFieldsAllowed({
@@ -156,10 +138,6 @@ export class OperatorsService {
       throw err;
     }
 
-    if (dto.latitude && dto.longitude) {
-      await this.geoService.syncLocation('operator_listings', item.id, dto.latitude, dto.longitude);
-    }
-
     if (filterCheck?.flagged) {
       await this.contentFilter?.reportFlaggedContent({
         targetType: ReportTargetType.LISTING,
@@ -179,20 +157,18 @@ export class OperatorsService {
       ? (await this.userBlocks?.getBlockedIdsByBlocker(viewerId)) ?? []
       : [];
     const where: Prisma.OperatorListingWhereInput = { status: 'ACTIVE', hiddenByOwnerStatus: false, hiddenByModeration: false };
-    if (blockedIds.length > 0) {
-      where.AND = [{ userId: { notIn: blockedIds } }];
-    }
-    if (q.operatorType) where.operatorType = q.operatorType as OperatorType;
+    const and: Prisma.OperatorListingWhereInput[] = [];
+    if (blockedIds.length > 0) and.push({ userId: { notIn: blockedIds } });
+    const text = q.search?.trim();
+    if (text) and.push(await this.textWhere(text));
+    if (and.length > 0) where.AND = and;
+    if (q.operatorType) where.operatorType = q.operatorType;
+    if (q.equipmentType) where.equipmentTypes = { has: q.equipmentType };
+    if (q.isPriceNegotiable === true) where.isPriceNegotiable = true;
+    if (q.availableNow === true) where.isAvailableForWork = true;
     if (q.governorateId) where.governorateId = q.governorateId;
     if (q.wilayaId) where.wilayaId = q.wilayaId;
     if (q.userId) where.userId = q.userId;
-
-    if (q.search) {
-      where.OR = [
-        { title: { contains: q.search, mode: 'insensitive' } },
-        { description: { contains: q.search, mode: 'insensitive' } },
-      ];
-    }
 
     if (q.minDailyRate !== undefined || q.maxDailyRate !== undefined) {
       where.dailyRate = {
@@ -215,10 +191,12 @@ export class OperatorsService {
       };
     }
 
-    const allowedSortFields = ['createdAt', 'dailyRate', 'hourlyRate', 'experienceYears', 'viewCount'];
-    const sortField = allowedSortFields.includes(q.sortBy ?? '') ? q.sortBy! : 'createdAt';
-    const sortDirection: 'asc' | 'desc' = q.sortOrder === 'asc' ? 'asc' : 'desc';
-    const orderBy: Prisma.OperatorListingOrderByWithRelationInput = { [sortField]: sortDirection };
+    // Available operators come first under every sort; the id keeps pages stable on ties.
+    const orderBy: Prisma.OperatorListingOrderByWithRelationInput[] = [
+      { isAvailableForWork: 'desc' },
+      { [q.sortBy ?? 'createdAt']: q.sortOrder ?? 'desc' },
+      { id: 'desc' },
+    ];
 
     const [items, total] = await this.prisma.$transaction([
       this.prisma.operatorListing.findMany({
@@ -234,13 +212,13 @@ export class OperatorsService {
       }),
       this.prisma.operatorListing.count({ where }),
     ]);
-    const distinctUserIds = Array.from(new Set(items.map((item) => item.userId).filter(Boolean)));
-    const onlineUserIds = await this.resolveOnlineUserIds(distinctUserIds);
-    const itemsWithPresence = items.map((item) => ({
-      ...stripModerationFields(item as unknown as Record<string, unknown>),
-      isOnline: onlineUserIds.has(item.userId),
-    }));
-    return { items: itemsWithPresence, meta: { total, page, limit, totalPages: Math.ceil(total / limit) } };
+    const live = await this.operatorLive.read(items.map((item) => item.userId));
+    const itemsWithLive = items.map((item) => ({ ...stripModerationFields(item), ...live.get(item.userId) }));
+    return { items: itemsWithLive, meta: { total, page, limit, totalPages: Math.ceil(total / limit) } };
+  }
+
+  private textWhere(text: string): Promise<Prisma.OperatorListingWhereInput> {
+    return sectionTextWhere(this.search, 'operators', text, () => operatorsTextWhere(text));
   }
 
   async findOne(id: string, viewer?: VisibilityViewer | string | null, ip?: string) {
@@ -266,7 +244,7 @@ export class OperatorsService {
       viewerIp: ip,
     }).catch(() => {});
 
-    const isOnline = await this.resolveIsUserOnline(item.userId);
+    const live = (await this.operatorLive.read([item.userId])).get(item.userId);
 
     let pendingDeletionRequest = null;
     if (viewerId && item.userId === viewerId) {
@@ -277,14 +255,14 @@ export class OperatorsService {
       pendingDeletionRequest = pendingRequest ?? null;
       return {
         ...item,
-        isOnline,
+        ...live,
         pendingDeletionRequest,
       };
     }
 
     return {
       ...stripModerationFieldsIfPublic(item as unknown as Record<string, unknown>, item.userId, viewer),
-      isOnline,
+      ...live,
     };
   }
 
@@ -297,7 +275,9 @@ export class OperatorsService {
         wilayaRef: true,
       },
     });
-    
+    if (listings.length === 0) return [];
+    const live = (await this.operatorLive.read([userId])).get(userId);
+
     return Promise.all(
       listings.map(async (listing) => {
         const pendingRequest = await this.prisma.operatorDeletionRequest.findFirst({
@@ -306,6 +286,7 @@ export class OperatorsService {
         });
         return {
           ...listing,
+          ...live,
           pendingDeletionRequest: pendingRequest ?? null,
         };
       })
@@ -333,23 +314,31 @@ export class OperatorsService {
       }
     }
 
-    const data: Record<string, unknown> = {};
-    if (dto.title !== undefined) data.title = dto.title;
-    if (dto.description !== undefined) data.description = dto.description;
-    if (dto.specializations !== undefined) data.specializations = dto.specializations;
-    if (dto.experienceYears !== undefined) data.experienceYears = dto.experienceYears;
-    if (dto.equipmentTypes !== undefined) data.equipmentTypes = dto.equipmentTypes as EquipmentType[];
-    if (dto.certifications !== undefined) data.certifications = dto.certifications;
-    if (dto.dailyRate !== undefined) data.dailyRate = new Prisma.Decimal(dto.dailyRate);
-    if (dto.hourlyRate !== undefined) data.hourlyRate = new Prisma.Decimal(dto.hourlyRate);
-    if (dto.currency !== undefined) data.currency = dto.currency;
-    if (dto.isPriceNegotiable !== undefined) data.isPriceNegotiable = dto.isPriceNegotiable;
-    if (dto.profileImageUrl !== undefined) data.profileImageUrl = dto.profileImageUrl;
-    if (dto.governorateId !== undefined) data.governorateId = dto.governorateId;
-    if (dto.wilayaId !== undefined) data.wilayaId = dto.wilayaId;
-    if (dto.latitude !== undefined) data.latitude = dto.latitude;
-    if (dto.longitude !== undefined) data.longitude = dto.longitude;
-    if (dto.whatsappEnabled !== undefined) data.whatsappEnabled = dto.whatsappEnabled;
+    const dailyRate = dto.dailyRate !== undefined ? dto.dailyRate : item.dailyRate;
+    const hourlyRate = dto.hourlyRate !== undefined ? dto.hourlyRate : item.hourlyRate;
+    if ((dto.dailyRate === null || dto.hourlyRate === null) && dailyRate == null && hourlyRate == null) {
+      throwFieldValidationError('dailyRate', 'REQUIRED', 'أدخل الأجر اليومي أو الأجر بالساعة');
+    }
+
+    const data: Prisma.OperatorListingUncheckedUpdateInput = {
+      title: dto.title,
+      description: dto.description,
+      operatorType: dto.operatorType,
+      specializations: dto.specializations,
+      experienceYears: dto.experienceYears,
+      equipmentTypes: dto.equipmentTypes,
+      certifications: dto.certifications,
+      dailyRate: toDecimal(dto.dailyRate),
+      hourlyRate: toDecimal(dto.hourlyRate),
+      currency: dto.currency,
+      isPriceNegotiable: dto.isPriceNegotiable,
+      profileImageUrl: dto.profileImageUrl,
+      governorateId: dto.governorateId,
+      wilayaId: dto.wilayaId,
+      latitude: dto.latitude,
+      longitude: dto.longitude,
+      whatsappEnabled: dto.whatsappEnabled,
+    };
 
     const updated = await this.prisma.$transaction(async (tx) => {
       const res = await tx.operatorListing.update({
@@ -373,14 +362,6 @@ export class OperatorsService {
       return res;
     });
 
-    if (dto.latitude !== undefined && dto.longitude !== undefined) {
-      if (dto.latitude && dto.longitude) {
-        await this.geoService.syncLocation('operator_listings', updated.id, dto.latitude, dto.longitude);
-      } else if (dto.latitude === null || dto.longitude === null) {
-        await this.geoService.clearLocation('operator_listings', updated.id);
-      }
-    }
-
     if (filterCheck?.flagged) {
       await this.contentFilter?.reportFlaggedContent({
         targetType: ReportTargetType.LISTING,
@@ -391,6 +372,28 @@ export class OperatorsService {
     }
 
     return updated;
+  }
+
+  async setAvailability(id: string, userId: string, isAvailableForWork: boolean) {
+    const item = await this.prisma.operatorListing.findUnique({ where: { id } });
+    if (!item) throw new NotFoundException('إعلان المشغل غير موجود');
+    if (item.userId !== userId) throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
+
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.operatorListing.update({
+        where: { id },
+        data: { isAvailableForWork },
+        include: {
+          user: { select: USER_SELECT },
+          governorateRef: true,
+          wilayaRef: true,
+        },
+      });
+      await tx.outboxEvent.create({
+        data: { entityType: ENTITY_TYPES.OPERATOR_LISTING, entityId: updated.id, action: 'UPSERT' },
+      });
+      return updated;
+    });
   }
 
   async requestDeletion(id: string, userId: string, reason?: string) {

@@ -4,6 +4,9 @@ import { SearchService } from './search.service';
 import { SearchSyncWorker } from './search-sync.worker';
 import { buildSearchDocument } from './search-documents';
 import { INDEX_TO_DELEGATE, INDEX_TO_ENTITY_TYPE, SEARCHABLE_INDEXES } from './search-visibility';
+import { createTypedMock } from '../../test/helpers/mock-factory';
+import { capturingMeili } from '../../test/helpers/search-mocks';
+import { OperatorLiveService } from '../operators/operator-live.service';
 
 /**
  * B1: equipment search documents must carry `withOperator`.
@@ -18,7 +21,7 @@ const dec = (v: string) => new Prisma.Decimal(v);
 function rentalRow(withOperator: boolean) {
   return {
     id: 'equipment-rent-1', title: 'حفار للإيجار', slug: 'slug', description: 'وصف',
-    equipmentType: 'EXCAVATOR', listingType: 'EQUIPMENT_RENT', make: 'CAT', model: '320', year: 2019,
+    equipmentType: 'EXCAVATOR', dealType: 'RENTAL', make: 'CAT', model: '320', year: 2019,
     condition: 'USED', hoursUsed: 3000, price: null, dailyPrice: dec('80'), monthlyPrice: dec('1800'),
     budgetMin: null, budgetMax: null, currency: 'OMR', isPriceNegotiable: false, withOperator,
     isPremium: false, status: 'ACTIVE', viewCount: 3, createdAt: new Date('2026-12-01T10:00:00Z'),
@@ -43,18 +46,6 @@ function prismaWith(row: Record<string, unknown>) {
   return mock;
 }
 
-function capturingMeili() {
-  const added: Record<string, unknown[]> = {};
-  return {
-    added,
-    index: (name: string) => ({
-      addDocuments: jest.fn(async (docs: unknown[]) => {
-        added[name] = [...(added[name] ?? []), ...docs];
-      }),
-    }),
-  };
-}
-
 type SearchItems = { items: Record<string, unknown>[] };
 
 describe('B1 equipment search documents carry withOperator', () => {
@@ -75,16 +66,16 @@ describe('B1 equipment search documents carry withOperator', () => {
     const row = rentalRow(true);
 
     const workerMeili = capturingMeili();
-    const workerSearch = new SearchService(workerMeili, prismaWith(row) as never);
+    const workerSearch = new SearchService(workerMeili, prismaWith(row) as never, {} as never, createTypedMock<OperatorLiveService>());
     await new SearchSyncWorker(prismaWith(row) as never, workerSearch).handleSync({
       data: { entityType: INDEX_TO_ENTITY_TYPE.equipment, entityId: row.id, action: 'UPSERT' },
     } as never);
 
     const reindexMeili = capturingMeili();
-    await new SearchService(reindexMeili, prismaWith(row) as never).reindexAll();
+    await new SearchService(reindexMeili, prismaWith(row) as never, {} as never, createTypedMock<OperatorLiveService>()).reindexAll();
 
-    expect((workerMeili.added.equipment[0] as Record<string, unknown>).withOperator).toBe(true);
-    expect((reindexMeili.added.equipment[0] as Record<string, unknown>).withOperator).toBe(true);
+    expect(workerMeili.added.equipment[0].withOperator).toBe(true);
+    expect(reindexMeili.added.equipment[0].withOperator).toBe(true);
   });
 
   it('search returns withOperator from Meilisearch and from the PostgreSQL fallback', async () => {
@@ -96,12 +87,12 @@ describe('B1 equipment search documents carry withOperator', () => {
         search: jest.fn().mockResolvedValue({ hits: [doc], estimatedTotalHits: 1, processingTimeMs: 1 }),
       }),
     };
-    const viaMeili = (await new SearchService(meili, prismaWith(row) as never).search(
+    const viaMeili = (await new SearchService(meili, prismaWith(row) as never, {} as never, createTypedMock<OperatorLiveService>()).search(
       { q: 'x', entityType: 'equipment' } as never,
     )) as SearchItems;
 
     const down = { index: () => ({ search: jest.fn().mockRejectedValue(new Error('down')) }) };
-    const viaFallback = (await new SearchService(down, prismaWith(row) as never).search(
+    const viaFallback = (await new SearchService(down, prismaWith(row) as never, {} as never, createTypedMock<OperatorLiveService>()).search(
       { q: 'x', entityType: 'equipment' } as never,
     )) as SearchItems;
 

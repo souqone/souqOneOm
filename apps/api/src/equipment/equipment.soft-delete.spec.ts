@@ -11,6 +11,7 @@ import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
 import { LISTING_EVENTS } from '../common/events/listing.events';
 import { isEntityPubliclyVisible } from '../common/public-visibility';
 import { createTypedMock } from '../../test/helpers/mock-factory';
+import { nobodyLive } from '../../test/helpers/operator-live';
 
 describe('EquipmentListingsService - Soft Delete (Task EB3)', () => {
   let service: EquipmentListingsService;
@@ -24,7 +25,7 @@ describe('EquipmentListingsService - Soft Delete (Task EB3)', () => {
     slug: 'excavator-cat-320d-eq-100',
     description: 'Heavy excavator for construction',
     equipmentType: 'EXCAVATOR',
-    listingType: 'EQUIPMENT_SALE',
+    dealType: 'SALE',
     status: 'ACTIVE',
     version: 2,
     deletedAt: null,
@@ -90,6 +91,7 @@ describe('EquipmentListingsService - Soft Delete (Task EB3)', () => {
         count: jest.fn().mockResolvedValue(3),
       },
       cleanupPolymorphicOrphans: jest.fn().mockResolvedValue(undefined),
+      $executeRaw: jest.fn().mockResolvedValue(1),
       $transaction: jest.fn(async (arg: any) => {
         if (typeof arg === 'function') {
           return arg(prismaMock);
@@ -255,14 +257,17 @@ describe('EquipmentListingsService - Soft Delete (Task EB3)', () => {
     });
 
     it('removeImage() throws 404 when parent listing is soft-deleted', async () => {
-      prismaMock.equipmentListingImage.findUnique.mockResolvedValueOnce({
+      const deletedEquipmentImage = {
         id: 'img-1',
         equipmentListingId: mockListing.id,
         equipmentListing: {
           ...mockListing,
           deletedAt: new Date('2026-10-21T18:00:00.000Z'),
         },
-      });
+      };
+      prismaMock.equipmentListingImage.findUnique
+        .mockResolvedValueOnce(deletedEquipmentImage)
+        .mockResolvedValueOnce(deletedEquipmentImage);
 
       await expect(service.removeImage('img-1', mockListing.userId)).rejects.toThrow(
         NotFoundException,
@@ -351,6 +356,7 @@ describe('EquipmentListingsService - Soft Delete (Task EB3)', () => {
       const favService = new FavoritesService(
         createTypedMock<PrismaService>(prismaMock),
         createTypedMock<ConstructorParameters<typeof FavoritesService>[1]>({ create: jest.fn() }),
+        nobodyLive,
       );
 
       // resolveEntityTitle checks findFirst({ where: { id, deletedAt: null } })

@@ -5,11 +5,11 @@ import { Queue } from 'bull';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { MEILI_CLIENT } from './meili.provider';
+import { SEARCH_SYNC_JOB_OPTIONS, SEARCH_SYNC_QUEUE } from './search.constants';
 import { INDEXES, IndexName, INDEX_TO_DELEGATE, INDEX_TO_ENTITY_TYPE, buildVisibleWhere } from './search-visibility';
-import { SEARCH_SYNC_BACKOFF_DELAY_MS, SEARCH_SYNC_JOB_ATTEMPTS } from './outbox-relay.service';
 
-export const DRIFT_CHECK_LOCK_KEY = 'lock:search-drift-check';
-export const DRIFT_CHECK_LOCK_TTL_SECONDS = 1800; // 30 minutes
+const DRIFT_CHECK_LOCK_KEY = 'lock:search-drift-check';
+const DRIFT_CHECK_LOCK_TTL_SECONDS = 1800; // 30 minutes
 /** Max Meilisearch documents scanned per index when listing ids. */
 export const DRIFT_STALE_SCAN_CAP = 50_000;
 export const DRIFT_PAGE_SIZE = 1000;
@@ -18,10 +18,10 @@ export const DRIFT_ENQUEUE_CAP = 1000;
 /** Batch size for deleteDocuments calls. */
 export const DRIFT_DELETE_BATCH = 1000;
 /** Bounded wait for each Meilisearch delete task. */
-export const DRIFT_TASK_WAIT_TIMEOUT_MS = 60_000;
+const DRIFT_TASK_WAIT_TIMEOUT_MS = 60_000;
 /** Marker "this index drifted in the last run", used to log RESOLVED on the next run. */
-export const DRIFT_MARKER_PREFIX = 'search-drift:last:';
-export const DRIFT_MARKER_TTL_SECONDS = 36 * 3600;
+const DRIFT_MARKER_PREFIX = 'search-drift:last:';
+const DRIFT_MARKER_TTL_SECONDS = 36 * 3600;
 const LOG_ID_SAMPLE = 10;
 
 
@@ -40,7 +40,7 @@ export interface IndexDrift {
   error?: string;
 }
 
-export interface DriftCheckResult {
+interface DriftCheckResult {
   indexes: IndexDrift[];
   drifted: IndexName[];
   resolved: IndexName[];
@@ -71,7 +71,7 @@ type MeiliClientLike = { index(name: string): MeiliIndexLike };
  * Nightly check: compares visible DB ids with Meilisearch ids per index.
  * Stale ids are deleted (bounded wait on the Meili task); missing ids are
  * enqueued as 'sync-entity' jobs so SearchSyncWorker builds the documents.
- * Never calls reindexAll. Disabled when the Meilisearch client is null.
+ * Also runs at the end of a full reindex. Disabled when the Meilisearch client is null.
  */
 @Injectable()
 export class SearchDriftCheckService {
@@ -82,7 +82,7 @@ export class SearchDriftCheckService {
     @Inject(MEILI_CLIENT) private readonly meili: MeiliClientLike | null,
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
-    @InjectQueue('search-sync') private readonly searchSyncQueue: Queue,
+    @InjectQueue(SEARCH_SYNC_QUEUE) private readonly searchSyncQueue: Queue,
   ) {}
 
   @Cron('0 3 * * *', { name: 'search-drift-check', timeZone: 'Africa/Cairo' })
@@ -265,11 +265,7 @@ export class SearchDriftCheckService {
       ids.map((entityId) => ({
         name: 'sync-entity',
         data: { entityId, entityType, action: 'UPSERT', source: 'drift-check' },
-        opts: {
-          attempts: SEARCH_SYNC_JOB_ATTEMPTS,
-          backoff: { type: 'exponential', delay: SEARCH_SYNC_BACKOFF_DELAY_MS },
-          removeOnComplete: true,
-        },
+        opts: SEARCH_SYNC_JOB_OPTIONS,
       })),
     );
   }

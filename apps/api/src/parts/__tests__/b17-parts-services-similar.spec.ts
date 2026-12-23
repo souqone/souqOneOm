@@ -2,6 +2,7 @@ import { Test } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PartsService } from '../parts.service';
+import { PartMakesNormalizer } from '../part-makes.normalizer';
 import { ServicesService } from '../../services/services.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../../redis/redis.service';
@@ -46,7 +47,9 @@ describe('D-B17 Requirement 2: PartsService.findSimilar & ServicesService.findSi
           update: jest.fn().mockResolvedValue({ id: 'part-1' }),
         },
         outboxEvent: { create: jest.fn().mockResolvedValue({}) },
+        carServiceImage: { count: jest.fn().mockResolvedValue(1) },
         cleanupPolymorphicOrphans: jest.fn().mockResolvedValue(undefined),
+        $executeRaw: jest.fn().mockResolvedValue(1),
         $transaction: jest.fn(async (cb: any) => cb(prismaMock)),
       };
       redisMock = {
@@ -59,9 +62,10 @@ describe('D-B17 Requirement 2: PartsService.findSimilar & ServicesService.findSi
       const mod = await Test.createTestingModule({
         providers: [
           PartsService,
+          PartMakesNormalizer,
           { provide: PrismaService, useValue: prismaMock },
           { provide: RedisService, useValue: redisMock },
-          { provide: GeoService, useValue: { validateLocationPair: jest.fn(), syncLocation: jest.fn(), clearLocation: jest.fn() } },
+          { provide: GeoService, useValue: { validateLocationPair: jest.fn() } },
           { provide: EventEmitter2, useValue: { emit: jest.fn() } },
           { provide: SellerContactGate, useValue: { assertCanPublish: jest.fn() } },
           { provide: ActiveListingsLimitService, useValue: { assertWithinLimit: jest.fn() } },
@@ -160,7 +164,7 @@ describe('D-B17 Requirement 2: PartsService.findSimilar & ServicesService.findSi
     });
 
     it('invalidates sparePart:similar:* cache on create, update, and remove', async () => {
-      await service.create(partialDto<Parameters<PartsService['create']>[0]>({ title: 'T', description: 'D', partCategory: 'ENGINE', price: 10, governorateId: 1, wilayaId: 1 }), 'seller-1');
+      await service.create(partialDto<Parameters<PartsService['create']>[0]>({ title: 'T', description: 'D', partCategory: 'ENGINE', dealType: 'SALE', condition: 'NEW', isOriginal: true, price: 10, governorateId: 1, wilayaId: 1, images: ['https://example.com/p.jpg'] }), 'seller-1');
       expect(redisMock.delPattern).toHaveBeenCalledWith('sparePart:similar:*');
 
       redisMock.delPattern.mockClear();
@@ -202,7 +206,9 @@ describe('D-B17 Requirement 2: PartsService.findSimilar & ServicesService.findSi
           update: jest.fn().mockResolvedValue({ id: 'svc-1' }),
         },
         outboxEvent: { create: jest.fn().mockResolvedValue({}) },
+        carServiceImage: { count: jest.fn().mockResolvedValue(1) },
         cleanupPolymorphicOrphans: jest.fn().mockResolvedValue(undefined),
+        $executeRaw: jest.fn().mockResolvedValue(1),
         $transaction: jest.fn(async (cb: any) => cb(prismaMock)),
       };
       redisMock = {
@@ -217,7 +223,7 @@ describe('D-B17 Requirement 2: PartsService.findSimilar & ServicesService.findSi
           ServicesService,
           { provide: PrismaService, useValue: prismaMock },
           { provide: RedisService, useValue: redisMock },
-          { provide: GeoService, useValue: { validateLocationPair: jest.fn(), syncLocation: jest.fn(), clearLocation: jest.fn() } },
+          { provide: GeoService, useValue: { validateLocationPair: jest.fn() } },
           { provide: EventEmitter2, useValue: { emit: jest.fn() } },
           { provide: SellerContactGate, useValue: { assertCanPublish: jest.fn() } },
           { provide: ActiveListingsLimitService, useValue: { assertWithinLimit: jest.fn() } },
@@ -276,7 +282,7 @@ describe('D-B17 Requirement 2: PartsService.findSimilar & ServicesService.findSi
       expect(redisMock.set).toHaveBeenCalledWith('carService:similar:svc-1:2', res, 300);
     });
 
-    it('invalidates carService:similar:* cache on create, update, remove, and toggleStatus', async () => {
+    it('invalidates carService:similar:* cache on create, update, remove, and archive', async () => {
       await service.create(partialDto<Parameters<ServicesService['create']>[0]>({ title: 'S', description: 'D', serviceType: 'MAINTENANCE', providerType: 'WORKSHOP', providerName: 'P', governorateId: 1, wilayaId: 1 }), 'user-1');
       expect(redisMock.delPattern).toHaveBeenCalledWith('carService:similar:*');
 
@@ -286,7 +292,7 @@ describe('D-B17 Requirement 2: PartsService.findSimilar & ServicesService.findSi
       expect(redisMock.delPattern).toHaveBeenCalledWith('carService:similar:*');
 
       redisMock.delPattern.mockClear();
-      await service.toggleStatus('svc-1', 'user-1');
+      await service.archive('svc-1', 'user-1', 1);
       expect(redisMock.delPattern).toHaveBeenCalledWith('carService:similar:*');
 
       redisMock.delPattern.mockClear();

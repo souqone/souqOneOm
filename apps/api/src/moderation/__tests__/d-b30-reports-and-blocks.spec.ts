@@ -477,7 +477,6 @@ describe('D-B30 — Reports, User Blocks & Enforcement', () => {
         employerProfile: { findMany: jest.fn().mockResolvedValue([]) },
         carrierProfile: { findMany: jest.fn().mockResolvedValue([]) },
         driverVerification: { findMany: jest.fn().mockResolvedValue([]) },
-        equipmentRequestImage: { findMany: jest.fn().mockResolvedValue([]) },
         $transaction: jest.fn((cb: any) => cb(tx)),
       };
       const job = new AccountDeletionJob(

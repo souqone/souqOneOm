@@ -1,12 +1,13 @@
 /**
  * Comprehensive allowlist of public API endpoints that do not require mandatory JWT authentication.
  * Includes:
- * - Completely un-guarded public endpoints (56 routes)
- * - OptionalJwtAuthGuard endpoints permitting anonymous browsing (9 routes)
+ * - Completely un-guarded public endpoints (43 routes)
+ * - OptionalJwtAuthGuard endpoints permitting anonymous browsing (37 routes)
  * - VerificationGuard endpoints for onboarding verification (2 routes)
- * Total: 67 routes.
+ * Total: 82 routes.
  */
 export const PUBLIC_ROUTES_ALLOWLIST = [
+  'GET /app/config',
   'GET /health/live',
   'GET /health/ready',
   'POST /auth/signup',
@@ -89,5 +90,3 @@ export const PUBLIC_ROUTES_ALLOWLIST = [
   'GET /whatsapp/webhook',
   'POST /whatsapp/webhook',
 ] as const;
-
-export type PublicRoute = (typeof PUBLIC_ROUTES_ALLOWLIST)[number];

@@ -5,8 +5,10 @@ import { createAdapter } from '@socket.io/redis-adapter';
 import { createClient } from 'redis';
 
 export class RedisIoAdapter extends IoAdapter {
-  private readonly logger = new Logger(RedisIoAdapter.name);
+  protected readonly logger = new Logger(RedisIoAdapter.name);
   private adapterConstructor: ReturnType<typeof createAdapter> | null = null;
+  private pubClient: ReturnType<typeof createClient> | null = null;
+  private subClient: ReturnType<typeof createClient> | null = null;
 
   async connectToRedis(): Promise<void> {
     const redisUrl = process.env.REDIS_URL;
@@ -17,15 +19,13 @@ export class RedisIoAdapter extends IoAdapter {
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
-        const reconnectStrategy = (retries: number) => {
-          if (retries > 20) {
-            // Stop retrying after a reasonable ceiling to avoid infinite log spam;
-            // the app itself doesn't crash, Socket.IO just runs without the Redis
-            // adapter (single-instance mode) until a manual restart if this is hit.
-            return new Error('Redis reconnect attempts exhausted');
-          }
-          return Math.min(retries * 100, 3000); // exponential-ish backoff, capped at 3s
-        };
+        // At boot the server waits for this connection, so it gives up after a while and starts
+        // without it. A connection lost later is tried until Redis is back.
+        let isBooting = true;
+        const reconnectStrategy = (retries: number) =>
+          isBooting && retries > 20
+            ? new Error('Redis reconnect attempts exhausted')
+            : Math.min(retries * 100, 3000);
 
         const pubClient = redisUrl
           ? createClient({ url: redisUrl, socket: { reconnectStrategy } })
@@ -51,7 +51,10 @@ export class RedisIoAdapter extends IoAdapter {
         subClient.on('ready', () => this.logger.log('Redis IO Adapter subClient connection restored'));
 
         await Promise.all([pubClient.connect(), subClient.connect()]);
+        isBooting = false;
 
+        this.pubClient = pubClient;
+        this.subClient = subClient;
         this.adapterConstructor = createAdapter(pubClient, subClient);
         this.logger.log(`Redis Socket.IO Adapter connected (attempt ${attempt}/${maxAttempts})`);
         return;
@@ -81,5 +84,15 @@ export class RedisIoAdapter extends IoAdapter {
       server.adapter(this.adapterConstructor);
     }
     return server;
+  }
+
+  async dispose(): Promise<void> {
+    const clients = [this.pubClient, this.subClient].filter(
+      (c): c is NonNullable<typeof c> => c !== null,
+    );
+    this.pubClient = null;
+    this.subClient = null;
+    this.adapterConstructor = null;
+    await Promise.allSettled(clients.map((c) => c.quit()));
   }
 }

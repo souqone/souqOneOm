@@ -23,8 +23,13 @@ describe('EquipmentListingsService - Status Transitions', () => {
     userId: 'owner-1',
     title: 'Excavator CAT 320',
     status: 'ACTIVE' as ListingStatus,
-    listingType: 'EQUIPMENT_SALE',
+    dealType: 'SALE',
     equipmentType: 'EXCAVATOR',
+    price: 25000,
+    make: 'CAT',
+    model: '320',
+    year: 2022,
+    condition: 'USED',
     version: 1,
     governorateId: null,
     wilayaId: null,
@@ -36,6 +41,9 @@ describe('EquipmentListingsService - Status Transitions', () => {
         findUnique: jest.fn(),
         update: jest.fn(),
       },
+      equipmentListingImage: {
+        count: jest.fn().mockResolvedValue(1),
+      },
       equipmentListingStatusLog: {
         create: jest.fn(),
         findMany: jest.fn(),
@@ -43,6 +51,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
       outboxEvent: {
         create: jest.fn(),
       },
+      $executeRaw: jest.fn().mockResolvedValue(1),
       $transaction: jest.fn(async (cb: any) => cb(prismaMock)),
     };
 
@@ -62,7 +71,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
       providers: [
         EquipmentListingsService,
         { provide: PrismaService, useValue: prismaMock },
-        { provide: GeoService, useValue: { validateLocationPair: jest.fn(), syncLocation: jest.fn() } },
+        { provide: GeoService, useValue: { validateLocationPair: jest.fn() } },
         { provide: EventEmitter2, useValue: eventEmitterMock },
         { provide: SellerContactGate, useValue: sellerContactGateMock },
         { provide: ActiveListingsLimitService, useValue: activeListingsLimitServiceMock },
@@ -98,11 +107,11 @@ describe('EquipmentListingsService - Status Transitions', () => {
       });
     });
 
-    it('ACTIVE -> SOLD transitions cleanly for EQUIPMENT_SALE', async () => {
+    it('ACTIVE -> SOLD transitions cleanly for SALE', async () => {
       prismaMock.equipmentListing.findUnique.mockResolvedValue({
         ...baseItem,
         status: 'ACTIVE',
-        listingType: 'EQUIPMENT_SALE',
+        dealType: 'SALE',
       });
       prismaMock.equipmentListing.update.mockResolvedValue({
         ...baseItem,
@@ -130,11 +139,12 @@ describe('EquipmentListingsService - Status Transitions', () => {
       );
     });
 
-    it('ACTIVE -> RENTED transitions cleanly for EQUIPMENT_RENT', async () => {
+    it('ACTIVE -> RENTED transitions cleanly for RENTAL', async () => {
       prismaMock.equipmentListing.findUnique.mockResolvedValue({
         ...baseItem,
         status: 'ACTIVE',
-        listingType: 'EQUIPMENT_RENT',
+        dealType: 'RENTAL',
+        dailyPrice: 100,
       });
       prismaMock.equipmentListing.update.mockResolvedValue({
         ...baseItem,
@@ -167,18 +177,6 @@ describe('EquipmentListingsService - Status Transitions', () => {
       expect(res.status).toBe('ARCHIVED');
     });
 
-    it('ACTIVE -> SUSPENDED transitions cleanly', async () => {
-      prismaMock.equipmentListing.findUnique.mockResolvedValue(baseItem);
-      prismaMock.equipmentListing.update.mockResolvedValue({
-        ...baseItem,
-        status: 'SUSPENDED',
-        version: 2,
-      });
-
-      const res = await service.update('eq-1', 'owner-1', { status: ListingStatus.SUSPENDED });
-      expect(res.status).toBe('SUSPENDED');
-    });
-
     it('ARCHIVED -> ACTIVE transitions cleanly', async () => {
       prismaMock.equipmentListing.findUnique.mockResolvedValue({
         ...baseItem,
@@ -198,7 +196,8 @@ describe('EquipmentListingsService - Status Transitions', () => {
       prismaMock.equipmentListing.findUnique.mockResolvedValue({
         ...baseItem,
         status: 'RENTED',
-        listingType: 'EQUIPMENT_RENT',
+        dealType: 'RENTAL',
+        dailyPrice: 100,
       });
       prismaMock.equipmentListing.update.mockResolvedValue({
         ...baseItem,
@@ -247,53 +246,21 @@ describe('EquipmentListingsService - Status Transitions', () => {
   });
 
   describe('Listing-type restrictions', () => {
-    it('rejects SOLD on EQUIPMENT_RENT listing', async () => {
-      prismaMock.equipmentListing.findUnique.mockResolvedValue({
-        ...baseItem,
-        status: 'ACTIVE',
-        listingType: 'EQUIPMENT_RENT',
-      });
+    it.each([
+      { status: ListingStatus.SOLD, dealType: 'RENTAL' },
+      { status: ListingStatus.RENTED, dealType: 'SALE' },
+      { status: ListingStatus.SOLD, dealType: 'WANTED' },
+      { status: ListingStatus.RENTED, dealType: 'WANTED' },
+      { status: ListingStatus.SUSPENDED, dealType: 'SALE' },
+    ])('refuses ACTIVE -> $status on a $dealType listing', async ({ status, dealType }) => {
+      prismaMock.equipmentListing.findUnique.mockResolvedValue({ ...baseItem, status: 'ACTIVE', dealType });
 
-      await expect(
-        service.update('eq-1', 'owner-1', { status: ListingStatus.SOLD }),
-      ).rejects.toThrow('INVALID_STATUS_TRANSITION: SOLD is only allowed for EQUIPMENT_SALE');
+      await expect(service.update('eq-1', 'owner-1', { status })).rejects.toMatchObject({
+        response: { code: 'INVALID_STATUS_TRANSITION' },
+      });
+      expect(prismaMock.equipmentListing.update).not.toHaveBeenCalled();
     });
 
-    it('rejects RENTED on EQUIPMENT_SALE listing', async () => {
-      prismaMock.equipmentListing.findUnique.mockResolvedValue({
-        ...baseItem,
-        status: 'ACTIVE',
-        listingType: 'EQUIPMENT_SALE',
-      });
-
-      await expect(
-        service.update('eq-1', 'owner-1', { status: ListingStatus.RENTED }),
-      ).rejects.toThrow('INVALID_STATUS_TRANSITION: RENTED is only allowed for EQUIPMENT_RENT');
-    });
-
-    it('rejects SOLD on EQUIPMENT_WANTED listing', async () => {
-      prismaMock.equipmentListing.findUnique.mockResolvedValue({
-        ...baseItem,
-        status: 'ACTIVE',
-        listingType: 'EQUIPMENT_WANTED',
-      });
-
-      await expect(
-        service.update('eq-1', 'owner-1', { status: ListingStatus.SOLD }),
-      ).rejects.toThrow('EQUIPMENT_WANTED listings may only transition between ACTIVE and ARCHIVED');
-    });
-
-    it('rejects RENTED on EQUIPMENT_WANTED listing', async () => {
-      prismaMock.equipmentListing.findUnique.mockResolvedValue({
-        ...baseItem,
-        status: 'ACTIVE',
-        listingType: 'EQUIPMENT_WANTED',
-      });
-
-      await expect(
-        service.update('eq-1', 'owner-1', { status: ListingStatus.RENTED }),
-      ).rejects.toThrow('EQUIPMENT_WANTED listings may only transition between ACTIVE and ARCHIVED');
-    });
   });
 
   describe('Reactivation gates', () => {

@@ -1,11 +1,20 @@
 import { BadRequestException, ConflictException, HttpStatus, Injectable, Optional } from '@nestjs/common';
-import { Prisma, ReportTargetType } from '@prisma/client';
+import { Prisma, ReportTargetType, ServiceType } from '@prisma/client';
+import { isValidServiceSpecialization, MAX_IMAGES_BY_SECTION } from '../common/options';
+import { throwFieldValidationError } from '../common/validation/field-error.helper';
+import { lockListingRow } from '../common/validation/listing-images.guard';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
-import { INDEXES } from '../search/search.service';
-import { searchSyncOutboxData } from '../search/search-documents';
-import { BaseListingService, ListingConfig } from '../common/services/base-listing.service';
+import { INDEXES, SearchService } from '../search/search.service';
+import { columnsTextWhere, sectionTextWhere } from '../search/search-text';
+import {
+  BaseListingRow,
+  BaseListingService,
+  BaseListingUpdateHooks,
+  ListingConfig,
+} from '../common/services/base-listing.service';
+import { OwnerStatusRowChange } from '../common/listing-status/owner-status-write';
 import { CreateServiceDto, SERVICE_PRICE_RANGE_MESSAGE } from './dto/create-service.dto';
 import { UpdateServiceDto } from './dto/update-service.dto';
 import { QueryServicesDto } from './dto/query-services.dto';
@@ -16,10 +25,10 @@ import { SellerContactGate } from '../common/services/seller-contact-gate.servic
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
 import { UserBlocksService } from '../moderation/user-blocks.service';
 import { ContentFilterService } from '../moderation/content-filter.service';
-import { validateTrustedImageUrl } from '../common/utils/image-url.validator';
 import { stripModerationFields, VisibilityViewer } from '../common/public-visibility';
 import { USER_SELECT_PUBLIC } from '../common/constants/user-select.constant';
 import { LIST_FIRST_IMAGE_AND_COUNT_INCLUDE } from '../common/utils/entity.utils';
+import { toDecimal } from '../common/utils/decimal.util';
 import {
   buildSimilarPriceWindow,
   executeSimilarListingsQuery,
@@ -49,14 +58,44 @@ function assertServicePriceRange(
 
 @Injectable()
 export class ServicesService extends BaseListingService {
+  protected readonly imageSection = 'services' as const;
+
   protected readonly config: ListingConfig = {
     modelName: 'carService',
     meiliIndex: INDEXES.SERVICES,
     entityType: ENTITY_TYPES.CAR_SERVICE,
     notFoundMsg: 'الخدمة غير موجودة',
-    decimalFields: ['priceFrom', 'priceTo'],
     vertical: 'services',
   };
+
+  protected lockRowInTx(tx: Prisma.TransactionClient, id: string): Promise<void> {
+    return lockListingRow(tx, 'services', id);
+  }
+
+  protected findUniqueInTx(tx: Prisma.TransactionClient, id: string): Promise<BaseListingRow | null> {
+    return tx.carService.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        userId: true,
+        status: true,
+        version: true,
+        deletedAt: true,
+        hiddenByOwnerStatus: true,
+      },
+    });
+  }
+
+  protected countImagesInTx(tx: Prisma.TransactionClient, id: string): Promise<number> {
+    return tx.carServiceImage.count({ where: { carServiceId: id } });
+  }
+
+  protected updateStatusInTx(tx: Prisma.TransactionClient, change: OwnerStatusRowChange) {
+    return tx.carService.update({
+      where: { id: change.id, version: change.version, status: change.from, deletedAt: null },
+      data: { status: change.to, version: { increment: 1 } },
+    });
+  }
 
   constructor(
     private readonly geoService: GeoService,
@@ -67,6 +106,7 @@ export class ServicesService extends BaseListingService {
     activeListingsLimitService: ActiveListingsLimitService,
     @Optional() userBlocks?: UserBlocksService,
     @Optional() private readonly contentFilter?: ContentFilterService,
+    @Optional() private readonly search?: SearchService,
   ) {
     super(prisma, redis, eventEmitter, sellerContactGate, activeListingsLimitService, userBlocks);
   }
@@ -107,7 +147,25 @@ export class ServicesService extends BaseListingService {
     };
   }
 
+  private assertValidSpecializations(
+    specializations: string[] | undefined,
+    serviceType?: ServiceType,
+  ): void {
+    if (!specializations || specializations.length === 0) return;
+    for (const key of specializations) {
+      if (!isValidServiceSpecialization(key, serviceType)) {
+        throw new BadRequestException({
+          statusCode: HttpStatus.BAD_REQUEST,
+          message: ['التخصص غير صالح'],
+          error: 'Bad Request',
+          fieldErrors: [{ field: 'specializations', code: 'INVALID_CHOICE' }],
+        });
+      }
+    }
+  }
+
   async create(dto: CreateServiceDto, userId: string) {
+    this.assertValidSpecializations(dto.specializations, dto.serviceType);
     const filterCheck = await this.contentFilter?.assertFieldsAllowed({
       title: dto.title,
       description: dto.description,
@@ -137,9 +195,6 @@ export class ServicesService extends BaseListingService {
     }
 
     const item = await super.create(dto, userId);
-    if (dto.latitude && dto.longitude) {
-      await this.geoService.syncLocation('car_services', item.id, dto.latitude, dto.longitude);
-    }
     if (filterCheck?.flagged) {
       await this.contentFilter?.reportFlaggedContent({
         targetType: ReportTargetType.LISTING,
@@ -162,13 +217,14 @@ export class ServicesService extends BaseListingService {
     let nextImages: string[] | undefined;
     if (dto.images !== undefined) {
       if (!Array.isArray(dto.images)) {
-        throw new BadRequestException('قائمة الصور غير صالحة');
+        throwFieldValidationError('images', 'INVALID_FORMAT', 'قائمة الصور غير صالحة');
       }
-      if (dto.images.length > 10) {
-        throw new BadRequestException('لا يمكن إضافة أكثر من 10 صور');
-      }
-      for (const url of dto.images) {
-        validateTrustedImageUrl(url);
+      if (dto.images.length > MAX_IMAGES_BY_SECTION.services) {
+        throwFieldValidationError(
+          'images',
+          'OUT_OF_RANGE',
+          `لا يمكن إضافة أكثر من ${MAX_IMAGES_BY_SECTION.services} صور`,
+        );
       }
       nextImages = [...dto.images];
       delete dto.images;
@@ -184,6 +240,11 @@ export class ServicesService extends BaseListingService {
       );
     }
     if (existing) {
+      const nextServiceType = dto.serviceType ?? existing.serviceType;
+      const nextSpecs = dto.specializations ?? existing.specializations;
+      if (dto.specializations !== undefined || dto.serviceType !== undefined) {
+        this.assertValidSpecializations(nextSpecs, nextServiceType);
+      }
       const nextGovId = dto.governorateId !== undefined ? dto.governorateId : existing.governorateId;
       const nextWilayaId = dto.wilayaId !== undefined ? dto.wilayaId : existing.wilayaId;
       if (nextGovId || nextWilayaId) {
@@ -191,35 +252,32 @@ export class ServicesService extends BaseListingService {
       }
     }
 
-    const item = await super.update(id, userId, dto);
-    if (nextImages !== undefined) {
-      await this.prisma.$transaction(async (tx) => {
-        await tx.carServiceImage.deleteMany({ where: { carServiceId: id } });
-        if (nextImages.length > 0) {
-          await tx.carServiceImage.createMany({
-            data: nextImages.map((url, index) => ({
-              carServiceId: id,
-              url,
-              order: index,
-              isPrimary: index === 0,
-            })),
-          });
-        }
-        // super.update() queued its UPSERT before the images changed: queue one after (same transaction).
-        await tx.outboxEvent.create(searchSyncOutboxData(ENTITY_TYPES.CAR_SERVICE, id));
-      });
-      await this.redis.del(`carService:detail:${id}`);
-      await this.redis.delPattern('carService:list:*');
-      await this.redis.delPattern('carService:similar:*');
-    }
+    const updateHooks: BaseListingUpdateHooks | undefined =
+      nextImages !== undefined
+        ? {
+            beforeWrite: async (_tx, current) => {
+              if (nextImages.length === 0 && current.status === 'ACTIVE') {
+                throwFieldValidationError('images', 'REQUIRED', 'لا يمكن حذف آخر صورة لإعلان نشط');
+              }
+            },
+            writeRelatedInTx: async (tx) => {
+              await tx.carServiceImage.deleteMany({ where: { carServiceId: id } });
+              if (nextImages.length > 0) {
+                await tx.carServiceImage.createMany({
+                  data: nextImages.map((url, index) => ({
+                    carServiceId: id,
+                    url,
+                    order: index,
+                    isPrimary: index === 0,
+                  })),
+                });
+              }
+            },
+          }
+        : undefined;
 
-    if (dto.latitude !== undefined && dto.longitude !== undefined) {
-      if (dto.latitude && dto.longitude) {
-        await this.geoService.syncLocation('car_services', item.id, dto.latitude, dto.longitude);
-      } else if (dto.latitude === null || dto.longitude === null) {
-        await this.geoService.clearLocation('car_services', item.id);
-      }
-    }
+    const item = await super.update(id, userId, dto, updateHooks);
+
     if (filterCheck?.flagged) {
       await this.contentFilter?.reportFlaggedContent({
         targetType: ReportTargetType.LISTING,
@@ -233,8 +291,8 @@ export class ServicesService extends BaseListingService {
 
   async findAll(query: QueryServicesDto, viewerId?: string) {
     if (query.latitude && query.longitude) {
-      const page = parseInt(query.page ?? '1');
-      const limit = Math.min(parseInt(query.limit ?? '20'), 50);
+      const page = query.page ?? 1;
+      const limit = Math.min(query.limit ?? 20, 50);
       const skip = (page - 1) * limit;
 
       const blockedIds = await this.getBlockedUserIds(viewerId);
@@ -251,7 +309,7 @@ export class ServicesService extends BaseListingService {
       const cosLat = Math.max(Math.abs(Math.cos((query.latitude * Math.PI) / 180)), 0.01);
       const lngDelta = radius / (111 * cosLat);
 
-      const where = this.buildPublicListWhere(query, blockedIds);
+      const where = await this.buildPublicListWhere(query, blockedIds);
       where.latitude = { gte: query.latitude - latDelta, lte: query.latitude + latDelta };
       where.longitude = { gte: query.longitude - lngDelta, lte: query.longitude + lngDelta };
 
@@ -302,6 +360,7 @@ export class ServicesService extends BaseListingService {
       viewer,
       notFoundMessage: this.config.notFoundMsg,
       ownerField: 'userId',
+      userBlocks: this.userBlocks,
       redis: this.redis,
       cachePrefix: this.config.modelName,
       originalSelect: {
@@ -360,6 +419,31 @@ export class ServicesService extends BaseListingService {
     return R * c;
   }
 
+  protected buildUpdateData(dto: UpdateServiceDto): Prisma.CarServiceUncheckedUpdateInput {
+    return {
+      title: dto.title,
+      description: dto.description,
+      serviceType: dto.serviceType,
+      providerType: dto.providerType,
+      providerName: dto.providerName,
+      specializations: dto.specializations,
+      priceFrom: dto.priceFrom !== undefined ? new Prisma.Decimal(dto.priceFrom) : undefined,
+      priceTo: toDecimal(dto.priceTo),
+      currency: dto.currency,
+      isHomeService: dto.isHomeService,
+      workingHoursOpen: dto.workingHoursOpen,
+      workingHoursClose: dto.workingHoursClose,
+      workingDays: dto.workingDays,
+      governorateId: dto.governorateId,
+      wilayaId: dto.wilayaId,
+      address: dto.address,
+      latitude: dto.latitude,
+      longitude: dto.longitude,
+      whatsappEnabled: dto.whatsappEnabled,
+      website: dto.website,
+    };
+  }
+
   protected buildMeiliDoc(item: any) {
     return {
       id: item.id, title: item.title, slug: item.slug, description: item.description,
@@ -370,19 +454,15 @@ export class ServicesService extends BaseListingService {
     };
   }
 
-  protected buildWhereFilter(query: QueryServicesDto) {
-    const where: any = {};
-    if (query.search) {
-      where.OR = [
-        { title: { contains: query.search, mode: 'insensitive' } },
-        { description: { contains: query.search, mode: 'insensitive' } },
-        { providerName: { contains: query.search, mode: 'insensitive' } },
-      ];
-    }
+  protected async buildWhereFilter(query: QueryServicesDto): Promise<Prisma.CarServiceWhereInput> {
+    const where: Prisma.CarServiceWhereInput = {};
+    const and: Prisma.CarServiceWhereInput[] = [];
+    const text = query.search?.trim();
+    if (text) and.push(await sectionTextWhere(this.search, 'services', text, () => columnsTextWhere('services', text)));
     if (query.serviceType) where.serviceType = query.serviceType;
     if (query.providerType) where.providerType = query.providerType;
-    if (query.governorateId) where.governorateId = parseInt(query.governorateId);
-    if (query.wilayaId) where.wilayaId = parseInt(query.wilayaId);
+    if (query.governorateId) where.governorateId = query.governorateId;
+    if (query.wilayaId) where.wilayaId = query.wilayaId;
     if (query.isHomeService !== undefined) where.isHomeService = query.isHomeService;
     if (query.userId) where.userId = query.userId;
 
@@ -395,15 +475,36 @@ export class ServicesService extends BaseListingService {
       const dayIndex = omanTime.getDay();
       const days = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
       const currentDay = days[dayIndex];
+      const previousDay = days[(dayIndex + 6) % 7];
       const currentHour = omanTime.getHours().toString().padStart(2, '0');
       const currentMinute = omanTime.getMinutes().toString().padStart(2, '0');
       const currentTime = `${currentHour}:${currentMinute}`;
+      const closeFieldRef = this.prisma.carService.fields.workingHoursClose;
 
-      where.workingDays = { has: currentDay };
-      where.workingHoursOpen = { lte: currentTime };
-      where.workingHoursClose = { gt: currentTime };
+      and.push({
+        OR: [
+          // Same-day window (open <= t < close, which guarantees open < close)
+          {
+            workingDays: { has: currentDay },
+            workingHoursOpen: { lte: currentTime },
+            workingHoursClose: { gt: currentTime },
+          },
+          // Overnight window (open > close), after opening on currentDay: t >= open
+          {
+            workingDays: { has: currentDay },
+            workingHoursOpen: { gt: closeFieldRef, lte: currentTime },
+          },
+          // Overnight window (open > close), past midnight before closing: t < close on previous working day
+          {
+            workingDays: { has: previousDay },
+            workingHoursOpen: { gt: closeFieldRef },
+            workingHoursClose: { gt: currentTime },
+          },
+        ],
+      });
     }
 
+    if (and.length > 0) where.AND = and;
     return where;
   }
 }

@@ -16,14 +16,14 @@ import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
 import { OperatorViewCounterService } from './operator-view-counter.service';
-import { RedisService } from '../redis/redis.service';
+import { OPERATOR_NOT_LIVE, OperatorLiveService } from './operator-live.service';
 
 describe('OperatorsService', () => {
   let service: OperatorsService;
   let prisma: any;
   let geoService: any;
   let notificationsService: any;
-  let redisService: any;
+  let operatorLive: { read: jest.Mock };
 
   beforeEach(async () => {
     prisma = {
@@ -58,18 +58,13 @@ describe('OperatorsService', () => {
 
     geoService = {
       validateLocationPair: jest.fn().mockResolvedValue(true),
-      syncLocation: jest.fn().mockResolvedValue(undefined),
-      clearLocation: jest.fn().mockResolvedValue(undefined),
     };
 
     notificationsService = {
       create: jest.fn().mockResolvedValue({ id: 'notif-1' }),
     };
 
-    redisService = {
-      isUserOnline: jest.fn().mockResolvedValue(false),
-      getOnlineUserIds: jest.fn().mockResolvedValue(new Set<string>()),
-    };
+    operatorLive = { read: jest.fn().mockResolvedValue(new Map()) };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -80,7 +75,7 @@ describe('OperatorsService', () => {
         { provide: SellerContactGate, useValue: { assertCanPublish: jest.fn().mockResolvedValue(undefined) } },
         { provide: ActiveListingsLimitService, useValue: { assertWithinLimit: jest.fn().mockResolvedValue(undefined) } },
         { provide: OperatorViewCounterService, useValue: { recordView: jest.fn().mockResolvedValue(true) } },
-        { provide: RedisService, useValue: redisService },
+        { provide: OperatorLiveService, useValue: operatorLive },
       ],
     }).compile();
 
@@ -547,6 +542,24 @@ describe('OperatorsService', () => {
       
       expect(prisma.operatorDeletionRequest.findFirst).toHaveBeenCalledTimes(2);
     });
+
+    it('reads no presence or rating for an owner without operator listings', async () => {
+      prisma.operatorListing.findMany.mockResolvedValue([]);
+
+      expect(await service.my('owner-id')).toEqual([]);
+      expect(operatorLive.read).not.toHaveBeenCalled();
+    });
+
+    it('gives the owner their own presence and rating', async () => {
+      const live = { isOnline: true, averageRating: 4.8, reviewCount: 12 };
+      prisma.operatorListing.findMany.mockResolvedValue([{ id: 'op-1', userId: 'owner-id' }]);
+      prisma.operatorDeletionRequest.findFirst.mockResolvedValue(null);
+      operatorLive.read.mockResolvedValue(new Map([['owner-id', live]]));
+
+      expect(await service.my('owner-id')).toEqual([
+        { id: 'op-1', userId: 'owner-id', ...live, pendingDeletionRequest: null },
+      ]);
+    });
   });
 
   describe('findAll filters and sorting', () => {
@@ -573,7 +586,7 @@ describe('OperatorsService', () => {
             hourlyRate: expect.any(Object),
             experienceYears: { gte: 3, lte: 10 },
           }),
-          orderBy: { dailyRate: 'asc' },
+          orderBy: [{ isAvailableForWork: 'desc' }, { dailyRate: 'asc' }, { id: 'desc' }],
         }),
       );
     });
@@ -586,7 +599,7 @@ describe('OperatorsService', () => {
 
       expect(prisma.operatorListing.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          orderBy: { dailyRate: 'asc' },
+          orderBy: [{ isAvailableForWork: 'desc' }, { dailyRate: 'asc' }, { id: 'desc' }],
         }),
       );
     });
@@ -599,7 +612,7 @@ describe('OperatorsService', () => {
 
       expect(prisma.operatorListing.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          orderBy: { viewCount: 'desc' },
+          orderBy: [{ isAvailableForWork: 'desc' }, { viewCount: 'desc' }, { id: 'desc' }],
         }),
       );
     });
@@ -612,62 +625,119 @@ describe('OperatorsService', () => {
 
       expect(prisma.operatorListing.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          orderBy: { createdAt: 'desc' },
+          orderBy: [{ isAvailableForWork: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
         }),
       );
     });
+
+    it('should filter by equipmentType (has) and isPriceNegotiable === true', async () => {
+      prisma.operatorListing.findMany.mockResolvedValue([]);
+      prisma.operatorListing.count.mockResolvedValue(0);
+
+      await service.findAll({
+        equipmentType: 'EXCAVATOR',
+        isPriceNegotiable: true,
+      });
+
+      expect(prisma.operatorListing.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            equipmentTypes: { has: 'EXCAVATOR' },
+            isPriceNegotiable: true,
+          }),
+        }),
+      );
+    });
+
+    it('should not add isPriceNegotiable to where when false or omitted', async () => {
+      prisma.operatorListing.findMany.mockResolvedValue([]);
+      prisma.operatorListing.count.mockResolvedValue(0);
+
+      await service.findAll({ isPriceNegotiable: false });
+
+      const passedWhere = prisma.operatorListing.findMany.mock.calls[0][0].where;
+      expect('isPriceNegotiable' in passedWhere).toBe(false);
+    });
   });
 
-  describe('Redis presence (isOnline)', () => {
-    it('findAll marks only online owners true and calls getOnlineUserIds once with distinct userIds', async () => {
-      prisma.operatorListing.findMany.mockResolvedValue([
-        { id: 'op-1', userId: 'u-online', title: 'Op 1' },
-        { id: 'op-2', userId: 'u-offline', title: 'Op 2' },
-        { id: 'op-3', userId: 'u-online', title: 'Op 3' },
-      ]);
-      prisma.operatorListing.count.mockResolvedValue(3);
-      redisService.getOnlineUserIds.mockResolvedValue(new Set(['u-online']));
+  describe('presence and rating', () => {
+    const live = { isOnline: true, averageRating: 4.8, reviewCount: 12 };
 
-      const res = await service.findAll({});
-
-      expect(redisService.getOnlineUserIds).toHaveBeenCalledTimes(1);
-      expect(redisService.getOnlineUserIds).toHaveBeenCalledWith(['u-online', 'u-offline']);
-      expect(res.items[0].isOnline).toBe(true);
-      expect(res.items[1].isOnline).toBe(false);
-      expect(res.items[2].isOnline).toBe(true);
-    });
-
-    it('findAll defaults isOnline to false when Redis rejects without failing the request', async () => {
+    it('findAll gives each operator what its owner has, read once for the page', async () => {
       prisma.operatorListing.findMany.mockResolvedValue([
         { id: 'op-1', userId: 'u-1', title: 'Op 1' },
+        { id: 'op-2', userId: 'u-2', title: 'Op 2' },
       ]);
-      prisma.operatorListing.count.mockResolvedValue(1);
-      redisService.getOnlineUserIds.mockRejectedValue(new Error('Redis down'));
+      prisma.operatorListing.count.mockResolvedValue(2);
+      operatorLive.read.mockResolvedValue(new Map([['u-1', live], ['u-2', OPERATOR_NOT_LIVE]]));
 
       const res = await service.findAll({});
 
-      expect(res.items[0].isOnline).toBe(false);
+      expect(operatorLive.read.mock.calls).toEqual([[['u-1', 'u-2']]]);
+      expect(res.items).toEqual([
+        { id: 'op-1', userId: 'u-1', title: 'Op 1', ...live },
+        { id: 'op-2', userId: 'u-2', title: 'Op 2', ...OPERATOR_NOT_LIVE },
+      ]);
     });
 
-    it('findOne returns isOnline true when owner is online and false when offline or Redis errors', async () => {
+    it.each(['u-1', undefined])('findOne gives them to viewer %s', async (viewer) => {
       prisma.operatorListing.findUnique.mockResolvedValue({
         id: 'op-1',
         userId: 'u-1',
         status: 'ACTIVE',
         hiddenByOwnerStatus: false,
       });
+      prisma.operatorDeletionRequest = { findFirst: jest.fn().mockResolvedValue(null) };
+      operatorLive.read.mockResolvedValue(new Map([['u-1', live]]));
 
-      redisService.isUserOnline.mockResolvedValueOnce(true);
-      const onlineRes = await service.findOne('op-1');
-      expect(onlineRes.isOnline).toBe(true);
+      await expect(service.findOne('op-1', viewer)).resolves.toMatchObject(live);
+    });
+  });
 
-      redisService.isUserOnline.mockResolvedValueOnce(false);
-      const offlineRes = await service.findOne('op-1');
-      expect(offlineRes.isOnline).toBe(false);
+  describe('setAvailability', () => {
+    it.each([true, false])(
+      'stores isAvailableForWork=%s and queues the search update in the same transaction',
+      async (isAvailableForWork) => {
+        prisma.operatorListing.findUnique.mockResolvedValue({ id: 'op-1', userId: 'user-1' });
+        prisma.operatorListing.update.mockResolvedValue({ id: 'op-1', isAvailableForWork });
 
-      redisService.isUserOnline.mockRejectedValueOnce(new Error('Redis timeout'));
-      const fallbackRes = await service.findOne('op-1');
-      expect(fallbackRes.isOnline).toBe(false);
+        const result = await service.setAvailability('op-1', 'user-1', isAvailableForWork);
+
+        expect(result).toEqual({ id: 'op-1', isAvailableForWork });
+        expect(prisma.operatorListing.update).toHaveBeenCalledWith(
+          expect.objectContaining({ where: { id: 'op-1' }, data: { isAvailableForWork } }),
+        );
+        expect(prisma.outboxEvent.create).toHaveBeenCalledWith({
+          data: { entityType: ENTITY_TYPES.OPERATOR_LISTING, entityId: 'op-1', action: 'UPSERT' },
+        });
+        expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it.each([
+      ['a missing listing', null, NotFoundException],
+      ["another user's listing", { id: 'op-1', userId: 'someone-else' }, ForbiddenException],
+    ])('refuses %s without writing', async (_case, row, expected) => {
+      prisma.operatorListing.findUnique.mockResolvedValue(row);
+
+      await expect(service.setAvailability('op-1', 'user-1', false)).rejects.toThrow(expected);
+      expect(prisma.operatorListing.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('findAll availableNow', () => {
+    it.each([
+      [true, true],
+      [false, undefined],
+      [undefined, undefined],
+    ])('availableNow=%s filters only when true', async (availableNow, expected) => {
+      prisma.operatorListing.findMany.mockResolvedValue([]);
+      prisma.operatorListing.count.mockResolvedValue(0);
+
+      await service.findAll({ availableNow });
+
+      const { where } = prisma.operatorListing.findMany.mock.calls[0][0];
+      expect(where.isAvailableForWork).toBe(expected);
     });
   });
 });

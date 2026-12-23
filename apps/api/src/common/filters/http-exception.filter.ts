@@ -130,5 +130,3 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     });
   }
 }
-
-export { GlobalExceptionFilter as HttpExceptionFilter };

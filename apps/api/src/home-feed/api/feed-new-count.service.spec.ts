@@ -28,22 +28,22 @@ describe('FeedNewCountService (contract section 6, G22)', () => {
       { publishedAt: minutesAgo(3), sellerId: 'b' },
       { publishedAt: minutesAgo(30), sellerId: 'c' },
     ]);
-    const res = await service.count({ section: 'cars', since: minutesAgo(10).toISOString(), userId: 'me', now: NOW });
+    const res = await service.count({ scope: 'cars', since: minutesAgo(10).toISOString(), userId: 'me', now: NOW });
     expect(res).toEqual({ count: 2, capped: false, checkedAt: NOW.toISOString() });
   });
 
   it('stops at 99 and says capped', async () => {
     const rows = Array.from({ length: 150 }, (_, i) => ({ publishedAt: minutesAgo(1 + i / 100), sellerId: `s${i}` }));
     const { service } = setup(rows);
-    const res = await service.count({ section: 'all', since: minutesAgo(60).toISOString(), userId: null, now: NOW });
+    const res = await service.count({ scope: 'ads', since: minutesAgo(60).toISOString(), userId: null, now: NOW });
     expect(res.count).toBe(99);
     expect(res.capped).toBe(true);
   });
 
-  it('shares one list per section for 30 seconds', async () => {
+  it('shares one list per scope for 30 seconds', async () => {
     const { service, findMany, redis } = setup([{ publishedAt: minutesAgo(1), sellerId: 'a' }]);
-    await service.count({ section: 'parts', since: minutesAgo(5).toISOString(), userId: 'x', now: NOW });
-    await service.count({ section: 'parts', since: minutesAgo(9).toISOString(), userId: 'y', now: NOW });
+    await service.count({ scope: 'parts', since: minutesAgo(5).toISOString(), userId: 'x', now: NOW });
+    await service.count({ scope: 'parts', since: minutesAgo(9).toISOString(), userId: 'y', now: NOW });
     expect(findMany).toHaveBeenCalledTimes(1);
     expect(findMany.mock.calls[0][0]).toMatchObject({ take: NEW_COUNT_WINDOW, where: { isVisible: true, section: 'parts' } });
     expect(redis.set).toHaveBeenCalledWith('home:feed:new:parts', expect.anything(), NEW_COUNT_CACHE_TTL_SECONDS);
@@ -52,7 +52,7 @@ describe('FeedNewCountService (contract section 6, G22)', () => {
   it('answers 400 when since is older than 24 hours', async () => {
     const { service } = setup([]);
     await expect(
-      service.count({ section: 'all', since: minutesAgo(24 * 60 + 1).toISOString(), userId: null, now: NOW }),
+      service.count({ scope: 'ads', since: minutesAgo(24 * 60 + 1).toISOString(), userId: null, now: NOW }),
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
@@ -60,7 +60,7 @@ describe('FeedNewCountService (contract section 6, G22)', () => {
     const { service, redis } = setup([{ publishedAt: minutesAgo(1), sellerId: 'a' }]);
     redis.get.mockRejectedValueOnce(new Error('down'));
     redis.set.mockRejectedValueOnce(new Error('down'));
-    const res = await service.count({ section: 'all', since: minutesAgo(5).toISOString(), userId: null, now: NOW });
+    const res = await service.count({ scope: 'ads', since: minutesAgo(5).toISOString(), userId: null, now: NOW });
     expect(res.count).toBe(1);
   });
 });

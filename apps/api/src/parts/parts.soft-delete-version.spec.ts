@@ -1,5 +1,6 @@
 import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PartsService } from './parts.service';
+import { PartMakesNormalizer } from './part-makes.normalizer';
 import { UploadImageManagerService } from '../uploads/upload-image-manager.service';
 import { FavoritesService } from '../favorites/favorites.service';
 import { CONTACT_REGISTRY } from '../contact/contact.registry';
@@ -14,6 +15,7 @@ import { SellerContactGate } from '../common/services/seller-contact-gate.servic
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
 import { createTypedMock } from '../../test/helpers/mock-factory';
 import { partialDto, partialEntity } from '../../test/helpers/dto-builders';
+import { nobodyLive } from '../../test/helpers/operator-live';
 
 describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
   let partsService: PartsService;
@@ -85,6 +87,7 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
         create: jest.fn().mockResolvedValue({ id: 'outbox-1' }),
       },
       cleanupPolymorphicOrphans: jest.fn().mockResolvedValue(undefined),
+      $executeRaw: jest.fn().mockResolvedValue(1),
       $transaction: jest.fn().mockImplementation(async (callback: any) => {
         if (typeof callback === 'function') {
           return callback(prismaMock);
@@ -98,8 +101,6 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
     };
 
     geoServiceMock = {
-      syncLocation: jest.fn().mockResolvedValue(undefined),
-      clearLocation: jest.fn().mockResolvedValue(undefined),
       validateLocationPair: jest.fn().mockResolvedValue(undefined),
     };
 
@@ -109,6 +110,7 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
       createTypedMock<EventEmitter2>(eventEmitterMock),
       createTypedMock<SellerContactGate>({ assertCanPublish: jest.fn().mockResolvedValue(true) }),
       createTypedMock<ActiveListingsLimitService>({ assertWithinLimit: jest.fn().mockResolvedValue(true) }),
+      createTypedMock<PartMakesNormalizer>({ normalize: jest.fn().mockResolvedValue([]), resolveFilterMake: jest.fn().mockResolvedValue(null) }),
     );
   });
 
@@ -212,7 +214,7 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
 
       expect(prismaMock.sparePart.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: mockPart.id, version: 1, deletedAt: null },
+          where: { id: mockPart.id, status: 'ACTIVE', version: 1, deletedAt: null },
           data: expect.objectContaining({
             title: 'Updated title',
             version: { increment: 1 },
@@ -249,7 +251,7 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
 
       expect(prismaMock.sparePart.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: mockPart.id, deletedAt: null },
+          where: { id: mockPart.id, status: 'ACTIVE', deletedAt: null },
           data: expect.objectContaining({
             title: 'Legacy update without version',
             version: { increment: 1 },
@@ -266,7 +268,7 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
       }));
       expect(prismaMock.sparePart.update).toHaveBeenLastCalledWith(
         expect.objectContaining({
-          where: { id: mockPart.id, version: 1, deletedAt: null },
+          where: { id: mockPart.id, status: 'ACTIVE', version: 1, deletedAt: null },
         }),
       );
 
@@ -276,7 +278,7 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
       }));
       expect(prismaMock.sparePart.update).toHaveBeenLastCalledWith(
         expect.objectContaining({
-          where: { id: mockPart.id, deletedAt: null },
+          where: { id: mockPart.id, status: 'ACTIVE', deletedAt: null },
         }),
       );
     });
@@ -352,11 +354,15 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
     });
 
     it('UploadImageManagerService.removeImageFromPart throws NotFoundException for soft-deleted part', async () => {
-      prismaMock.sparePartImage.findUnique.mockResolvedValueOnce({
+      const deletedPartImage = {
         id: 'img-part-1',
+        partId: mockPart.id,
         url: 'https://cdn.example.com/part1.jpg',
-        sparePart: { id: mockPart.id, sellerId: mockPart.sellerId, deletedAt: new Date() },
-      });
+        sparePart: { id: mockPart.id, sellerId: mockPart.sellerId, deletedAt: new Date(), status: 'ACTIVE' },
+      };
+      prismaMock.sparePartImage.findUnique
+        .mockResolvedValueOnce(deletedPartImage)
+        .mockResolvedValueOnce(deletedPartImage);
 
       const uploadService = new UploadImageManagerService(
         createTypedMock<PrismaService>(prismaMock),
@@ -373,6 +379,7 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
       const favService = new FavoritesService(
         createTypedMock<PrismaService>(prismaMock),
         createTypedMock<ConstructorParameters<typeof FavoritesService>[1]>({ create: jest.fn() }),
+        nobodyLive,
       );
 
       // findFirst returns null for deletedAt: null
@@ -412,7 +419,7 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
         createTypedMock<ConstructorParameters<typeof SearchSyncWorker>[1]>(searchServiceMock),
       );
 
-      prismaMock.sparePart.findUnique.mockResolvedValueOnce({
+      prismaMock.sparePart.findUnique.mockResolvedValue({
         ...mockPart,
         deletedAt: new Date(),
       });

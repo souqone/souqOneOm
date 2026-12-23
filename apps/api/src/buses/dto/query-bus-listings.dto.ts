@@ -1,100 +1,90 @@
-import { IsOptional, IsString, IsEnum, IsNumberString } from 'class-validator';
-import { BusListingType, BusType, ItemCondition, Transmission } from '@prisma/client';
+import { BusType, FuelType, ItemCondition, ListingType, Transmission } from '@prisma/client';
+import {
+  QueryBoolean,
+  QueryChoice,
+  QueryChoices,
+  QueryInt,
+  QueryNumber,
+  QueryText,
+  QueryYear,
+} from '../../common/dto/query-params';
+import { DEAL_TYPE_BY_SECTION, DEAL_TYPE_INVALID_MESSAGE } from '../../common/options';
+
+export const BUS_SORTS = ['newest', 'price_asc', 'price_desc', 'popular'] as const;
 
 export class QueryBusListingsDto {
-  @IsOptional()
-  @IsString()
+  @QueryText()
   search?: string;
 
-  @IsOptional()
-  @IsEnum(BusListingType)
-  busListingType?: BusListingType;
+  @QueryChoice(DEAL_TYPE_BY_SECTION.buses, DEAL_TYPE_INVALID_MESSAGE)
+  dealType?: ListingType;
 
-  @IsOptional()
-  @IsEnum(BusType)
+  @QueryBoolean()
+  hasContract?: boolean;
+
+  @QueryChoice(Object.values(BusType))
   busType?: BusType;
 
-  @IsOptional()
-  @IsString()
+  @QueryText()
   make?: string;
 
-  @IsOptional()
-  @IsNumberString()
-  governorateId?: string;
+  @QueryInt(1)
+  governorateId?: number;
 
-  @IsOptional()
-  @IsNumberString()
-  wilayaId?: string;
+  @QueryInt(1)
+  wilayaId?: number;
 
-  @IsOptional()
-  @IsNumberString()
-  minPrice?: string;
+  @QueryNumber(0)
+  minPrice?: number;
 
-  @IsOptional()
-  @IsNumberString()
-  maxPrice?: string;
+  @QueryNumber(0)
+  maxPrice?: number;
 
-  @IsOptional()
-  @IsNumberString()
-  priceMin?: string;
+  @QueryNumber(0)
+  priceMin?: number;
 
-  @IsOptional()
-  @IsNumberString()
-  priceMax?: string;
+  @QueryNumber(0)
+  priceMax?: number;
 
-  @IsOptional()
-  @IsNumberString()
-  minCapacity?: string;
+  @QueryInt(0)
+  minCapacity?: number;
 
-  @IsOptional()
-  @IsNumberString()
-  maxCapacity?: string;
+  @QueryInt(0)
+  maxCapacity?: number;
 
-  @IsOptional()
-  @IsNumberString()
-  capacityMin?: string;
+  @QueryInt(0)
+  capacityMin?: number;
 
-  @IsOptional()
-  @IsNumberString()
-  capacityMax?: string;
+  @QueryInt(0)
+  capacityMax?: number;
 
-  @IsOptional()
-  @IsString()
-  sort?: string; // newest | price_asc | price_desc
+  @QueryChoice(BUS_SORTS)
+  sort?: (typeof BUS_SORTS)[number];
 
-  @IsOptional()
-  @IsNumberString()
-  page?: string;
+  @QueryInt(1)
+  page?: number;
 
-  @IsOptional()
-  @IsNumberString()
-  limit?: string;
+  @QueryInt(1)
+  limit?: number;
 
-  @IsOptional()
-  @IsString()
+  @QueryText()
   userId?: string;
 
-  @IsOptional()
-  @IsString()
-  isPremium?: string;
+  @QueryBoolean()
+  isPremium?: boolean;
 
-  @IsOptional()
-  @IsEnum(ItemCondition)
+  @QueryChoice(Object.values(ItemCondition))
   condition?: ItemCondition;
 
-  @IsOptional()
-  @IsEnum(Transmission)
+  @QueryChoice(Object.values(Transmission))
   transmission?: Transmission;
 
-  @IsOptional()
-  @IsString()
-  fuelType?: string;
+  @QueryChoices(Object.values(FuelType))
+  fuelType?: FuelType[];
 
-  @IsOptional()
-  @IsNumberString()
-  yearMin?: string;
+  @QueryYear()
+  yearMin?: number;
 
-  @IsOptional()
-  @IsNumberString()
-  yearMax?: string;
+  @QueryYear()
+  yearMax?: number;
 }

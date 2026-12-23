@@ -5,19 +5,24 @@ import { join } from 'path';
 import {
   SearchService,
   escapeMeiliFilterValue,
-  getOwnerRelationForDelegate,
   INDEXES,
   IndexName,
 } from './search.service';
+import { getOwnerRelationForDelegate } from './search-visibility';
 import { SearchQueryDto, SEARCH_QUERY_MAX_LENGTH } from './dto/search-query.dto';
 import { MeiliProvider } from './meili.provider';
 import { buildSynonymsMap, MODEL_SYNONYMS } from './synonyms';
 import { runStandaloneReindex } from './reindex.standalone';
+import { createTypedMock } from '../../test/helpers/mock-factory';
+import { capturingMeili } from '../../test/helpers/search-mocks';
+import { SearchDriftCheckService } from './search-drift-check.service';
+import { SearchReindexService } from './search-reindex.service';
+import { OperatorLiveService } from '../operators/operator-live.service';
 
 type FilterBuilder = { buildFilters(dto: SearchQueryDto, indexName?: string): string[] };
 
 function makeService(meili: unknown = {}, prisma: unknown = {}): SearchService {
-  return new SearchService(meili as never, prisma as never);
+  return new SearchService(meili as never, prisma as never, {} as never, createTypedMock<OperatorLiveService>());
 }
 
 function filtersFor(dto: Partial<SearchQueryDto>, indexName: IndexName): string[] {
@@ -115,30 +120,6 @@ describe('D-443: search filter safety', () => {
       const filters = filtersFor({ minPrice: 5, maxPrice: 50 }, 'services');
       expect(filters).toEqual(expect.arrayContaining(['priceFrom >= 5', 'priceFrom <= 50']));
     });
-
-    it('applies priceFrom to the services index settings', async () => {
-      const updateFilterableAttributes = jest.fn().mockResolvedValue(undefined);
-      const index = {
-        updateSearchableAttributes: jest.fn().mockResolvedValue(undefined),
-        updateFilterableAttributes,
-        updateSortableAttributes: jest.fn().mockResolvedValue(undefined),
-        updateRankingRules: jest.fn().mockResolvedValue(undefined),
-        updateTypoTolerance: jest.fn().mockResolvedValue(undefined),
-        updateSynonyms: jest.fn().mockResolvedValue(undefined),
-      };
-      const indexNames: string[] = [];
-      const meili = {
-        health: jest.fn().mockResolvedValue({ status: 'available' }),
-        createIndex: jest.fn().mockResolvedValue(undefined),
-        index: (name: string) => {
-          indexNames.push(name);
-          return index;
-        },
-      };
-      await makeService(meili).onModuleInit();
-      const servicesCall = indexNames.indexOf('services');
-      expect(updateFilterableAttributes.mock.calls[servicesCall][0]).toContain('priceFrom');
-    });
   });
 
   describe('DTO validation', () => {
@@ -183,7 +164,7 @@ describe('D-443: search filter safety', () => {
     });
   });
 
-  describe('standalone reindex uses SearchService.reindexAll', () => {
+  describe('standalone reindex uses the same reindex as the admin endpoint', () => {
     it('cannot index hidden or banned-owner rows (same visibility where as the admin endpoint)', async () => {
       const findMany = jest.fn().mockResolvedValue([]);
       const prisma = {
@@ -194,9 +175,13 @@ describe('D-443: search filter safety', () => {
         busListing: { findMany },
         equipmentListing: { findMany },
         operatorListing: { findMany },
+        brand: { findMany: async () => [] },
+        carModel: { findMany: async () => [] },
       };
-      const meili = { index: () => ({ addDocuments: jest.fn() }) };
-      const service = makeService(meili, prisma);
+      const nothingStale = createTypedMock<SearchDriftCheckService>({
+        checkAndHeal: async () => ({ indexes: [], drifted: [], resolved: [], enqueueCapHit: false }),
+      });
+      const service = new SearchReindexService(makeService(capturingMeili(), prisma), nothingStale);
       const close = jest.fn().mockResolvedValue(undefined);
       const logger = { log: jest.fn(), error: jest.fn() };
 
@@ -216,7 +201,7 @@ describe('D-443: search filter safety', () => {
       const logger = { log: jest.fn(), error: jest.fn() };
       const code = await runStandaloneReindex(
         async () => ({
-          get: () => ({ reindexAll: jest.fn().mockRejectedValue(new Error('boom')) }),
+          get: () => ({ reindex: jest.fn().mockRejectedValue(new Error('boom')) }),
           close: jest.fn().mockResolvedValue(undefined),
         }),
         logger,
@@ -229,7 +214,7 @@ describe('D-443: search filter safety', () => {
     it('Lexus entries no longer contain bare numbers', () => {
       expect(MODEL_SYNONYMS['لكزس 570']).not.toContain('570');
       expect(MODEL_SYNONYMS['لكزس 600']).not.toContain('600');
-      const map = buildSynonymsMap();
+      const map = buildSynonymsMap([]);
       expect(map['570']).toBeUndefined();
       expect(map['600']).toBeUndefined();
     });

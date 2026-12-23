@@ -1,4 +1,1 @@
-export {
-  AdminReviewDeletionDto,
-  AdminDeletionDecision,
-} from '../../equipment/dto/admin-review-deletion.dto';
+export { AdminReviewDeletionDto } from '../../equipment/dto/admin-review-deletion.dto';

@@ -25,7 +25,19 @@ const redis: any = {
   delPattern: jest.fn().mockResolvedValue(undefined),
 };
 
-const existing = { id: 'bus-1', userId: 'owner-1', status: 'ACTIVE', version: 3, price: null, governorateId: null, wilayaId: null };
+const existing = {
+  id: 'bus-1',
+  userId: 'owner-1',
+  status: 'ACTIVE',
+  dealType: 'SALE',
+  hasContract: false,
+  price: 10000,
+  condition: 'USED',
+  mileage: 1000,
+  version: 3,
+  governorateId: null,
+  wilayaId: null,
+};
 
 describe('BusesService.update - optimistic concurrency (version)', () => {
   let service: BusesService;

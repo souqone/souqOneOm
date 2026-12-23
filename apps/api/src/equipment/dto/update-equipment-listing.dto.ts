@@ -1,15 +1,13 @@
 import {
-  IsString, IsOptional, IsEnum, IsInt, IsBoolean,
-  IsNumber, IsArray, Min, Max, MinLength, MaxLength, IsDateString, IsPositive
+  IsString, IsOptional, IsEnum, IsIn, IsInt, IsBoolean,
+  IsNumber, IsArray, Min, MinLength, MaxLength, IsDateString, IsPositive, Max
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import { ListingStatus } from '@prisma/client';
-
-const EQUIPMENT_TYPES = [
-  'EXCAVATOR','CRANE','LOADER','BULLDOZER','FORKLIFT','CONCRETE_MIXER',
-  'GENERATOR','COMPRESSOR','SCAFFOLDING','WELDING_MACHINE','TRUCK',
-  'DUMP_TRUCK','WATER_TANKER','LIGHT_EQUIPMENT','OTHER_EQUIPMENT',
-];
+import { EquipmentType, ItemCondition, ListingStatus, ListingType } from '@prisma/client';
+import { DEAL_TYPE_BY_SECTION, DEAL_TYPE_INVALID_MESSAGE, MIN_LISTING_YEAR_BY_SECTION, minListingYearMessage } from '../../common/options';
+import { IsListingYear } from '../../common/validation/listing-year';
+import { MAX_INT } from '../../common/validation/column-limits';
+import { IsOmittable, MAX_PRICE } from '../../common/validation/column-rules';
 
 export class UpdateEquipmentListingDto {
   /** Optimistic-concurrency token: the `version` the client last read. Mismatch -> 409. Optional for backward compatibility with existing mobile clients. */
@@ -19,133 +17,142 @@ export class UpdateEquipmentListingDto {
   @Type(() => Number)
   version?: number;
 
-  @IsOptional() 
+  @IsOmittable() 
   @IsString() 
-  @MinLength(5)
-  @MaxLength(100)
+  @MaxLength(100, { message: 'العنوان يجب ألا يتجاوز 100 حرف' })
+  @MinLength(5, { message: 'العنوان يجب أن يكون 5 أحرف على الأقل' })
   title?: string;
 
-  @IsOptional() 
+  @IsOmittable() 
   @IsString() 
-  @MinLength(10)
-  @MaxLength(2000)
+  @MaxLength(2000, { message: 'الوصف يجب ألا يتجاوز 2000 حرف' })
+  @MinLength(10, { message: 'الوصف يجب أن يكون 10 أحرف على الأقل' })
   description?: string;
 
-  @IsOptional() 
-  @IsEnum(EQUIPMENT_TYPES, { message: 'نوع المعدة غير صالح' })
-  equipmentType?: string;
+  @IsOmittable() 
+  @IsEnum(EquipmentType, { message: 'نوع المعدة غير صالح' })
+  equipmentType?: EquipmentType;
 
-  @IsOptional() 
-  @IsEnum(['EQUIPMENT_SALE', 'EQUIPMENT_RENT', 'EQUIPMENT_WANTED'])
-  listingType?: string;
-
-  @IsOptional()
-  @IsString() 
-  @MinLength(2) 
-  @MaxLength(50)
-  make?: string;
+  @IsOmittable() 
+  @IsIn(DEAL_TYPE_BY_SECTION.equipment, { message: DEAL_TYPE_INVALID_MESSAGE })
+  dealType?: ListingType;
 
   @IsOptional()
   @IsString() 
   @MinLength(2) 
   @MaxLength(50)
-  model?: string;
+  make?: string | null;
+
+  @IsOptional()
+  @IsString() 
+  @MinLength(2) 
+  @MaxLength(50)
+  model?: string | null;
 
   @IsOptional()
   @IsInt() 
-  @Min(1970) 
-  @Max(new Date().getFullYear() + 1)
-  year?: number;
+  @Min(MIN_LISTING_YEAR_BY_SECTION.equipment, { message: minListingYearMessage('equipment') })
+  @IsListingYear()
+  year?: number | null;
 
-  @IsOptional()
-  @IsEnum(['NEW','USED','LIKE_NEW','GOOD','FAIR','POOR'])
-  condition?: string;
-
-  @IsOptional() @IsString() @MaxLength(50)
-  capacity?: string;
+  @IsOmittable()
+  @IsEnum(ItemCondition, { message: 'حالة المعدة غير صالحة' })
+  condition?: ItemCondition;
 
   @IsOptional() @IsString() @MaxLength(50)
-  power?: string;
+  capacity?: string | null;
 
   @IsOptional() @IsString() @MaxLength(50)
-  weight?: string;
+  power?: string | null;
+
+  @IsOptional() @IsString() @MaxLength(50)
+  weight?: string | null;
 
   @IsOptional() @IsInt() @Min(0)
-  hoursUsed?: number;
+  @Max(MAX_INT)
+  hoursUsed?: number | null;
 
-  @IsOptional() @IsArray() @IsString({ each: true })
+  @IsOmittable() @IsArray() @IsString({ each: true })
   features?: string[];
 
   @IsOptional()
   @IsNumber() 
   @Min(1)
-  price?: number;
+  @Max(MAX_PRICE)
+  price?: number | null;
 
   @IsOptional()
   @IsNumber() 
   @Min(1)
-  dailyPrice?: number;
+  @Max(MAX_PRICE)
+  dailyPrice?: number | null;
 
   @IsOptional()
   @IsNumber() 
   @Min(1)
-  monthlyPrice?: number;
+  @Max(MAX_PRICE)
+  monthlyPrice?: number | null;
 
-  @IsOptional() @IsString()
+  @IsOmittable() @IsString()
   currency?: string;
 
-  @IsOptional() @IsBoolean()
+  @IsOmittable() @IsBoolean()
   isPriceNegotiable?: boolean;
 
-  @IsOptional() @IsBoolean()
+  @IsOmittable() @IsBoolean()
   withOperator?: boolean;
 
-  @IsOptional() @IsBoolean()
+  @IsOmittable() @IsBoolean()
   deliveryAvailable?: boolean;
 
-  // ── حقول EQUIPMENT_WANTED ──
+  // ── حقول WANTED ──
   @IsOptional()
   @IsNumber() 
   @Min(1)
-  budgetMin?: number;
+  @Max(MAX_PRICE)
+  budgetMin?: number | null;
 
   @IsOptional()
   @IsNumber() 
   @Min(1)
-  budgetMax?: number;
+  @Max(MAX_PRICE)
+  budgetMax?: number | null;
 
   @IsOptional() @IsString() @MaxLength(50)
-  rentalDuration?: string;
+  rentalDuration?: string | null;
 
   @IsOptional() @IsDateString()
-  startDate?: string;
+  startDate?: string | null;
 
   @IsOptional() @IsDateString()
-  endDate?: string;
+  endDate?: string | null;
 
   @IsOptional()
   @IsInt() 
   @Min(1)
-  quantity?: number;
+  @Max(MAX_INT)
+  quantity?: number | null;
 
   @IsOptional() @IsString()
-  siteDetails?: string;
+  siteDetails?: string | null;
 
   @IsOptional()
   @IsInt()
   @IsPositive()
-  governorateId?: number;
+  @Max(MAX_INT)
+  governorateId?: number | null;
 
   @IsOptional()
   @IsInt()
   @IsPositive()
-  wilayaId?: number;
+  @Max(MAX_INT)
+  wilayaId?: number | null;
 
   @IsOptional() @IsNumber()
-  latitude?: number;
+  latitude?: number | null;
 
   @IsOptional() @IsNumber()
-  longitude?: number;
+  longitude?: number | null;
 
   /** @deprecated Read from user profile phone instead */
   @IsOptional() @IsString()
@@ -155,11 +162,11 @@ export class UpdateEquipmentListingDto {
   @IsOptional() @IsString()
   whatsapp?: string;
 
-  @IsOptional() @IsBoolean()
+  @IsOmittable() @IsBoolean()
   whatsappEnabled?: boolean;
 
   // ── Status (validated by state machine in service) ──
-  @IsOptional()
+  @IsOmittable()
   @IsEnum(ListingStatus)
   status?: ListingStatus;
 }

@@ -15,13 +15,12 @@ import {
 import {
   arrangeFeed,
   ArrangedCard,
-  FeedStrip,
-  insertStrips,
   isFresh,
-  pickNearYou,
+  pickInWilayaFirst,
+  pickNearest,
   pickQuickPicks,
 } from './feed-slots';
-import { MAX_PERSONAL_MULTIPLIER, SLOT_RULES, STRIP_RULES } from './feed-ranking.config';
+import { MAX_PERSONAL_MULTIPLIER, MODULE_RULES, SLOT_RULES } from './feed-ranking.config';
 
 const NOW = new Date('2026-12-13T12:00:00.000Z');
 const HOUR = 3_600_000;
@@ -228,7 +227,7 @@ function mixedPool(n: number): ScoredCandidate[] {
 describe('home feed slots (plan 4.4)', () => {
   it('keeps every card when diversity can be met, with no repeats', () => {
     const pool = mixedPool(120);
-    const { cards } = arrangeFeed(pool, { now: NOW, limit: 300 });
+    const { cards } = arrangeFeed(pool, { now: NOW, mixSections: true, limit: 300 });
     expect(cards).toHaveLength(120);
     expect(new Set(cards.map((c) => c.candidate.key)).size).toBe(120);
     assertDiversity(cards);
@@ -240,7 +239,7 @@ describe('home feed slots (plan 4.4)', () => {
       ...Array.from({ length: 10 }, (_, i) => scored({ section: 'cars', finalScore: 0.9 - i / 100 })),
       ...Array.from({ length: 5 }, (_, i) => scored({ section: 'parts', finalScore: 0.5 - i / 100 })),
     ]);
-    const { cards } = arrangeFeed(pool, { now: NOW, limit: 15 });
+    const { cards } = arrangeFeed(pool, { now: NOW, mixSections: true, limit: 15 });
     const s = sections(cards).slice(0, 15);
     expect(s.slice(0, 3)).toEqual(['cars', 'cars', 'parts']);
     expect(cards).toHaveLength(15);
@@ -254,7 +253,7 @@ describe('home feed slots (plan 4.4)', () => {
         scored({ sellerId: `x${i}`, section: i % 2 ? 'buses' : 'services', finalScore: 0.5 - i / 100 }),
       ),
     ]);
-    const { cards } = arrangeFeed(pool, { now: NOW, limit: 12 });
+    const { cards } = arrangeFeed(pool, { now: NOW, mixSections: true, limit: 12 });
     const positions = cards.map((c, i) => (c.candidate.sellerId === 'big' ? i : -1)).filter((i) => i >= 0);
     expect(positions).toHaveLength(2);
     expect(positions[1] - positions[0]).toBeGreaterThanOrEqual(SLOT_RULES.sellerWindow);
@@ -264,13 +263,13 @@ describe('home feed slots (plan 4.4)', () => {
     const pool = ranked(
       Array.from({ length: 6 }, (_, i) => scored({ sellerId: 'one', section: 'cars', finalScore: 1 - i / 10 })),
     );
-    const { cards } = arrangeFeed(pool, { now: NOW, limit: 10 });
+    const { cards } = arrangeFeed(pool, { now: NOW, mixSections: true, limit: 10 });
     expect(cards).toHaveLength(6);
   });
 
   it('puts a large card at 0, 5, 10 when one qualifies, from a section other than the last large', () => {
     const pool = mixedPool(60);
-    const { cards } = arrangeFeed(pool, { now: NOW, limit: 30 });
+    const { cards } = arrangeFeed(pool, { now: NOW, mixSections: true, limit: 30 });
     const larges = cards.map((c, i) => (c.layout === 'large' ? i : -1)).filter((i) => i >= 0);
     expect(larges.slice(0, 3)).toEqual([0, 5, 10]);
     for (const i of larges) {
@@ -289,7 +288,7 @@ describe('home feed slots (plan 4.4)', () => {
       ),
       scored({ section: 'buses', imageCount: 5, qualityScore: 0.9, finalScore: 0.1 }),
     ]);
-    const { cards } = arrangeFeed(pool, { now: NOW, limit: 20 });
+    const { cards } = arrangeFeed(pool, { now: NOW, mixSections: true, limit: 20 });
     // The only large-eligible card is weakest but still opens the first block.
     expect(cards[0].layout).toBe('large');
     expect(cards.slice(1).every((c) => c.layout === 'small')).toBe(true);
@@ -317,7 +316,7 @@ describe('home feed slots (plan 4.4)', () => {
       freshSlotEligible: false,
       finalScore: 0.02,
     });
-    const { cards } = arrangeFeed(ranked([...old, fresh, untrusted]), { now: NOW, limit: 20 });
+    const { cards } = arrangeFeed(ranked([...old, fresh, untrusted]), { now: NOW, mixSections: true, limit: 20 });
     const freshAt = cards.findIndex((c) => c.candidate.entityId === 'fresh');
     expect(freshAt).toBe(SLOT_RULES.freshEvery - 1);
     expect(cards.slice(0, 20).some((c) => c.candidate.entityId === 'untrusted')).toBe(false);
@@ -326,9 +325,9 @@ describe('home feed slots (plan 4.4)', () => {
 
   it('skips excluded keys and carries the rules on into the next batch (G20)', () => {
     const pool = mixedPool(40);
-    const first = arrangeFeed(pool, { now: NOW, limit: 13 });
+    const first = arrangeFeed(pool, { now: NOW, mixSections: true, limit: 13 });
     const shown = new Set(first.cards.map((c) => c.candidate.key));
-    const second = arrangeFeed(pool, { now: NOW, limit: 100, exclude: shown, state: first.state });
+    const second = arrangeFeed(pool, { now: NOW, mixSections: true, limit: 100, exclude: shown, state: first.state });
     expect(second.cards.some((c) => shown.has(c.candidate.key))).toBe(false);
     const all = [...first.cards, ...second.cards];
     expect(all).toHaveLength(40);
@@ -336,13 +335,25 @@ describe('home feed slots (plan 4.4)', () => {
     assertSmallPairs(all);
   });
 
+  it('inside one section: a large card every five, and the slot for a new ad', () => {
+    const pool = ranked([
+      ...Array.from({ length: 30 }, (_, i) =>
+        scored({ entityId: `c${i}`, imageCount: 4, qualityScore: 0.8, freshSlotEligible: false, finalScore: 0.9 - i / 100 }),
+      ),
+      scored({ entityId: 'fresh', publishedAt: new Date(NOW.getTime() - 2 * HOUR), finalScore: 0.01 }),
+    ]);
+    const { cards } = arrangeFeed(pool, { now: NOW, limit: 20, mixSections: false });
+    expect(cards.flatMap((c, i) => (c.layout === 'large' ? [i] : []))).toEqual([0, 5, 10, 15]);
+    expect(cards.findIndex((c) => c.candidate.entityId === 'fresh')).toBe(SLOT_RULES.freshEvery - 1);
+  });
+
   it('stops at the limit', () => {
-    expect(arrangeFeed(mixedPool(50), { now: NOW, limit: 7 }).cards).toHaveLength(7);
-    expect(arrangeFeed([], { now: NOW, limit: 7 }).cards).toHaveLength(0);
+    expect(arrangeFeed(mixedPool(50), { now: NOW, mixSections: true, limit: 7 }).cards).toHaveLength(7);
+    expect(arrangeFeed([], { now: NOW, mixSections: true, limit: 7 }).cards).toHaveLength(0);
   });
 });
 
-describe('home feed strips (plan 4.5)', () => {
+describe('home feed modules (plan 4.5)', () => {
   it('quick picks keeps order, skips excluded keys and takes at most two per seller', () => {
     const list = [
       scored({ entityId: 'q1', sellerId: 'a' }),
@@ -353,53 +364,36 @@ describe('home feed strips (plan 4.5)', () => {
     const out = pickQuickPicks(list, new Set(['LISTING:q2']));
     expect(out.map((c) => c.entityId)).toEqual(['q1', 'q3', 'q4']);
     const many = Array.from({ length: 30 }, (_, i) => scored({ sellerId: `z${i}` }));
-    expect(pickQuickPicks(many)).toHaveLength(STRIP_RULES.quickPicksSize);
+    expect(pickQuickPicks(many)).toHaveLength(MODULE_RULES.size);
   });
 
-  it('near you takes the nearest services within the radius', () => {
-    const near = scored({ entityId: 'n1', section: 'services', latitude: 23.62, longitude: 58.57 });
-    const nearer = scored({ entityId: 'n2', section: 'services', latitude: 23.6171, longitude: 58.5671 });
-    const far = scored({ entityId: 'f', section: 'services', latitude: 17.02, longitude: 54.09 });
-    const out = pickNearYou([near, far, nearer], { latitude: 23.617, longitude: 58.567, governorateId: null });
+  it('quick picks filled from a second list still takes at most two per seller', () => {
+    const first = [scored({ entityId: 'q1', sellerId: 'a' })];
+    const more = [
+      scored({ entityId: 'q2', sellerId: 'a' }),
+      scored({ entityId: 'q3', sellerId: 'a' }),
+      scored({ entityId: 'q4', sellerId: 'b' }),
+    ];
+    expect(pickQuickPicks(more, new Set(), first).map((c) => c.entityId)).toEqual(['q1', 'q2', 'q4']);
+  });
+
+  it('near you takes the nearest within the radius, and only what has a place', () => {
+    const near = scored({ entityId: 'n1', latitude: 23.62, longitude: 58.57 });
+    const nearer = scored({ entityId: 'n2', latitude: 23.6171, longitude: 58.5671 });
+    const far = scored({ entityId: 'f', latitude: 17.02, longitude: 54.09 });
+    const placeless = scored({ entityId: 'p' });
+    const out = pickNearest([near, far, placeless, nearer], { latitude: 23.617, longitude: 58.567 });
     expect(out.map((c) => c.entityId)).toEqual(['n2', 'n1']);
   });
 
-  it('near you falls back to the governorate, then to nothing', () => {
-    const inGov = scored({ entityId: 'g', section: 'services', governorateId: 3 });
-    const other = scored({ entityId: 'o', section: 'services', governorateId: 4 });
-    expect(
-      pickNearYou([inGov, other], { latitude: null, longitude: null, governorateId: 3 }).map((c) => c.entityId),
-    ).toEqual(['g']);
-    // A point with nothing in range falls back to the governorate too.
-    expect(
-      pickNearYou([inGov, other], { latitude: 26.18, longitude: 56.25, governorateId: 3 }).map((c) => c.entityId),
-    ).toEqual(['g']);
-    expect(pickNearYou([inGov], { latitude: null, longitude: null, governorateId: null })).toEqual([]);
-  });
-
-  function cardsOf(layouts: Array<'large' | 'small'>): ArrangedCard[] {
-    return layouts.map((layout) => ({ candidate: scored(), layout }));
-  }
-  const strip = (type: FeedStrip['type']): FeedStrip => ({ type, cards: [scored()] });
-
-  it('puts near you after the second row and quick picks after the fifth', () => {
-    // rows: L | s s | s s | L | s s | s s
-    const cards = cardsOf(['large', 'small', 'small', 'small', 'small', 'large', 'small', 'small', 'small', 'small']);
-    const out = insertStrips(cards, { nearYou: strip('near_you'), quickPicks: strip('quick_picks') });
-    const at = (t: string) => out.findIndex((e) => e.kind === 'strip' && e.strip.type === t);
-    expect(at('near_you')).toBe(3);
-    expect(at('quick_picks')).toBe(9);
-    expect(out).toHaveLength(12);
-  });
-
-  it('never splits a pair of small cards and leaves empty strips out', () => {
-    const cards = cardsOf(['small', 'small', 'small', 'small', 'small', 'small']);
-    const out = insertStrips(cards, { nearYou: strip('near_you'), quickPicks: { type: 'quick_picks', cards: [] } });
-    expect(out.map((e) => e.kind)).toEqual(['card', 'card', 'card', 'card', 'strip', 'card', 'card']);
-  });
-
-  it('puts a strip at the end when the page is shorter', () => {
-    const out = insertStrips(cardsOf(['large']), { nearYou: null, quickPicks: strip('quick_picks') });
-    expect(out.map((e) => e.kind)).toEqual(['card', 'strip']);
+  it('near you without a point puts the wilaya first and keeps the order inside each part', () => {
+    const list = [
+      scored({ entityId: 'a', wilayaId: 2 }),
+      scored({ entityId: 'b', wilayaId: 1 }),
+      scored({ entityId: 'c', wilayaId: null }),
+      scored({ entityId: 'd', wilayaId: 1 }),
+    ];
+    expect(pickInWilayaFirst(list, 1).map((c) => c.entityId)).toEqual(['b', 'd', 'a', 'c']);
+    expect(pickInWilayaFirst(list, null).map((c) => c.entityId)).toEqual(['a', 'b', 'c', 'd']);
   });
 });

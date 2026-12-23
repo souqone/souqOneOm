@@ -92,18 +92,4 @@ export async function cleanDatabase(prisma: PrismaService): Promise<void> {
       await new Promise(resolve => setTimeout(resolve, 2000));
     }
   }
-
-  const gov = await prisma.governorate.findUnique({ where: { id: 1 } });
-  if (!gov) {
-    await prisma.governorate.create({
-      data: {
-        id: 1,
-        nameAr: 'مسقط',
-        nameEn: 'Muscat',
-        wilayas: {
-          create: [{ id: 1, nameAr: 'السيب', nameEn: 'Seeb' }],
-        },
-      },
-    });
-  }
 }

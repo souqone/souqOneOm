@@ -6,11 +6,13 @@ dotenv.config({ path: path.resolve(__dirname, '..', '.env.test'), override: true
 
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { APP_GUARD, Reflector } from '@nestjs/core';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { TerminusModule } from '@nestjs/terminus';
 import { HttpModule } from '@nestjs/axios';
 import { EventEmitterModule } from '@nestjs/event-emitter';
+import { BullModule } from '@nestjs/bull';
 import { PrismaModule } from '../src/prisma/prisma.module';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { RedisModule } from '../src/redis/redis.module';
@@ -40,6 +42,9 @@ import { PaymentsModule } from '../src/payments/payments.module';
 import { LocationsModule } from '../src/locations/locations.module';
 import { AdminAuditModule } from '../src/admin-audit/admin-audit.module';
 import { AdminUsersModule } from '../src/admin-users/admin-users.module';
+import { ModerationModule } from '../src/moderation/moderation.module';
+import { UserBlocksModule } from '../src/moderation/user-blocks.module';
+import { AdminModerationModule } from '../src/admin-moderation/admin-moderation.module';
 import { VisibilityModule } from '../src/common/visibility.module';
 import { ContactModule } from '../src/contact/contact.module';
 import { WhatsappModule } from '../src/whatsapp/whatsapp.module';
@@ -51,11 +56,13 @@ import { cleanDatabase } from './cleanup';
 import { SanitizeInterceptor } from '../src/common/interceptors/sanitize.interceptor';
 import { NormalizeImagesInterceptor } from '../src/common/interceptors/normalize-images.interceptor';
 import { GlobalExceptionFilter } from '../src/common/filters/http-exception.filter';
+import { ClientContractGuard } from '../src/common/guards/client-contract.guard';
 import {
   ALL_STRUCTURED_VALIDATION_DTOS,
   createAppValidationPipe,
 } from '../src/common/pipes/validation-field-errors';
 import request from 'supertest';
+import { TEST_CLOUDINARY_CLOUD_NAME, testImageUrl } from './helpers/test-images';
 
 /** Mock RedisService so tests don't need a running Redis instance */
 class MockRedisService {
@@ -64,8 +71,6 @@ class MockRedisService {
   async onModuleInit() {}
   async onModuleDestroy() {}
   getClient() { return null; }
-  getPublisher() { return null; }
-  getSubscriber() { return null; }
   isReady() { return true; }
   async get<T>(key: string): Promise<T | null> {
     const v = this.store.get(key);
@@ -103,13 +108,15 @@ class MockRedisService {
     if (ttl) this.ttls.set(key, ttl);
     return true;
   }
-  async publish(_channel: string, _message: any) {}
-  async subscribe(_channel: string, _callback: any) {}
-  async unsubscribe(_channel: string) {}
+  async getOnlineUserIds(_userIds: string[]): Promise<Set<string>> { return new Set(); }
 }
 
-/** Mock MailService — captures codes sent during tests without real external sends */
-export class MockMailService {
+/**
+ * Mock MailService — captures codes sent during tests without real external sends.
+ * Typed against MailService, so a new mail method fails to compile here instead of
+ * turning into a 500 in the E2E run.
+ */
+export class MockMailService implements Pick<MailService, keyof MailService> {
   public lastVerificationEmail?: { to: string; code: string };
   public lastPasswordResetEmail?: { to: string; code: string };
   public lastSocialLinkedEmail?: {
@@ -134,6 +141,26 @@ export class MockMailService {
     this.lastPasswordResetEmail = { to, code };
     this.passwordResetEmails.set(to.toLowerCase(), code);
   }
+
+  async sendDeletionRequestEmail(
+    _to: string,
+    _scheduledAt: Date,
+    _displayName?: string | null,
+  ): Promise<void> {}
+
+  async sendDeletionCancelledEmail(_to: string, _displayName?: string | null): Promise<void> {}
+
+  async sendFinalDeletionEmail(_to: string, _displayName?: string | null): Promise<void> {}
+
+  async sendPasswordChangedEmail(
+    _to: string,
+    _changedAt: Date,
+    _displayName?: string | null,
+  ): Promise<void> {}
+
+  async sendWelcomeEmail(_to: string, _displayName?: string | null): Promise<void> {}
+
+  async sendModerationDigestEmail(_to: string, _openCount: number): Promise<void> {}
 
   async sendAccountSuspendedEmail(
     _to: string,
@@ -179,7 +206,7 @@ class NoopThrottlerGuard extends ThrottlerGuard {
   }
 }
 
-let app: INestApplication;
+let app: NestExpressApplication;
 let prisma: PrismaService;
 
 class TestThrottlerGuard extends ThrottlerGuard {
@@ -192,13 +219,36 @@ class TestThrottlerGuard extends ThrottlerGuard {
   }
 }
 
-export async function createTestApp(options?: { useGlobalFilters?: boolean }): Promise<INestApplication> {
-  const moduleFixture: TestingModule = await Test.createTestingModule({
-    imports: [
+export async function createTestApp(options?: {
+  useGlobalFilters?: boolean;
+  useRealMeili?: boolean;
+  enforceClientContract?: boolean;
+}): Promise<INestApplication> {
+  // Image URLs are accepted only from our own cloud (isTrustedImageUrl).
+  process.env.CLOUDINARY_CLOUD_NAME = TEST_CLOUDINARY_CLOUD_NAME;
+  const providers: Array<
+    typeof AppService | { provide: typeof APP_GUARD; useClass: typeof TestThrottlerGuard | typeof ClientContractGuard }
+  > = [
+    AppService,
+    { provide: APP_GUARD, useClass: TestThrottlerGuard },
+  ];
+  if (options?.enforceClientContract) {
+    providers.push({ provide: APP_GUARD, useClass: ClientContractGuard });
+  }
+
+  const imports = [
+      ...(options?.useRealMeili
+        ? [
+            BullModule.forRoot({
+              url: process.env.REDIS_URL || 'redis://localhost:6379',
+            }),
+          ]
+        : []),
       EventEmitterModule.forRoot(),
       ThrottlerModule.forRoot([{ ttl: 60000, limit: 10 }]), // Set a default low limit for tests
       PrismaModule,
       RedisModule,
+      UserBlocksModule,
       AuthModule,
       PhoneAuthModule,
       UsersModule,
@@ -223,27 +273,34 @@ export async function createTestApp(options?: { useGlobalFilters?: boolean }): P
       LocationsModule,
       AdminAuditModule,
       AdminUsersModule,
+      ModerationModule,
+      AdminModerationModule,
       VisibilityModule,
       ContactModule,
       TerminusModule,
       HttpModule,
       WhatsappModule,
-    ],
+    ];
+
+  const builder = Test.createTestingModule({
+    imports,
     controllers: [AppController],
-    providers: [
-      AppService,
-      { provide: APP_GUARD, useClass: TestThrottlerGuard },
-    ],
+    providers,
   })
     .overrideProvider(RedisService)
     .useClass(MockRedisService)
     .overrideProvider(MailService)
-    .useClass(MockMailService)
-    .overrideProvider(MEILI_CLIENT)
-    .useValue(null)
-    .compile();
+    .useClass(MockMailService);
 
-  app = moduleFixture.createNestApplication({ rawBody: true });
+  if (!options?.useRealMeili) {
+    builder.overrideProvider(MEILI_CLIENT).useValue(null);
+  }
+
+  const moduleFixture: TestingModule = await builder.compile();
+
+  app = moduleFixture.createNestApplication<NestExpressApplication>({ rawBody: true });
+  // Express 5 defaults to 'simple'; keep 'extended' so key[]=a&key[]=b, repeated keys, and CSV all work
+  app.set('query parser', 'extended');
   applyBodyParsers(app);
 
   // Strict CORS Allowlist (mirrors main.ts)
@@ -272,7 +329,7 @@ export async function createTestApp(options?: { useGlobalFilters?: boolean }): P
   }
 
   app.setGlobalPrefix('api', {
-    exclude: ['health/(.*)', ''],
+    exclude: ['health/{*path}', ''],
   });
 
   await app.init();
@@ -465,33 +522,13 @@ export async function getValidListingPayload(overrides?: any) {
     wilayaId: 1,
     brandId,
     carModelId,
+    dealType: 'SALE',
+    bodyType: 'SEDAN',
+    driveType: 'FWD',
+    exteriorColor: 'WHITE',
+    images: [testImageUrl('car')],
     ...overrides,
   };
-}
-
-/** Create a rental listing and return its ID (for booking tests) */
-export async function createRentalListing(accessToken: string): Promise<string> {
-  const { brandId, carModelId } = await getTestBrandAndModel();
-  const res = await request(app.getHttpServer())
-    .post('/api/listings')
-    .set('Authorization', `Bearer ${accessToken}`)
-    .send({
-      title: 'Rental Car for E2E Test',
-      description: 'Test rental listing for booking E2E tests',
-      year: 2023,
-      price: 5000,
-      listingType: 'RENTAL',
-      dailyPrice: 15,
-      monthlyPrice: 350,
-      minRentalDays: 1,
-      condition: 'USED',
-      governorateId: 1,
-      wilayaId: 1,
-      brandId,
-      carModelId,
-    })
-    .expect(201);
-  return res.body.id;
 }
 
 /** Login with existing credentials */

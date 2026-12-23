@@ -1,4 +1,5 @@
 import {
+  ArgumentMetadata,
   BadRequestException,
   HttpStatus,
   ValidationError,
@@ -56,6 +57,7 @@ export const PARTS_ALLOWED_FIELDS: ReadonlySet<string> = new Set<string>([
   'title',
   'description',
   'partCategory',
+  'dealType',
   'condition',
   'partNumber',
   'compatibleMakes',
@@ -110,7 +112,7 @@ export const EQUIPMENT_ALLOWED_FIELDS: ReadonlySet<string> = new Set<string>([
   'title',
   'description',
   'equipmentType',
-  'listingType',
+  'dealType',
   'make',
   'model',
   'year',
@@ -148,7 +150,8 @@ export const EQUIPMENT_ALLOWED_FIELDS: ReadonlySet<string> = new Set<string>([
 export const BUSES_ALLOWED_FIELDS: ReadonlySet<string> = new Set<string>([
   'title',
   'description',
-  'busListingType',
+  'dealType',
+  'hasContract',
   'busType',
   'make',
   'model',
@@ -178,6 +181,7 @@ export const BUSES_ALLOWED_FIELDS: ReadonlySet<string> = new Set<string>([
   'latitude',
   'longitude',
   'whatsappEnabled',
+  'images',
   'status',
   'version',
 ]);
@@ -224,7 +228,7 @@ export const LISTINGS_ALLOWED_FIELDS: ReadonlySet<string> = new Set<string>([
   'currency',
   'isPriceNegotiable',
   'condition',
-  'listingType',
+  'dealType',
   'dailyPrice',
   'monthlyPrice',
   'withDriver',
@@ -321,6 +325,7 @@ const FORMAT_CONSTRAINT_KEYS = new Set([
   'isLatitude',
   'isLongitude',
   'isValidPhone',
+  'isTrustedImageUrl',
 ]);
 const CHOICE_CONSTRAINT_KEYS = new Set(['isEnum', 'isIn']);
 const TOO_SHORT_CONSTRAINT_KEYS = new Set(['minLength', 'arrayMinSize']);
@@ -410,15 +415,6 @@ function collectAllowedFieldErrors(
       }
     }
   }
-}
-
-export function extractPartsFieldErrors(errors: ValidationError[]): FieldError[] {
-  const result: FieldError[] = [];
-  const seen = new Set<string>();
-  for (const error of errors) {
-    collectAllowedFieldErrors(error, PARTS_ALLOWED_FIELDS, result, seen);
-  }
-  return result;
 }
 
 function toDtoAllowlistMap(
@@ -515,10 +511,6 @@ export function sanitizeAllowedFieldErrors(
   return sanitized.length > 0 ? sanitized : undefined;
 }
 
-export function sanitizePartsFieldErrors(raw: unknown): FieldError[] | undefined {
-  return sanitizeAllowedFieldErrors(raw, PARTS_ALLOWED_FIELDS);
-}
-
 function mapChildrenToMessages(error: ValidationError, parentPath?: string): string[] {
   if (!error.children || error.children.length === 0) {
     return Object.values(error.constraints ?? {});
@@ -571,21 +563,36 @@ export function createStructuredValidationExceptionFactory(
   };
 }
 
-export function createPartsValidationExceptionFactory(
-  partsDtos: ReadonlyArray<DtoConstructor>,
-): (validationErrors?: ValidationError[]) => BadRequestException {
-  return createStructuredValidationExceptionFactory(partsDtos);
+/** PostgreSQL text cannot hold the NUL character, so a request with one can only fail there. */
+function hasNulCharacter(value: unknown): boolean {
+  if (typeof value === 'string') return value.includes('\0');
+  return typeof value === 'object' && value !== null && Object.values(value).some(hasNulCharacter);
+}
+
+class AppValidationPipe extends ValidationPipe {
+  async transform(value: unknown, metadata: ArgumentMetadata): Promise<unknown> {
+    // An uploaded file and the signed-in user reach the pipe as `custom`: neither is typed text.
+    if (metadata.type !== 'custom' && hasNulCharacter(value)) throw new BadRequestException();
+    return super.transform(value, metadata);
+  }
 }
 
 export function createAppValidationPipe(
   dtoSpecs: ReadonlyArray<DtoConstructor | DtoAllowlistEntry> = ALL_STRUCTURED_VALIDATION_DTOS,
   overrides?: ValidationPipeOptions,
 ): ValidationPipe {
-  return new ValidationPipe({
+  const { validationError, ...restOverrides } = overrides ?? {};
+  return new AppValidationPipe({
     whitelist: true,
     transform: true,
     forbidNonWhitelisted: true,
+    // NestJS 11 defaults validationError.target to false; our factory reads target.constructor
+    // internally to match the DTO allowlist and never echoes target in the HTTP response.
+    validationError: {
+      target: true,
+      ...validationError,
+    },
     exceptionFactory: createStructuredValidationExceptionFactory(dtoSpecs),
-    ...overrides,
+    ...restOverrides,
   });
 }

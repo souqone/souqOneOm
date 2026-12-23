@@ -3,12 +3,15 @@ import { NotFoundException } from '@nestjs/common';
 import { FavoritesService } from './favorites.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { OperatorLiveService } from '../operators/operator-live.service';
+import { operatorLiveOf } from '../../test/helpers/operator-live';
 
 const mockPrisma = {
   listing: { findUnique: jest.fn() },
   driverJob: { findUnique: jest.fn() },
   sparePart: { findUnique: jest.fn() },
   carService: { findUnique: jest.fn() },
+  operatorListing: { findMany: jest.fn() },
   favorite: {
     findUnique: jest.fn(),
     findMany: jest.fn(),
@@ -19,6 +22,8 @@ const mockPrisma = {
   notification: { create: jest.fn() },
   $transaction: jest.fn(),
 };
+
+const operatorLive = operatorLiveOf({ 'owner-1': { isOnline: true, averageRating: 4.8, reviewCount: 12 } });
 
 const mockNotifications = {
   create: jest.fn().mockResolvedValue({}),
@@ -35,10 +40,28 @@ describe('FavoritesService', () => {
         FavoritesService,
         { provide: PrismaService, useValue: mockPrisma },
         { provide: NotificationsService, useValue: mockNotifications },
+        { provide: OperatorLiveService, useValue: operatorLive },
       ],
     }).compile();
 
     service = module.get<FavoritesService>(FavoritesService);
+  });
+
+  it('gives favourite operators their presence and rating', async () => {
+    const visible = { status: 'ACTIVE', hiddenByOwnerStatus: false, hiddenByModeration: false };
+    const favorite = (entityId: string) => ({ id: `fav-${entityId}`, entityType: 'OPERATOR_LISTING', entityId, createdAt: new Date(0), listing: null });
+    mockPrisma.$transaction.mockResolvedValue([[favorite('op-1'), favorite('op-2')], 2]);
+    mockPrisma.operatorListing.findMany.mockResolvedValue([
+      { id: 'op-1', userId: 'owner-1', ...visible },
+      { id: 'op-2', userId: 'owner-2', ...visible },
+    ]);
+
+    const { items } = await service.getUserFavorites('user-1');
+
+    expect(items).toMatchObject([
+      { operatorListing: { id: 'op-1', isOnline: true, averageRating: 4.8, reviewCount: 12 } },
+      { operatorListing: { id: 'op-2', isOnline: false, averageRating: null, reviewCount: 0 } },
+    ]);
   });
 
   describe('toggle', () => {

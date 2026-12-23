@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { createTestApp, closeTestApp, getApp, registerUser } from './setup';
+import { testImageUrl } from './helpers/test-images';
 
 beforeAll(async () => { await createTestApp(); });
 afterAll(async () => { await closeTestApp(); });
@@ -8,7 +9,7 @@ const validEquipment = {
   title: 'CAT 320 Excavator for rent',
   description: 'Caterpillar 320 excavator in excellent condition, available for daily or monthly rental',
   equipmentType: 'EXCAVATOR',
-  listingType: 'EQUIPMENT_RENT',
+  dealType: 'RENTAL',
   make: 'CAT',
   model: '320',
   year: 2021,
@@ -16,8 +17,9 @@ const validEquipment = {
   dailyPrice: 120,
   monthlyPrice: 2800,
   governorateId: 1, // Muscat
-  wilayaId: 1,      // Seeb
+  wilayaId: 1,      // مسقط (first wilaya of the location seed)
   contactPhone: '+96899223344',
+  images: [testImageUrl('excavator')],
 };
 
 describe('Equipment Listings API (e2e)', () => {
@@ -33,7 +35,7 @@ describe('Equipment Listings API (e2e)', () => {
 
       expect(res.body.id).toBeDefined();
       expect(res.body.equipmentType).toBe('EXCAVATOR');
-      expect(res.body.listingType).toBe('EQUIPMENT_RENT');
+      expect(res.body.dealType).toBe('RENTAL');
     });
 
     it('should reject without auth', async () => {
@@ -52,12 +54,12 @@ describe('Equipment Listings API (e2e)', () => {
         .expect(400);
     });
 
-    it('should reject invalid listingType', async () => {
+    it('should reject invalid dealType', async () => {
       const { accessToken } = await registerUser();
       await request(getApp().getHttpServer())
         .post('/api/equipment')
         .set('Authorization', `Bearer ${accessToken}`)
-        .send({ ...validEquipment, listingType: 'INVALID' })
+        .send({ ...validEquipment, dealType: 'INVALID' })
         .expect(400);
     });
 
@@ -108,7 +110,7 @@ describe('Equipment Listings API (e2e)', () => {
       res.body.items.forEach((e: any) => expect(e.equipmentType).toBe('EXCAVATOR'));
     });
 
-    it('should filter by listingType', async () => {
+    it('should filter by dealType', async () => {
       const { accessToken } = await registerUser();
       await request(getApp().getHttpServer())
         .post('/api/equipment')
@@ -116,10 +118,35 @@ describe('Equipment Listings API (e2e)', () => {
         .send(validEquipment);
 
       const res = await request(getApp().getHttpServer())
-        .get('/api/equipment?listingType=EQUIPMENT_RENT')
+        .get('/api/equipment?dealType=RENTAL')
         .expect(200);
 
-      res.body.items.forEach((e: any) => expect(e.listingType).toBe('EQUIPMENT_RENT'));
+      res.body.items.forEach((e: any) => expect(e.dealType).toBe('RENTAL'));
+    });
+
+    it('should filter by an inclusive hours used range, or by either bound alone', async () => {
+      const { accessToken } = await registerUser();
+      const make = `Hours ${Date.now()}`;
+      for (const hoursUsed of [999, 1000, 3000, 3001]) {
+        await request(getApp().getHttpServer())
+          .post('/api/equipment')
+          .set('Authorization', `Bearer ${accessToken}`)
+          .send({ ...validEquipment, title: `Excavator with ${hoursUsed} hours`, make, hoursUsed })
+          .expect(201);
+      }
+
+      const hoursReturnedFor = async (range: { hoursUsedMin?: number; hoursUsedMax?: number }) => {
+        const res = await request(getApp().getHttpServer())
+          .get('/api/equipment')
+          .query({ make, ...range })
+          .expect(200);
+        const items: Array<{ hoursUsed: number }> = res.body.items;
+        return items.map((item) => item.hoursUsed).sort((a, b) => a - b);
+      };
+
+      expect(await hoursReturnedFor({ hoursUsedMin: 1000, hoursUsedMax: 3000 })).toEqual([1000, 3000]);
+      expect(await hoursReturnedFor({ hoursUsedMin: 3000 })).toEqual([3000, 3001]);
+      expect(await hoursReturnedFor({ hoursUsedMax: 1000 })).toEqual([999, 1000]);
     });
 
     it('should support search', async () => {

@@ -11,6 +11,7 @@
  */
 import { BusesService } from '../buses/buses.service';
 import { FavoritesService } from '../favorites/favorites.service';
+import { nobodyLive } from '../../test/helpers/operator-live';
 
 const IMAGE_COUNT = { _count: { select: { images: true } } };
 
@@ -42,14 +43,17 @@ describe('B4: my bus listings and favorites carry the total image count', () => 
     const visible = (id: string) => ({
       id, status: 'ACTIVE', hiddenByOwnerStatus: false, hiddenByModeration: false, deletedAt: null, images: [],
     });
-    const lookup = () => jest.fn(async (args: { where: { id: string } }) => visible(args.where.id));
+    const lookup = () =>
+      jest.fn(async (args: { where: { id: { in: string[] } } }) =>
+        args.where.id.in.map((id) => visible(id)),
+      );
 
     function favoritesPrisma() {
       return {
-        busListing: { findFirst: lookup() },
-        equipmentListing: { findFirst: lookup() },
-        sparePart: { findFirst: lookup() },
-        carService: { findFirst: lookup() },
+        busListing: { findMany: lookup() },
+        equipmentListing: { findMany: lookup() },
+        sparePart: { findMany: lookup() },
+        carService: { findMany: lookup() },
         favorite: { findMany: jest.fn(), count: jest.fn() },
         $transaction: jest.fn(),
       };
@@ -58,7 +62,7 @@ describe('B4: my bus listings and favorites carry the total image count', () => 
     it('the favorited car listing counts images and keeps five images', async () => {
       const prisma = favoritesPrisma();
       prisma.$transaction.mockResolvedValue([[], 0]);
-      await new FavoritesService(prisma as never, {} as never).getUserFavorites('user-1');
+      await new FavoritesService(prisma as never, {} as never, nobodyLive).getUserFavorites('user-1');
 
       const include = prisma.favorite.findMany.mock.calls[0][0].include.listing.include;
       expect(include).toEqual(expect.objectContaining(IMAGE_COUNT));
@@ -73,9 +77,9 @@ describe('B4: my bus listings and favorites carry the total image count', () => 
     ] as const)('a favorited %s counts images and keeps five images', async (entityType, delegate) => {
       const prisma = favoritesPrisma();
       prisma.$transaction.mockResolvedValue([[{ id: 'f-1', entityType, entityId: 'e-1', createdAt: new Date(0) }], 1]);
-      await new FavoritesService(prisma as never, {} as never).getUserFavorites('user-1');
+      await new FavoritesService(prisma as never, {} as never, nobodyLive).getUserFavorites('user-1');
 
-      const calls = prisma[delegate].findFirst.mock.calls as unknown as Array<[{ include?: Record<string, unknown> }]>;
+      const calls = prisma[delegate].findMany.mock.calls as unknown as Array<[{ include?: Record<string, unknown> }]>;
       const include = calls.map(([args]) => args.include).find(Boolean);
       expect(include).toEqual(expect.objectContaining(IMAGE_COUNT));
       expect(include?.images).toEqual({ orderBy: { order: 'asc' }, take: 5 });

@@ -44,6 +44,12 @@ describe('B9 (D-263): Equipment & Bus Image URL Attach and Deletion Endpoints', 
       delete: jest.fn(),
       update: jest.fn(),
     },
+    $executeRaw: jest.fn().mockResolvedValue(1),
+    $transaction: jest.fn().mockImplementation(async (cb: unknown) => {
+      if (typeof cb === 'function') return (cb as (tx: unknown) => unknown)(mockPrisma);
+      if (Array.isArray(cb)) return Promise.all(cb);
+      return undefined;
+    }),
   };
 
   const mockStorage = {
@@ -257,6 +263,7 @@ describe('B9 (D-263): Equipment & Bus Image URL Attach and Deletion Endpoints', 
       const managedUrl = 'https://res.cloudinary.com/souqone/image/upload/v123/carone/listings/eq.jpg';
       mockPrisma.equipmentListingImage.findUnique.mockResolvedValue({
         id: 'eq-img-1',
+        equipmentListingId: 'eq-1',
         url: managedUrl,
         isPrimary: true,
         equipmentListing: { id: 'eq-1', userId: 'owner-1', deletedAt: null },
@@ -279,6 +286,7 @@ describe('B9 (D-263): Equipment & Bus Image URL Attach and Deletion Endpoints', 
     it('deletes bus image by owner and invalidates bus Redis caches', async () => {
       mockPrisma.busListingImage.findUnique.mockResolvedValue({
         id: 'bus-img-1',
+        busListingId: 'bus-1',
         url: trustedUrl,
         isPrimary: false,
         busListing: { id: 'bus-1', userId: 'owner-1', deletedAt: null },
@@ -297,6 +305,7 @@ describe('B9 (D-263): Equipment & Bus Image URL Attach and Deletion Endpoints', 
     it('rejects deleting another user equipment image with ForbiddenException', async () => {
       mockPrisma.equipmentListingImage.findUnique.mockResolvedValue({
         id: 'eq-img-1',
+        equipmentListingId: 'eq-1',
         url: trustedUrl,
         isPrimary: false,
         equipmentListing: { id: 'eq-1', userId: 'other-user', deletedAt: null },
@@ -311,6 +320,7 @@ describe('B9 (D-263): Equipment & Bus Image URL Attach and Deletion Endpoints', 
     it('rejects deleting another user bus image with ForbiddenException', async () => {
       mockPrisma.busListingImage.findUnique.mockResolvedValue({
         id: 'bus-img-1',
+        busListingId: 'bus-1',
         url: trustedUrl,
         isPrimary: false,
         busListing: { id: 'bus-1', userId: 'other-user', deletedAt: null },

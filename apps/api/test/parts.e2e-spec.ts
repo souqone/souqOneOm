@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { createTestApp, closeTestApp, getApp, registerUser } from './setup';
+import { testImageUrl } from './helpers/test-images';
 
 beforeAll(async () => { await createTestApp(); });
 afterAll(async () => { await closeTestApp(); });
@@ -15,6 +16,8 @@ const validPart = {
   governorateId: 1,
   wilayaId: 1,
   contactPhone: '+96899001122',
+  dealType: 'SALE',
+  images: [testImageUrl('oil-filter')],
 };
 
 describe('Parts API (e2e)', () => {
@@ -230,5 +233,71 @@ describe('Parts API (e2e)', () => {
         .delete('/api/parts/some-id')
         .expect(401);
     });
+  });
+});
+
+describe('Parts owner status commands (e2e)', () => {
+  const createPart = async (dealType: 'SALE' | 'WANTED') => {
+    const { accessToken } = await registerUser();
+    const res = await request(getApp().getHttpServer())
+      .post('/api/parts')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({ ...validPart, dealType })
+      .expect(201);
+    const id: string = res.body.id;
+    const version: number = res.body.version;
+    return { accessToken, id, version };
+  };
+
+  const command = (token: string, id: string, name: 'archive' | 'restore' | 'mark-sold', version?: number) =>
+    request(getApp().getHttpServer())
+      .post(`/api/parts/${id}/${name}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ version });
+
+  it('archives, restores and sells a SALE part, then refuses to edit or restore it', async () => {
+    const { accessToken, id, version } = await createPart('SALE');
+
+    const archived = await command(accessToken, id, 'archive', version).expect(201);
+    expect(archived.body).toMatchObject({ status: 'ARCHIVED', version: version + 1 });
+    const restored = await command(accessToken, id, 'restore', version + 1).expect(201);
+    expect(restored.body).toMatchObject({ status: 'ACTIVE', version: version + 2 });
+    const sold = await command(accessToken, id, 'mark-sold', version + 2).expect(201);
+    expect(sold.body).toMatchObject({ status: 'SOLD', version: version + 3 });
+
+    await request(getApp().getHttpServer())
+      .patch(`/api/parts/${id}`)
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({ title: 'Edited after the sale' })
+      .expect(403);
+    const refused = await command(accessToken, id, 'restore', version + 3).expect(400);
+    expect(refused.body.code).toBe('INVALID_STATUS_TRANSITION');
+  });
+
+  it('stops and resumes a WANTED search, and refuses to mark it sold', async () => {
+    const { accessToken, id, version } = await createPart('WANTED');
+
+    await command(accessToken, id, 'archive', version).expect(201);
+    await command(accessToken, id, 'restore', version + 1).expect(201);
+    const refused = await command(accessToken, id, 'mark-sold', version + 2).expect(400);
+    expect(refused.body.code).toBe('INVALID_STATUS_TRANSITION');
+  });
+
+  it('answers 409 to a stale version and 400 to a missing one, leaving the part ACTIVE', async () => {
+    const { accessToken, id, version } = await createPart('SALE');
+
+    await command(accessToken, id, 'archive', version + 5).expect(409);
+    await command(accessToken, id, 'archive').expect(400);
+
+    const current = await request(getApp().getHttpServer()).get(`/api/parts/${id}`).expect(200);
+    expect(current.body).toMatchObject({ status: 'ACTIVE', version });
+  });
+
+  it('refuses another user and an anonymous caller', async () => {
+    const { id, version } = await createPart('SALE');
+    const stranger = await registerUser();
+
+    await command(stranger.accessToken, id, 'archive', version).expect(403);
+    await request(getApp().getHttpServer()).post(`/api/parts/${id}/archive`).send({ version }).expect(401);
   });
 });

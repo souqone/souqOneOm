@@ -8,9 +8,12 @@ import { FeedRetentionService } from './feed-retention.service';
 import { FeedSellerStatsService } from './feed-seller-stats.service';
 import { FEED_PROJECTION_QUEUE } from './home-feed.constants';
 import { FeedSessionStore } from './session/feed-session.store';
+import { OperatorLiveModule } from '../operators/operator-live.module';
 import { FeedCandidatesRepository } from './api/feed-candidates.repository';
+import { FeedCardsService } from './api/feed-cards.service';
 import { FeedInterestsService } from './api/feed-interests.service';
 import { FeedLocationService } from './api/feed-location.service';
+import { FeedModulesService } from './api/feed-modules.service';
 import { FeedNewCountService } from './api/feed-new-count.service';
 import { HomeFeedController } from './api/home-feed.controller';
 import { HomeFeedService } from './api/home-feed.service';
@@ -29,12 +32,12 @@ import { FeedStatsBuffer } from './events/feed-stats.buffer';
  * stats nightly, checks it against the listing tables daily and deletes old
  * stats and searches. Exports the queue so the outbox relay can enqueue to it.
  * Phase 2 adds GET /home/feed and its Redis page sessions, off behind
- * HOME_FEED_V2_ENABLED and HOME_FEED_V2_ALLOWLIST.
+ * HOME_FEED_V2_ENABLED and HOME_FEED_V2_ALLOWLIST for apps before client contract 4.
  * Phase 3 adds POST /events and the daily stats it and the favourite and
  * chat services feed (HOME_FEED_EVENTS_DISABLED turns recording off).
  */
 @Module({
-  imports: [BullModule.registerQueue({ name: FEED_PROJECTION_QUEUE })],
+  imports: [BullModule.registerQueue({ name: FEED_PROJECTION_QUEUE }), OperatorLiveModule],
   controllers: [HomeFeedController, FeedEventsController, FeedPersonalizationController],
   providers: [
     FeedProjectionService,
@@ -47,6 +50,8 @@ import { FeedStatsBuffer } from './events/feed-stats.buffer';
     FeedCandidatesRepository,
     FeedLocationService,
     FeedInterestsService,
+    FeedCardsService,
+    FeedModulesService,
     HomeFeedService,
     FeedNewCountService,
     FeedStatsBuffer,

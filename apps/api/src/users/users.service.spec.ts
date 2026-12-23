@@ -1,3 +1,5 @@
+import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
+import { searchSyncOutboxData } from '../search/search-documents';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, ValidationPipe } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
@@ -45,6 +47,8 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
       findUnique: jest.fn(),
       update: jest.fn(),
     },
+    operatorListing: { findUnique: jest.fn() },
+    outboxEvent: { create: jest.fn() },
     $transaction: jest.fn().mockImplementation(async (cb: any) => {
       if (typeof cb === 'function') {
         return cb(mockPrisma);
@@ -55,8 +59,6 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
 
   const mockGeoService = {
     validateLocationPair: jest.fn().mockResolvedValue(true),
-    syncLocation: jest.fn().mockResolvedValue(undefined),
-    clearLocation: jest.fn().mockResolvedValue(undefined),
   };
 
   const mockAuthTokenService = {
@@ -89,6 +91,7 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
     process.env = { ...originalEnv, NODE_ENV: 'test', CLOUDINARY_CLOUD_NAME: 'souqone' };
 
     mockPrisma.user.findUnique.mockResolvedValue({ ...mockUser });
+    mockPrisma.operatorListing.findUnique.mockResolvedValue(null);
     mockPrisma.user.update.mockImplementation(({ data }) => {
       return Promise.resolve({
         ...mockUser,
@@ -491,7 +494,7 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
   });
 
   describe('5. Coordinates (Latitude & Longitude)', () => {
-    it('should clear location when latitude and longitude are null', async () => {
+    it('stores null coordinates when latitude and longitude are cleared', async () => {
       await service.updateProfile('user-uuid-1', { latitude: null, longitude: null });
 
       expect(mockPrisma.user.update).toHaveBeenCalledWith(
@@ -499,10 +502,9 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
           data: expect.objectContaining({ latitude: null, longitude: null }),
         }),
       );
-      expect(mockGeoService.clearLocation).toHaveBeenCalledWith('users', 'user-uuid-1');
     });
 
-    it('should sync location when valid latitude and longitude are provided', async () => {
+    it('stores valid latitude and longitude', async () => {
       await service.updateProfile('user-uuid-1', { latitude: 23.588, longitude: 58.3829 });
 
       expect(mockPrisma.user.update).toHaveBeenCalledWith(
@@ -510,7 +512,6 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
           data: expect.objectContaining({ latitude: 23.588, longitude: 58.3829 }),
         }),
       );
-      expect(mockGeoService.syncLocation).toHaveBeenCalledWith('users', 'user-uuid-1', 23.588, 58.3829);
     });
   });
 
@@ -528,6 +529,36 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
       expect(updateData.phone).toBeUndefined();
       expect(updateData.bio).toBeUndefined();
       expect(updateData.avatarUrl).toBeUndefined();
+    });
+  });
+
+  describe('operator card in search', () => {
+    beforeEach(() => mockPrisma.operatorListing.findUnique.mockResolvedValue({ id: 'operator-1' }));
+
+    it.each([
+      ['a new name', { displayName: 'اسم جديد' }],
+      ['a removed photo', { avatarUrl: null }],
+    ])('is synced again after %s', async (_name, change) => {
+      await service.updateProfile('user-uuid-1', change);
+
+      expect(mockPrisma.outboxEvent.create).toHaveBeenCalledWith(
+        searchSyncOutboxData(ENTITY_TYPES.OPERATOR_LISTING, 'operator-1'),
+      );
+    });
+
+    it('is left alone when nothing it shows changed', async () => {
+      await service.updateProfile('user-uuid-1', { displayName: mockUser.displayName, bio: 'نبذة جديدة' });
+
+      expect(mockPrisma.operatorListing.findUnique).not.toHaveBeenCalled();
+      expect(mockPrisma.outboxEvent.create).not.toHaveBeenCalled();
+    });
+
+    it('writes nothing for an account without an operator listing', async () => {
+      mockPrisma.operatorListing.findUnique.mockResolvedValue(null);
+
+      await service.updateProfile('user-uuid-1', { displayName: 'اسم جديد' });
+
+      expect(mockPrisma.outboxEvent.create).not.toHaveBeenCalled();
     });
   });
 

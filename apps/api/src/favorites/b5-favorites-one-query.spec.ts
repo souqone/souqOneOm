@@ -8,6 +8,8 @@
  * is built from the full record. The response must stay byte-identical.
  */
 import { FavoritesService } from './favorites.service';
+import { OPERATOR_NOT_LIVE } from '../operators/operator-live.service';
+import { nobodyLive } from '../../test/helpers/operator-live';
 
 type Row = Record<string, unknown> & { id: string; images?: Array<{ url: string; order: number }> };
 type Args = { where: { id: string }; select?: Record<string, unknown>; include?: Record<string, unknown> };
@@ -41,7 +43,10 @@ function delegate(rows: Record<string, Row>) {
     }
     return out;
   });
-  return { findFirst: answer, findUnique: answer };
+  const findMany = jest.fn(async (args: { where: { id: { in: string[] } }; include?: Record<string, unknown> }) =>
+    args.where.id.in.map((id) => rows[id]).filter(Boolean),
+  );
+  return { findFirst: answer, findUnique: answer, findMany };
 }
 
 const CASES = [
@@ -64,7 +69,7 @@ function setup(entityType: string, delegateName: string, entity: Row | null) {
     favorite: { findMany: jest.fn(), count: jest.fn() },
     $transaction: jest.fn().mockResolvedValue([[fav], 1]),
   };
-  return { delegates, service: new FavoritesService(prisma as never, {} as never), fav };
+  return { delegates, service: new FavoritesService(prisma as never, {} as never, nobodyLive), fav };
 }
 
 describe('B5: favorites fetch each entity once and keep the response identical', () => {
@@ -74,7 +79,7 @@ describe('B5: favorites fetch each entity once and keep the response identical',
 
     const result = await service.getUserFavorites('user-1');
 
-    const lookups = delegates[delegateName].findFirst;
+    const lookups = delegates[delegateName].findMany;
     expect(lookups).toHaveBeenCalledTimes(1);
     expect(lookups.mock.calls[0][0].include).toBeDefined();
 
@@ -91,7 +96,7 @@ describe('B5: favorites fetch each entity once and keep the response identical',
             title: entity[summary.title],
             image: summary.image ? IMAGES[0].url : null,
           },
-          ...(key ? { [key]: entity } : {}),
+          ...(key ? { [key]: key === 'operatorListing' ? { ...entity, ...OPERATOR_NOT_LIVE } : entity } : {}),
         },
       ],
       meta: { total: 1, page: 1, limit: 20, totalPages: 1 },
@@ -113,7 +118,80 @@ describe('B5: favorites fetch each entity once and keep the response identical',
 
     expect((await hidden.service.getUserFavorites('user-1')).items).toEqual([]);
     expect((await missing.service.getUserFavorites('user-1')).items).toEqual([]);
-    expect(hidden.delegates.carService.findFirst).toHaveBeenCalledTimes(1);
-    expect(missing.delegates.carService.findFirst).toHaveBeenCalledTimes(1);
+    expect(hidden.delegates.carService.findMany).toHaveBeenCalledTimes(1);
+    expect(missing.delegates.carService.findMany).toHaveBeenCalledTimes(1);
+  });
+
+  it('batches 20 mixed favorites into at most 1 query per entity type, preserves order, and strips moderation/contact fields', async () => {
+    const types = [
+      'BUS_LISTING',
+      'EQUIPMENT_LISTING',
+      'SPARE_PART',
+      'CAR_SERVICE',
+      'OPERATOR_LISTING',
+    ] as const;
+    const favs = Array.from({ length: 20 }, (_, i) => ({
+      id: `fav-${i}`,
+      entityType: types[i % types.length],
+      entityId: `e-${i}`,
+      createdAt: new Date(`2026-12-01T10:${String(i).padStart(2, '0')}:00Z`),
+      listing: null,
+    }));
+
+    const rowsByDelegate: Record<string, Record<string, Row>> = {
+      busListing: {},
+      equipmentListing: {},
+      sparePart: {},
+      carService: {},
+      operatorListing: {},
+      driverJob: {},
+      transportRequest: {},
+    };
+    const keyMap: Record<(typeof types)[number], string> = {
+      BUS_LISTING: 'busListing',
+      EQUIPMENT_LISTING: 'equipmentListing',
+      SPARE_PART: 'sparePart',
+      CAR_SERVICE: 'carService',
+      OPERATOR_LISTING: 'operatorListing',
+    };
+    for (const fav of favs) {
+      const delName = keyMap[fav.entityType];
+      rowsByDelegate[delName][fav.entityId] = row(fav.entityId, {
+        moderationReason: 'secret reason',
+        moderatedAt: new Date('2026-12-01T00:00:00Z'),
+        moderatedById: 'mod-1',
+        contactPhone: '90000000',
+        whatsapp: '90000000',
+      });
+    }
+
+    const delegates: Record<string, ReturnType<typeof delegate>> = {};
+    for (const c of CASES) delegates[c.delegateName] = delegate(rowsByDelegate[c.delegateName] ?? {});
+
+    const prisma = {
+      ...delegates,
+      favorite: { findMany: jest.fn(), count: jest.fn() },
+      $transaction: jest.fn().mockResolvedValue([favs, 20]),
+    };
+    const service = new FavoritesService(prisma as never, {} as never, nobodyLive);
+
+    const result = await service.getUserFavorites('user-1', undefined, 1, 20);
+
+    expect(result.items).toHaveLength(20);
+    expect(result.items.map((it) => it.id)).toEqual(favs.map((f) => f.id));
+
+    for (const delName of ['busListing', 'equipmentListing', 'sparePart', 'carService', 'operatorListing']) {
+      expect(delegates[delName].findMany).toHaveBeenCalledTimes(1);
+      expect(delegates[delName].findFirst).not.toHaveBeenCalled();
+      expect(delegates[delName].findUnique).not.toHaveBeenCalled();
+    }
+
+    const firstBus = (result.items[0] as Record<string, any>).busListing;
+    expect(firstBus).toBeDefined();
+    expect(firstBus.moderationReason).toBeUndefined();
+    expect(firstBus.moderatedAt).toBeUndefined();
+    expect(firstBus.moderatedById).toBeUndefined();
+    expect(firstBus.contactPhone).toBeUndefined();
+    expect(firstBus.whatsapp).toBeUndefined();
   });
 });

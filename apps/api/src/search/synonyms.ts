@@ -1,9 +1,9 @@
 /**
- * Arabic ↔ English synonyms for Meilisearch.
- * Covers car brands, common search terms, and abbreviations.
+ * Arabic ↔ English synonyms for Meilisearch: other spellings of makes and models, common search
+ * terms and abbreviations. The names themselves come from the catalog (buildSynonymsMap).
  * Format: each key maps to an array of equivalent terms.
  */
-export const BRAND_SYNONYMS: Record<string, string[]> = {
+const BRAND_SYNONYMS: Record<string, string[]> = {
   // ── Popular Brands ──
   'Toyota': ['تويوتا', 'toyota'],
   'Nissan': ['نيسان', 'nissan'],
@@ -65,7 +65,7 @@ export const BRAND_SYNONYMS: Record<string, string[]> = {
 /**
  * Common search term synonyms (non-brand).
  */
-export const GENERAL_SYNONYMS: Record<string, string[]> = {
+const GENERAL_SYNONYMS: Record<string, string[]> = {
   // Listing types
   'بيع': ['للبيع', 'sale', 'sell'],
   'إيجار': ['ايجار', 'تأجير', 'rent', 'rental'],
@@ -152,29 +152,70 @@ export const MODEL_SYNONYMS: Record<string, string[]> = {
   'ديفندر': ['ديفندر', 'defender'],
 };
 
+/** A make or a model as the catalog names it in both languages. */
+export interface CatalogName {
+  name: string;
+  nameAr: string | null;
+}
+
+/** The longest text, in words, that Meilisearch looks up in the synonyms. */
+const SYNONYM_WORD_LIMIT = 3;
+
+/** «Mercedes-Benz» here and «Mercedes Benz» in the catalog are the same name. */
+function nameKey(name: string): string {
+  return name.toLowerCase().replace(/[\s-]+/g, ' ').trim();
+}
+
 /**
- * Build the Meilisearch synonyms object (bidirectional).
- * Returns Record<string, string[]> suitable for index.updateSynonyms().
+ * Build the Meilisearch synonyms object (bidirectional): the catalog gives every make and model its
+ * Arabic name, the lists above add the other ways people write them.
  */
-export function buildSynonymsMap(): Record<string, string[]> {
-  const synonyms: Record<string, string[]> = {};
+export function buildSynonymsMap(catalog: readonly CatalogName[]): Record<string, string[]> {
+  const groups = new Map<string, Set<string>>();
+  const addToGroup = (key: string, terms: readonly string[]) => {
+    const group = groups.get(nameKey(key)) ?? new Set<string>();
+    for (const term of [key, ...terms]) group.add(term.trim().toLowerCase());
+    groups.set(nameKey(key), group);
+  };
 
-  const allMaps = { ...BRAND_SYNONYMS, ...GENERAL_SYNONYMS, ...MODEL_SYNONYMS };
-
-  for (const [key, equivalents] of Object.entries(allMaps)) {
-    // All terms (key + equivalents) are synonyms of each other
-    const allTerms = [key.toLowerCase(), ...equivalents.map(e => e.toLowerCase())];
-    const unique = [...new Set(allTerms)];
-
-    for (const term of unique) {
-      const others = unique.filter(t => t !== term);
-      if (others.length > 0) {
-        // Merge with any existing synonyms for this term
-        const existing = synonyms[term] || [];
-        synonyms[term] = [...new Set([...existing, ...others])];
-      }
-    }
+  for (const [key, terms] of Object.entries({ ...BRAND_SYNONYMS, ...GENERAL_SYNONYMS, ...MODEL_SYNONYMS })) {
+    addToGroup(key, terms);
+  }
+  for (const { name, nameAr } of catalog) {
+    if (nameAr?.trim()) addToGroup(name, [nameAr]);
   }
 
+  const synonyms: Record<string, string[]> = {};
+  for (const group of groups.values()) {
+    for (const term of group) {
+      const others = [...group].filter((other) => other !== term);
+      if (others.length > 0) synonyms[term] = [...new Set([...(synonyms[term] ?? []), ...others])];
+    }
+  }
   return synonyms;
+}
+
+/**
+ * Writes the Arabic names that are too long to be a synonym, such as «دي اف اس كي», the way the
+ * catalog writes them in English. Returns the rewriting for the texts people type.
+ */
+export function longNameRewriter(catalog: readonly CatalogName[]): (text: string) => string {
+  const longNames = catalog.flatMap(({ name, nameAr }) => {
+    const words = nameAr?.trim().split(/\s+/) ?? [];
+    return words.length > SYNONYM_WORD_LIMIT ? [{ name, words }] : [];
+  });
+  return (text) =>
+    longNames.reduce((rewritten, { name, words }) => {
+      const spelled = new RegExp(`(?<!\\S)${words.map(escapeRegExp).join('\\s+')}(?!\\S)`, 'g');
+      return rewritten.replace(spelled, () => name);
+    }, text);
+}
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** Every word of the names and terms a synonyms object holds. */
+export function wordsOfNames(synonyms: Record<string, string[]>): string[] {
+  return [...new Set(Object.keys(synonyms).flatMap((name) => name.split(/[\s-]+/)))];
 }

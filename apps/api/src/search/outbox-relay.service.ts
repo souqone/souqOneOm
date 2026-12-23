@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
+import { SEARCH_SYNC_JOB_OPTIONS, SEARCH_SYNC_QUEUE, searchSyncRetryDelay } from './search.constants';
 import { Queue } from 'bull';
 import { InjectQueue } from '@nestjs/bull';
 import {
@@ -20,16 +21,6 @@ interface LockedOutboxEvent {
   attempts: number;
 }
 
-const MAX_ATTEMPTS = 5;
-
-/**
- * Bull retry policy for search-sync jobs. Exponential backoff waits delay * 2^(n-1) before retry n:
- * 5 + 10 + 20 + 40 + 80 + 160 + 320 = 635 s (~10.6 min) across 7 retries (8 attempts),
- * enough to ride out a Meilisearch restart. Failed jobs are kept (removeOnFail not set).
- */
-export const SEARCH_SYNC_JOB_ATTEMPTS = 8;
-export const SEARCH_SYNC_BACKOFF_DELAY_MS = 5_000;
-
 @Injectable()
 export class OutboxRelayService {
   private readonly logger = new Logger(OutboxRelayService.name);
@@ -37,7 +28,7 @@ export class OutboxRelayService {
 
   constructor(
     private readonly prisma: PrismaService,
-    @InjectQueue('search-sync') private readonly searchSyncQueue: Queue,
+    @InjectQueue(SEARCH_SYNC_QUEUE) private readonly searchSyncQueue: Queue,
     @InjectQueue(FEED_PROJECTION_QUEUE) private readonly feedProjectionQueue: Queue,
   ) {}
 
@@ -91,11 +82,7 @@ export class OutboxRelayService {
               action: e.action,
               eventId: e.id,
             },
-            opts: {
-              attempts: SEARCH_SYNC_JOB_ATTEMPTS,
-              backoff: { type: 'exponential', delay: SEARCH_SYNC_BACKOFF_DELAY_MS },
-              removeOnComplete: true,
-            },
+            opts: SEARCH_SYNC_JOB_OPTIONS,
           }));
 
           await this.searchSyncQueue.addBulk(jobs);
@@ -130,36 +117,19 @@ export class OutboxRelayService {
     } catch (error) {
       this.logger.error('Error processing outbox events', error);
 
-      // The transaction rolled back, so none of lockedEvents were marked
-      // COMPLETED. Update their attempts/status/backoff individually via
-      // the plain client (tx is dead at this point).
+      // The transaction rolled back, so the events are still PENDING; tx is dead, hence the plain
+      // client. An event is never dropped: enqueueing fails only when Redis or the database is
+      // away, and a lost event would leave a hidden listing in search.
       for (const event of lockedEvents) {
         const attempts = event.attempts + 1;
-
-        if (attempts >= MAX_ATTEMPTS) {
-          this.logger.error(`OutboxEvent ${event.id} permanently failed after ${attempts} attempts`);
-          await this.prisma.outboxEvent
-            .update({
-              where: { id: event.id },
-              data: { status: 'FAILED', attempts },
-            })
-            .catch((updateErr) =>
-              this.logger.error(`Failed to mark OutboxEvent ${event.id} as FAILED`, updateErr),
-            );
-        } else {
-          await this.prisma.outboxEvent
-            .update({
-              where: { id: event.id },
-              data: {
-                status: 'PENDING',
-                attempts,
-                availableAt: new Date(Date.now() + Math.min(attempts * 60_000, 600_000)),
-              },
-            })
-            .catch((updateErr) =>
-              this.logger.error(`Failed to update retry state for OutboxEvent ${event.id}`, updateErr),
-            );
-        }
+        await this.prisma.outboxEvent
+          .update({
+            where: { id: event.id },
+            data: { attempts, availableAt: new Date(Date.now() + searchSyncRetryDelay(attempts)) },
+          })
+          .catch((updateErr) =>
+            this.logger.error(`Failed to update retry state for OutboxEvent ${event.id}`, updateErr),
+          );
       }
     } finally {
       this.isProcessing = false;

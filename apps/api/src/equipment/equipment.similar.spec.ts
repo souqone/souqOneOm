@@ -20,7 +20,7 @@ describe('EquipmentListingsService.findSimilar (Task EB4)', () => {
     hiddenByOwnerStatus: false,
     deletedAt: null,
     equipmentType: 'EXCAVATOR',
-    listingType: 'EQUIPMENT_SALE',
+    dealType: 'SALE',
     make: 'CAT',
     year: 2020,
     price: '50000',
@@ -121,7 +121,7 @@ describe('EquipmentListingsService.findSimilar (Task EB4)', () => {
   });
 
   describe('4. Candidate filtering and ranking', () => {
-    it('filters candidates by ACTIVE, not deleted, not self, same equipmentType and listingType', async () => {
+    it('filters candidates by ACTIVE, not deleted, not self, same equipmentType and dealType', async () => {
       prismaMock.equipmentListing.findFirst.mockResolvedValueOnce(mockOriginal());
       prismaMock.equipmentListing.findMany.mockResolvedValueOnce([]);
 
@@ -133,7 +133,7 @@ describe('EquipmentListingsService.findSimilar (Task EB4)', () => {
         deletedAt: null,
         hiddenByOwnerStatus: false,
         equipmentType: 'EXCAVATOR',
-        listingType: 'EQUIPMENT_SALE',
+        dealType: 'SALE',
         id: { not: 'eq-1' },
       });
     });
@@ -153,10 +153,10 @@ describe('EquipmentListingsService.findSimilar (Task EB4)', () => {
       expect(firstCall.where.price.lte.toNumber()).toBeCloseTo(52000);
     });
 
-    it('EQUIPMENT_RENT compares dailyPrice instead of price', async () => {
+    it('RENTAL compares dailyPrice instead of price', async () => {
       prismaMock.equipmentListing.findFirst.mockResolvedValueOnce(
         mockOriginal({
-          listingType: 'EQUIPMENT_RENT',
+          dealType: 'RENTAL',
           price: null,
           dailyPrice: '100',
         }),
@@ -166,16 +166,16 @@ describe('EquipmentListingsService.findSimilar (Task EB4)', () => {
       await service.findSimilar('eq-1', 8);
 
       const firstCall = prismaMock.equipmentListing.findMany.mock.calls[0][0];
-      expect(firstCall.where.listingType).toBe('EQUIPMENT_RENT');
+      expect(firstCall.where.dealType).toBe('RENTAL');
       expect(firstCall.where.dailyPrice.gte.toNumber()).toBeCloseTo(70);
       expect(firstCall.where.dailyPrice.lte.toNumber()).toBeCloseTo(130);
       expect(firstCall.where.price).toBeUndefined();
     });
 
-    it('EQUIPMENT_WANTED listings do not apply make, year, or price ranking', async () => {
+    it('WANTED listings do not apply make, year, or price ranking', async () => {
       prismaMock.equipmentListing.findFirst.mockResolvedValueOnce(
         mockOriginal({
-          listingType: 'EQUIPMENT_WANTED',
+          dealType: 'WANTED',
           price: null,
           dailyPrice: null,
           make: null,
@@ -187,7 +187,7 @@ describe('EquipmentListingsService.findSimilar (Task EB4)', () => {
       await service.findSimilar('eq-1', 8);
 
       const firstCall = prismaMock.equipmentListing.findMany.mock.calls[0][0];
-      expect(firstCall.where.listingType).toBe('EQUIPMENT_WANTED');
+      expect(firstCall.where.dealType).toBe('WANTED');
       expect(firstCall.where.make).toBeUndefined();
       expect(firstCall.where.year).toBeUndefined();
       expect(firstCall.where.price).toBeUndefined();

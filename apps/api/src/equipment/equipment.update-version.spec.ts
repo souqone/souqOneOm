@@ -25,8 +25,13 @@ describe('EquipmentListingsService - Optimistic Concurrency (version)', () => {
     status: 'ACTIVE',
     version: 3,
     title: 'Bulldozer CAT D6',
-    listingType: 'EQUIPMENT_SALE',
+    dealType: 'SALE',
     equipmentType: 'BULLDOZER',
+    price: 20000,
+    make: 'CAT',
+    model: 'D6',
+    year: 2022,
+    condition: 'USED',
     governorateId: null,
     wilayaId: null,
   };
@@ -50,7 +55,7 @@ describe('EquipmentListingsService - Optimistic Concurrency (version)', () => {
       providers: [
         EquipmentListingsService,
         { provide: PrismaService, useValue: prismaMock },
-        { provide: GeoService, useValue: { validateLocationPair: jest.fn(), syncLocation: jest.fn() } },
+        { provide: GeoService, useValue: { validateLocationPair: jest.fn() } },
         { provide: EventEmitter2, useValue: { emit: jest.fn() } },
         { provide: SellerContactGate, useValue: { assertCanPublish: jest.fn().mockResolvedValue(undefined) } },
         { provide: ActiveListingsLimitService, useValue: { assertWithinLimit: jest.fn().mockResolvedValue(undefined) } },
@@ -82,7 +87,7 @@ describe('EquipmentListingsService - Optimistic Concurrency (version)', () => {
     await service.update('eq-1', 'owner-1', partialDto<UpdateEquipmentListingDto>({ version: 3, title: 'new title' }));
 
     const callArg = prismaMock.equipmentListing.update.mock.calls[0][0];
-    expect(callArg.where).toEqual({ id: 'eq-1', version: 3 });
+    expect(callArg.where).toEqual({ id: 'eq-1', status: 'ACTIVE', version: 3 });
     expect(callArg.data.version).toEqual({ increment: 1 });
     expect(callArg.data.title).toBe('new title');
   });
@@ -118,7 +123,7 @@ describe('EquipmentListingsService - Optimistic Concurrency (version)', () => {
 
     expect(res.version).toBe(4);
     const callArg = prismaMock.equipmentListing.update.mock.calls[0][0];
-    expect(callArg.where).toEqual({ id: 'eq-1' });
+    expect(callArg.where).toEqual({ id: 'eq-1', status: 'ACTIVE' });
     expect(callArg.data.version).toEqual({ increment: 1 });
     expect(callArg.data.title).toBe('updated title without version');
   });
@@ -127,7 +132,7 @@ describe('EquipmentListingsService - Optimistic Concurrency (version)', () => {
     const res = await service.update('eq-1', 'owner-1', partialDto<UpdateEquipmentListingDto>({ version: invalidInput<number>(null, 'explicit null version'), title: 'updated with null version' }));
     expect(res.version).toBe(4);
     const callArg = prismaMock.equipmentListing.update.mock.calls[0][0];
-    expect(callArg.where).toEqual({ id: 'eq-1' });
+    expect(callArg.where).toEqual({ id: 'eq-1', status: 'ACTIVE' });
     expect(callArg.data.version).toEqual({ increment: 1 });
   });
 

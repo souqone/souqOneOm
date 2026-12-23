@@ -1,7 +1,7 @@
 /**
  * Real PostgreSQL check of the score job and the seller reply stats, which
- * use raw SQL. Runs only with RUN_DB_CONCURRENCY_TESTS=1 or a local
- * DATABASE_URL on port 5433, like the other *.db.spec.ts files.
+ * use raw SQL. Runs with npm run test:db against a local
+ * PostgreSQL, like the other *.db.spec.ts files.
  */
 import { execSync } from 'child_process';
 import * as path from 'path';
@@ -12,6 +12,7 @@ import { FeedProjectionService } from './feed-projection.service';
 import { FeedScoreService } from './feed-score.service';
 import { FeedSellerStatsService } from './feed-seller-stats.service';
 import { popularityScore, sellerTrustScore } from './feed-scoring';
+import { requireLocalDb } from '../test-support/real-services';
 
 const TEST_DB_NAME = 'home_feed_score_test_db';
 
@@ -32,17 +33,13 @@ function getLocalDbUrls() {
   return { baseUrl: base.toString(), testDbUrl: test.toString() };
 }
 
-const dbConfig = getLocalDbUrls();
-const shouldRun =
-  (process.env.RUN_DB_CONCURRENCY_TESTS === '1' || process.env.DATABASE_URL?.includes('5433')) &&
-  dbConfig !== null;
-const describeOrSkip = shouldRun ? describe : describe.skip;
+const dbConfig = requireLocalDb(getLocalDbUrls(), 'feed-score.db.spec.ts');
 
 const NOW = new Date();
 const daysAgo = (d: number, minutes = 0) =>
   new Date(NOW.getTime() - d * 86_400_000 + minutes * 60_000);
 
-describeOrSkip('Home feed score job on real PostgreSQL', () => {
+describe('Home feed score job on real PostgreSQL', () => {
   let prisma: PrismaClient;
   let projection: FeedProjectionService;
   let scores: FeedScoreService;

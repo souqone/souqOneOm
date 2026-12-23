@@ -4,6 +4,8 @@ import { PartsService } from '../parts/parts.service';
 import { ServicesService } from '../services/services.service';
 import { BusesService } from '../buses/buses.service';
 import { EquipmentListingsService } from '../equipment/equipment-listings.service';
+import { createTypedMock } from '../../test/helpers/mock-factory';
+import { OperatorLiveService } from '../operators/operator-live.service';
 
 describe('M-331 FIX-1 & FIX-2: reindexAll & findSimilar hiddenByModeration enforcement', () => {
   it('FIX-1: SearchService.reindexAll filters hiddenByModeration:false on all 6 listing models (and NOT driverJob)', async () => {
@@ -22,7 +24,7 @@ describe('M-331 FIX-1 & FIX-2: reindexAll & findSimilar hiddenByModeration enfor
       addDocuments: jest.fn().mockResolvedValue(undefined),
     };
     const fakeClient = { index: () => fakeIndex };
-    const searchService = new SearchService(fakeClient as never, prismaMock as never);
+    const searchService = new SearchService(fakeClient as never, prismaMock as never, {} as never, createTypedMock<OperatorLiveService>());
 
     await searchService.reindexAll();
 
@@ -62,6 +64,7 @@ describe('M-331 FIX-1 & FIX-2: reindexAll & findSimilar hiddenByModeration enfor
     const svc = new PartsService(
       {} as never,
       prismaMock as never,
+      {} as never,
       {} as never,
       {} as never,
       {} as never,
@@ -179,7 +182,7 @@ describe('M-331 FIX-1 & FIX-2: reindexAll & findSimilar hiddenByModeration enfor
       hiddenByOwnerStatus: false,
       hiddenByModeration: true,
       deletedAt: null,
-      busListingType: 'BUS_SALE',
+      dealType: 'SALE',
       busType: 'COACH',
       make: 'Toyota',
       year: 2022,
@@ -218,7 +221,7 @@ describe('M-331 FIX-1 & FIX-2: reindexAll & findSimilar hiddenByModeration enfor
       hiddenByModeration: true,
       deletedAt: null,
       equipmentType: 'EXCAVATOR',
-      listingType: 'EQUIPMENT_SALE',
+      dealType: 'SALE',
       make: 'CAT',
       year: 2021,
       price: 25000,

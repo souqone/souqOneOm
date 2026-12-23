@@ -1,6 +1,5 @@
 import {
   USER_SELECT_PUBLIC,
-  USER_SELECT_DETAIL,
   USER_SELECT_LISTING_PUBLIC,
   USER_SELECT_PROFILE_PUBLIC,
   USER_SELECT_PROFILE_PRIVATE,
@@ -32,7 +31,7 @@ describe('user-select.constant', () => {
     expect('phone' in USER_SELECT_LISTING_PUBLIC).toBe(false);
   });
 
-  it('existing exports USER_SELECT_PUBLIC and USER_SELECT_DETAIL should remain unchanged', () => {
+  it('USER_SELECT_PUBLIC should include only the public card fields', () => {
     expect(USER_SELECT_PUBLIC).toEqual({
       id: true,
       username: true,
@@ -40,17 +39,6 @@ describe('user-select.constant', () => {
       avatarUrl: true,
       isVerified: true,
       governorate: true,
-    });
-
-    expect(USER_SELECT_DETAIL).toEqual({
-      id: true,
-      username: true,
-      displayName: true,
-      avatarUrl: true,
-      isVerified: true,
-      governorate: true,
-      phone: true,
-      createdAt: true,
     });
   });
 

@@ -1,53 +1,61 @@
-import { IsOptional, IsString, IsEnum, IsInt, IsNumber, Min, IsPositive, IsIn } from 'class-validator';
-import { Type } from 'class-transformer';
+import { EquipmentType, OperatorType } from '@prisma/client';
+import { QueryBoolean, QueryChoice, QueryInt, QueryNumber, QueryText } from '../../common/dto/query-params';
+
+export const OPERATOR_SORT_FIELDS = ['createdAt', 'dailyRate', 'hourlyRate', 'experienceYears', 'viewCount'] as const;
+export const OPERATOR_SORT_ORDERS = ['asc', 'desc'] as const;
 
 export class QueryOperatorListingsDto {
-  @IsOptional() @IsEnum(['DRIVER', 'OPERATOR', 'TECHNICIAN', 'MAINTENANCE'])
-  operatorType?: string;
+  @QueryChoice(Object.values(OperatorType))
+  operatorType?: OperatorType;
 
-  @IsOptional() @Type(() => Number) @IsInt() @IsPositive()
+  @QueryChoice(Object.values(EquipmentType))
+  equipmentType?: EquipmentType;
+
+  @QueryBoolean()
+  isPriceNegotiable?: boolean;
+
+  @QueryBoolean()
+  availableNow?: boolean;
+
+  @QueryInt(1)
   governorateId?: number;
 
-  @IsOptional() @Type(() => Number) @IsInt() @IsPositive()
+  @QueryInt(1)
   wilayaId?: number;
 
-  @IsOptional() @IsString()
+  @QueryText()
   search?: string;
 
-  @IsOptional()
-  @IsIn(['createdAt', 'dailyRate', 'hourlyRate', 'experienceYears', 'viewCount'])
-  sortBy?: string;
+  @QueryChoice(OPERATOR_SORT_FIELDS)
+  sortBy?: (typeof OPERATOR_SORT_FIELDS)[number];
 
-  @IsOptional()
-  @IsIn(['asc', 'desc'])
-  sortOrder?: 'asc' | 'desc';
+  @QueryChoice(OPERATOR_SORT_ORDERS)
+  sortOrder?: (typeof OPERATOR_SORT_ORDERS)[number];
 
-  @IsOptional() @Type(() => Number) @IsInt() @Min(1)
+  @QueryInt(1)
   page?: number;
 
-  @IsOptional() @Type(() => Number) @IsInt() @Min(1)
+  @QueryInt(1)
   limit?: number;
 
-  @IsOptional() @IsString()
+  @QueryText()
   userId?: string;
 
-  // ─── Rate & Experience Filters ───────────────────────────────────────────────
-
-  @IsOptional() @Type(() => Number) @IsNumber() @Min(0)
+  @QueryNumber(0)
   minDailyRate?: number;
 
-  @IsOptional() @Type(() => Number) @IsNumber() @Min(0)
+  @QueryNumber(0)
   maxDailyRate?: number;
 
-  @IsOptional() @Type(() => Number) @IsNumber() @Min(0)
+  @QueryNumber(0)
   minHourlyRate?: number;
 
-  @IsOptional() @Type(() => Number) @IsNumber() @Min(0)
+  @QueryNumber(0)
   maxHourlyRate?: number;
 
-  @IsOptional() @Type(() => Number) @IsInt() @Min(0)
+  @QueryInt(0)
   minExperienceYears?: number;
 
-  @IsOptional() @Type(() => Number) @IsInt() @Min(0)
+  @QueryInt(0)
   maxExperienceYears?: number;
 }

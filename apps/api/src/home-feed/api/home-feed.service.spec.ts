@@ -1,182 +1,30 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { feedAd, HOME_NOW } from '../../../test/helpers/home-feed-ads';
+import { homeAds, homeWorld, IN_MUSCAT, idsOf, moduleIds, several } from '../../../test/helpers/home-feed-world';
 import { ENTITY_TYPES } from '../../common/constants/entity-types.constants';
-import { EMPTY_PROFILE, RankCandidate } from '../ranking/feed-personalization';
+import { CANDIDATE_POOLS } from '../ranking/feed-ranking.config';
 import { decodeFeedCursor, encodeFeedCursor } from '../session/feed-cursor';
+import { FEED_SESSION_BATCH_SIZE } from '../session/feed-session.constants';
 import { FeedSessionExpiredException, InvalidFeedCursorException } from '../session/feed-session.errors';
-import {
-  AppendResult,
-  FeedSessionEntry,
-  FeedSessionLookup,
-  FeedSessionMeta,
-  FeedSessionStore,
-  FeedViewer,
-  NewFeedSession,
-  viewerTag,
-} from '../session/feed-session.store';
-import { UserBlocksService } from '../../moderation/user-blocks.service';
-import { RedisService } from '../../redis/redis.service';
-import { EntityRef, FeedCandidatesRepository, refKey } from './feed-candidates.repository';
-import { FeedInterestsService } from './feed-interests.service';
-import { FeedLocationService } from './feed-location.service';
-import { FeedCardItem, FeedStripItem, HomeFeedResponse } from './home-feed.contract';
-import { readDeviceIdHeader as readDeviceId } from '../../common/utils/device-id';
-import { HomeFeedService, indexAfterRows } from './home-feed.service';
+import { HomeFeedResponse } from './home-feed.contract';
+import { HomeFeedRequest } from './home-feed.service';
 
-const NOW = new Date('2026-12-13T12:00:00Z');
-const OLD = new Date('2026-12-01T12:00:00Z');
+const cars = (count: number, sellers = count) =>
+  several(count, (n) => feedAd(ENTITY_TYPES.LISTING, n, { sellerId: `s${n % sellers}` }));
 
-/** In-memory stand-in for the Redis session store, same contract. */
-class FakeStore {
-  available = true;
-  private seq = 0;
-  sessions = new Map<string, { viewer: string; meta: Omit<FeedSessionMeta<unknown>, 'length'>; entries: FeedSessionEntry[] }>();
-  isAvailable() {
-    return this.available;
+type ReadPage = (over?: Partial<HomeFeedRequest>) => Promise<HomeFeedResponse>;
+
+/** Every page from the first to the last, for the same viewer. */
+async function allPages(home: ReadPage, over: Partial<HomeFeedRequest>): Promise<HomeFeedResponse[]> {
+  const pages = [await home(over)];
+  while (pages[pages.length - 1].hasMore) {
+    if (pages.length > 30) throw new Error('the feed never ends');
+    const cursor = pages[pages.length - 1].nextCursor ?? undefined;
+    pages.push(await home({ ...over, query: { cursor, limit: over.query?.limit } }));
   }
-  async create<S>(input: NewFeedSession<S>): Promise<string | null> {
-    if (!this.available) return null;
-    const id = `session_${String(++this.seq).padStart(12, '0')}`;
-    this.sessions.set(id, {
-      viewer: viewerTag(input.viewer),
-      entries: [...input.entries],
-      meta: {
-        id,
-        section: input.section,
-        location: JSON.parse(JSON.stringify(input.location)),
-        state: JSON.parse(JSON.stringify(input.state)),
-        exhausted: input.exhausted,
-        personalized: input.personalized,
-        weightsVersion: input.weightsVersion,
-        createdAt: NOW.toISOString(),
-      },
-    });
-    return id;
-  }
-  async open<S>(id: string, viewer: FeedViewer): Promise<FeedSessionLookup<S>> {
-    if (!this.available) return { status: 'unavailable' };
-    const s = this.sessions.get(id);
-    if (!s) return { status: 'expired' };
-    if (s.viewer !== viewerTag(viewer)) return { status: 'wrong_viewer' };
-    return { status: 'ok', session: { ...(s.meta as FeedSessionMeta<S>), length: s.entries.length } };
-  }
-  async readEntries(id: string, offset: number, count: number) {
-    const s = this.sessions.get(id);
-    return s ? s.entries.slice(offset, offset + count) : null;
-  }
-  async readAllKeys(id: string) {
-    const s = this.sessions.get(id);
-    return s ? new Set(s.entries.map((e) => e.key)) : null;
-  }
-  async appendBatch<S>(id: string, expected: number, entries: FeedSessionEntry[], state: S, exhausted: boolean): Promise<AppendResult> {
-    const s = this.sessions.get(id);
-    if (!s) return 'expired';
-    if (s.entries.length !== expected) return 'conflict';
-    s.entries.push(...entries);
-    s.meta.state = JSON.parse(JSON.stringify(state));
-    s.meta.exhausted = exhausted;
-    return 'appended';
-  }
+  return pages;
 }
 
-const SECTION_OF: Record<string, string> = {
-  [ENTITY_TYPES.LISTING]: 'cars',
-  [ENTITY_TYPES.CAR_SERVICE]: 'services',
-  [ENTITY_TYPES.SPARE_PART]: 'parts',
-  [ENTITY_TYPES.OPERATOR_LISTING]: 'operators',
-};
-
-function cand(entityType: string, n: number, over: Partial<RankCandidate> = {}): RankCandidate {
-  return {
-    key: `${entityType}:${n}`,
-    entityType: entityType as RankCandidate['entityType'],
-    entityId: String(n),
-    sellerId: `seller-${n}`,
-    section: SECTION_OF[entityType],
-    subKey: null,
-    modelKey: null,
-    governorateId: 1,
-    wilayaId: 11,
-    latitude: null,
-    longitude: null,
-    price: 100,
-    imageCount: 1,
-    publishedAt: OLD,
-    qualityScore: 0.2,
-    baseScore: 1000 - n,
-    freshSlotEligible: false,
-    ...over,
-  };
-}
-
-/** A FeedItem table in memory behind the repository methods the service uses. */
-function makeRepo(all: RankCandidate[]) {
-  const hidden = new Set<string>();
-  const byScore = () => [...all].sort((a, b) => b.baseScore - a.baseScore || a.key.localeCompare(b.key));
-  const inSection = (s: string | null) => (c: RankCandidate) => s === null || c.section === s;
-  return {
-    hidden,
-    topByScore: jest.fn(async (s: string | null, gov: number | null, take: number) =>
-      byScore().filter(inSection(s)).filter((c) => gov === null || c.governorateId === gov).slice(0, take),
-    ),
-    newest: jest.fn(async () => []),
-    nearbyServices: jest.fn(async (_gov: number | null, _p: unknown, take: number) =>
-      byScore().filter((c) => c.section === 'services').slice(0, take),
-    ),
-    quickPicks: jest.fn(async () => [] as RankCandidate[]),
-    globalAfter: jest.fn(async (s: string | null, after: { score: number; key: string } | null, take: number) => {
-      const list = byScore().filter(inSection(s));
-      const start = after ? list.findIndex((c) => c.key === after.key) + 1 : 0;
-      return list.slice(start, start + take);
-    }),
-    trustedNewSellers: jest.fn(async () => new Set<string>()),
-    cards: jest.fn(async (refs: EntityRef[]) => {
-      const out = new Map<string, { sellerId: string; card: Record<string, unknown> }>();
-      for (const r of refs) {
-        const c = all.find((x) => x.key === refKey(r));
-        if (c) {
-          out.set(c.key, {
-            sellerId: c.sellerId,
-            card: { id: c.entityId, images: [{ url: 'https://res.cloudinary.com/x/image/upload/v1/a.jpg' }], profileImageUrl: null },
-          });
-        }
-      }
-      return out;
-    }),
-    visibleNow: jest.fn(async (refs: EntityRef[]) => new Set(refs.map(refKey).filter((k) => !hidden.has(k)))),
-    favorites: jest.fn(async () => new Set<string>()),
-  };
-}
-
-const LOCATION = {
-  source: 'profile' as const,
-  governorateId: 1,
-  governorateName: 'مسقط',
-  wilayaId: null,
-  wilayaName: null,
-  point: null,
-};
-
-function setup(all: RankCandidate[], opts: { blocked?: string[] } = {}) {
-  const store = new FakeStore();
-  const repo = makeRepo(all);
-  const locations = { resolve: jest.fn(async () => LOCATION) };
-  const interests = { profile: jest.fn(async () => ({ profile: EMPTY_PROFILE, enabled: true })) };
-  const redis = { getOnlineUserIds: jest.fn(async () => new Set<string>()) };
-  const blocks = { getBlockedIdsByBlocker: jest.fn(async () => opts.blocked ?? []) };
-  const service = new HomeFeedService(
-    store as unknown as FeedSessionStore,
-    repo as unknown as FeedCandidatesRepository,
-    locations as unknown as FeedLocationService,
-    interests as unknown as FeedInterestsService,
-    redis as unknown as RedisService,
-    blocks as unknown as UserBlocksService,
-  );
-  return { service, store, repo, interests };
-}
-
-function cardKeys(res: HomeFeedResponse): string[] {
-  return res.items.filter((i): i is FeedCardItem => i.kind === 'card').map((i) => i.key);
-}
+const listIds = (pages: readonly HomeFeedResponse[]) => pages.flatMap((page) => idsOf(page.items));
 
 describe('HomeFeedService', () => {
   const env = process.env;
@@ -187,200 +35,164 @@ describe('HomeFeedService', () => {
     process.env = env;
   });
 
-  it('answers 404 HOME_FEED_DISABLED while the flag is off', async () => {
-    process.env = { ...env };
-    const { service } = setup([cand(ENTITY_TYPES.LISTING, 1)]);
-    await expect(service.getFeed({ userId: 'u1', deviceId: null, query: {}, now: NOW })).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
-  });
-
-  it('opens for an allowlisted account only', () => {
-    process.env = { ...env, HOME_FEED_V2_ALLOWLIST: 'owner-1, owner-2' };
-    const { service } = setup([]);
-    expect(service.isEnabledFor('owner-2')).toBe(true);
-    expect(service.isEnabledFor('someone')).toBe(false);
-    expect(service.isEnabledFor(null)).toBe(false);
-  });
-
   it('serves the first page from a new session with contract keys and a session cursor', async () => {
-    const all = Array.from({ length: 40 }, (_, i) => cand(ENTITY_TYPES.LISTING, i + 1));
-    const { service, store } = setup(all);
-    const res = await service.getFeed({ userId: 'u1', deviceId: null, query: { section: 'cars', limit: 10 }, now: NOW });
-    expect(res.contractVersion).toBe(1);
-    expect(res.sessionId).toMatch(/^session_/);
-    expect(res.section).toBe('cars');
-    expect(res.items.length).toBeGreaterThan(0);
-    expect(res.items.length).toBeLessThanOrEqual(10);
-    for (const k of cardKeys(res)) expect(k).toMatch(/^CAR:\d+$/);
-    expect(res.hasMore).toBe(true);
-    const cursor = decodeFeedCursor(res.nextCursor as string);
-    expect(cursor).toMatchObject({ kind: 's', sessionId: res.sessionId, section: 'cars' });
+    const { home, store } = homeWorld(cars(40));
+    const page = await home({ query: { section: 'cars', limit: 10 } });
+    expect(page.sessionId).toMatch(/^session_/);
+    expect(page.section).toBe('cars');
+    expect(page.items).toHaveLength(10);
+    for (const { key } of page.items) expect(key).toMatch(/^CAR:cars-\d+$/);
+    expect(page.hasMore).toBe(true);
+    expect(decodeFeedCursor(page.nextCursor ?? '')).toMatchObject({ kind: 's', sessionId: page.sessionId, section: 'cars' });
     expect(store.sessions.size).toBe(1);
   });
 
   it('never repeats a card across pages, and walks the whole session to the end', async () => {
-    const all = Array.from({ length: 45 }, (_, i) => cand(ENTITY_TYPES.LISTING, i + 1, { sellerId: `s${i % 9}` }));
-    const { service } = setup(all);
-    const seen: string[] = [];
-    let res = await service.getFeed({ userId: 'u1', deviceId: null, query: { section: 'cars', limit: 10 }, now: NOW });
-    seen.push(...cardKeys(res));
-    let pages = 1;
-    while (res.hasMore && pages < 20) {
-      res = await service.getFeed({ userId: 'u1', deviceId: null, query: { cursor: res.nextCursor as string, limit: 10 }, now: NOW });
-      seen.push(...cardKeys(res));
-      pages++;
-    }
-    expect(res.hasMore).toBe(false);
-    expect(res.nextCursor).toBeNull();
+    const { home } = homeWorld(cars(45, 9));
+    const pages = await allPages(home, { query: { section: 'cars', limit: 10 } });
+    const seen = listIds(pages);
+    expect(pages[pages.length - 1].nextCursor).toBeNull();
     expect(new Set(seen).size).toBe(seen.length);
-    expect(seen.length).toBe(45);
+    expect(seen).toHaveLength(45);
   });
 
   it('keeps small cards in pairs on every page but the last', async () => {
-    const all = Array.from({ length: 31 }, (_, i) => cand(ENTITY_TYPES.LISTING, i + 1, { sellerId: `s${i % 7}` }));
-    const { service } = setup(all);
-    let res = await service.getFeed({ userId: null, deviceId: null, query: { section: 'cars', limit: 11 }, now: NOW });
-    for (let guard = 0; guard < 10; guard++) {
-      if (res.hasMore) {
-        let run = 0;
-        for (const i of res.items) run = i.kind === 'card' && i.layout === 'small' ? run + 1 : 0;
-        expect(run % 2).toBe(0);
-      }
-      if (!res.hasMore) break;
-      res = await service.getFeed({ userId: null, deviceId: null, query: { cursor: res.nextCursor as string, limit: 11 }, now: NOW });
+    const { home } = homeWorld(cars(31, 7));
+    const pages = await allPages(home, { userId: null, query: { section: 'cars', limit: 11 } });
+    expect(pages.length).toBeGreaterThan(2);
+    for (const page of pages.slice(0, -1)) {
+      const layouts = page.items.map((item) => item.layout);
+      const smallsAtTheEnd = layouts.length - 1 - layouts.lastIndexOf('large');
+      expect(smallsAtTheEnd % 2).toBe(0);
     }
   });
 
   it('drops blocked sellers (G11) and listings hidden since the session was made (G12)', async () => {
-    const all = Array.from({ length: 30 }, (_, i) => cand(ENTITY_TYPES.LISTING, i + 1));
-    const { service, repo } = setup(all, { blocked: ['seller-2'] });
-    const first = await service.getFeed({ userId: 'u1', deviceId: null, query: { section: 'cars', limit: 10 }, now: NOW });
-    expect(cardKeys(first)).not.toContain('CAR:2');
-    repo.hidden.add(`${ENTITY_TYPES.LISTING}:25`);
-    const seen = [...cardKeys(first)];
-    let res = first;
-    while (res.hasMore) {
-      res = await service.getFeed({ userId: 'u1', deviceId: null, query: { cursor: res.nextCursor as string, limit: 10 }, now: NOW });
-      seen.push(...cardKeys(res));
-    }
-    expect(seen).not.toContain('CAR:2');
-    expect(seen).not.toContain('CAR:25');
+    const { home, table } = homeWorld(cars(30), { blocked: ['s2'] });
+    const first = await home({ query: { section: 'cars', limit: 10 } });
+    table.hidden.add(`${ENTITY_TYPES.LISTING}:cars-25`);
+    const rest = await allPages(home, { query: { cursor: first.nextCursor ?? undefined, limit: 10 } });
+    const seen = listIds([first, ...rest]);
+    expect(seen).toHaveLength(28);
+    expect(seen).not.toContain('cars-2');
+    expect(seen).not.toContain('cars-25');
   });
 
   it('adds the next batch without anything already shown when the session runs out (G20)', async () => {
-    const all = Array.from({ length: 650 }, (_, i) => cand(ENTITY_TYPES.LISTING, i + 1, { sellerId: `s${i % 50}` }));
-    const { service, store } = setup(all);
-    const first = await service.getFeed({ userId: 'u1', deviceId: null, query: { section: 'cars', limit: 30 }, now: NOW });
-    const session = store.sessions.get(first.sessionId as string)!;
-    expect(session.entries.length).toBe(300);
-    expect(session.meta.exhausted).toBe(false);
-    const cursor = encodeFeedCursor({ kind: 's', sessionId: first.sessionId as string, section: 'cars', offset: 300 });
-    const next = await service.getFeed({ userId: 'u1', deviceId: null, query: { cursor, limit: 30 }, now: NOW });
+    const { home, store } = homeWorld(cars(650, 50));
+    const first = await home({ query: { section: 'cars', limit: 30 } });
+    const sessionId = first.sessionId ?? '';
+    expect(store.sessions.get(sessionId)?.entries).toHaveLength(FEED_SESSION_BATCH_SIZE);
+    const cursor = encodeFeedCursor({ kind: 's', sessionId, section: 'cars', offset: FEED_SESSION_BATCH_SIZE });
+    const next = await home({ query: { cursor, limit: 30 } });
     expect(next.items.length).toBeGreaterThan(0);
-    const keys = session.entries.map((e) => e.key);
+    const keys = (store.sessions.get(sessionId)?.entries ?? []).map((e) => e.key);
+    expect(keys.length).toBeGreaterThan(FEED_SESSION_BATCH_SIZE);
     expect(new Set(keys).size).toBe(keys.length);
-    expect(keys.length).toBeGreaterThan(300);
+  });
+
+  it('reads the pool viewers share for the first batch, also when modules took cards out of it', async () => {
+    const { home, table } = homeWorld(homeAds());
+    const page = await home();
+    expect(moduleIds(page.modules).quickPicks).not.toHaveLength(0);
+    expect(table.topByScore).toHaveBeenCalledWith('ads', null, CANDIDATE_POOLS.topGlobal);
+    expect(table.globalAfter).not.toHaveBeenCalled();
   });
 
   it('answers 410 for an expired session and INVALID_CURSOR for another viewer, section or a bad cursor', async () => {
-    const all = Array.from({ length: 30 }, (_, i) => cand(ENTITY_TYPES.LISTING, i + 1));
-    const { service, store } = setup(all);
-    const first = await service.getFeed({ userId: 'u1', deviceId: null, query: { section: 'cars', limit: 10 }, now: NOW });
-    const cursor = first.nextCursor as string;
-    await expect(service.getFeed({ userId: 'u2', deviceId: null, query: { cursor }, now: NOW })).rejects.toBeInstanceOf(
-      InvalidFeedCursorException,
-    );
-    await expect(
-      service.getFeed({ userId: 'u1', deviceId: null, query: { cursor, section: 'parts' }, now: NOW }),
-    ).rejects.toBeInstanceOf(InvalidFeedCursorException);
-    await expect(
-      service.getFeed({ userId: 'u1', deviceId: null, query: { cursor: 'not-a-cursor' }, now: NOW }),
-    ).rejects.toBeInstanceOf(InvalidFeedCursorException);
+    const { home, store } = homeWorld(cars(30));
+    const first = await home({ query: { section: 'cars', limit: 10 } });
+    const cursor = first.nextCursor ?? undefined;
+    await expect(home({ userId: 'someone-else', query: { cursor } })).rejects.toBeInstanceOf(InvalidFeedCursorException);
+    await expect(home({ query: { cursor, section: 'parts' } })).rejects.toBeInstanceOf(InvalidFeedCursorException);
+    await expect(home({ query: { cursor: 'not-a-cursor' } })).rejects.toBeInstanceOf(InvalidFeedCursorException);
     store.sessions.clear();
-    await expect(service.getFeed({ userId: 'u1', deviceId: null, query: { cursor }, now: NOW })).rejects.toBeInstanceOf(
-      FeedSessionExpiredException,
-    );
+    await expect(home({ query: { cursor } })).rejects.toBeInstanceOf(FeedSessionExpiredException);
   });
 
   it('serves the global order with a keyset cursor when Redis is down (plan 4.6)', async () => {
-    const all = Array.from({ length: 25 }, (_, i) => cand(ENTITY_TYPES.LISTING, i + 1));
-    const { service, store, interests } = setup(all);
+    const { home, store, interests } = homeWorld(cars(25));
     store.available = false;
-    const first = await service.getFeed({ userId: null, deviceId: null, query: { limit: 10 }, now: NOW });
-    expect(first.sessionId).toBeNull();
-    expect(first.personalized).toBe(false);
-    expect(first.items.every((i) => i.kind === 'card' && i.layout === 'small')).toBe(true);
-    expect(cardKeys(first)).toEqual(Array.from({ length: 10 }, (_, i) => `CAR:${i + 1}`));
+    const pages = await allPages(home, { userId: null, query: { section: 'cars', limit: 10 } });
+    expect(pages.map((page) => page.items.length)).toEqual([10, 10, 5]);
+    expect(pages.every((page) => page.sessionId === null && !page.personalized)).toBe(true);
+    expect(pages.flatMap((page) => page.items).every((item) => item.layout === 'small')).toBe(true);
+    expect(listIds(pages)).toEqual(several(25, (n) => `cars-${n}`));
     expect(interests.profile).not.toHaveBeenCalled();
-    const second = await service.getFeed({ userId: null, deviceId: null, query: { cursor: first.nextCursor as string, limit: 10 }, now: NOW });
-    expect(cardKeys(second)[0]).toBe('CAR:11');
-    const third = await service.getFeed({ userId: null, deviceId: null, query: { cursor: second.nextCursor as string, limit: 10 }, now: NOW });
-    expect(cardKeys(third)).toHaveLength(5);
-    expect(third.hasMore).toBe(false);
   });
 
-  it('puts the near-you strip on the first page only, and keeps its cards out of the list', async () => {
-    const all = [
-      ...Array.from({ length: 30 }, (_, i) => cand(ENTITY_TYPES.LISTING, i + 1, { sellerId: `c${i % 8}` })),
-      ...Array.from({ length: 4 }, (_, i) => cand(ENTITY_TYPES.CAR_SERVICE, 100 + i, { baseScore: 5 })),
-    ];
-    const { service } = setup(all);
-    let res = await service.getFeed({ userId: 'u1', deviceId: null, query: { limit: 20 }, now: NOW });
-    const strip = res.items.find((i): i is FeedStripItem => i.kind === 'strip');
-    expect(strip?.strip.type).toBe('nearby_services');
-    expect(strip?.strip.title).toBe('خدمات بالقرب منك في مسقط');
-    expect(strip?.strip.seeAll).toEqual({ section: 'services', governorateId: 1 });
-    const stripIds = new Set(strip!.strip.items.map((i) => `SERVICE:${i.id}`));
-    const seen = [...cardKeys(res)];
-    while (res.hasMore) {
-      res = await service.getFeed({ userId: 'u1', deviceId: null, query: { cursor: res.nextCursor as string, limit: 20 }, now: NOW });
-      expect(res.items.some((i) => i.kind === 'strip')).toBe(false);
-      seen.push(...cardKeys(res));
-    }
-    for (const k of seen) expect(stripIds.has(k)).toBe(false);
+  it('keeps the cards of the modules out of the list, on every page', async () => {
+    const { home } = homeWorld(homeAds(), { engaged: ['cars-3', 'parts-2'] });
+    const pages = await allPages(home, { query: { limit: 10 } });
+    const { nearbyServices, quickPicks } = moduleIds(pages[0].modules);
+    expect(nearbyServices).toHaveLength(5);
+    expect(quickPicks).toHaveLength(10);
+    expect(listIds(pages).filter((id) => [...nearbyServices, ...quickPicks].includes(id))).toEqual([]);
+    expect(pages.slice(1).map((page) => page.modules)).toEqual(pages.slice(1).map(() => null));
   });
 
-  it('marks isOwn and isFavorite for the signed-in viewer and sizes images by layout', async () => {
-    const all = Array.from({ length: 12 }, (_, i) => cand(ENTITY_TYPES.LISTING, i + 1, { sellerId: i === 0 ? 'u1' : `s${i}` }));
-    const { service, repo } = setup(all);
-    repo.favorites.mockResolvedValue(new Set([`${ENTITY_TYPES.LISTING}:3`]));
-    const res = await service.getFeed({ userId: 'u1', deviceId: null, query: { section: 'cars', limit: 12 }, now: NOW });
-    const byId = new Map(res.items.filter((i): i is FeedCardItem => i.kind === 'card').map((i) => [i.id, i]));
-    expect(byId.get('1')?.card.isOwn).toBe(true);
-    expect(byId.get('3')?.card.isFavorite).toBe(true);
-    expect(byId.get('4')?.card.isFavorite).toBe(false);
-    for (const item of byId.values()) {
-      const url = (item.card.images as Array<{ url: string }>)[0].url;
-      expect(url).toContain(item.layout === 'large' ? 'w_800' : 'w_400');
-    }
+  it('sends the modules when Redis is down too, with their cards out of that page', async () => {
+    const { home, store } = homeWorld(homeAds());
+    store.available = false;
+    const page = await home();
+    const { nearbyServices, quickPicks, operators } = moduleIds(page.modules);
+    expect(operators).toHaveLength(3);
+    expect(page.items).toHaveLength(20);
+    expect(idsOf(page.items).filter((id) => [...nearbyServices, ...quickPicks].includes(id))).toEqual([]);
+  });
+
+  it('keeps operators out of the "all" list, and in it for the old contract', async () => {
+    const { home, legacyHome } = homeWorld(homeAds());
+    const isOperator = (id: string) => id.startsWith('operators-');
+    expect(listIds(await allPages(home, {})).filter(isOperator)).toEqual([]);
+    expect(idsOf(await home({ query: { section: 'operators' } }).then((page) => page.items))).toHaveLength(3);
+    const old = await legacyHome();
+    expect(old.items.flatMap((item) => (item.kind === 'card' ? [item.id] : [])).filter(isOperator)).toHaveLength(3);
+  });
+
+  it('gives a favourite section a pool of its own, but not operators', async () => {
+    const taste = new Map([['operators', 1], ['parts', 0.8], ['cars', 0.5]]);
+    const profile = { section: taste, sub: new Map(), priceBand: new Map(), topSections: [...taste.keys()] };
+    const { home, table } = homeWorld(homeAds(), { profile });
+    const page = await home();
+    expect(page.personalized).toBe(true);
+    const ownPools = table.topByScore.mock.calls.filter(([, , take]) => take === CANDIDATE_POOLS.topPerFavoriteSection);
+    expect(ownPools.map(([scope, governorate]) => [scope, governorate])).toEqual(
+      expect.arrayContaining([['parts', null], ['cars', null]]),
+    );
+    expect(ownPools.map(([scope]) => scope)).not.toContain('operators');
+  });
+
+  it('says the phone is outside the service area on every page, with and without a session', async () => {
+    const { home, store } = homeWorld(homeAds(), { location: { ...IN_MUSCAT, outsideServiceArea: true } });
+    const first = await home();
+    const next = await home({ query: { cursor: first.nextCursor ?? undefined } });
+    store.available = false;
+    const withoutSession = await home();
+    for (const page of [first, next, withoutSession]) expect(page.location.outsideServiceArea).toBe(true);
+  });
+
+  it('marks isOwn and isFavorite for the signed-in viewer', async () => {
+    const { home } = homeWorld(cars(12), { favorites: ['cars-3'] });
+    const page = await home({ userId: 's1', query: { section: 'cars', limit: 12 } });
+    const marked = (field: 'isOwn' | 'isFavorite') => idsOf(page.items.filter((item) => item.card[field] === true));
+    expect(marked('isOwn')).toEqual(['cars-1']);
+    expect(marked('isFavorite')).toEqual(['cars-3']);
   });
 
   it('gives a guest no favourites and a device session nobody else can read', async () => {
-    const all = Array.from({ length: 20 }, (_, i) => cand(ENTITY_TYPES.LISTING, i + 1));
-    const { service, repo } = setup(all);
-    const device = '0f8fad5b-d9cb-469f-a165-70867728950e';
-    const res = await service.getFeed({ userId: null, deviceId: device, query: { limit: 10 }, now: NOW });
-    expect(repo.favorites).not.toHaveBeenCalled();
-    await expect(
-      service.getFeed({ userId: null, deviceId: null, query: { cursor: res.nextCursor as string }, now: NOW }),
-    ).rejects.toBeInstanceOf(InvalidFeedCursorException);
+    const { home, table } = homeWorld(cars(20));
+    const page = await home({ userId: null, deviceId: '0f8fad5b-d9cb-469f-a165-70867728950e', query: { section: 'cars', limit: 10 } });
+    expect(table.favorites).not.toHaveBeenCalled();
+    await expect(home({ userId: null, query: { cursor: page.nextCursor ?? undefined } })).rejects.toBeInstanceOf(
+      InvalidFeedCursorException,
+    );
   });
-});
 
-describe('indexAfterRows', () => {
-  it('counts a large card as one row and two small cards as one row', () => {
-    expect(indexAfterRows(['large', 'small', 'small', 'small', 'small'], 2)).toBe(3);
-    expect(indexAfterRows(['small', 'small', 'small', 'small', 'large'], 2)).toBe(4);
-    expect(indexAfterRows(['small', 'small'], 5)).toBe(2);
-  });
-});
-
-describe('readDeviceIdHeader (G9)', () => {
-  it('accepts a UUID v4, ignores a missing header and rejects anything else', () => {
-    expect(readDeviceId(undefined)).toBeNull();
-    expect(readDeviceId('0F8FAD5B-D9CB-469F-A165-70867728950E')).toBe('0f8fad5b-d9cb-469f-a165-70867728950e');
-    expect(() => readDeviceId('abc')).toThrow(BadRequestException);
-    expect(() => readDeviceId('6ba7b810-9dad-11d1-80b4-00c04fd430c8')).toThrow(BadRequestException);
+  it('gives a new ad its slot inside one section', async () => {
+    const fresh = feedAd(ENTITY_TYPES.LISTING, 99, { baseScore: 0.01, publishedAt: new Date(HOME_NOW.getTime() - 3_600_000) });
+    const { home } = homeWorld([...cars(30), fresh]);
+    const page = await home({ query: { section: 'cars' } });
+    expect(idsOf(page.items).indexOf('cars-99')).toBe(9);
   });
 });

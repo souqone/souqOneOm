@@ -1,23 +1,34 @@
 import { IsInt, IsString, IsEnum, IsOptional, IsNumber, IsArray,
-  IsBoolean, Min, MaxLength, MinLength, IsDateString, IsPositive } from 'class-validator';
+  IsBoolean, IsIn, Min, MaxLength, MinLength, IsDateString, IsPositive, ArrayMinSize, ArrayMaxSize, Max
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import {
-  BusListingType, BusType, ContractType,
-  FuelType, Transmission, ItemCondition,
+  BusType, ContractType,
+  FuelType, ItemCondition, ListingType, Transmission,
 } from '@prisma/client';
+import { DEAL_TYPE_BY_SECTION, DEAL_TYPE_INVALID_MESSAGE, MAX_IMAGES_BY_SECTION, MIN_LISTING_YEAR_BY_SECTION, minListingYearMessage } from '../../common/options';
+import { IsListingYear } from '../../common/validation/listing-year';
+import { IsTrustedImageUrl } from '../../common/validators/trusted-image-url.validator';
+import { MAX_INT } from '../../common/validation/column-limits';
+import { MAX_PRICE } from '../../common/validation/column-rules';
 
 export class CreateBusListingDto {
   @IsString()
-  @MinLength(3)
-  @MaxLength(200)
+  @MaxLength(200, { message: 'العنوان يجب ألا يتجاوز 200 حرف' })
+  @MinLength(3, { message: 'العنوان يجب أن يكون 3 أحرف على الأقل' })
   title!: string;
 
   @IsString()
-  @MinLength(10)
+  @MaxLength(2000, { message: 'الوصف يجب ألا يتجاوز 2000 حرف' })
+  @MinLength(10, { message: 'الوصف يجب أن يكون 10 أحرف على الأقل' })
   description!: string;
 
-  @IsEnum(BusListingType)
-  busListingType!: BusListingType;
+  @IsIn(DEAL_TYPE_BY_SECTION.buses, { message: DEAL_TYPE_INVALID_MESSAGE })
+  dealType!: ListingType;
+
+  @IsOptional()
+  @IsBoolean()
+  hasContract?: boolean;
 
   @IsEnum(BusType)
   busType!: BusType;
@@ -38,18 +49,21 @@ export class CreateBusListingDto {
 
   @IsNumber()
   @Type(() => Number)
-  @Min(1970)
+  @Min(MIN_LISTING_YEAR_BY_SECTION.buses, { message: minListingYearMessage('buses') })
+  @IsListingYear()
   year!: number;
 
-  @IsNumber()
+  @IsInt()
   @Type(() => Number)
   @Min(1)
+  @Max(MAX_INT)
   capacity!: number;
 
   @IsOptional()
-  @IsNumber()
+  @IsInt()
   @Type(() => Number)
   @Min(0)
+  @Max(MAX_INT)
   mileage?: number;
 
   @IsOptional()
@@ -78,6 +92,7 @@ export class CreateBusListingDto {
   @IsNumber()
   @Type(() => Number)
   @Min(0)
+  @Max(MAX_PRICE)
   price?: number;
 
   @IsOptional()
@@ -88,7 +103,7 @@ export class CreateBusListingDto {
   @IsBoolean()
   isPriceNegotiable?: boolean;
 
-  // ── Contract (BUS_SALE_WITH_CONTRACT) ──
+  // ── Contract (hasContract = true) ──
   @IsOptional()
   @IsEnum(ContractType)
   contractType?: ContractType;
@@ -101,12 +116,14 @@ export class CreateBusListingDto {
   @IsNumber()
   @Type(() => Number)
   @Min(0)
+  @Max(MAX_PRICE)
   contractMonthly?: number;
 
   @IsOptional()
-  @IsNumber()
+  @IsInt()
   @Type(() => Number)
   @Min(1)
+  @Max(MAX_INT)
   contractDuration?: number;
 
   @IsOptional()
@@ -118,12 +135,14 @@ export class CreateBusListingDto {
   @IsNumber()
   @Type(() => Number)
   @Min(0)
+  @Max(MAX_PRICE)
   dailyPrice?: number;
 
   @IsOptional()
   @IsNumber()
   @Type(() => Number)
   @Min(0)
+  @Max(MAX_PRICE)
   monthlyPrice?: number;
 
   @IsOptional()
@@ -133,10 +152,12 @@ export class CreateBusListingDto {
   // ── Location ──
   @IsInt()
   @IsPositive()
+  @Max(MAX_INT)
   governorateId!: number;
 
   @IsInt()
   @IsPositive()
+  @Max(MAX_INT)
   wilayaId!: number;
 
   @IsOptional()
@@ -162,4 +183,11 @@ export class CreateBusListingDto {
   @IsOptional()
   @IsString()
   whatsapp?: string;
+
+  @IsArray({ message: 'الصور يجب أن تكون قائمة' })
+  @ArrayMinSize(1, { message: 'يجب إضافة صورة واحدة على الأقل' })
+  @ArrayMaxSize(MAX_IMAGES_BY_SECTION.buses, { message: `لا يمكن تجاوز ${MAX_IMAGES_BY_SECTION.buses} صور` })
+  @IsString({ each: true, message: 'رابط الصورة يجب أن يكون نصاً' })
+  @IsTrustedImageUrl({ each: true })
+  images!: string[];
 }

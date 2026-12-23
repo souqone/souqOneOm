@@ -37,7 +37,9 @@ import {
 } from './deletion-reauth-method.util';
 import { AppleTokenVerifierService } from '../auth/apple-token-verifier.service';
 import { AppleRevocationService } from '../auth/apple-revocation.service';
-import { AuthProvider, ReportTargetType } from '@prisma/client';
+import { AuthProvider, Prisma, ReportTargetType } from '@prisma/client';
+import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
+import { searchSyncOutboxData } from '../search/search-documents';
 import { BanBlacklistService } from '../ban-blacklist/ban-blacklist.service';
 import { AuthAuditService } from '../auth/auth-audit.service';
 import { LinkGoogleDto } from './dto/link-google.dto';
@@ -360,43 +362,43 @@ export class UsersService {
       bio: nextBio,
     });
 
-    const updated = await this.prisma.user.update({
-      where: { id: userId },
-      data: {
-        ...(dto.displayName !== undefined && { displayName: dto.displayName }),
-        ...(nextBio !== undefined && { bio: nextBio }),
-        ...(nextPhone !== undefined && { phone: nextPhone }),
-        ...(isPhoneChanged && {
-          phoneVerifiedAt: null,
-          phoneE164: null,
-        }),
-        ...(dto.country !== undefined && { country: dto.country }),
-        ...(dto.governorateId !== undefined && { governorateId: dto.governorateId }),
-        ...(dto.wilayaId !== undefined && { wilayaId: dto.wilayaId }),
-        ...(nextAvatarUrl !== undefined && { avatarUrl: nextAvatarUrl }),
-        ...(dto.latitude !== undefined && { latitude: dto.latitude }),
-        ...(dto.longitude !== undefined && { longitude: dto.longitude }),
-        ...(dto.showPhoneOnProfile !== undefined && {
-          showPhoneOnProfile: dto.showPhoneOnProfile,
-        }),
-        ...(dto.showWhatsappOnProfile !== undefined && {
-          showWhatsappOnProfile: dto.showWhatsappOnProfile,
-        }),
-      },
-      select: {
-        ...USER_SELECT_PROFILE_PRIVATE,
-        phoneVerifiedAt: true,
-        phoneE164: true,
-      },
-    });
+    const shownOnOperatorCard =
+      (dto.displayName !== undefined && dto.displayName !== user.displayName) ||
+      (nextAvatarUrl !== undefined && nextAvatarUrl !== user.avatarUrl);
 
-    if (dto.latitude !== undefined && dto.longitude !== undefined) {
-      if (dto.latitude && dto.longitude) {
-        await this.geoService.syncLocation('users', userId, dto.latitude, dto.longitude);
-      } else if (dto.latitude === null || dto.longitude === null) {
-        await this.geoService.clearLocation('users', userId);
-      }
-    }
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const profile = await tx.user.update({
+        where: { id: userId },
+        data: {
+          ...(dto.displayName !== undefined && { displayName: dto.displayName }),
+          ...(nextBio !== undefined && { bio: nextBio }),
+          ...(nextPhone !== undefined && { phone: nextPhone }),
+          ...(isPhoneChanged && {
+            phoneVerifiedAt: null,
+            phoneE164: null,
+          }),
+          ...(dto.country !== undefined && { country: dto.country }),
+          ...(dto.governorateId !== undefined && { governorateId: dto.governorateId }),
+          ...(dto.wilayaId !== undefined && { wilayaId: dto.wilayaId }),
+          ...(nextAvatarUrl !== undefined && { avatarUrl: nextAvatarUrl }),
+          ...(dto.latitude !== undefined && { latitude: dto.latitude }),
+          ...(dto.longitude !== undefined && { longitude: dto.longitude }),
+          ...(dto.showPhoneOnProfile !== undefined && {
+            showPhoneOnProfile: dto.showPhoneOnProfile,
+          }),
+          ...(dto.showWhatsappOnProfile !== undefined && {
+            showWhatsappOnProfile: dto.showWhatsappOnProfile,
+          }),
+        },
+        select: {
+          ...USER_SELECT_PROFILE_PRIVATE,
+          phoneVerifiedAt: true,
+          phoneE164: true,
+        },
+      });
+      if (shownOnOperatorCard) await this.resyncOperatorCard(tx, userId);
+      return profile;
+    });
 
     if (filterCheck?.flagged) {
       await this.contentFilter?.reportFlaggedContent({
@@ -410,6 +412,14 @@ export class UsersService {
     const phoneVerified = Boolean(phoneVerifiedAt && phoneE164);
 
     return { ...profile, phoneVerified };
+  }
+
+  /** An operator is found by name, and the card carries the name and photo of the account. */
+  private async resyncOperatorCard(tx: Prisma.TransactionClient, userId: string): Promise<void> {
+    const operator = await tx.operatorListing.findUnique({ where: { userId }, select: { id: true } });
+    if (operator) {
+      await tx.outboxEvent.create(searchSyncOutboxData(ENTITY_TYPES.OPERATOR_LISTING, operator.id));
+    }
   }
 
   async changePassword(userId: string, dto: ChangePasswordDto) {

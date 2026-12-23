@@ -7,7 +7,9 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { BusesService } from '../buses/buses.service';
 import { EquipmentListingsService } from '../equipment/equipment-listings.service';
 import { OperatorsService } from '../operators/operators.service';
+import { OperatorLiveService } from '../operators/operator-live.service';
 import { PartsService } from '../parts/parts.service';
+import { PartMakesNormalizer } from '../parts/part-makes.normalizer';
 import { ServicesService } from '../services/services.service';
 import { JobsService } from '../jobs/jobs.service';
 import { AdminJobsService } from '../jobs/admin-jobs.service';
@@ -43,16 +45,18 @@ describe('Outbox Integration', () => {
 
   beforeEach(async () => {
     mockPrisma = {
+      $executeRaw: jest.fn().mockResolvedValue(1),
       $transaction: jest.fn().mockImplementation(async (cb) => {
         if (typeof cb === 'function') return cb(mockPrisma);
         if (Array.isArray(cb)) return Promise.all(cb);
       }),
-      busListing: { create: jest.fn().mockResolvedValue({ id: '1' }), update: jest.fn().mockResolvedValue({ id: '1' }), delete: jest.fn().mockResolvedValue({ id: '1' }), findUnique: jest.fn().mockResolvedValue({ id: '1', userId: 'owner', sellerId: 'owner', version: 1 }), findFirst: jest.fn().mockResolvedValue(null) },
-      equipmentListing: { create: jest.fn().mockResolvedValue({ id: '1' }), update: jest.fn().mockResolvedValue({ id: '1' }), delete: jest.fn().mockResolvedValue({ id: '1' }), findUnique: jest.fn().mockResolvedValue({ id: '1', userId: 'owner', sellerId: 'owner' }), findFirst: jest.fn().mockResolvedValue(null) },
+      busListing: { create: jest.fn().mockResolvedValue({ id: '1' }), update: jest.fn().mockResolvedValue({ id: '1' }), delete: jest.fn().mockResolvedValue({ id: '1' }), findUnique: jest.fn().mockResolvedValue({ id: '1', userId: 'owner', sellerId: 'owner', version: 1, dealType: 'SALE', hasContract: false, price: 10000, condition: 'USED', mileage: 1000 }), findFirst: jest.fn().mockResolvedValue(null) },
+      equipmentListing: { create: jest.fn().mockResolvedValue({ id: '1' }), update: jest.fn().mockResolvedValue({ id: '1' }), delete: jest.fn().mockResolvedValue({ id: '1' }), findUnique: jest.fn().mockResolvedValue({ id: '1', userId: 'owner', sellerId: 'owner', dealType: 'SALE', price: 15000, make: 'CAT', model: '320', year: 2022, condition: 'USED' }), findFirst: jest.fn().mockResolvedValue(null) },
       operatorListing: { create: jest.fn().mockResolvedValue({ id: '1' }), update: jest.fn().mockResolvedValue({ id: '1' }), delete: jest.fn().mockResolvedValue({ id: '1' }), findUnique: jest.fn().mockResolvedValue({ id: '1', userId: 'owner', sellerId: 'owner' }), findFirst: jest.fn().mockResolvedValue(null) },
       operatorDeletionRequest: { findUnique: jest.fn().mockResolvedValue({ id: 'req-1', operatorListingId: '1', userId: 'owner', status: 'PENDING' }), update: jest.fn().mockResolvedValue({ id: 'req-1' }), findFirst: jest.fn().mockResolvedValue(null) },
       sparePart: { create: jest.fn().mockResolvedValue({ id: '1' }), update: jest.fn().mockResolvedValue({ id: '1' }), delete: jest.fn().mockResolvedValue({ id: '1' }), findUnique: jest.fn().mockResolvedValue({ id: '1', userId: 'owner', sellerId: 'owner' }), findFirst: jest.fn().mockResolvedValue(null) },
-      carService: { create: jest.fn().mockResolvedValue({ id: '1' }), update: jest.fn().mockResolvedValue({ id: '1' }), delete: jest.fn().mockResolvedValue({ id: '1' }), findUnique: jest.fn().mockResolvedValue({ id: '1', userId: 'owner', sellerId: 'owner' }), findFirst: jest.fn().mockResolvedValue(null) },
+      carService: { create: jest.fn().mockResolvedValue({ id: '1' }), update: jest.fn().mockResolvedValue({ id: '1' }), delete: jest.fn().mockResolvedValue({ id: '1' }), findUnique: jest.fn().mockResolvedValue({ id: '1', userId: 'owner', sellerId: 'owner', status: 'ACTIVE' }), findFirst: jest.fn().mockResolvedValue(null) },
+      carServiceImage: { count: jest.fn().mockResolvedValue(1) },
       driverJob: { create: jest.fn().mockResolvedValue({ id: '1' }), update: jest.fn().mockResolvedValue({ id: '1' }), delete: jest.fn().mockResolvedValue({ id: '1' }), findUnique: jest.fn().mockResolvedValue({ id: '1', userId: 'owner', sellerId: 'owner' }), updateMany: jest.fn().mockResolvedValue({ count: 1 }), findMany: jest.fn().mockResolvedValue([{ id: 'expired-1', userId: 'owner', sellerId: 'owner' }]) },
       jobApplication: { findMany: jest.fn().mockResolvedValue([]), updateMany: jest.fn() },
       outboxEvent: { create: jest.fn().mockResolvedValue({}) },
@@ -76,7 +80,9 @@ describe('Outbox Integration', () => {
         BusesService,
         EquipmentListingsService,
         OperatorsService,
+        OperatorLiveService,
         PartsService,
+        PartMakesNormalizer,
         ServicesService,
         JobsService,
         AdminJobsService,
@@ -109,7 +115,7 @@ describe('Outbox Integration', () => {
 
   describe('Buses', () => {
     it('should create OutboxEvent with BUS_LISTING + UPSERT on bus create', async () => {
-      await busesService.create(partialDto<CreateBusListingDto>({ title: 'test' }), 'owner');
+      await busesService.create(partialDto<CreateBusListingDto>({ title: 'test', dealType: 'SALE', price: 10000, condition: 'USED', mileage: 1000, images: ['https://example.com/bus.jpg'] }), 'owner');
       expect(mockPrisma.outboxEvent.create).toHaveBeenCalledWith(expect.objectContaining({ data: { entityType: ENTITY_TYPES.BUS_LISTING, entityId: '1', action: 'UPSERT' } }));
     });
     it('should create OutboxEvent with BUS_LISTING + UPSERT on bus update', async () => {
@@ -124,7 +130,7 @@ describe('Outbox Integration', () => {
 
   describe('Equipment', () => {
     it('should create OutboxEvent with EQUIPMENT_LISTING + UPSERT on create', async () => {
-      await equipmentService.create(partialDto<CreateEquipmentListingDto>({ title: 'test' }), 'owner');
+      await equipmentService.create(partialDto<CreateEquipmentListingDto>({ title: 'test', dealType: 'SALE', price: 15000, make: 'CAT', model: '320', year: 2022, condition: 'USED', images: ['https://example.com/e.jpg'] }), 'owner');
       expect(mockPrisma.outboxEvent.create).toHaveBeenCalledWith(expect.objectContaining({ data: { entityType: ENTITY_TYPES.EQUIPMENT_LISTING, entityId: '1', action: 'UPSERT' } }));
     });
     it('should create OutboxEvent with EQUIPMENT_LISTING + UPSERT on update', async () => {
@@ -154,7 +160,7 @@ describe('Outbox Integration', () => {
 
   describe('Parts', () => {
     it('should create OutboxEvent with SPARE_PART + UPSERT on create', async () => {
-      await partsService.create(partialDto<CreatePartDto>({ title: 'test', price: 10 }), 'owner');
+      await partsService.create(partialDto<CreatePartDto>({ title: 'test', dealType: 'SALE', condition: 'NEW', isOriginal: true, price: 10, images: ['https://example.com/p.jpg'] }), 'owner');
       expect(mockPrisma.outboxEvent.create).toHaveBeenCalledWith(expect.objectContaining({ data: { entityType: ENTITY_TYPES.SPARE_PART, entityId: '1', action: 'UPSERT' } }));
     });
     it('should create OutboxEvent with SPARE_PART + UPSERT on update', async () => {
@@ -180,8 +186,8 @@ describe('Outbox Integration', () => {
       await servicesService.remove('1', 'owner');
       expect(mockPrisma.outboxEvent.create).toHaveBeenCalledWith(expect.objectContaining({ data: { entityType: ENTITY_TYPES.CAR_SERVICE, entityId: '1', action: 'DELETE' } }));
     });
-    it('should create OutboxEvent with CAR_SERVICE + UPSERT on toggleStatus', async () => {
-      await servicesService.toggleStatus('1', 'owner');
+    it('should create OutboxEvent with CAR_SERVICE + UPSERT on archive', async () => {
+      await servicesService.archive('1', 'owner', 1);
       expect(mockPrisma.outboxEvent.create).toHaveBeenCalledWith(expect.objectContaining({ data: { entityType: ENTITY_TYPES.CAR_SERVICE, entityId: '1', action: 'UPSERT' } }));
     });
   });

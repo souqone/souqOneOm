@@ -1,6 +1,8 @@
 import request from 'supertest';
 import { createTestApp, closeTestApp, getApp, getPrisma, registerUser, getTestBrandAndModel, getValidListingPayload } from './setup';
 import { PrismaClient } from '@prisma/client';
+import { testImageUrl } from './helpers/test-images';
+import { MAX_IMAGES_BY_SECTION } from '../src/common/options';
 
 describe('P1 Specification E2E Test Suite', () => {
   let prisma: PrismaClient;
@@ -208,7 +210,7 @@ describe('P1 Specification E2E Test Suite', () => {
     it('should reject RENTAL create without dailyPrice', async () => {
       const user = await registerUser();
       const payload = await getValidListingPayload({
-        listingType: 'RENTAL',
+        dealType: 'RENTAL',
         dailyPrice: 0,
       });
 
@@ -221,7 +223,7 @@ describe('P1 Specification E2E Test Suite', () => {
 
     it('should reject SALE -> RENTAL update without dailyPrice', async () => {
       const user = await registerUser();
-      const payload = await getValidListingPayload({ listingType: 'SALE' });
+      const payload = await getValidListingPayload({ dealType: 'SALE' });
 
       const created = await request(getApp().getHttpServer())
         .post('/api/listings')
@@ -232,14 +234,14 @@ describe('P1 Specification E2E Test Suite', () => {
       await request(getApp().getHttpServer())
         .patch(`/api/listings/${created.body.id}`)
         .set('Authorization', `Bearer ${user.accessToken}`)
-        .send({ listingType: 'RENTAL', version: 1 })
+        .send({ dealType: 'RENTAL', version: 1 })
         .expect(400);
     });
 
     it('should clear rental fields when updating RENTAL -> SALE', async () => {
       const user = await registerUser();
       const payload = await getValidListingPayload({
-        listingType: 'RENTAL',
+        dealType: 'RENTAL',
         dailyPrice: 50,
         monthlyPrice: 1000,
         withDriver: true,
@@ -257,39 +259,47 @@ describe('P1 Specification E2E Test Suite', () => {
       const updated = await request(getApp().getHttpServer())
         .patch(`/api/listings/${created.body.id}`)
         .set('Authorization', `Bearer ${user.accessToken}`)
-        .send({ listingType: 'SALE', version: 1 })
+        .send({ dealType: 'SALE', version: 1 })
         .expect(200);
 
-      expect(updated.body.listingType).toBe('SALE');
+      expect(updated.body.dealType).toBe('SALE');
       expect(updated.body.dailyPrice).toBeNull();
       expect(updated.body.monthlyPrice).toBeNull();
       expect(updated.body.withDriver).toBe(false);
     });
 
-    it('should allow editing non-rental fields on a legacy RENTAL listing missing dailyPrice', async () => {
+    it('requires a rental price before a RENTAL listing saved without one can be edited (wizard parity)', async () => {
       const user = await registerUser();
-      const payload = await getValidListingPayload({ listingType: 'RENTAL' });
-      
-      const legacyListing = await prisma.listing.create({
+      // images is an API field (uploaded URLs); a row written straight to the DB has none.
+      const { images: _apiImages, ...payload } = await getValidListingPayload({ dealType: 'RENTAL' });
+
+      const listingWithoutRentalPrice = await prisma.listing.create({
         data: {
           ...payload,
-          listingType: 'RENTAL',
+          dealType: 'RENTAL',
           dailyPrice: null,
           sellerId: user.user.id,
-          slug: `legacy-rental-${Date.now()}`,
+          slug: `rental-no-price-${Date.now()}`,
           make: 'Toyota',
           model: 'Camry'
         },
       });
 
-      await request(getApp().getHttpServer())
-        .patch(`/api/listings/${legacyListing.id}`)
+      const rejected = await request(getApp().getHttpServer())
+        .patch(`/api/listings/${listingWithoutRentalPrice.id}`)
         .set('Authorization', `Bearer ${user.accessToken}`)
-        .send({ title: 'Updated Title', version: legacyListing.version })
+        .send({ title: 'Updated Title', version: listingWithoutRentalPrice.version })
+        .expect(400);
+      expect(rejected.body.fieldErrors).toEqual([{ field: 'dailyPrice', code: 'REQUIRED' }]);
+
+      await request(getApp().getHttpServer())
+        .patch(`/api/listings/${listingWithoutRentalPrice.id}`)
+        .set('Authorization', `Bearer ${user.accessToken}`)
+        .send({ title: 'Updated Title', dailyPrice: 25, version: listingWithoutRentalPrice.version })
         .expect(200)
         .expect((res) => {
           expect(res.body.title).toBe('Updated Title');
-          expect(res.body.dailyPrice).toBeNull();
+          expect(Number(res.body.dailyPrice)).toBe(25);
         });
     });
   });
@@ -459,7 +469,7 @@ describe('P1 Specification E2E Test Suite', () => {
       await request(getApp().getHttpServer())
         .post(`/api/listings/${listingId}/archive`)
         .set('Authorization', `Bearer ${user.accessToken}`)
-        .send({ version: version - 1 })
+        .send({ version: version + 1 })
         .expect(409);
 
       // ACTIVE -> ARCHIVED
@@ -489,12 +499,13 @@ describe('P1 Specification E2E Test Suite', () => {
       expect(markSoldRes.body.status).toBe('SOLD');
       version++;
 
-      // SOLD -> ACTIVE (invalid transition, 403 Forbidden)
-      await request(getApp().getHttpServer())
+      // SOLD -> ACTIVE (SOLD is final for the owner)
+      const refused = await request(getApp().getHttpServer())
         .post(`/api/listings/${listingId}/submit`)
         .set('Authorization', `Bearer ${user.accessToken}`)
         .send({ version })
-        .expect(403);
+        .expect(400);
+      expect(refused.body.code).toBe('INVALID_STATUS_TRANSITION');
     });
   });
 
@@ -557,20 +568,20 @@ describe('P1 Specification E2E Test Suite', () => {
       
       const listingId = created.body.id;
 
-      // Add 20 images
-      for (let i = 0; i < 20; i++) {
+      // Fill the listing up to the cars limit (it was created with the payload's images)
+      for (let i = payload.images.length; i < MAX_IMAGES_BY_SECTION.cars; i++) {
         await request(getApp().getHttpServer())
           .post(`/api/uploads/listings/${listingId}/images/url`)
           .set('Authorization', `Bearer ${user.accessToken}`)
-          .send({ url: `https://res.cloudinary.com/test/image${i}.jpg` })
+          .send({ url: testImageUrl(`image${i}`) })
           .expect(201);
       }
 
-      // 21st image should be rejected
+      // One more than the limit is refused
       await request(getApp().getHttpServer())
         .post(`/api/uploads/listings/${listingId}/images/url`)
         .set('Authorization', `Bearer ${user.accessToken}`)
-        .send({ url: 'https://res.cloudinary.com/test/image21.jpg' })
+        .send({ url: testImageUrl('image21') })
         .expect(400);
 
       // Verify another user cannot add/delete images to this listing
@@ -579,7 +590,7 @@ describe('P1 Specification E2E Test Suite', () => {
       await request(getApp().getHttpServer())
         .post(`/api/uploads/listings/${listingId}/images/url`)
         .set('Authorization', `Bearer ${user2.accessToken}`)
-        .send({ url: 'https://res.cloudinary.com/test/image_unauth.jpg' })
+        .send({ url: testImageUrl('image_unauth') })
         .expect(403);
 
       // Fetch images to get an ID to delete

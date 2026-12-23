@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { VisibilityRow, isVisibleForSearch } from '../search/search-visibility';
+import { matchesFeedOnlyRule } from './feed-visibility';
 import { buildFeedCard } from './feed-card';
 import {
   DEFAULT_TRUST,
@@ -69,11 +70,12 @@ export class FeedProjectionService {
       where: { id: sellerId },
       select: { status: true },
     });
-    const isVisible = isVisibleForSearch(
+    const isSearchVisible = isVisibleForSearch(
       config.index,
       row as unknown as VisibilityRow,
       owner?.status ?? null,
     );
+    const isVisible = isSearchVisible && matchesFeedOnlyRule(entityType, row);
 
     const existing = await this.prisma.feedItem.findUnique({
       where: { entityType_entityId: { entityType, entityId } },

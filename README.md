@@ -13,10 +13,10 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Node.js-20%2B-339933?style=flat-square&logo=node.js&logoColor=white" />
+  <img src="https://img.shields.io/badge/Node.js-22-339933?style=flat-square&logo=node.js&logoColor=white" />
   <img src="https://img.shields.io/badge/Next.js-15-000000?style=flat-square&logo=next.js&logoColor=white" />
   <img src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black" />
-  <img src="https://img.shields.io/badge/NestJS-10-E0234E?style=flat-square&logo=nestjs&logoColor=white" />
+  <img src="https://img.shields.io/badge/NestJS-11-E0234E?style=flat-square&logo=nestjs&logoColor=white" />
   <img src="https://img.shields.io/badge/PostgreSQL-16-4169E1?style=flat-square&logo=postgresql&logoColor=white" />
   <img src="https://img.shields.io/badge/Redis-7-DC382D?style=flat-square&logo=redis&logoColor=white" />
   <img src="https://img.shields.io/badge/Prisma-6-2D3748?style=flat-square&logo=prisma&logoColor=white" />
@@ -39,7 +39,7 @@
 
 **SouqOne (سوق وان)** is a comprehensive, production-grade marketplace platform purpose-built for the Sultanate of Oman. It covers the complete lifecycle of vehicle commerce — from buying and selling cars, to renting vehicles with booking management, spare parts trading, driver recruitment, heavy equipment leasing, bus fleet operations, transport logistics, insurance, and more — all under one unified platform with real-time chat, instant notifications, and full-text Arabic search.
 
-The platform is architected as a **Turborepo monorepo** with a **Next.js 15** server-rendered frontend and a **NestJS 10** REST + WebSocket API backend, backed by **PostgreSQL 16**, **Redis 7**, and **Meilisearch v1.12**. Every feature is designed with Arabic-first RTL UX, Omani market conventions (OMR currency, Omani governorates), and enterprise-level security including JWT authentication, Google OAuth, rate limiting, and strict DTO validation.
+The platform is architected as a **Turborepo monorepo** with a **Next.js 15** server-rendered frontend and a **NestJS 11** REST + WebSocket API backend, backed by **PostgreSQL 16**, **Redis 7**, and **Meilisearch v1.12**. Every feature is designed with Arabic-first RTL UX, Omani market conventions (OMR currency, Omani governorates), and enterprise-level security including JWT authentication, Google OAuth, rate limiting, and strict DTO validation.
 
 ---
 
@@ -132,7 +132,7 @@ graph TD
         D[Leaflet Maps]
     end
 
-    subgraph API["Backend - NestJS 10"]
+    subgraph API["Backend - NestJS 11"]
         E[REST Controllers]
         F[WebSocket Gateway]
         G[Passport JWT Guards]
@@ -290,8 +290,8 @@ erDiagram
 | `TransportService` | Logistics | transportType, pricingType, coverageAreas |
 | `TripService` | Subscriptions | tripType, scheduleType, routeFrom/To |
 | `InsuranceOffer` | Insurance/finance | offerType, providerName, features |
-| `BusListing` | Bus marketplace | busListingType, busType, contractType |
-| `EquipmentListing` | Equipment ads | equipmentType, listingType (SALE/RENT) |
+| `BusListing` | Bus marketplace | dealType, hasContract, busType, contractType |
+| `EquipmentListing` | Equipment ads | equipmentType, dealType (SALE/RENTAL/WANTED) |
 | `EquipmentRequest` | Equipment needs | requestStatus state machine, bids |
 | `EquipmentBid` | Bid on requests | price, bidStatus, rate-limited |
 | `OperatorListing` | Operator profiles | operatorType, certifications, rates |
@@ -312,7 +312,7 @@ erDiagram
 | | Leaflet | 1.9 | Interactive maps |
 | | Lucide React | 1.7 | Icon library |
 | | next-themes | 0.4 | Dark mode support |
-| **Backend** | NestJS | 10.x | Modular REST + WS framework |
+| **Backend** | NestJS | 11.x | Modular REST + WS framework |
 | | Prisma | 6.x | Type-safe ORM |
 | | Passport JWT | 4.x | Authentication strategy |
 | | class-validator | 0.14 | DTO validation |
@@ -674,7 +674,7 @@ souqone/
 
 ### Prerequisites
 
-- **Node.js** ≥ 20.0.0
+- **Node.js** 22 LTS
 - **Docker** & **Docker Compose** (for PostgreSQL, Redis, Meilisearch)
 - **npm** ≥ 10.x
 
@@ -705,7 +705,6 @@ npm run db:push
 # 7. Seed reference data (optional)
 cd apps/api
 npm run seed:cars          # Import car brands/models/years
-npm run seed:marketplace   # Seed marketplace sample data
 cd ../..
 
 # 8. Start development servers
@@ -766,12 +765,11 @@ services:
 |--------|-------------|
 | `npm run dev` | NestJS watch mode |
 | `npm run build` | Build for production |
-| `npm run start:prod` | Start production server |
+| `node apps/api/dist/main.js` | Production API start (after pre-deploy `prisma migrate deploy`) |
 | `npm run test` | Run unit tests |
 | `npm run test:e2e` | Run E2E tests |
 | `npm run db:studio` | Open Prisma Studio GUI |
 | `npm run import:cars` | Import car reference data |
-| `npm run seed:marketplace` | Seed sample marketplace data |
 
 ### Web (`apps/web`)
 
@@ -784,33 +782,28 @@ services:
 
 ---
 
+## Dependency Audit Exceptions
+
+The **Security Audit** CI job runs `npx audit-ci@8.1.0 --config audit-ci.jsonc` as a blocking gate covering **high and critical production dependencies** (`"high": true`, `"skip-dev": true`). A failing audit fails the `CI ✓` gate and blocks deployment.
+
+Temporary exceptions live **only** in `audit-ci.jsonc`, scoped to their exact dependency path with an `expiry` date and written reason. To review exceptions before expiry:
+
+```bash
+npx audit-ci@8.1.0 --config audit-ci.jsonc --report-type full
+```
+
+Drop each entry as soon as a stable upstream release fixes the advisory.
+
+**`postcss` override:** Root `package.json` sets `"overrides": { "next": { "postcss": "8.5.35" } }` because `next@15.5.31` pins `postcss@8.4.31` (which carries four PostCSS advisories), while `postcss@8.5.35` resolves all of them and matches the version already used by `@tailwindcss/postcss` and `vite`. Remove this override once `apps/web` upgrades to Next 16.
+
+---
+
 ## 🚀 Deployment
 
-The platform is currently deployed on **Railway** with the following architecture:
-
-```
-┌──────────────────────────────────────────────────┐
-│                   Railway Cloud                   │
-├──────────────────────────────────────────────────┤
-│                                                   │
-│   ┌─────────────┐    ┌─────────────────────────┐ │
-│   │  Next.js 15  │    │      NestJS API         │ │
-│   │  (Frontend)  │───►│  caroneweb-production   │ │
-│   │   Port 3000  │    │       Port 4000         │ │
-│   └─────────────┘    └───────────┬─────────────┘ │
-│                                   │               │
-│                    ┌──────────────┼──────────┐    │
-│                    ▼              ▼          ▼    │
-│              ┌──────────┐  ┌─────────┐ ┌────────┐│
-│              │PostgreSQL│  │  Redis  │ │ Meili  ││
-│              │    16    │  │    7    │ │ Search ││
-│              └──────────┘  └─────────┘ └────────┘│
-│                                                   │
-│   ┌─────────────────────────────────────────────┐ │
-│   │           Cloudinary CDN (Images)           │ │
-│   └─────────────────────────────────────────────┘ │
-└──────────────────────────────────────────────────┘
-```
+- **API:** Railway service built from `main` by Railpack and deployed only after all GitHub checks pass (`Wait for CI`). Watch paths are managed as code in `.railway/`.
+- **Web:** Vercel (auto-deploys from GitHub).
+- **Data services:** PostgreSQL, Redis, and Meilisearch run on Railway.
+- **Images:** Cloudinary CDN.
 
 ---
 

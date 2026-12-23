@@ -1,44 +1,30 @@
 import request from 'supertest';
-import { createTestApp, closeTestApp, getApp, registerUser } from './setup';
+import { createTestApp, closeTestApp, getApp, getValidListingPayload, registerUser } from './setup';
 
 beforeAll(async () => { await createTestApp(); });
 afterAll(async () => { await closeTestApp(); });
-
-const validListing = {
-  title: 'Toyota Camry 2022 for sale',
-  description: 'Excellent condition, low mileage Toyota Camry',
-  make: 'Toyota',
-  model: 'Camry',
-  year: 2022,
-  price: 8500,
-  mileage: 25000,
-  fuelType: 'PETROL',
-  transmission: 'AUTOMATIC',
-  condition: 'USED',
-  governorateId: 1,
-  wilayaId: 1,
-};
 
 describe('Listings API (e2e)', () => {
   // ─── Create ───
   describe('POST /api/listings', () => {
     it('should create a listing with valid data', async () => {
       const { accessToken } = await registerUser();
+      const payload = await getValidListingPayload();
       const res = await request(getApp().getHttpServer())
         .post('/api/listings')
         .set('Authorization', `Bearer ${accessToken}`)
-        .send(validListing)
+        .send(payload)
         .expect(201);
 
       expect(res.body.id).toBeDefined();
-      expect(res.body.title).toBe(validListing.title);
+      expect(res.body.title).toBe(payload.title);
       expect(res.body.make).toBe('Toyota');
     });
 
     it('should reject without auth', async () => {
       await request(getApp().getHttpServer())
         .post('/api/listings')
-        .send(validListing)
+        .send(await getValidListingPayload())
         .expect(401);
     });
 
@@ -69,7 +55,8 @@ describe('Listings API (e2e)', () => {
       await request(getApp().getHttpServer())
         .post('/api/listings')
         .set('Authorization', `Bearer ${accessToken}`)
-        .send(validListing);
+        .send(await getValidListingPayload())
+        .expect(201);
 
       const res = await request(getApp().getHttpServer())
         .get('/api/listings?make=Toyota')
@@ -94,7 +81,8 @@ describe('Listings API (e2e)', () => {
       const created = await request(getApp().getHttpServer())
         .post('/api/listings')
         .set('Authorization', `Bearer ${accessToken}`)
-        .send(validListing);
+        .send(await getValidListingPayload())
+        .expect(201);
 
       const res = await request(getApp().getHttpServer())
         .get(`/api/listings/${created.body.id}`)
@@ -114,7 +102,8 @@ describe('Listings API (e2e)', () => {
       const created = await request(getApp().getHttpServer())
         .post('/api/listings')
         .set('Authorization', `Bearer ${accessToken}`)
-        .send(validListing);
+        .send(await getValidListingPayload())
+        .expect(201);
 
       const res = await request(getApp().getHttpServer())
         .get(`/api/listings/${created.body.id}`)
@@ -131,12 +120,13 @@ describe('Listings API (e2e)', () => {
       const created = await request(getApp().getHttpServer())
         .post('/api/listings')
         .set('Authorization', `Bearer ${accessToken}`)
-        .send(validListing);
+        .send(await getValidListingPayload())
+        .expect(201);
 
       const res = await request(getApp().getHttpServer())
         .patch(`/api/listings/${created.body.id}`)
         .set('Authorization', `Bearer ${accessToken}`)
-        .send({ price: 9000 })
+        .send({ price: 9000, version: created.body.version })
         .expect(200);
 
       expect(Number(res.body.price)).toBe(9000);
@@ -149,12 +139,13 @@ describe('Listings API (e2e)', () => {
       const created = await request(getApp().getHttpServer())
         .post('/api/listings')
         .set('Authorization', `Bearer ${user1.accessToken}`)
-        .send(validListing);
+        .send(await getValidListingPayload())
+        .expect(201);
 
       await request(getApp().getHttpServer())
         .patch(`/api/listings/${created.body.id}`)
         .set('Authorization', `Bearer ${user2.accessToken}`)
-        .send({ price: 1 })
+        .send({ price: 1, version: created.body.version })
         .expect(403);
     });
 
@@ -173,7 +164,8 @@ describe('Listings API (e2e)', () => {
       const created = await request(getApp().getHttpServer())
         .post('/api/listings')
         .set('Authorization', `Bearer ${accessToken}`)
-        .send(validListing);
+        .send(await getValidListingPayload())
+        .expect(201);
 
       await request(getApp().getHttpServer())
         .delete(`/api/listings/${created.body.id}`)
@@ -188,7 +180,8 @@ describe('Listings API (e2e)', () => {
       const created = await request(getApp().getHttpServer())
         .post('/api/listings')
         .set('Authorization', `Bearer ${user1.accessToken}`)
-        .send(validListing);
+        .send(await getValidListingPayload())
+        .expect(201);
 
       await request(getApp().getHttpServer())
         .delete(`/api/listings/${created.body.id}`)

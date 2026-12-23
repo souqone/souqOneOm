@@ -22,6 +22,11 @@ export interface OwnerVisibilityConfig {
   cachePatterns: readonly string[];
 }
 
+/** Redis patterns to clear when rows of this model change visibility. */
+export function visibilityCachePatterns(delegate: VisibilityPrismaDelegateName): readonly string[] {
+  return OWNER_VISIBILITY_REGISTRY.find((config) => config.prismaDelegate === delegate)?.cachePatterns ?? [];
+}
+
 /**
  * OWNER_VISIBILITY_REGISTRY
  * Central registry defining owner-content relationship and visibility rules

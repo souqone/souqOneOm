@@ -60,7 +60,7 @@ describe('BusesService.findSimilar', () => {
 
   const original = (over: Record<string, any> = {}) => ({
     id: 'bus-1', status: 'ACTIVE', userId: 'owner-1',
-    busListingType: 'BUS_SALE', busType: 'COASTER', make: 'Toyota', year: 2020,
+    dealType: 'SALE', busType: 'COASTER', make: 'Toyota', year: 2020,
     price: '10000', dailyPrice: null, ...over,
   });
 
@@ -98,7 +98,7 @@ describe('BusesService.findSimilar', () => {
     await service.findSimilar('bus-1', 4, undefined);
     const where = prisma.busListing.findMany.mock.calls[0][0].where;
     expect(where).toMatchObject({
-      status: 'ACTIVE', deletedAt: null, busListingType: 'BUS_SALE', busType: 'COASTER', id: { not: 'bus-1' },
+      status: 'ACTIVE', deletedAt: null, dealType: 'SALE', busType: 'COASTER', id: { not: 'bus-1' },
     });
     expect(where.price.gte.toNumber()).toBeCloseTo(7000);
     expect(where.price.lte.toNumber()).toBeCloseTo(13000);
@@ -106,7 +106,7 @@ describe('BusesService.findSimilar', () => {
   });
 
   it('rent: compares dailyPrice instead of price', async () => {
-    prisma.busListing.findFirst.mockResolvedValue(original({ busListingType: 'BUS_RENT', price: null, dailyPrice: '50' }));
+    prisma.busListing.findFirst.mockResolvedValue(original({ dealType: 'RENTAL', price: null, dailyPrice: '50' }));
     await service.findSimilar('bus-1', 4, undefined);
     const where = prisma.busListing.findMany.mock.calls[0][0].where;
     expect(where.dailyPrice.gte.toNumber()).toBeCloseTo(35);

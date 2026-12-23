@@ -19,9 +19,8 @@ import {
   ALL_STRUCTURED_VALIDATION_DTOS,
   createAppValidationPipe,
   extractDtoFieldErrors,
-  extractPartsFieldErrors,
+  PARTS_ALLOWED_FIELDS,
   sanitizeAllowedFieldErrors,
-  sanitizePartsFieldErrors,
 } from './validation-field-errors';
 import { CreatePartDto } from '../../parts/dto/create-part.dto';
 import { UpdatePartDto } from '../../parts/dto/update-part.dto';
@@ -51,6 +50,11 @@ import { ExpoPushService } from '../../notifications/expo-push.service';
 import { JwtAuthGuard } from '../../auth/jwt-auth.guard';
 import { LoginDto } from '../../auth/dto/login.dto';
 import { VerifyEmailDto } from '../../auth/dto/verify-email.dto';
+
+/** The target is what ties an error to its DTO's allowlist, as class-validator reports it. */
+function onCreatePartDto(errors: ValidationError[]): ValidationError[] {
+  return errors.map((error) => ({ ...error, target: new CreatePartDto() }));
+}
 
 function runThroughFilter(exception: unknown): { status: number; body: Record<string, unknown> } {
   const filter = new GlobalExceptionFilter();
@@ -101,12 +105,16 @@ describe('Parts Validation fieldErrors (F7)', () => {
 
       expect(status).toBe(HttpStatus.BAD_REQUEST);
       expect(body.statusCode).toBe(400);
-      expect(body.message).toBe('البيانات المدخلة غير صحيحة');
+      // The top message is the first invalid field's Arabic message (title now has Arabic messages like cars).
+      expect(body.message).toBe('العنوان يجب أن يكون 3 أحرف على الأقل');
       expect(typeof body.timestamp).toBe('string');
       expect(body.fieldErrors).toEqual([
         { field: 'title', code: 'REQUIRED' },
         { field: 'description', code: 'REQUIRED' },
         { field: 'partCategory', code: 'REQUIRED' },
+        { field: 'dealType', code: 'REQUIRED' },
+        { field: 'condition', code: 'REQUIRED' },
+        { field: 'isOriginal', code: 'REQUIRED' },
         { field: 'price', code: 'REQUIRED' },
         { field: 'governorateId', code: 'REQUIRED' },
         { field: 'wilayaId', code: 'REQUIRED' },
@@ -120,6 +128,7 @@ describe('Parts Validation fieldErrors (F7)', () => {
           title: secretTitle,
           description: 'tiny',
           partCategory: 'SECRET_BAD_CHOICE',
+          dealType: 'SALE',
           condition: 'NOT_A_CONDITION',
           price: -50,
           yearFrom: 1850,
@@ -137,7 +146,8 @@ describe('Parts Validation fieldErrors (F7)', () => {
 
       const { status, body } = runThroughFilter(exc);
       expect(status).toBe(400);
-      expect(body.message).toBe('البيانات المدخلة غير صحيحة');
+      // The top message is the first invalid field's Arabic message (title now has Arabic messages like cars).
+      expect(body.message).toBe('العنوان يجب ألا يتجاوز 200 حرف');
 
       const fieldErrors = body.fieldErrors as Array<{ field: string; code: string }>;
       expect(fieldErrors).toEqual([
@@ -175,9 +185,13 @@ describe('Parts Validation fieldErrors (F7)', () => {
           title: 12345,
           description: 999,
           partCategory: 'ENGINE',
+          dealType: 'SALE',
+          condition: 'NEW',
+          isOriginal: true,
           price: 'not-a-number',
           governorateId: 'bad-int',
           wilayaId: 1,
+          images: ['/uploads/p.jpg'],
         },
         CreatePartDto,
       );
@@ -222,9 +236,13 @@ describe('Parts Validation fieldErrors (F7)', () => {
           title: 'Valid Part Title',
           description: 'Valid long enough part description text',
           partCategory: 'ENGINE',
+          dealType: 'SALE',
+          condition: 'NEW',
+          isOriginal: true,
           price: 15,
           governorateId: 1,
           wilayaId: 1,
+          images: ['/uploads/p.jpg'],
         },
         CreatePartDto,
       );
@@ -259,7 +277,7 @@ describe('Parts Validation fieldErrors (F7)', () => {
         { property: 'price', constraints: { min: 'price must not be less than 0' } } as ValidationError,
       ];
 
-      expect(extractPartsFieldErrors(syntheticErrors)).toEqual([
+      expect(extractDtoFieldErrors(onCreatePartDto(syntheticErrors))).toEqual([
         { field: 'price', code: 'OUT_OF_RANGE' },
       ]);
     });
@@ -290,7 +308,7 @@ describe('Parts Validation fieldErrors (F7)', () => {
         } as ValidationError,
       ];
 
-      expect(extractPartsFieldErrors(nestedErrors)).toEqual([
+      expect(extractDtoFieldErrors(onCreatePartDto(nestedErrors))).toEqual([
         { field: 'images', code: 'INVALID_FORMAT' },
         { field: 'title', code: 'TOO_SHORT' },
       ]);
@@ -338,15 +356,18 @@ describe('Parts Validation fieldErrors (F7)', () => {
     });
 
     it('sanitizes untrusted fieldErrors in GlobalExceptionFilter and omits empty arrays', () => {
-      expect(sanitizePartsFieldErrors([])).toBeUndefined();
-      expect(sanitizePartsFieldErrors('invalid')).toBeUndefined();
+      expect(sanitizeAllowedFieldErrors([], PARTS_ALLOWED_FIELDS)).toBeUndefined();
+      expect(sanitizeAllowedFieldErrors('invalid', PARTS_ALLOWED_FIELDS)).toBeUndefined();
       expect(
-        sanitizePartsFieldErrors([
-          { field: 'contactPhone', code: 'REQUIRED' },
-          { field: 'price', code: 'UNKNOWN_CODE' },
-          { field: 'price', code: 'OUT_OF_RANGE', value: -5, constraints: { min: 'bad' } },
-          { field: 'price', code: 'OUT_OF_RANGE' },
-        ]),
+        sanitizeAllowedFieldErrors(
+          [
+            { field: 'contactPhone', code: 'REQUIRED' },
+            { field: 'price', code: 'UNKNOWN_CODE' },
+            { field: 'price', code: 'OUT_OF_RANGE', value: -5, constraints: { min: 'bad' } },
+            { field: 'price', code: 'OUT_OF_RANGE' },
+          ],
+          PARTS_ALLOWED_FIELDS,
+        ),
       ).toEqual([{ field: 'price', code: 'OUT_OF_RANGE' }]);
     });
   });
@@ -398,15 +419,20 @@ describe('Parts Validation fieldErrors (F7)', () => {
           title: 'ab',
           description: 'short',
           partCategory: 'INVALID_ENUM_VAL',
+          dealType: 'SALE',
+          condition: 'NEW',
+          isOriginal: true,
           price: -10,
           governorateId: 1,
           wilayaId: 0,
+          images: ['/uploads/p.jpg'],
         })
         .expect(400);
 
       expect(mockPartsService.create).not.toHaveBeenCalled();
       expect(res.body.statusCode).toBe(400);
-      expect(res.body.message).toBe('البيانات المدخلة غير صحيحة');
+      // The top message is the first invalid field's Arabic message (title now has Arabic messages like cars).
+      expect(res.body.message).toBe('العنوان يجب أن يكون 3 أحرف على الأقل');
       expect(typeof res.body.timestamp).toBe('string');
       expect(res.body.fieldErrors).toEqual([
         { field: 'title', code: 'TOO_SHORT' },
@@ -445,9 +471,13 @@ describe('Parts Validation fieldErrors (F7)', () => {
           title: 'Valid Part Title',
           description: 'Valid description with more than ten chars',
           partCategory: 'ENGINE',
+          dealType: 'SALE',
+          condition: 'NEW',
+          isOriginal: true,
           price: 25,
           governorateId: 1,
           wilayaId: 1,
+          images: ['/uploads/p.jpg'],
           maliciousExtra: 'SENSITIVE_PAYLOAD',
         })
         .expect(400);
@@ -485,7 +515,7 @@ describe('Parts Validation fieldErrors (F7)', () => {
 
       const equipmentCreateErrors = await validate(
         plainToInstance(CreateEquipmentListingDto, {
-          listingType: 'EQUIPMENT_SALE',
+          dealType: 'SALE',
           price: -10,
           year: 1800,
         }),
@@ -668,7 +698,7 @@ describe('Parts Validation fieldErrors (F7)', () => {
           .send({
             title: 'x',
             price: -999,
-            listingType: 'INVALID_ENUM_MARKER',
+            dealType: 'INVALID_ENUM_MARKER',
           })
           .expect(HttpStatus.BAD_REQUEST);
 
@@ -676,7 +706,7 @@ describe('Parts Validation fieldErrors (F7)', () => {
         expect(res.body.statusCode).toBe(400);
         expect(typeof res.body.message).toBe('string');
         expect(res.body.fieldErrors.some((f: { field: string }) => f.field === 'price')).toBe(true);
-        expect(res.body.fieldErrors.some((f: { field: string }) => f.field === 'listingType')).toBe(
+        expect(res.body.fieldErrors.some((f: { field: string }) => f.field === 'dealType')).toBe(
           true,
         );
         expect(JSON.stringify(res.body)).not.toContain('INVALID_ENUM_MARKER');
@@ -747,5 +777,22 @@ describe('Parts Validation fieldErrors (F7)', () => {
         expect(body).not.toHaveProperty('fieldErrors');
       }
     });
+  });
+});
+
+describe('a request with a NUL character, which the database cannot store', () => {
+  const pipe = createAppValidationPipe();
+
+  it.each([
+    ['the query', { search: 'a\0b' }, 'query'],
+    ['the path', 'a\0b', 'param'],
+    ['a list inside the body', { features: ['ok', 'a\0b'] }, 'body'],
+  ] as const)('is refused when it is in %s', async (_place, value, type) => {
+    await expect(pipe.transform(value, { type })).rejects.toThrow(BadRequestException);
+  });
+
+  it('does not concern the bytes of an uploaded file', async () => {
+    const file = { originalname: 'photo.jpg', buffer: Buffer.from('a\0b'), name: 'a\0b' };
+    await expect(pipe.transform(file, { type: 'custom' })).resolves.toBe(file);
   });
 });

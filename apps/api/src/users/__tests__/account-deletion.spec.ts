@@ -65,8 +65,6 @@ describe('Account Deletion (PR 2A & PR 2B) — Comprehensive Test Suite', () => 
 
     mockGeoService = {
       validateLocationPair: jest.fn().mockResolvedValue(true),
-      syncLocation: jest.fn().mockResolvedValue(undefined),
-      clearLocation: jest.fn().mockResolvedValue(undefined),
     };
 
     mockAuthTokenService = {
