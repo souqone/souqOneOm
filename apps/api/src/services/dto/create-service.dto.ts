@@ -28,7 +28,7 @@ import { MAX_INT } from '../../common/validation/column-limits';
 import { MAX_PRICE } from '../../common/validation/column-rules';
 
 @ValidatorConstraint({ name: 'isGreaterThanOrEqualTo', async: false })
-export class IsGreaterThanOrEqualToConstraint implements ValidatorConstraintInterface {
+class IsGreaterThanOrEqualToConstraint implements ValidatorConstraintInterface {
   validate(propertyValue: any, args: ValidationArguments) {
     const [relatedPropertyName] = args.constraints;
     const relatedValue = (args.object as any)[relatedPropertyName];
@@ -47,7 +47,7 @@ export class IsGreaterThanOrEqualToConstraint implements ValidatorConstraintInte
   }
 }
 
-export function IsGreaterThanOrEqualTo(property: string, validationOptions?: ValidationOptions) {
+function IsGreaterThanOrEqualTo(property: string, validationOptions?: ValidationOptions) {
   return function (object: Object, propertyName: string) {
     registerDecorator({
       target: object.constructor,

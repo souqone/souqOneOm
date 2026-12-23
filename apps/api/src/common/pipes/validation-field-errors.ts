@@ -417,15 +417,6 @@ function collectAllowedFieldErrors(
   }
 }
 
-export function extractPartsFieldErrors(errors: ValidationError[]): FieldError[] {
-  const result: FieldError[] = [];
-  const seen = new Set<string>();
-  for (const error of errors) {
-    collectAllowedFieldErrors(error, PARTS_ALLOWED_FIELDS, result, seen);
-  }
-  return result;
-}
-
 function toDtoAllowlistMap(
   dtoAllowlist: ReadonlyMap<DtoConstructor, ReadonlySet<string>> | ReadonlyArray<DtoConstructor | DtoAllowlistEntry>,
 ): Map<DtoConstructor, ReadonlySet<string>> {
@@ -520,10 +511,6 @@ export function sanitizeAllowedFieldErrors(
   return sanitized.length > 0 ? sanitized : undefined;
 }
 
-export function sanitizePartsFieldErrors(raw: unknown): FieldError[] | undefined {
-  return sanitizeAllowedFieldErrors(raw, PARTS_ALLOWED_FIELDS);
-}
-
 function mapChildrenToMessages(error: ValidationError, parentPath?: string): string[] {
   if (!error.children || error.children.length === 0) {
     return Object.values(error.constraints ?? {});
@@ -574,12 +561,6 @@ export function createStructuredValidationExceptionFactory(
       fieldErrors,
     });
   };
-}
-
-export function createPartsValidationExceptionFactory(
-  partsDtos: ReadonlyArray<DtoConstructor>,
-): (validationErrors?: ValidationError[]) => BadRequestException {
-  return createStructuredValidationExceptionFactory(partsDtos);
 }
 
 /** PostgreSQL text cannot hold the NUL character, so a request with one can only fail there. */

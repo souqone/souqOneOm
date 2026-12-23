@@ -52,9 +52,6 @@ export const SLOT_RULES = {
   largeMinQuality: 0.6,
 } as const;
 
-/** Cards per session snapshot (plan 4.4, G20). */
-export const SESSION_SIZE = 300;
-
 /** Strips on the first page (plan 4.5, contract section 4). */
 export const STRIP_RULES = {
   /** "Near you" goes after this many rows. */

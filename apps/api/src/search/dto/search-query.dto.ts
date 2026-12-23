@@ -17,7 +17,7 @@ export const SEARCH_CONDITION_VALUES = ['NEW', 'USED', 'LIKE_NEW', 'GOOD', 'FAIR
 
 /** view=sections: "all" returned as one section per vertical (D-452). Without it the legacy flat shape is kept. */
 export const SEARCH_VIEW_SECTIONS = 'sections';
-export const SEARCH_VIEWS = [SEARCH_VIEW_SECTIONS] as const;
+const SEARCH_VIEWS = [SEARCH_VIEW_SECTIONS] as const;
 
 export class SearchQueryDto {
   /** Search query text */

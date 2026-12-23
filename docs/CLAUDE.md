@@ -244,7 +244,7 @@ module-name/
 
 \- `interceptors/` — `SanitizeInterceptor`, `NormalizeImagesInterceptor`
 
-\- `filters/` — `HttpExceptionFilter`
+\- `filters/` — `GlobalExceptionFilter`
 
 \- `services/` — `BaseListingService` (مشترك بين الـ listing modules)
 

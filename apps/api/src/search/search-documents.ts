@@ -14,7 +14,7 @@ import { operatorSearchTerms } from './search-text';
  */
 
 /** Outbox action that asks SearchSyncWorker to rebuild a document. */
-export const SEARCH_SYNC_UPSERT = 'UPSERT';
+const SEARCH_SYNC_UPSERT = 'UPSERT';
 
 /** The existing outbox row shape, for callers that must re-sync a document. */
 export function searchSyncOutboxData(entityType: EntityType, entityId: string) {
@@ -181,7 +181,7 @@ function buildOperator(o: OperatorRow): SearchDocument {
 }
 
 /** One pure builder per searchable vertical. Rows must be loaded with SEARCH_DOCUMENT_INCLUDE. */
-export const SEARCH_DOCUMENT_BUILDERS: { [K in SearchableIndex]: (row: never) => SearchDocument } = {
+const SEARCH_DOCUMENT_BUILDERS: { [K in SearchableIndex]: (row: never) => SearchDocument } = {
   listings: buildListing as (row: never) => SearchDocument,
   parts: buildPart as (row: never) => SearchDocument,
   services: buildService as (row: never) => SearchDocument,
