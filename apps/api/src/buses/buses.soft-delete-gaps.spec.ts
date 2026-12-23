@@ -2,6 +2,7 @@ import { NotFoundException } from '@nestjs/common';
 import { UploadImageManagerService } from '../uploads/upload-image-manager.service';
 import { PaymentActivationService } from '../payments/payment-activation.service';
 import { FavoritesService } from '../favorites/favorites.service';
+import { nobodyLive } from '../../test/helpers/operator-live';
 
 describe('Buses Soft-Delete Gaps Enforcement (Task D-046)', () => {
   let prismaMock: any;
@@ -60,6 +61,7 @@ describe('Buses Soft-Delete Gaps Enforcement (Task D-046)', () => {
       const service = new FavoritesService(
         prismaMock as never,
         { create: jest.fn() } as never,
+        nobodyLive,
       );
       prismaMock.busListing.findFirst.mockResolvedValueOnce(null);
 

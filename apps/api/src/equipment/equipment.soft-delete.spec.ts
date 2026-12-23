@@ -11,6 +11,7 @@ import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
 import { LISTING_EVENTS } from '../common/events/listing.events';
 import { isEntityPubliclyVisible } from '../common/public-visibility';
 import { createTypedMock } from '../../test/helpers/mock-factory';
+import { nobodyLive } from '../../test/helpers/operator-live';
 
 describe('EquipmentListingsService - Soft Delete (Task EB3)', () => {
   let service: EquipmentListingsService;
@@ -355,6 +356,7 @@ describe('EquipmentListingsService - Soft Delete (Task EB3)', () => {
       const favService = new FavoritesService(
         createTypedMock<PrismaService>(prismaMock),
         createTypedMock<ConstructorParameters<typeof FavoritesService>[1]>({ create: jest.fn() }),
+        nobodyLive,
       );
 
       // resolveEntityTitle checks findFirst({ where: { id, deletedAt: null } })

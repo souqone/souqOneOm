@@ -542,6 +542,24 @@ describe('OperatorsService', () => {
       
       expect(prisma.operatorDeletionRequest.findFirst).toHaveBeenCalledTimes(2);
     });
+
+    it('reads no presence or rating for an owner without operator listings', async () => {
+      prisma.operatorListing.findMany.mockResolvedValue([]);
+
+      expect(await service.my('owner-id')).toEqual([]);
+      expect(operatorLive.read).not.toHaveBeenCalled();
+    });
+
+    it('gives the owner their own presence and rating', async () => {
+      const live = { isOnline: true, averageRating: 4.8, reviewCount: 12 };
+      prisma.operatorListing.findMany.mockResolvedValue([{ id: 'op-1', userId: 'owner-id' }]);
+      prisma.operatorDeletionRequest.findFirst.mockResolvedValue(null);
+      operatorLive.read.mockResolvedValue(new Map([['owner-id', live]]));
+
+      expect(await service.my('owner-id')).toEqual([
+        { id: 'op-1', userId: 'owner-id', ...live, pendingDeletionRequest: null },
+      ]);
+    });
   });
 
   describe('findAll filters and sorting', () => {

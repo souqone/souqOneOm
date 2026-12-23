@@ -171,7 +171,7 @@ describe('Chain Test — Operators (Real Meilisearch + Contract Gate)', () => {
         .get(`/api/search?q=${token}&entityType=operators${query}`)
         .set(CONTRACT_HEADERS)
         .expect(200);
-      const items: { id: string; isAvailableForWork: boolean; isOnline: boolean }[] = res.body.items;
+      const items: { id: string; isAvailableForWork: boolean; isOnline: boolean; [field: string]: unknown }[] = res.body.items;
       return items;
     };
 
@@ -191,6 +191,13 @@ describe('Chain Test — Operators (Real Meilisearch + Contract Gate)', () => {
       [available.id, true, false],
       [unavailable.id, false, false],
     ]);
+    expect(all[0]).toMatchObject({
+      equipmentTypes: ['EXCAVATOR'],
+      certifications: ['HEAVY_LICENSE'],
+      whatsappEnabled: false,
+      averageRating: null,
+      reviewCount: 0,
+    });
     const now = await searchHits('&availableNow=true');
     expect(now.map((hit) => hit.id)).toEqual([available.id]);
 

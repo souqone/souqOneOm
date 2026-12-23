@@ -10,6 +10,7 @@ import { SearchSyncWorker } from './search-sync.worker';
 import { SearchDriftCheckService } from './search-drift-check.service';
 import { SearchReindexService } from './search-reindex.service';
 import { HomeFeedModule } from '../home-feed/home-feed.module';
+import { OperatorLiveModule } from '../operators/operator-live.module';
 import { PartMakesModule } from '../parts/part-makes.module';
 
 /**
@@ -25,6 +26,7 @@ import { PartMakesModule } from '../parts/part-makes.module';
     }),
     // The outbox relay also feeds the home feed projection queue.
     HomeFeedModule,
+    OperatorLiveModule,
     PartMakesModule,
   ],
   controllers: [SearchController],

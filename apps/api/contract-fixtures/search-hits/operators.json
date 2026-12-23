@@ -6,6 +6,13 @@
     "description": "وصف الإعلان",
     "operatorType": "DRIVER",
     "experienceYears": 7,
+    "equipmentTypes": [
+      "EXCAVATOR"
+    ],
+    "certifications": [
+      "رخصة رافعة"
+    ],
+    "whatsappEnabled": true,
     "dailyRate": 25,
     "hourlyRate": null,
     "currency": "OMR",
@@ -31,6 +38,8 @@
       "isVerified": true
     },
     "isOnline": true,
+    "averageRating": 4.8,
+    "reviewCount": 12,
     "isOwn": false,
     "_entityType": "operators"
   },
@@ -41,6 +50,13 @@
     "description": "وصف الإعلان",
     "operatorType": "DRIVER",
     "experienceYears": 7,
+    "equipmentTypes": [
+      "EXCAVATOR"
+    ],
+    "certifications": [
+      "رخصة رافعة"
+    ],
+    "whatsappEnabled": true,
     "dailyRate": 25,
     "hourlyRate": null,
     "currency": "OMR",
@@ -66,6 +82,8 @@
       "isVerified": true
     },
     "isOnline": true,
+    "averageRating": 4.8,
+    "reviewCount": 12,
     "isOwn": true,
     "_entityType": "operators"
   }

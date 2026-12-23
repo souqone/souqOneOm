@@ -4,10 +4,10 @@ import { Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { SearchService } from './search.service';
 import { INDEX_TO_DELEGATE, SEARCHABLE_INDEXES, SearchableIndex } from './search-visibility';
-import { createMockPrisma, createTypedMock } from '../../test/helpers/mock-factory';
+import { createMockPrisma } from '../../test/helpers/mock-factory';
 import { capturingMeili, noKnownMake } from '../../test/helpers/search-mocks';
 import { PrismaService } from '../prisma/prisma.service';
-import { RedisService } from '../redis/redis.service';
+import { operatorLiveOf } from '../../test/helpers/operator-live';
 
 /**
  * Contract fixtures for the mobile app (F6).
@@ -67,6 +67,7 @@ const ROWS: Record<SearchableIndex, Record<string, unknown>> = {
     ...BASE, ...LOCATION, ...MEDIA, id: 'service-1', title: 'غسيل سيارات متنقل', userId: OWNER_ID,
     user: { isVerified: true }, serviceType: 'WASH', providerName: 'مغسلة النور', providerType: 'COMPANY',
     priceFrom: dec('5'), priceTo: dec('15'), isHomeService: true,
+    workingHoursOpen: '08:00', workingHoursClose: '22:00', workingDays: ['SAT', 'SUN', 'MON'],
   },
   buses: {
     ...BASE, ...LOCATION, ...MEDIA, id: 'bus-1', title: 'تويوتا كوستر 30 راكب', userId: OWNER_ID,
@@ -84,14 +85,13 @@ const ROWS: Record<SearchableIndex, Record<string, unknown>> = {
   },
   operators: {
     ...BASE, ...LOCATION, id: 'operator-1', title: 'سائق معدات ثقيلة', userId: OWNER_ID,
-    operatorType: 'DRIVER', specializations: ['حفر'], equipmentTypes: ['EXCAVATOR'], experienceYears: 7, dailyRate: dec('25'), hourlyRate: null,
+    operatorType: 'DRIVER', specializations: ['حفر'], equipmentTypes: ['EXCAVATOR'], certifications: ['رخصة رافعة'], whatsappEnabled: true, experienceYears: 7, dailyRate: dec('25'), hourlyRate: null,
     isPriceNegotiable: false, profileImageUrl: 'https://img.example/profile.jpg', isAvailableForWork: true,
     user: { displayName: 'علي', avatarUrl: 'https://img.example/avatar.jpg', isVerified: true },
   },
 };
 
-/** The owner is connected, so operator hits show isOnline: true. */
-const redis = createTypedMock<RedisService>({ getOnlineUserIds: async () => new Set([OWNER_ID]) });
+const operatorLive = operatorLiveOf({ [OWNER_ID]: { isOnline: true, averageRating: 4.8, reviewCount: 12 } });
 
 function prismaWith(index: SearchableIndex, row: Record<string, unknown>) {
   const empty = () => ({ findMany: jest.fn().mockResolvedValue([]), count: jest.fn().mockResolvedValue(0) });
@@ -109,7 +109,7 @@ function prismaWith(index: SearchableIndex, row: Record<string, unknown>) {
 /** The document reindex writes to Meilisearch for this row. */
 async function indexedDocument(index: SearchableIndex): Promise<Record<string, unknown>> {
   const meili = capturingMeili();
-  await new SearchService(meili, prismaWith(index, ROWS[index]) as never, {} as never, redis).reindexAll();
+  await new SearchService(meili, prismaWith(index, ROWS[index]) as never, {} as never, operatorLive).reindexAll();
   expect(meili.added[index]).toHaveLength(1);
   return meili.added[index][0];
 }
@@ -124,7 +124,7 @@ async function viaMeili(index: SearchableIndex, viewerId?: string) {
       search: jest.fn().mockResolvedValue({ hits: [doc], estimatedTotalHits: 1, processingTimeMs: 1 }),
     }),
   };
-  const service = new SearchService(meili, prismaWith(index, ROWS[index]) as never, {} as never, redis);
+  const service = new SearchService(meili, prismaWith(index, ROWS[index]) as never, {} as never, operatorLive);
   const result = (await service.search({ q: 'x', entityType: index } as never, viewerId)) as SearchItems;
   expect(result.items).toHaveLength(1);
   return result.items[0];
@@ -133,7 +133,7 @@ async function viaMeili(index: SearchableIndex, viewerId?: string) {
 /** search() response item when Meilisearch is down and PostgreSQL answers. */
 async function viaFallback(index: SearchableIndex, viewerId?: string) {
   const meili = { index: () => ({ search: jest.fn().mockRejectedValue(new Error('down')) }) };
-  const service = new SearchService(meili, createMockPrisma<PrismaService>(prismaWith(index, ROWS[index])), noKnownMake, redis);
+  const service = new SearchService(meili, createMockPrisma<PrismaService>(prismaWith(index, ROWS[index])), noKnownMake, operatorLive);
   const result = (await service.search({ q: 'x', entityType: index } as never, viewerId)) as SearchItems;
   expect(result.items).toHaveLength(1);
   return result.items[0];

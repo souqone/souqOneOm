@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
-import { RedisService } from '../redis/redis.service';
+import { OperatorLiveService } from '../operators/operator-live.service';
 import { MEILI_CLIENT } from './meili.provider';
 import { CatalogName, buildSynonymsMap, longNameRewriter, wordsOfNames } from './synonyms';
 import { SearchQueryDto, SEARCH_VIEW_SECTIONS } from './dto/search-query.dto';
@@ -213,7 +213,7 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
     @Inject(MEILI_CLIENT) private readonly meili: MeiliClient,
     private readonly prisma: PrismaService,
     private readonly partMakesNormalizer: PartMakesNormalizer,
-    private readonly redis: RedisService,
+    private readonly operatorLive: OperatorLiveService,
     @Optional() private readonly userBlocks?: UserBlocksService,
   ) {}
 
@@ -244,7 +244,7 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * Operator hits also carry isOnline, read per request (never indexed) with one Redis batch.
+   * Operator hits also carry presence and rating, read per request and never indexed.
    * Runs before toResponseHit, which strips the ownerId it needs.
    */
   private async toResponseHits(
@@ -252,13 +252,9 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
     indexName: string,
     viewer: ViewerContext,
   ): Promise<SearchDocument[]> {
-    const online =
-      indexName === INDEXES.OPERATORS && hits.length > 0
-        ? await this.redis.getOnlineUserIds(hits.map((hit) => String(hit.ownerId)))
-        : null;
-    return hits.map((hit) =>
-      this.toResponseHit(online ? { ...hit, isOnline: online.has(String(hit.ownerId)) } : hit, indexName, viewer),
-    );
+    if (indexName !== INDEXES.OPERATORS) return hits.map((hit) => this.toResponseHit(hit, indexName, viewer));
+    const live = await this.operatorLive.read(hits.map((hit) => String(hit.ownerId)));
+    return hits.map((hit) => this.toResponseHit({ ...hit, ...live.get(String(hit.ownerId)) }, indexName, viewer));
   }
 
   /** Response hit: server-only fields stripped, isOwn for the viewer, entity type tag. */

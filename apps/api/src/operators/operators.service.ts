@@ -275,7 +275,9 @@ export class OperatorsService {
         wilayaRef: true,
       },
     });
-    
+    if (listings.length === 0) return [];
+    const live = (await this.operatorLive.read([userId])).get(userId);
+
     return Promise.all(
       listings.map(async (listing) => {
         const pendingRequest = await this.prisma.operatorDeletionRequest.findFirst({
@@ -284,6 +286,7 @@ export class OperatorsService {
         });
         return {
           ...listing,
+          ...live,
           pendingDeletionRequest: pendingRequest ?? null,
         };
       })

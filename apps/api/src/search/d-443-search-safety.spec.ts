@@ -17,12 +17,12 @@ import { createTypedMock } from '../../test/helpers/mock-factory';
 import { capturingMeili } from '../../test/helpers/search-mocks';
 import { SearchDriftCheckService } from './search-drift-check.service';
 import { SearchReindexService } from './search-reindex.service';
-import { RedisService } from '../redis/redis.service';
+import { OperatorLiveService } from '../operators/operator-live.service';
 
 type FilterBuilder = { buildFilters(dto: SearchQueryDto, indexName?: string): string[] };
 
 function makeService(meili: unknown = {}, prisma: unknown = {}): SearchService {
-  return new SearchService(meili as never, prisma as never, {} as never, createTypedMock<RedisService>());
+  return new SearchService(meili as never, prisma as never, {} as never, createTypedMock<OperatorLiveService>());
 }
 
 function filtersFor(dto: Partial<SearchQueryDto>, indexName: IndexName): string[] {
