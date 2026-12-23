@@ -8,7 +8,7 @@ import { FeedCandidatesRepository } from './feed-candidates.repository';
 import { FeedCardsService } from './feed-cards.service';
 import { ResolvedLocation } from './feed-location.service';
 import { feedScopeOf } from './feed-scope';
-import { HomeViewer, withoutBlocked } from './feed-viewer';
+import { HomeViewer, withoutHiddenSellers } from './feed-viewer';
 import { HomeFeedModules } from './home-feed.contract';
 
 /** What goes in the modules, chosen before the list so the list can leave these ads out. */
@@ -82,18 +82,18 @@ export class FeedModulesService {
   private async nearbyServices({ tab, location, profile, viewer }: ModulesRequest): Promise<RankCandidate[]> {
     if (tab !== 'all' && tab !== 'services') return [];
     if (location.point) {
-      const nearest = pickNearest(withoutBlocked(await this.repo.servicesAround(location.point), viewer), location.point);
+      const nearest = pickNearest(withoutHiddenSellers(await this.repo.servicesAround(location.point), viewer), location.point);
       if (nearest.length > 0) return nearest;
     }
     if (location.governorateId === null) return [];
     const inGovernorate = await this.repo.topByScore('services', location.governorateId, MODULE_RULES.nearbyPool);
-    return pickInWilayaFirst(scoreCandidates(withoutBlocked(inGovernorate, viewer), profile, location), location.wilayaId);
+    return pickInWilayaFirst(scoreCandidates(withoutHiddenSellers(inGovernorate, viewer), profile, location), location.wilayaId);
   }
 
   private async operators({ location, profile, viewer }: ModulesRequest): Promise<RankCandidate[]> {
     if (viewer.legacy) return [];
     const best = await this.repo.topByScore('operators', null, MODULE_RULES.operatorsPool);
-    return scoreCandidates(withoutBlocked(best, viewer), profile, location);
+    return scoreCandidates(withoutHiddenSellers(best, viewer), profile, location);
   }
 
   /** Most favourites and chats first, then the best recent ads in the places left. */
@@ -104,12 +104,12 @@ export class FeedModulesService {
     const scope = feedScopeOf(tab, viewer.legacy);
     const taken = new Set(nearbyServices.map((c) => c.key));
     const engaged = await this.repo.quickPicks(scope, now, MODULE_RULES.quickPicksPool);
-    const picked = pickQuickPicks(withoutBlocked(engaged, viewer), taken);
+    const picked = pickQuickPicks(withoutHiddenSellers(engaged, viewer), taken);
     if (viewer.legacy || picked.length >= MODULE_RULES.size) return picked;
 
     for (const c of picked) taken.add(c.key);
     const best = await this.repo.topByScore(scope, null, CANDIDATE_POOLS.topGlobal);
-    const forList = withoutBlocked(best, viewer).filter((c) => !taken.has(c.key));
+    const forList = withoutHiddenSellers(best, viewer).filter((c) => !taken.has(c.key));
     // The list keeps a full page: on a small market the module stays short instead.
     const spare = Math.max(0, forList.length - FEED_PAGE_LIMIT_DEFAULT);
     const oldest = now.getTime() - MODULE_RULES.quickPicksFillMaxAgeDays * DAY_MS;

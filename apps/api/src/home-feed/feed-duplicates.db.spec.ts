@@ -138,7 +138,7 @@ describe('an ad posted twice, on real PostgreSQL', () => {
       newest: await repo.newest('ads', NOW, 50),
       near: await repo.servicesAround(HERE),
       quickPicks: await repo.quickPicks('ads', NOW, 50),
-      withoutRedis: await repo.globalAfter('ads', null, 50),
+      withoutRedis: await repo.globalAfter('ads', null, 50, new Set()),
       oldApps: await repo.topByScore('adsAndOperators', null, 50),
     };
     const shown = Object.entries(lists).map(([list, ads]) => [list, ads.map((ad) => ad.entityId).sort()]);

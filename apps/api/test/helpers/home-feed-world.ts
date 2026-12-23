@@ -120,8 +120,8 @@ function fakeRepository(ads: readonly FeedAd[], engaged: readonly string[], favo
     servicesAround: async () => inScope('services').filter((c) => c.latitude !== null),
     quickPicks: async (scope: FeedScope) => inScope(scope).filter((c) => engaged.includes(c.entityId)),
     globalAfter: jest.fn<ReturnType<FeedCandidatesRepository['globalAfter']>, Parameters<FeedCandidatesRepository['globalAfter']>>(
-      async (scope, after, take) => {
-        const all = inScope(scope);
+      async (scope, after, take, hiddenSellers) => {
+        const all = inScope(scope).filter((c) => !hiddenSellers.has(c.sellerId));
         const start = after ? all.findIndex((c) => c.key === after.key) + 1 : 0;
         return all.slice(start, start + take);
       },

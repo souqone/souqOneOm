@@ -213,12 +213,14 @@ export class FeedCandidatesRepository {
 
   /**
    * Global order without a session, for when Redis is down (plan 4.6): base
-   * score descending, then key, read from after the given position.
+   * score descending, then key, read from after the given position. Nothing here is shared, so the
+   * sellers hidden from the viewer are left out by the read itself: a page is never short of them.
    */
   async globalAfter(
     scope: FeedScope,
     after: { score: number; key: string } | null,
     take: number,
+    hiddenSellers: ReadonlySet<string>,
   ): Promise<RankCandidate[]> {
     let position: Prisma.FeedItemWhereInput = {};
     if (after) {
@@ -234,7 +236,11 @@ export class FeedCandidatesRepository {
       }
     }
     const rows = await this.prisma.feedItem.findMany({
-      where: { ...visibleInScope(scope), ...position },
+      where: {
+        ...visibleInScope(scope),
+        sellerId: { notIn: [...hiddenSellers] },
+        ...position,
+      },
       orderBy: [{ baseScore: 'desc' }, { entityType: 'asc' }, { entityId: 'asc' }],
       take,
       select: CANDIDATE_SELECT,

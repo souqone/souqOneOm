@@ -6,12 +6,12 @@ export interface HomeViewer {
   userId: string | null;
   session: FeedViewer;
   subject: FeedSubject | null;
-  /** Sellers this viewer has blocked. */
-  blocked: ReadonlySet<string>;
+  /** Sellers whose listings never reach this viewer's home: the ones they blocked, and themselves. */
+  hiddenSellers: ReadonlySet<string>;
   /** The app speaks the old home contract (see legacy-home-feed.ts). */
   legacy: boolean;
 }
 
-export function withoutBlocked<T extends { sellerId: string }>(listings: readonly T[], viewer: HomeViewer): T[] {
-  return listings.filter((listing) => !viewer.blocked.has(listing.sellerId));
+export function withoutHiddenSellers<T extends { sellerId: string }>(listings: readonly T[], viewer: HomeViewer): T[] {
+  return listings.filter((listing) => !viewer.hiddenSellers.has(listing.sellerId));
 }
