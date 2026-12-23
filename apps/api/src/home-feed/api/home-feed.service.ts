@@ -517,5 +517,6 @@ function publicLocation(location: StoredLocation | null | undefined): FeedLocati
     governorateName: location?.governorateName ?? null,
     wilayaId: location?.wilayaId ?? null,
     wilayaName: location?.wilayaName ?? null,
+    ...(location?.outsideServiceArea ? { outsideServiceArea: true } : {}),
   };
 }
