@@ -3,7 +3,6 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
-  Logger,
   NotFoundException,
   Optional,
 } from '@nestjs/common';
@@ -36,7 +35,7 @@ import {
   VisibilityViewer,
 } from '../common/public-visibility';
 import { OperatorViewCounterService } from './operator-view-counter.service';
-import { RedisService } from '../redis/redis.service';
+import { OperatorLiveService } from './operator-live.service';
 import { UserBlocksService } from '../moderation/user-blocks.service';
 import { ContentFilterService } from '../moderation/content-filter.service';
 import { SearchService } from '../search/search.service';
@@ -44,8 +43,6 @@ import { operatorsTextWhere, sectionTextWhere } from '../search/search-text';
 
 @Injectable()
 export class OperatorsService {
-  private readonly logger = new Logger(OperatorsService.name);
-
   constructor(
     private readonly geoService: GeoService,
     private readonly prisma: PrismaService,
@@ -53,31 +50,11 @@ export class OperatorsService {
     private readonly sellerContactGate: SellerContactGate,
     private readonly activeListingsLimitService: ActiveListingsLimitService,
     private readonly viewCounterService: OperatorViewCounterService,
-    private readonly redis: RedisService,
+    private readonly operatorLive: OperatorLiveService,
     @Optional() private readonly userBlocks?: UserBlocksService,
     @Optional() private readonly contentFilter?: ContentFilterService,
     @Optional() private readonly search?: SearchService,
   ) {}
-
-  private async resolveOnlineUserIds(userIds: string[]): Promise<Set<string>> {
-    if (userIds.length === 0) return new Set();
-    try {
-      return await this.redis.getOnlineUserIds(userIds);
-    } catch (err) {
-      this.logger.warn(`Failed to batch-check operator presence — defaulting isOnline to false: ${(err as Error).message}`);
-      return new Set();
-    }
-  }
-
-  private async resolveIsUserOnline(userId: string): Promise<boolean> {
-    if (!userId) return false;
-    try {
-      return await this.redis.isUserOnline(userId);
-    } catch (err) {
-      this.logger.warn(`Failed to check operator presence — defaulting isOnline to false: ${(err as Error).message}`);
-      return false;
-    }
-  }
 
   async create(dto: CreateOperatorListingDto, userId: string) {
     const filterCheck = await this.contentFilter?.assertFieldsAllowed({
@@ -235,13 +212,9 @@ export class OperatorsService {
       }),
       this.prisma.operatorListing.count({ where }),
     ]);
-    const distinctUserIds = Array.from(new Set(items.map((item) => item.userId).filter(Boolean)));
-    const onlineUserIds = await this.resolveOnlineUserIds(distinctUserIds);
-    const itemsWithPresence = items.map((item) => ({
-      ...stripModerationFields(item as unknown as Record<string, unknown>),
-      isOnline: onlineUserIds.has(item.userId),
-    }));
-    return { items: itemsWithPresence, meta: { total, page, limit, totalPages: Math.ceil(total / limit) } };
+    const live = await this.operatorLive.read(items.map((item) => item.userId));
+    const itemsWithLive = items.map((item) => ({ ...stripModerationFields(item), ...live.get(item.userId) }));
+    return { items: itemsWithLive, meta: { total, page, limit, totalPages: Math.ceil(total / limit) } };
   }
 
   private textWhere(text: string): Promise<Prisma.OperatorListingWhereInput> {
@@ -271,7 +244,7 @@ export class OperatorsService {
       viewerIp: ip,
     }).catch(() => {});
 
-    const isOnline = await this.resolveIsUserOnline(item.userId);
+    const live = (await this.operatorLive.read([item.userId])).get(item.userId);
 
     let pendingDeletionRequest = null;
     if (viewerId && item.userId === viewerId) {
@@ -282,14 +255,14 @@ export class OperatorsService {
       pendingDeletionRequest = pendingRequest ?? null;
       return {
         ...item,
-        isOnline,
+        ...live,
         pendingDeletionRequest,
       };
     }
 
     return {
       ...stripModerationFieldsIfPublic(item as unknown as Record<string, unknown>, item.userId, viewer),
-      isOnline,
+      ...live,
     };
   }
 

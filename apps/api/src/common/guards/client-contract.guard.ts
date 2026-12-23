@@ -10,6 +10,7 @@ import {
   CLIENT_CONTRACT_UPGRADE_MESSAGE,
   HTTP_STATUS_UPGRADE_REQUIRED,
   getMinClientContract,
+  readClientContract,
 } from '../config/client-contract.config';
 import { REQUIRE_CLIENT_CONTRACT_KEY } from '../decorators/require-client-contract.decorator';
 
@@ -30,16 +31,10 @@ export class ClientContractGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<{
       headers?: Record<string, string | string[] | undefined>;
     }>();
-    const rawHeader = request?.headers?.[CLIENT_CONTRACT_HEADER];
-    const headerValue = Array.isArray(rawHeader) ? rawHeader[0] : rawHeader;
+    const contract = readClientContract(request?.headers?.[CLIENT_CONTRACT_HEADER]);
     const minContract = getMinClientContract();
 
-    const parsed =
-      typeof headerValue === 'string' && /^\d+$/.test(headerValue.trim())
-        ? Number.parseInt(headerValue.trim(), 10)
-        : NaN;
-
-    if (!Number.isFinite(parsed) || parsed < minContract) {
+    if (contract === null || contract < minContract) {
       throw new HttpException(
         {
           statusCode: HTTP_STATUS_UPGRADE_REQUIRED,

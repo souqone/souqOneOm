@@ -5,7 +5,9 @@ import { RedisService } from '../../redis/redis.service';
 import { buildFeedVisibleWhere } from '../feed-visibility';
 import { FEED_ENTITY_CONFIG, FeedEntityType, isFeedEntityType } from '../home-feed.constants';
 import { RankCandidate } from '../ranking/feed-personalization';
-import { SLOT_RULES, STRIP_RULES } from '../ranking/feed-ranking.config';
+import { MODULE_RULES, SLOT_RULES } from '../ranking/feed-ranking.config';
+import { GeoPoint } from '../ranking/feed-slots';
+import { FeedScope, visibleInScope } from './feed-scope';
 
 /**
  * Database reads for the smart home (plan 4.4, P1, P2, G11, G12, G28).
@@ -18,7 +20,13 @@ import { SLOT_RULES, STRIP_RULES } from '../ranking/feed-ranking.config';
  */
 
 export const CANDIDATE_CACHE_TTL_SECONDS = 5 * 60;
-const CACHE_PREFIX = 'home:feed:pool';
+/** The number changes with what the pools hold, so servers of two versions never read each other's. */
+const CACHE_PREFIX = 'home:feed:pool:2';
+/** Viewers in one cell of this many degrees share the services read around them. */
+const NEARBY_CELL_DEGREES = 0.1;
+const KM_PER_DEGREE = 111;
+/** Degrees of longitude shrink to nothing at the poles; the box stops widening before that. */
+const MIN_LONGITUDE_SHRINK = 0.2;
 
 const CANDIDATE_SELECT = {
   entityType: true,
@@ -104,16 +112,12 @@ export class FeedCandidatesRepository {
     return rows.map(fromCached);
   }
 
-  /** Top visible listings by base score, for one section or all, optionally one governorate. */
-  topByScore(section: string | null, governorateId: number | null, take: number): Promise<RankCandidate[]> {
-    const key = `${CACHE_PREFIX}:top:${section ?? 'all'}:${governorateId ?? 'any'}:${take}`;
+  /** Top visible listings by base score, optionally in one governorate. */
+  topByScore(scope: FeedScope, governorateId: number | null, take: number): Promise<RankCandidate[]> {
+    const key = `${CACHE_PREFIX}:top:${scope}:${governorateId ?? 'any'}:${take}`;
     return this.cached(key, async () => {
       const rows = await this.prisma.feedItem.findMany({
-        where: {
-          isVisible: true,
-          ...(section ? { section } : {}),
-          ...(governorateId !== null ? { governorateId } : {}),
-        },
+        where: { ...visibleInScope(scope), ...(governorateId !== null ? { governorateId } : {}) },
         orderBy: [{ baseScore: 'desc' }, { entityType: 'asc' }, { entityId: 'asc' }],
         take,
         select: CANDIDATE_SELECT,
@@ -123,12 +127,12 @@ export class FeedCandidatesRepository {
   }
 
   /** Visible listings published in the last 24 hours, newest first (fresh slot pool). */
-  newest(section: string | null, now: Date, take: number): Promise<RankCandidate[]> {
-    const key = `${CACHE_PREFIX}:new:${section ?? 'all'}:${take}`;
+  newest(scope: FeedScope, now: Date, take: number): Promise<RankCandidate[]> {
+    const key = `${CACHE_PREFIX}:new:${scope}:${take}`;
     const since = new Date(now.getTime() - SLOT_RULES.freshMaxAgeHours * 3_600_000);
     return this.cached(key, async () => {
       const rows = await this.prisma.feedItem.findMany({
-        where: { isVisible: true, publishedAt: { gte: since }, ...(section ? { section } : {}) },
+        where: { ...visibleInScope(scope), publishedAt: { gte: since } },
         orderBy: [{ publishedAt: 'desc' }, { entityId: 'asc' }],
         take,
         select: CANDIDATE_SELECT,
@@ -137,45 +141,39 @@ export class FeedCandidatesRepository {
     });
   }
 
-  /** Services for the "near you" strip: in the viewer's governorate, or around a point. */
-  nearbyServices(
-    governorateId: number | null,
-    point: { latitude: number; longitude: number } | null,
-    take: number,
-  ): Promise<RankCandidate[]> {
-    if (point) {
-      // About one degree of latitude is 111 km; a box a little wider than the radius.
-      const dLat = (STRIP_RULES.nearYouRadiusKm / 111) * 1.1;
-      const dLng = dLat / Math.max(0.2, Math.cos((point.latitude * Math.PI) / 180));
-      const lat = Math.round(point.latitude * 10) / 10;
-      const lng = Math.round(point.longitude * 10) / 10;
-      const key = `${CACHE_PREFIX}:near:${lat}:${lng}:${take}`;
-      return this.cached(key, async () => {
-        const rows = await this.prisma.feedItem.findMany({
-          where: {
-            isVisible: true,
-            section: 'services',
-            latitude: { gte: point.latitude - dLat, lte: point.latitude + dLat },
-            longitude: { gte: point.longitude - dLng, lte: point.longitude + dLng },
-          },
-          orderBy: [{ baseScore: 'desc' }, { entityId: 'asc' }],
-          take,
-          select: CANDIDATE_SELECT,
-        });
-        return rows.map(toCandidate);
+  /**
+   * Visible services in a box that holds everything within the "near you" radius of any viewer in
+   * this one's cell, because the cell shares the read. The caller measures the real distance.
+   */
+  servicesAround(point: GeoPoint): Promise<RankCandidate[]> {
+    const latCell = Math.round(point.latitude / NEARBY_CELL_DEGREES);
+    const lngCell = Math.round(point.longitude / NEARBY_CELL_DEGREES);
+    return this.cached(`${CACHE_PREFIX}:near:${latCell}:${lngCell}`, async () => {
+      const latitude = latCell * NEARBY_CELL_DEGREES;
+      const longitude = lngCell * NEARBY_CELL_DEGREES;
+      const latReach = MODULE_RULES.nearbyRadiusKm / KM_PER_DEGREE + NEARBY_CELL_DEGREES;
+      const lngReach = latReach / Math.max(MIN_LONGITUDE_SHRINK, Math.cos((latitude * Math.PI) / 180));
+      const rows = await this.prisma.feedItem.findMany({
+        where: {
+          ...visibleInScope('services'),
+          latitude: { gte: latitude - latReach, lte: latitude + latReach },
+          longitude: { gte: longitude - lngReach, lte: longitude + lngReach },
+        },
+        orderBy: [{ baseScore: 'desc' }, { entityId: 'asc' }],
+        take: MODULE_RULES.nearbyPool,
+        select: CANDIDATE_SELECT,
       });
-    }
-    if (governorateId === null) return Promise.resolve([]);
-    return this.topByScore('services', governorateId, take);
+      return rows.map(toCandidate);
+    });
   }
 
   /**
    * "Quick picks" pool (plan 4.5): listings with the most favourites and
    * chats in the last 7 days, most first, then by base score.
    */
-  quickPicks(section: string | null, now: Date, take: number): Promise<RankCandidate[]> {
-    const key = `${CACHE_PREFIX}:quick:${section ?? 'all'}:${take}`;
-    const since = new Date(now.getTime() - STRIP_RULES.quickPicksWindowDays * 86_400_000);
+  quickPicks(scope: FeedScope, now: Date, take: number): Promise<RankCandidate[]> {
+    const key = `${CACHE_PREFIX}:quick:${scope}:${take}`;
+    const since = new Date(now.getTime() - MODULE_RULES.quickPicksWindowDays * 86_400_000);
     return this.cached(key, async () => {
       const top = await this.prisma.listingDailyStat.groupBy({
         by: ['entityType', 'entityId'],
@@ -194,8 +192,7 @@ export class FeedCandidatesRepository {
       if (ranked.length === 0) return [];
       const rows = await this.prisma.feedItem.findMany({
         where: {
-          isVisible: true,
-          ...(section ? { section } : {}),
+          ...visibleInScope(scope),
           OR: ranked.map((r) => ({ entityType: r.entityType, entityId: r.entityId })),
         },
         select: CANDIDATE_SELECT,
@@ -219,7 +216,7 @@ export class FeedCandidatesRepository {
    * score descending, then key, read from after the given position.
    */
   async globalAfter(
-    section: string | null,
+    scope: FeedScope,
     after: { score: number; key: string } | null,
     take: number,
   ): Promise<RankCandidate[]> {
@@ -237,7 +234,7 @@ export class FeedCandidatesRepository {
       }
     }
     const rows = await this.prisma.feedItem.findMany({
-      where: { isVisible: true, ...(section ? { section } : {}), ...position },
+      where: { ...visibleInScope(scope), ...position },
       orderBy: [{ baseScore: 'desc' }, { entityType: 'asc' }, { entityId: 'asc' }],
       take,
       select: CANDIDATE_SELECT,

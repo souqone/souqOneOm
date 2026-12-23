@@ -91,11 +91,6 @@ describe('Operator Profile Uniqueness Real PostgreSQL Concurrency (D-222)', () =
       recordView: jest.fn(),
     };
 
-    const mockRedisService = {
-      isUserOnline: jest.fn().mockResolvedValue(false),
-      getOnlineUserIds: jest.fn().mockResolvedValue(new Set()),
-    };
-
     service = new OperatorsService(
       createTypedMock<ConstructorParameters<typeof OperatorsService>[0]>(mockGeoService),
       createTypedMock<PrismaService>(prisma),
@@ -103,7 +98,7 @@ describe('Operator Profile Uniqueness Real PostgreSQL Concurrency (D-222)', () =
       createTypedMock<ConstructorParameters<typeof OperatorsService>[3]>(mockSellerGate),
       createTypedMock<ConstructorParameters<typeof OperatorsService>[4]>(mockLimitService),
       createTypedMock<ConstructorParameters<typeof OperatorsService>[5]>(mockViewCounter),
-      createTypedMock<ConstructorParameters<typeof OperatorsService>[6]>(mockRedisService),
+      createTypedMock<ConstructorParameters<typeof OperatorsService>[6]>({}),
     );
 
     // 5. Seed test user

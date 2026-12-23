@@ -6,7 +6,7 @@
  * request logs it (G29), so the numbers before and after a change can be told
  * apart.
  */
-export const FEED_WEIGHTS_VERSION = '2026-12-13.1';
+export const FEED_WEIGHTS_VERSION = '2026-12-23.1';
 
 /** final = base x (1 + section + sub + price band) x proximity, capped (plan 4.2). */
 export const PERSONALIZATION_WEIGHTS = {
@@ -52,18 +52,21 @@ export const SLOT_RULES = {
   largeMinQuality: 0.6,
 } as const;
 
-/** Strips on the first page (plan 4.5, contract section 4). */
-export const STRIP_RULES = {
-  /** "Near you" goes after this many rows. */
-  nearYouAfterRow: 2,
-  /** "Quick picks" goes after this many rows. */
-  quickPicksAfterRow: 5,
-  nearYouSize: 10,
+/** The parts of the home above the list (plan 4.5, contract section 4). */
+export const MODULE_RULES = {
+  /** Most cards in one module. */
+  size: 10,
   // Contract section 12: 25 km to start, to be tuned from real numbers.
-  nearYouRadiusKm: 25,
-  quickPicksSize: 10,
+  nearbyRadiusKm: 25,
+  /** Services read around the viewer before the nearest are picked. */
+  nearbyPool: 200,
+  quickPicksPool: 30,
   quickPicksMaxPerSeller: 2,
   quickPicksWindowDays: 7,
+  /** With too little engagement, quick picks are filled with the best ads younger than this. */
+  quickPicksFillMaxAgeDays: 14,
+  /** Best operators whose presence is counted. */
+  operatorsPool: 100,
 } as const;
 
 /**
