@@ -36,7 +36,7 @@ export class FeedCardsService {
     for (const ref of refs) {
       const key = refKey(ref);
       const row = stored.get(key);
-      if (row && visibleNow.has(key) && !viewer.blocked.has(row.sellerId)) cards.set(key, { ref, ...row });
+      if (row && visibleNow.has(key) && !viewer.hiddenSellers.has(row.sellerId)) cards.set(key, { ref, ...row });
     }
     return cards;
   }

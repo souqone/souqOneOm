@@ -36,7 +36,7 @@ const GUEST: HomeViewer = {
   userId: null,
   session: { kind: 'anonymous' },
   subject: null,
-  blocked: new Set(),
+  hiddenSellers: new Set(),
   legacy: false,
 };
 const KM_PER_DEGREE_OF_LATITUDE = 111.195;
@@ -44,6 +44,7 @@ const KM_PER_DEGREE_OF_LATITUDE = 111.195;
 describe('home modules on real PostgreSQL', () => {
   let prisma: PrismaService;
   let modules: FeedModulesService;
+  let repo: FeedCandidatesRepository;
   let online: Set<string>;
 
   beforeAll(async () => {
@@ -75,7 +76,7 @@ describe('home modules on real PostgreSQL', () => {
       set: async () => undefined,
       getOnlineUserIds: async (ids) => new Set(ids.filter((id) => online.has(id))),
     });
-    const repo = new FeedCandidatesRepository(prisma, redis);
+    repo = new FeedCandidatesRepository(prisma, redis);
     const operatorLive = new OperatorLiveService(prisma, redis);
     modules = new FeedModulesService(repo, new FeedCardsService(repo, operatorLive), operatorLive);
   });
@@ -118,6 +119,26 @@ describe('home modules on real PostgreSQL', () => {
     });
     const picked = await pick(viewer);
     expect(picked?.nearbyServices.map((c) => c.entityId).sort()).toEqual(['services-1', 'services-2']);
+  });
+
+  it('reads the whole page of the home without Redis from sellers the viewer may see', async () => {
+    const at = { latitude: 23.55, longitude: 58.4 };
+    const adOf = (sellerId: string, n: number, baseScore: number) => ({ ...serviceNorthOf(at, n, 1, baseScore), sellerId });
+    await prisma.feedItem.createMany({
+      data: [
+        ...several(3, (n) => adOf('the-viewer', n, 0.9)),
+        ...several(3, (n) => adOf('someone-blocked', 10 + n, 0.8)),
+        ...several(4, (n) => adOf('someone-else', 20 + n, 0.7 - n / 100)),
+      ],
+    });
+    const hidden = new Set(['the-viewer', 'someone-blocked']);
+    const idsAfter = async (after: { score: number; key: string } | null, hiddenSellers: ReadonlySet<string>) =>
+      (await repo.globalAfter('ads', after, 3, hiddenSellers)).map((c) => c.entityId);
+
+    expect(await idsAfter(null, new Set())).toEqual(several(3, (n) => `services-${n}`));
+    expect(await idsAfter(null, hidden)).toEqual(['services-21', 'services-22', 'services-23']);
+    const last = (await repo.globalAfter('ads', null, 3, hidden))[2];
+    expect(await idsAfter({ score: last.baseScore, key: last.key }, hidden)).toEqual(['services-24']);
   });
 
   it('shows only operators who are available for work, with their owner’s rating and presence', async () => {

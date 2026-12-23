@@ -29,7 +29,7 @@ import { FeedInterestsService } from './feed-interests.service';
 import { FeedLocationService, ResolvedLocation } from './feed-location.service';
 import { FeedModulesService, PickedModules } from './feed-modules.service';
 import { feedScopeOf } from './feed-scope';
-import { HomeViewer, withoutBlocked } from './feed-viewer';
+import { HomeViewer, withoutHiddenSellers } from './feed-viewer';
 import { HomeFeedQueryDto } from './home-feed-query.dto';
 import {
   FeedCardItem,
@@ -97,8 +97,8 @@ const MAX_READ_ROUNDS = 4;
  * keep about 300 of them in a Redis session, and serve the page from the
  * session. Next pages: read on from the session by offset; when it runs out,
  * add the next batch without anything already shown (G20). Every page is
- * checked again against the listing tables (G12) and the viewer's blocks
- * (G11) before it is sent. If Redis is down the page comes from the global
+ * checked again against the listing tables (G12) and the sellers hidden
+ * from the viewer (G11) before it is sent. If Redis is down the page comes from the global
  * order with a keyset cursor, so the home never fails because of the session
  * or personalization (plan 4.6).
  */
@@ -182,12 +182,12 @@ export class HomeFeedService {
     const { legacy } = req;
     if (req.userId) {
       // G11: no fallback here; showing a blocked seller is worse than a failed page.
-      const blocked = new Set((await this.userBlocks?.getBlockedIdsByBlocker(req.userId)) ?? []);
+      const blocked = (await this.userBlocks?.getBlockedIdsByBlocker(req.userId)) ?? [];
       return {
         userId: req.userId,
         session: { kind: 'user', id: req.userId },
         subject: { type: FeedSubjectType.USER, id: req.userId },
-        blocked,
+        hiddenSellers: new Set([...blocked, req.userId]),
         legacy,
       };
     }
@@ -196,11 +196,11 @@ export class HomeFeedService {
         userId: null,
         session: { kind: 'device', id: req.deviceId },
         subject: { type: FeedSubjectType.DEVICE, id: req.deviceId },
-        blocked: new Set(),
+        hiddenSellers: new Set(),
         legacy,
       };
     }
-    return { userId: null, session: { kind: 'anonymous' }, subject: null, blocked: new Set(), legacy };
+    return { userId: null, session: { kind: 'anonymous' }, subject: null, hiddenSellers: new Set(), legacy };
   }
 
   // ── ranking ──
@@ -223,7 +223,7 @@ export class HomeFeedService {
     viewer: HomeViewer,
     now: Date,
   ): Promise<ScoredCandidate[]> {
-    const merged = withoutBlocked(mergeCandidatePools(pools), viewer);
+    const merged = withoutHiddenSellers(mergeCandidatePools(pools), viewer);
     const eligible = await this.withFreshEligibility(merged, now);
     return scoreCandidates(eligible, profile, location);
   }
@@ -238,7 +238,9 @@ export class HomeFeedService {
     const scope = feedScopeOf(section, viewer.legacy);
     const globalTake = previous ? exclude.size + CANDIDATE_POOLS.topGlobal : CANDIDATE_POOLS.topGlobal;
     const pools: Array<Promise<RankCandidate[]>> = [
-      previous ? this.repo.globalAfter(scope, null, globalTake) : this.repo.topByScore(scope, null, globalTake),
+      previous
+        ? this.repo.globalAfter(scope, null, globalTake, viewer.hiddenSellers)
+        : this.repo.topByScore(scope, null, globalTake),
       this.repo.newest(scope, now, CANDIDATE_POOLS.newest),
     ];
     if (location.governorateId !== null) {
@@ -455,7 +457,7 @@ export class HomeFeedService {
         : null;
     const moduleKeys = listKeysOf(picked);
     const want = limit + LOOKAHEAD + moduleKeys.size;
-    const rows = await this.repo.globalAfter(feedScopeOf(section, viewer.legacy), after, want);
+    const rows = await this.repo.globalAfter(feedScopeOf(section, viewer.legacy), after, want, viewer.hiddenSellers);
     const collected = await this.smallCards(rows, moduleKeys, viewer);
     const noMore = rows.length < want && collected.length <= limit;
     const take = collected.slice(0, limit);

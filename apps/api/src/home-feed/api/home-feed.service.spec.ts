@@ -172,12 +172,76 @@ describe('HomeFeedService', () => {
     for (const page of [first, next, withoutSession]) expect(page.location.outsideServiceArea).toBe(true);
   });
 
-  it('marks isOwn and isFavorite for the signed-in viewer', async () => {
+  it('marks the favourites of the signed-in viewer', async () => {
     const { home } = homeWorld(cars(12), { favorites: ['cars-3'] });
     const page = await home({ userId: 's1', query: { section: 'cars', limit: 12 } });
-    const marked = (field: 'isOwn' | 'isFavorite') => idsOf(page.items.filter((item) => item.card[field] === true));
-    expect(marked('isOwn')).toEqual(['cars-1']);
-    expect(marked('isFavorite')).toEqual(['cars-3']);
+    expect(idsOf(page.items.filter((item) => item.card.isFavorite === true))).toEqual(['cars-3']);
+  });
+
+  describe('for someone who has ads of their own', () => {
+    const OWNER = 'owner-1';
+    /** The home with the first ad of every section theirs, busy ones and a connected operator among them. */
+    const withOwnAds = () => {
+      const ads = homeAds().map((ad) =>
+        ad.candidate.entityId.endsWith('-1') ? { ...ad, candidate: { ...ad.candidate, sellerId: OWNER } } : ad,
+      );
+      return homeWorld(ads, {
+        engaged: ['cars-1', 'cars-3'],
+        live: { [OWNER]: { isOnline: true, averageRating: 4.8, reviewCount: 12 } },
+      });
+    };
+    const isTheirs = (id: string) => id.endsWith('-1');
+    const everyIdOf = (pages: readonly HomeFeedResponse[]) => [
+      ...listIds(pages),
+      ...Object.values(moduleIds(pages[0].modules)).flat(),
+    ];
+
+    it.each([['with a session', true], ['when Redis is down', false]])(
+      'shows none of them to their owner and all of them to everyone else, %s',
+      async (_when, hasSessions) => {
+        const { home, store } = withOwnAds();
+        store.available = hasSessions;
+        const read = async (userId: string | null) => everyIdOf(await allPages(home, { userId, query: { limit: 10 } }));
+        const theirs = ['buses-1', 'cars-1', 'equipment-1', 'operators-1', 'parts-1', 'services-1'];
+
+        expect((await read(OWNER)).filter(isTheirs)).toEqual([]);
+        expect([...new Set((await read('viewer-1')).filter(isTheirs))].sort()).toEqual(theirs);
+        expect([...new Set((await read(null)).filter(isTheirs))].sort()).toEqual(theirs);
+      },
+    );
+
+    it('does not count the owner among the operators connected now', async () => {
+      const { home } = withOwnAds();
+      expect((await home({ userId: OWNER })).modules?.operatorsOnline).toBe(0);
+      expect((await home()).modules?.operatorsOnline).toBe(1);
+    });
+
+    it('leaves them out of one section, and out of the home of an app on the old contract', async () => {
+      const { home, legacyHome } = withOwnAds();
+      expect(idsOf((await home({ userId: OWNER, query: { section: 'operators' } })).items)).toEqual(['operators-2', 'operators-3']);
+      const oldHomeOf = async (userId: string) => JSON.stringify((await legacyHome({ userId })).items);
+      const theirId = /"id":"[a-z]+-1"/;
+      expect(await oldHomeOf('viewer-1')).toMatch(theirId);
+      expect(await oldHomeOf(OWNER)).not.toMatch(theirId);
+    });
+
+    it('leaves them out of a session made before the rule', async () => {
+      const { home, store } = withOwnAds();
+      const first = await home({ userId: OWNER, query: { limit: 10 } });
+      store.sessions.get(first.sessionId ?? '')?.entries.splice(10, 0, { key: `${ENTITY_TYPES.LISTING}:cars-1`, layout: 'large' });
+      const next = await home({ userId: OWNER, query: { cursor: first.nextCursor ?? undefined, limit: 10 } });
+      expect(next.items).toHaveLength(10);
+      expect(idsOf(next.items)).not.toContain('cars-1');
+    });
+
+    it('still fills the page when Redis is down and the best ads are all theirs', async () => {
+      const best = several(40, (n) => feedAd(ENTITY_TYPES.LISTING, n, { sellerId: OWNER, baseScore: 0.9 }));
+      const others = several(30, (n) => feedAd(ENTITY_TYPES.BUS_LISTING, n, { baseScore: 0.5 - n / 1000 }));
+      const { home, store } = homeWorld([...best, ...others]);
+      store.available = false;
+      const page = await home({ userId: OWNER, query: { limit: 10 } });
+      expect(page.items).toHaveLength(10);
+    });
   });
 
   it('gives a guest no favourites and a device session nobody else can read', async () => {
