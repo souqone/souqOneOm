@@ -7,7 +7,7 @@
 import { Logger } from '@nestjs/common';
 import { SearchReindexService } from './search-reindex.service';
 
-export interface ReindexContext {
+interface ReindexContext {
   get(token: typeof SearchReindexService): Pick<SearchReindexService, 'reindex'>;
   close(): Promise<void>;
 }

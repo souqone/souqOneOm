@@ -15,8 +15,6 @@ import {
 import {
   arrangeFeed,
   ArrangedCard,
-  FeedStrip,
-  insertStrips,
   isFresh,
   pickNearYou,
   pickQuickPicks,
@@ -375,31 +373,5 @@ describe('home feed strips (plan 4.5)', () => {
       pickNearYou([inGov, other], { latitude: 26.18, longitude: 56.25, governorateId: 3 }).map((c) => c.entityId),
     ).toEqual(['g']);
     expect(pickNearYou([inGov], { latitude: null, longitude: null, governorateId: null })).toEqual([]);
-  });
-
-  function cardsOf(layouts: Array<'large' | 'small'>): ArrangedCard[] {
-    return layouts.map((layout) => ({ candidate: scored(), layout }));
-  }
-  const strip = (type: FeedStrip['type']): FeedStrip => ({ type, cards: [scored()] });
-
-  it('puts near you after the second row and quick picks after the fifth', () => {
-    // rows: L | s s | s s | L | s s | s s
-    const cards = cardsOf(['large', 'small', 'small', 'small', 'small', 'large', 'small', 'small', 'small', 'small']);
-    const out = insertStrips(cards, { nearYou: strip('near_you'), quickPicks: strip('quick_picks') });
-    const at = (t: string) => out.findIndex((e) => e.kind === 'strip' && e.strip.type === t);
-    expect(at('near_you')).toBe(3);
-    expect(at('quick_picks')).toBe(9);
-    expect(out).toHaveLength(12);
-  });
-
-  it('never splits a pair of small cards and leaves empty strips out', () => {
-    const cards = cardsOf(['small', 'small', 'small', 'small', 'small', 'small']);
-    const out = insertStrips(cards, { nearYou: strip('near_you'), quickPicks: { type: 'quick_picks', cards: [] } });
-    expect(out.map((e) => e.kind)).toEqual(['card', 'card', 'card', 'card', 'strip', 'card', 'card']);
-  });
-
-  it('puts a strip at the end when the page is shorter', () => {
-    const out = insertStrips(cardsOf(['large']), { nearYou: null, quickPicks: strip('quick_picks') });
-    expect(out.map((e) => e.kind)).toEqual(['card', 'strip']);
   });
 });

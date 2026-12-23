@@ -2,10 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { RedisService } from '../redis/redis.service';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  BaseRedisViewCounterService,
-  RecordViewParams,
-} from '../common/services/base-view-counter.service';
+import { BaseRedisViewCounterService } from '../common/services/base-view-counter.service';
 
 export const OPERATOR_VIEW_LOCK_KEY = 'lock:operator-view-flush';
 export const OPERATOR_VIEW_LOCK_TTL_SECONDS = 55; // Under 1 minute
@@ -14,8 +11,6 @@ export const OPERATOR_VIEW_COUNT_PREFIX = 'viewcount:operator:';
 export const OPERATOR_VIEW_DEDUPE_PREFIX = 'view:operator:';
 export const OPERATOR_VIEW_COOLDOWN_SECONDS = 3600; // 1 hour
 export const OPERATOR_VIEW_FLUSH_BATCH_CAP = 500;
-
-export type RecordOperatorViewParams = RecordViewParams;
 
 @Injectable()
 export class OperatorViewCounterService extends BaseRedisViewCounterService {

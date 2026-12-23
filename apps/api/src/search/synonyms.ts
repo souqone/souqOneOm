@@ -3,7 +3,7 @@
  * terms and abbreviations. The names themselves come from the catalog (buildSynonymsMap).
  * Format: each key maps to an array of equivalent terms.
  */
-export const BRAND_SYNONYMS: Record<string, string[]> = {
+const BRAND_SYNONYMS: Record<string, string[]> = {
   // ── Popular Brands ──
   'Toyota': ['تويوتا', 'toyota'],
   'Nissan': ['نيسان', 'nissan'],
@@ -65,7 +65,7 @@ export const BRAND_SYNONYMS: Record<string, string[]> = {
 /**
  * Common search term synonyms (non-brand).
  */
-export const GENERAL_SYNONYMS: Record<string, string[]> = {
+const GENERAL_SYNONYMS: Record<string, string[]> = {
   // Listing types
   'بيع': ['للبيع', 'sale', 'sell'],
   'إيجار': ['ايجار', 'تأجير', 'rent', 'rental'],
