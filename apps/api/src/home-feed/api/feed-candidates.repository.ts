@@ -21,7 +21,7 @@ import { FeedScope, visibleInScope } from './feed-scope';
 
 export const CANDIDATE_CACHE_TTL_SECONDS = 5 * 60;
 /** The number changes with what the pools hold, so servers of two versions never read each other's. */
-const CACHE_PREFIX = 'home:feed:pool:2';
+export const CANDIDATE_CACHE_PREFIX = 'home:feed:pool:2';
 /** Viewers in one cell of this many degrees share the services read around them. */
 const NEARBY_CELL_DEGREES = 0.1;
 const KM_PER_DEGREE = 111;
@@ -110,7 +110,7 @@ export class FeedCandidatesRepository {
 
   /** Top visible listings by base score, optionally in one governorate. */
   topByScore(scope: FeedScope, governorateId: number | null, take: number): Promise<RankCandidate[]> {
-    const key = `${CACHE_PREFIX}:top:${scope}:${governorateId ?? 'any'}:${take}`;
+    const key = `${CANDIDATE_CACHE_PREFIX}:top:${scope}:${governorateId ?? 'any'}:${take}`;
     return this.cached(key, async () => {
       const rows = await this.prisma.feedItem.findMany({
         where: { ...visibleInScope(scope), ...(governorateId !== null ? { governorateId } : {}) },
@@ -124,7 +124,7 @@ export class FeedCandidatesRepository {
 
   /** Visible listings published in the last 24 hours, newest first (fresh slot pool). */
   newest(scope: FeedScope, now: Date, take: number): Promise<RankCandidate[]> {
-    const key = `${CACHE_PREFIX}:new:${scope}:${take}`;
+    const key = `${CANDIDATE_CACHE_PREFIX}:new:${scope}:${take}`;
     const since = new Date(now.getTime() - SLOT_RULES.freshMaxAgeHours * 3_600_000);
     return this.cached(key, async () => {
       const rows = await this.prisma.feedItem.findMany({
@@ -144,7 +144,7 @@ export class FeedCandidatesRepository {
   servicesAround(point: GeoPoint): Promise<RankCandidate[]> {
     const latCell = Math.round(point.latitude / NEARBY_CELL_DEGREES);
     const lngCell = Math.round(point.longitude / NEARBY_CELL_DEGREES);
-    return this.cached(`${CACHE_PREFIX}:near:${latCell}:${lngCell}`, async () => {
+    return this.cached(`${CANDIDATE_CACHE_PREFIX}:near:${latCell}:${lngCell}`, async () => {
       const latitude = latCell * NEARBY_CELL_DEGREES;
       const longitude = lngCell * NEARBY_CELL_DEGREES;
       const latReach = MODULE_RULES.nearbyRadiusKm / KM_PER_DEGREE + NEARBY_CELL_DEGREES;
@@ -168,7 +168,7 @@ export class FeedCandidatesRepository {
    * chats in the last 7 days, most first, then by base score.
    */
   quickPicks(scope: FeedScope, now: Date, take: number): Promise<RankCandidate[]> {
-    const key = `${CACHE_PREFIX}:quick:${scope}:${take}`;
+    const key = `${CANDIDATE_CACHE_PREFIX}:quick:${scope}:${take}`;
     const since = new Date(now.getTime() - MODULE_RULES.quickPicksWindowDays * 86_400_000);
     return this.cached(key, async () => {
       const top = await this.prisma.listingDailyStat.groupBy({
