@@ -6,9 +6,9 @@ import { RedisService } from '../redis/redis.service';
 
 export const FEED_RETENTION_LOCK_KEY = 'lock:home-feed-retention';
 export const FEED_RETENTION_LOCK_TTL_SECONDS = 30 * 60;
-/** G17: listing_daily_stats rows are kept 180 days. */
+/** For listing_daily_stats rows. */
 export const DAILY_STATS_RETENTION_DAYS = 180;
-/** Plan 3.4: user_search_events rows are kept 90 days. */
+/** For user_search_events rows. */
 export const SEARCH_EVENTS_RETENTION_DAYS = 90;
 /**
  * Privacy policy: an interest profile that hasn't been updated for 180 days is

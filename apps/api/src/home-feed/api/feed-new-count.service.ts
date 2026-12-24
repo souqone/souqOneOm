@@ -3,11 +3,11 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../../redis/redis.service';
 import { FeedScope, visibleInScope } from './feed-scope';
 
-/** Most the app shows; above this it writes "+99" (contract section 6). */
+/** Most the app shows; above this it writes "+99". */
 export const NEW_COUNT_MAX = 99;
 /** The app may not ask about anything older than this. */
 export const NEW_COUNT_MAX_AGE_MS = 24 * 3_600_000;
-/** P2 / G22: one shared list per section, for 30 seconds. */
+/** One shared list per section, for 30 seconds. */
 export const NEW_COUNT_CACHE_TTL_SECONDS = 30;
 /**
  * Rows kept per section: room for 99 plus the viewer's own listings. A
@@ -37,7 +37,7 @@ export interface NewCountResponse {
 }
 
 /**
- * "New listings since you opened the home" (contract section 6, G22).
+ * "New listings since you opened the home".
  *
  * Each section keeps one list of its newest visible feed rows from the last
  * 24 hours, shared by everyone for 30 seconds, so the poll every minute from

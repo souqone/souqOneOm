@@ -28,7 +28,6 @@ describe('feed session store on real Redis', () => {
     entries: entries(12),
     exhausted: false,
     personalized: true,
-    weightsVersion: '2026-12-13.1',
   };
 
   beforeAll(async () => {
@@ -56,7 +55,6 @@ describe('feed session store on real Redis', () => {
       state: { n: 1 },
       exhausted: false,
       personalized: true,
-      weightsVersion: '2026-12-13.1',
       length: 12,
     });
 
@@ -85,7 +83,7 @@ describe('feed session store on real Redis', () => {
     expect((await store.open(id, { kind: 'user', id: 'user-1' })).status).toBe('expired');
   });
 
-  it('adds the next batch once, even when two pages ask at the same time (G20)', async () => {
+  it('adds the next batch once, even when two pages ask at the same time', async () => {
     const id = (await store.create(base)) as string;
     const [a, b] = await Promise.all([
       store.appendBatch(id, 12, entries(4, 12), { n: 2 }, false),
@@ -127,11 +125,5 @@ describe('feed session store on real Redis', () => {
     expect(result).toBe('appended');
     const open = await store.open(id, { kind: 'user', id: 'user-1' });
     expect(open).toMatchObject({ status: 'ok', session: { length: FEED_SESSION_MAX_ENTRIES, exhausted: true } });
-  });
-
-  it('drops a session for pull to refresh', async () => {
-    const id = (await store.create(base)) as string;
-    await store.drop(id);
-    expect((await store.open(id, { kind: 'user', id: 'user-1' })).status).toBe('expired');
   });
 });

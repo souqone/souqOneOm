@@ -5,7 +5,7 @@ import { FEED_CURSOR_MAX_LENGTH, FeedTab, isFeedTab } from './feed-session.const
  *
  * Two kinds:
  * - "s" (session): a session id plus the offset of the next card in it.
- * - "g" (global): used only when Redis is down (plan 4.6). It is a keyset
+ * - "g" (global): used only when Redis is down. It is a keyset
  *   position in the global order (baseScore desc, key asc), so pages still
  *   move forward without a session. Duplicates are possible in this mode if
  *   scores change mid-scroll; that is the accepted cost of Redis being down.

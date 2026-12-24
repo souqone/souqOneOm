@@ -22,7 +22,7 @@ import {
 export const FEED_SCORE_LOCK_KEY = 'lock:home-feed-score';
 /** Shorter than the 15-minute schedule, so a crashed run never blocks the next one. */
 export const FEED_SCORE_LOCK_TTL_SECONDS = 14 * 60;
-/** Rows read and written per round trip (plan: one update per 500 listings). */
+/** Rows read and written per round trip. */
 export const FEED_SCORE_BATCH_SIZE = 500;
 /** Window for the daily stats used by popularity. */
 export const POPULARITY_WINDOW_DAYS = 30;
@@ -68,8 +68,7 @@ type ViewCountDelegate = {
 };
 
 /**
- * Re-scores every visible feed row every 15 minutes (plan 3.2, G18, G23):
- * freshness decays, and trust, popularity and penalties come from tables
+ * Re-scores every visible feed row every 15 minutes: freshness decays, and trust, popularity and penalties come from tables
  * that send no outbox event (reviews, verification, favorites, chats,
  * reports, seller reply stats). The projection worker keeps the stored
  * trust/popularity/penalties; this job is what changes them.
@@ -271,7 +270,7 @@ export class FeedScoreService {
   /**
    * Sellers with a chat that someone else started, whose newest message is
    * from the other side and older than NO_REPLY_AFTER_HOURS (within the last
-   * NO_REPLY_LOOKBACK_DAYS). Plan: "البايع مردش 72 ساعة".
+   * NO_REPLY_LOOKBACK_DAYS).
    */
   async findNoReplySellers(sellerIds: string[], now: Date): Promise<Set<string>> {
     if (sellerIds.length === 0) return new Set();

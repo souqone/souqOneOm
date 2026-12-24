@@ -6,7 +6,7 @@ import { FeedSubject, FeedInterestsService } from '../api/feed-interests.service
 import { INTEREST_HALF_LIFE_DAYS } from '../ranking/feed-ranking.config';
 import { INTEREST_DIMENSIONS, priceBandKey } from '../ranking/feed-personalization';
 
-/** Plan 4.3: how much each action adds to an interest. */
+/** How much each action adds to an interest. */
 export const INTEREST_WEIGHTS = {
   search: 3,
   filter_apply: 2,
@@ -20,7 +20,7 @@ export const INTEREST_WEIGHTS = {
 export const INTEREST_MAX_WEIGHT = 200;
 const MAX_KEY_LENGTH = 100;
 
-/** Contract section 7: the only filter keys kept (section, brand, model, type, price, governorate, wilaya, condition). */
+/** The only filter keys kept (section, brand, model, type, price, governorate, wilaya, condition). */
 export const KNOWN_FILTER_KEYS = [
   'section',
   'make',
@@ -88,7 +88,7 @@ export function listingInterests(facts: ListingFacts, weight: number): InterestD
   return out;
 }
 
-/** G24: phone numbers and emails never reach the search history. */
+/** Phone numbers and emails never reach the search history. */
 export function cleanSearchQuery(query: string | undefined | null): string | null {
   if (!query) return null;
   const cleaned = query
@@ -101,7 +101,7 @@ export function cleanSearchQuery(query: string | undefined | null): string | nul
   return cleaned || null;
 }
 
-/** Contract section 7: unknown filter keys are dropped; values must be short text or numbers. */
+/** Unknown filter keys are dropped; values must be short text or numbers. */
 export function cleanFilters(filters: unknown): Record<string, string | number> | null {
   if (!filters || typeof filters !== 'object' || Array.isArray(filters)) return null;
   const out: Record<string, string | number> = {};
@@ -160,10 +160,10 @@ export interface SearchRecord {
 }
 
 /**
- * Writes interests and search history for one viewer (plan 4.3). The weight
+ * Writes interests and search history for one viewer. The weight
  * stored is the decayed old weight plus the new one, stamped now, so reading
  * it back with the 14-day half-life gives the right value. Nothing is written
- * when the viewer has personalization off (contract section 7).
+ * when the viewer has personalization off.
  */
 @Injectable()
 export class FeedInterestsWriter {

@@ -125,7 +125,6 @@ describe('home feed session encoding', () => {
         entries: [],
         exhausted: true,
         personalized: false,
-        weightsVersion: 'v',
       }),
     ).toBeNull();
     expect(await store.readEntries('abc', 0, 10)).toBeNull();

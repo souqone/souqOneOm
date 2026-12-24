@@ -1,5 +1,5 @@
 /**
- * Real PostgreSQL check of the shared home feed personal data delete (G10).
+ * Real PostgreSQL check of the shared home feed personal data delete.
  * Runs with npm run test:db against a local PostgreSQL,
  * like the other *.db.spec.ts files. It creates and drops its own database.
  */

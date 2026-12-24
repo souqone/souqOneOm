@@ -15,8 +15,8 @@ export const STAT_METRICS = ['impressions', 'detailOpens', 'favorites', 'chats']
 export type StatMetric = (typeof STAT_METRICS)[number];
 
 /**
- * Counts are kept in half units, so G2's "new or unconfirmed account counts
- * half" stays exact: a full count adds 2, a half count adds 1, and the flush
+ * Counts are kept in half units, so a new or unconfirmed account counting
+ * half stays exact: a full count adds 2, a half count adds 1, and the flush
  * writes whole numbers and keeps an odd half for later.
  */
 export const FULL_UNITS = 2;
@@ -103,7 +103,7 @@ export function splitBuffer(hash: Record<string, string>): {
 }
 
 /**
- * Home plan 3.3: impressions, detail opens, favourites and chats are counted
+ * Impressions, detail opens, favourites and chats are counted
  * in Redis and written to listing_daily_stats once a minute, like the listing
  * view counter. Recording never fails the request that caused it.
  */

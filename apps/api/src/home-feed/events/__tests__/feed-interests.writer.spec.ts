@@ -7,7 +7,7 @@ import {
 } from '../feed-interests.writer';
 
 describe('home interests helpers', () => {
-  it('takes phones and emails out of a search (G24)', () => {
+  it('takes phones and emails out of a search', () => {
     expect(cleanSearchQuery('كامري 2020 اتصل 9123 4567')).toBe('كامري 2020 اتصل');
     expect(cleanSearchQuery('+968 9123-4567 hilux')).toBe('hilux');
     expect(cleanSearchQuery('٩١٢٣٤٥٦٧ لاندكروزر')).toBe('لاندكروزر');

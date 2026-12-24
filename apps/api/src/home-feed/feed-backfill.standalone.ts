@@ -1,5 +1,5 @@
 /**
- * One-time home feed fill (plan 3.2, G19). Run it after the projection worker
+ * One-time home feed fill. Run it after the projection worker
  * is live, so a listing that changes during the fill is caught by its own
  * outbox event; the run is safe to repeat.
  *
@@ -28,6 +28,7 @@ import {
   FeedEntityType,
   isFeedEntityType,
 } from './home-feed.constants';
+import { listingIdPages } from './listing-id-pages';
 
 export const BACKFILL_PAGE_SIZE = 500;
 /** Listings projected at the same time; low, to stay gentle on the production database. */
@@ -53,15 +54,6 @@ export interface BackfillResult {
   scored?: number;
   duplicates?: number;
 }
-
-type IdPageDelegate = {
-  findMany(args: {
-    where: Record<string, unknown>;
-    select: { id: true };
-    orderBy: { id: 'asc' };
-    take: number;
-  }): Promise<{ id: string }[]>;
-};
 
 export function parseBackfillArgs(argv: string[]): BackfillOptions {
   const dryRun = argv.includes('--dry-run');
@@ -91,9 +83,7 @@ export async function runFeedBackfill(
   const result: BackfillResult = { types: [] };
 
   for (const entityType of options.types) {
-    const config = FEED_ENTITY_CONFIG[entityType];
-    const delegate = prisma[config.delegate] as unknown as IdPageDelegate;
-    const where = buildVisibleWhere(config.index);
+    const where = buildVisibleWhere(FEED_ENTITY_CONFIG[entityType].index);
     const entry: BackfillTypeResult = {
       entityType,
       visible: 0,
@@ -102,26 +92,19 @@ export async function runFeedBackfill(
       removed: 0,
       failed: 0,
     };
-    let cursor: string | undefined;
-    for (;;) {
-      const page = await delegate.findMany({
-        where: cursor ? { AND: [where, { id: { gt: cursor } }] } : where,
-        select: { id: true },
-        orderBy: { id: 'asc' },
-        take: BACKFILL_PAGE_SIZE,
-      });
+    for await (const page of listingIdPages(prisma, entityType, where, BACKFILL_PAGE_SIZE)) {
       entry.visible += page.length;
       if (!options.dryRun) {
         for (let i = 0; i < page.length; i += BACKFILL_CONCURRENCY) {
           const chunk = page.slice(i, i + BACKFILL_CONCURRENCY);
           const outcomes = await Promise.allSettled(
-            chunk.map((row) => projection.project(entityType, row.id)),
+            chunk.map((id) => projection.project(entityType, id)),
           );
           outcomes.forEach((o, j) => {
             if (o.status === 'rejected') {
               entry.failed += 1;
               logger.warn(
-                `FEED_BACKFILL_FAILED entityType=${entityType} entityId=${chunk[j].id} ${String(o.reason)}`,
+                `FEED_BACKFILL_FAILED entityType=${entityType} entityId=${chunk[j]} ${String(o.reason)}`,
               );
             } else if (o.value === 'upserted-visible') entry.upsertedVisible += 1;
             else if (o.value === 'upserted-hidden') entry.upsertedHidden += 1;
@@ -129,8 +112,6 @@ export async function runFeedBackfill(
           });
         }
       }
-      if (page.length < BACKFILL_PAGE_SIZE) break;
-      cursor = page[page.length - 1].id;
     }
     logger.log(`FEED_BACKFILL_TYPE ${JSON.stringify(entry)}`);
     result.types.push(entry);

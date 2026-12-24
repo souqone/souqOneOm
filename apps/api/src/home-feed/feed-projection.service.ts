@@ -28,10 +28,10 @@ const finite = (v: unknown): number | null =>
   typeof v === 'number' && Number.isFinite(v) ? v : null;
 
 /**
- * Writes one listing into feed_items from the listing's current database row (G19):
+ * Writes one listing into feed_items from the listing's current database row:
  * the job carries only the entity id, so an old event can never write old data
- * over newer data. Visibility follows the search policy (D-452) including the
- * owner's account status (G8). A listing that no longer exists is removed.
+ * over newer data. Visibility follows the search policy including the
+ * owner's account status. A listing that no longer exists is removed.
  *
  * Trust, popularity and penalties belong to the score cron; this keeps the
  * values already stored (or the defaults for a new row) and recomputes the base

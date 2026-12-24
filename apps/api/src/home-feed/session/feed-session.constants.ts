@@ -1,12 +1,11 @@
 /**
- * Smart home feed session (plan 4.4 "النسخة الثابتة", contract R6, G20).
+ * Smart home feed session.
  *
  * A session is a fixed, ordered list of card keys for one viewer and one
  * tab. Pages are read from it by offset, so a re-score while the user
  * scrolls can never repeat or skip a listing.
  */
 
-/** How many cards one batch holds (about 300, plan 4.4). */
 export const FEED_SESSION_BATCH_SIZE = 300;
 
 /** A session lives 30 minutes from its last use (contract: 410 after 30 idle minutes). */

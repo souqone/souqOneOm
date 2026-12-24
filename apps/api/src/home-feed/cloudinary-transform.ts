@@ -1,5 +1,5 @@
 /**
- * Adds a Cloudinary delivery transformation to an image URL (G4).
+ * Adds a Cloudinary delivery transformation to an image URL.
  *
  * Only `https://res.cloudinary.com/<cloud>/image/upload/...` URLs change: the
  * transformation goes right after `/upload/`, so an existing transformation or
@@ -25,7 +25,7 @@ export function withCloudinaryTransform(url: unknown, transformation: string): u
   return parsed.toString();
 }
 
-/** Seller avatar on a card: 96 px wide (contract R3). */
+/** Seller avatar on a card: 96 px wide. */
 export const AVATAR_TRANSFORMATION = 'w_96,f_auto,q_auto';
 /** Small card and strip image (applied when the page is built, by card size). */
 export const CARD_SMALL_TRANSFORMATION = 'w_400,f_auto,q_auto';

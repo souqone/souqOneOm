@@ -15,7 +15,7 @@ import { RedisService } from '../../redis/redis.service';
 import { requireLocalDb } from '../../test-support/real-services';
 import { FeedProjectionService } from '../feed-projection.service';
 import { EMPTY_PROFILE } from '../ranking/feed-personalization';
-import { GeoPoint } from '../ranking/feed-slots';
+import { GeoPoint } from '../../locations/geo-point';
 import { FeedCandidatesRepository } from './feed-candidates.repository';
 import { FeedCardsService } from './feed-cards.service';
 import { FeedModulesService } from './feed-modules.service';

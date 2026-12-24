@@ -26,7 +26,7 @@ export class FeedCardsService {
   ) {}
 
   /**
-   * G11 and G12: the stored cards, by session key, of the listings the section lists would show
+   * The stored cards, by session key, of the listings the section lists would show
    * this viewer right now.
    */
   async visible(keys: readonly string[], viewer: HomeViewer): Promise<Map<string, VisibleCard>> {

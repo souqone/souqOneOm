@@ -30,10 +30,10 @@ const WITH_SOURCE: readonly FeedEventType[] = ['impression', 'open_detail'];
 const WITH_SECTION: readonly FeedEventType[] = ['search', 'filter_apply'];
 const SAFE_ID = /^[A-Za-z0-9_-]{8,64}$/;
 
-/** One event of POST /api/v1/events (contract section 7). */
+/** One event of POST /api/v1/events. */
 export class FeedEventDto {
   /**
-   * G21: a unique id the app gives each event, so a batch sent twice counts
+   * A unique id the app gives each event, so a batch sent twice counts
    * once. Optional, because the first contract had no id.
    */
   @IsOptional()

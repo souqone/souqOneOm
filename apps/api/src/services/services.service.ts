@@ -19,6 +19,7 @@ import { CreateServiceDto, SERVICE_PRICE_RANGE_MESSAGE } from './dto/create-serv
 import { UpdateServiceDto } from './dto/update-service.dto';
 import { QueryServicesDto } from './dto/query-services.dto';
 
+import { distanceKm } from '../locations/geo-point';
 import { GeoService } from '../locations/geo.service';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
@@ -325,9 +326,9 @@ export class ServicesService extends BaseListingService {
         if (item.latitude === null || item.longitude === null || item.latitude === undefined || item.longitude === undefined) {
           return { ...item, distance: null };
         }
-        const distance = this.calculateDistance(
-          query.latitude!, query.longitude!,
-          item.latitude, item.longitude
+        const distance = distanceKm(
+          { latitude: query.latitude!, longitude: query.longitude! },
+          { latitude: item.latitude, longitude: item.longitude },
         );
         return { ...item, distance };
       });
@@ -405,18 +406,6 @@ export class ServicesService extends BaseListingService {
         };
       },
     });
-  }
-
-  private calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
-    const R = 6371; // Earth's radius in km
-    const dLat = (lat2 - lat1) * Math.PI / 180;
-    const dLon = (lon2 - lon1) * Math.PI / 180;
-    const a =
-      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-      Math.sin(dLon / 2) * Math.sin(dLon / 2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    return R * c;
   }
 
   protected buildUpdateData(dto: UpdateServiceDto): Prisma.CarServiceUncheckedUpdateInput {

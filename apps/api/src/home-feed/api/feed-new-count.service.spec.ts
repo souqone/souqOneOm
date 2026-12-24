@@ -20,7 +20,7 @@ function setup(rows: Array<{ publishedAt: Date; sellerId: string }>) {
   return { service, findMany, redis };
 }
 
-describe('FeedNewCountService (contract section 6, G22)', () => {
+describe('FeedNewCountService', () => {
   it('counts rows newer than since and leaves out the viewer’s own listings', async () => {
     const { service } = setup([
       { publishedAt: minutesAgo(1), sellerId: 'me' },

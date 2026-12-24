@@ -8,7 +8,7 @@ import {
   FeedTab,
 } from '../session/feed-session.constants';
 
-/** GET /api/v1/home/feed query (contract section 4). */
+/** GET /api/v1/home/feed query. */
 export class HomeFeedQueryDto {
   @IsOptional()
   @IsIn(FEED_SECTIONS as unknown as string[])

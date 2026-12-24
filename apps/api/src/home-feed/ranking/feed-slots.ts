@@ -1,9 +1,9 @@
+import { distanceKm, GeoPoint } from '../../locations/geo-point';
 import { MODULE_RULES, SLOT_RULES } from './feed-ranking.config';
-import { haversineKm, RankCandidate, ScoredCandidate } from './feed-personalization';
+import { RankCandidate, ScoredCandidate } from './feed-personalization';
 
 /**
- * Slot order for the home feed (plan 4.4, decision D7, G20, G28). Pure: takes
- * scored candidates, strongest first, and returns the order the session keeps.
+ * Slot order for the home feed. Pure: takes scored candidates, strongest first, and returns the order the session keeps.
  */
 
 export type CardLayout = 'large' | 'small';
@@ -15,7 +15,7 @@ export interface ArrangedCard {
 
 /**
  * What the rules need to know about the cards already placed, so a second batch
- * after the first 300 (G20) carries on without breaking them.
+ * after the first 300 carries on without breaking them.
  */
 export interface ArrangeState {
   /** Last cards placed, newest last, at most SLOT_RULES.sellerWindow. */
@@ -81,14 +81,14 @@ function breaksSellerWindow(c: ScoredCandidate, recent: ArrangeState['recent']):
 /**
  * Places up to `limit` cards. A block is one large card and four small ones;
  * when no card can be large, the block is four small cards, so the small cards
- * between two large ones always come in pairs (contract section 4). Only the
+ * between two large ones always come in pairs. Only the
  * very last block of the whole feed can end on a single small card.
  *
  * Diversity is kept whenever some card allows it: no more than two cards in a
  * row from one section and no two large cards running from the same one (when
  * sections mix), one seller at most once in any six cards. When every
  * card left breaks a rule, the best one is placed anyway, so no card is dropped.
- * One card in every ten is a fresh listing (under 24 hours, G28 seller) when
+ * One card in every ten is a fresh listing (under 24 hours, from a seller allowed one) when
  * one is left.
  */
 export function arrangeFeed(scored: readonly ScoredCandidate[], opts: ArrangeOptions): ArrangeResult {
@@ -158,7 +158,7 @@ export function arrangeFeed(scored: readonly ScoredCandidate[], opts: ArrangeOpt
 }
 
 /**
- * "Quick picks" (plan 4.5): the first ones of a list that comes in its own order, at most two per
+ * "Quick picks": the first ones of a list that comes in its own order, at most two per
  * seller. Called again with what it returned to fill the places left from another list.
  */
 export function pickQuickPicks(
@@ -180,19 +180,13 @@ export function pickQuickPicks(
   return out;
 }
 
-export interface GeoPoint {
-  latitude: number;
-  longitude: number;
-}
-
-/** "Near you" with a point (plan 4.5): the nearest listings within the radius, nearest first. */
+/** "Near you" with a point: the nearest listings within the radius, nearest first. */
 export function pickNearest(candidates: readonly RankCandidate[], point: GeoPoint): RankCandidate[] {
   return candidates
-    .flatMap((c) =>
-      c.latitude === null || c.longitude === null
-        ? []
-        : [{ c, km: haversineKm(point.latitude, point.longitude, c.latitude, c.longitude) }],
-    )
+    .flatMap((c) => {
+      const { latitude, longitude } = c;
+      return latitude === null || longitude === null ? [] : [{ c, km: distanceKm(point, { latitude, longitude }) }];
+    })
     .filter(({ km }) => km <= MODULE_RULES.nearbyRadiusKm)
     .sort((a, b) => a.km - b.km || b.c.baseScore - a.c.baseScore || a.c.key.localeCompare(b.c.key))
     .slice(0, MODULE_RULES.size)

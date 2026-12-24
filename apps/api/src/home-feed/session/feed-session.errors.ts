@@ -1,6 +1,6 @@
 import { BadRequestException, GoneException } from '@nestjs/common';
 
-/** Contract: 400 INVALID_CURSOR. The app starts the tab again with no cursor. */
+/** 400 INVALID_CURSOR. The app starts the tab again with no cursor. */
 export class InvalidFeedCursorException extends BadRequestException {
   constructor() {
     super({
@@ -11,7 +11,7 @@ export class InvalidFeedCursorException extends BadRequestException {
   }
 }
 
-/** Contract: 410 FEED_SESSION_EXPIRED. The app opens a new session silently. */
+/** 410 FEED_SESSION_EXPIRED. The app opens a new session silently. */
 export class FeedSessionExpiredException extends GoneException {
   constructor() {
     super({

@@ -1,23 +1,23 @@
 import { CONTRACT_ENTITY_TYPE } from '../api/home-feed.contract';
 import { FeedEntityType, FeedSection } from '../home-feed.constants';
 
-/** Contract section 7: at most 50 events in one batch. */
+/** At most 50 events in one batch. */
 export const MAX_EVENTS_PER_BATCH = 50;
-/** Contract section 7: 30 batches a minute for each device or account. */
+/** 30 batches a minute for each device or account. */
 export const EVENT_BATCHES_PER_MINUTE = 30;
-/** Older than this is dropped (contract section 7). */
+/** Older than this is dropped. */
 export const EVENT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
-/** Further in the future than this is dropped (contract section 7). */
+/** Further in the future than this is dropped. */
 export const EVENT_MAX_FUTURE_MS = 5 * 60 * 1000;
-/** G21: an event id seen in the last 24 hours is a duplicate. */
+/** An event id seen in the last 24 hours is a duplicate. */
 export const EVENT_DEDUPE_TTL_SECONDS = 24 * 60 * 60;
 /** Opening the same listing again within an hour counts once, like listing views. */
 export const OPEN_DETAIL_COOLDOWN_SECONDS = 60 * 60;
-/** Contract section 7: dwell is sent after 10 seconds or more. */
+/** Dwell is sent after 10 seconds or more. */
 export const MIN_DWELL_MS = 10_000;
-/** G2: a favourite or a chat counts once per account and listing while stats are kept. */
+/** A favourite or a chat counts once per account and listing while stats are kept. */
 export const ENGAGEMENT_ONCE_TTL_SECONDS = 180 * 24 * 60 * 60;
-/** G2: an account younger than this, or without a confirmed phone, counts half. */
+/** An account younger than this, or without a confirmed phone, counts half. */
 export const NEW_ACCOUNT_HOURS = 24;
 
 export const FEED_EVENT_TYPES = [
