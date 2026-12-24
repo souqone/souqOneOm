@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { ListingStatus } from '@prisma/client';
 import { VisibilityPrismaDelegateName } from './constants/owner-visibility.registry';
 
@@ -86,6 +86,44 @@ export function isEntityPubliclyVisible(
   return true;
 }
 
+/** The owner, an admin or a moderator: they see what the public does not. */
+export function isOwnerOrStaff(ownerId: string, viewer?: VisibilityViewer | string | null): boolean {
+  const viewerId = viewerIdOf(viewer);
+  const viewerRole = typeof viewer === 'object' ? viewer?.role : undefined;
+  return (!!viewerId && viewerId === ownerId) || viewerRole === 'ADMIN' || viewerRole === 'MODERATOR';
+}
+
+/** What only the owner and the staff read. */
+const OWNER_ONLY_FIELDS = ['plateNumber'] as const;
+
+/**
+ * Shallow copy for every other reader. The field stays and reads empty, so the response
+ * keeps the shape that installed apps expect.
+ */
+export function hideOwnerOnlyFields<T extends object>(entity: T): T {
+  const copy = { ...entity } as Record<string, unknown>;
+  for (const field of OWNER_ONLY_FIELDS) {
+    if (field in copy) copy[field] = null;
+  }
+  return copy as T;
+}
+
+/**
+ * A sold or rented listing stays readable, but its owner is no longer contacted through it:
+ * no phone reveal and no new conversation. Conversations that already exist go on.
+ */
+export function assertOpenForContact(
+  model: VisibilityPrismaDelegateName,
+  entity: { status?: string | null },
+): void {
+  if (LISTING_STATUS_MODELS.includes(model) && entity.status !== 'ACTIVE') {
+    throw new ForbiddenException({
+      message: 'هذا الإعلان مغلق ولم يعد متاحاً للتواصل',
+      code: 'LISTING_CLOSED',
+    });
+  }
+}
+
 /**
  * Detail Page Visibility Gate:
  * Throws NotFoundException (never 403) if the entity is not visible to public.
@@ -101,20 +139,10 @@ export function assertPublicOrOwner(
   viewer?: VisibilityViewer | string | null,
   notFoundMessage = 'العنصر غير موجود',
 ): void {
-  const viewerId = viewerIdOf(viewer);
-  const viewerRole = typeof viewer === 'object' ? viewer?.role : undefined;
-
-  // 1. Owner can always view
-  if (viewerId && viewerId === ownerId) {
+  if (isOwnerOrStaff(ownerId, viewer)) {
     return;
   }
 
-  // 2. Admin & Moderator can always view
-  if (viewerRole === 'ADMIN' || viewerRole === 'MODERATOR') {
-    return;
-  }
-
-  // 3. Otherwise entity must satisfy public visibility
   if (!isEntityPubliclyVisible(model, entity)) {
     throw new NotFoundException(notFoundMessage);
   }
@@ -145,16 +173,5 @@ export function stripModerationFieldsIfPublic<T extends Record<string, unknown>>
   ownerId: string,
   viewer?: VisibilityViewer | string | null,
 ): T {
-  const viewerId = viewerIdOf(viewer);
-  const viewerRole = typeof viewer === 'object' ? viewer?.role : undefined;
-
-  if (
-    (viewerId && viewerId === ownerId) ||
-    viewerRole === 'ADMIN' ||
-    viewerRole === 'MODERATOR'
-  ) {
-    return entity;
-  }
-
-  return stripModerationFields(entity);
+  return isOwnerOrStaff(ownerId, viewer) ? entity : stripModerationFields(entity);
 }

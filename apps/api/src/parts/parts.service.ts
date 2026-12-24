@@ -34,6 +34,7 @@ import {
   assertPublicOrOwner,
   stripModerationFields,
   stripModerationFieldsIfPublic,
+  viewerIdOf,
   VisibilityViewer,
 } from '../common/public-visibility';
 import {
@@ -354,9 +355,9 @@ export class PartsService {
 
     assertPublicOrOwner('sparePart', part, part.sellerId, viewer, 'قطعة الغيار غير موجودة');
 
-    const shouldCount = this.redis
-      ? await incrementViewCount(this.redis, ENTITY_TYPES.SPARE_PART, id, ip)
-      : true;
+    const shouldCount =
+      viewerIdOf(viewer) !== part.sellerId &&
+      (!this.redis || (await incrementViewCount(this.redis, ENTITY_TYPES.SPARE_PART, id, ip)));
     if (shouldCount) {
       await this.prisma.sparePart.update({ where: { id }, data: { viewCount: { increment: 1 } } });
     }

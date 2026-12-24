@@ -36,7 +36,7 @@ import {
   ResolvedEntityMeta,
   toValidDateOrNull,
 } from './chat-conversation.utils';
-import { isEntityPubliclyVisible } from '../common/public-visibility';
+import { assertOpenForContact, isEntityPubliclyVisible } from '../common/public-visibility';
 import { VisibilityPrismaDelegateName } from '../common/constants/owner-visibility.registry';
 import { UploadsService } from '../uploads/uploads.service';
 import { extractOwnedChatMediaKey } from '../uploads/chat-media.validator';
@@ -245,6 +245,7 @@ export class ChatService {
     if (!isEntityPubliclyVisible(model, entity)) {
       throw new NotFoundException('الكيان غير متاح لبدء محادثة');
     }
+    assertOpenForContact(model, entity);
 
     const owner = await this.prisma.user.findUnique({
       where: { id: ownerId },

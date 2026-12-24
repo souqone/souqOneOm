@@ -200,7 +200,7 @@ describe('BusesService', () => {
 
       await service.findOne('bus-1', '192.168.1.1');
 
-      expect(mockRedis.setNX).toHaveBeenCalledWith('bus:view:192.168.1.1:bus-1', '1', 3600);
+      expect(mockRedis.setNX).toHaveBeenCalledWith('view:BUS_LISTING:bus-1:192.168.1.1', '1', 3600);
       expect(mockPrisma.busListing.update).toHaveBeenCalledWith(
         expect.objectContaining({ data: { viewCount: { increment: 1 } } }),
       );
@@ -233,7 +233,7 @@ describe('BusesService', () => {
 
       await service.findBySlug('test-bus-slug', '10.0.0.1');
 
-      expect(mockRedis.setNX).toHaveBeenCalledWith('bus:view:10.0.0.1:bus-1', '1', 3600);
+      expect(mockRedis.setNX).toHaveBeenCalledWith('view:BUS_LISTING:bus-1:10.0.0.1', '1', 3600);
       expect(mockPrisma.busListing.update).not.toHaveBeenCalled();
     });
 

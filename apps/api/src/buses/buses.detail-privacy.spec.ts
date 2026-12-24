@@ -128,6 +128,42 @@ describe('BusesService detail - visibility gate and privacy', () => {
     });
   });
 
+  describe('the plate number', () => {
+    const withPlate = () => makeBus({ plateNumber: '123 AB' });
+
+    it.each([
+      ['a visitor', undefined],
+      ['another member', 'some-other-member'],
+    ])('is hidden from %s', async (_reader, viewer) => {
+      prisma.busListing.findFirst.mockResolvedValue(withPlate());
+      await expect(service.findOne('bus-1', undefined, viewer)).resolves.toHaveProperty('plateNumber', null);
+      await expect(service.findBySlug('bus-slug', undefined, viewer)).resolves.toHaveProperty('plateNumber', null);
+    });
+
+    it.each([
+      ['the owner', OWNER],
+      ['an admin', { sub: 'admin-1', role: 'ADMIN' }],
+    ])('is shown to %s', async (_reader, viewer) => {
+      redis.get.mockResolvedValue(withPlate());
+      await expect(service.findOne('bus-1', undefined, viewer)).resolves.toHaveProperty('plateNumber', '123 AB');
+    });
+
+    it('is not in the list', async () => {
+      prisma.busListing.findMany.mockResolvedValue([withPlate()]);
+      prisma.busListing.count.mockResolvedValue(1);
+      const res = await service.findAll({});
+      expect(res.items[0]).toHaveProperty('plateNumber', null);
+    });
+  });
+
+  it("does not count the owner's own visit", async () => {
+    prisma.busListing.findFirst.mockResolvedValue(makeBus());
+    await service.findOne('bus-1', '1.1.1.1', OWNER);
+    expect(prisma.busListing.update).not.toHaveBeenCalled();
+    await service.findOne('bus-1', '1.1.1.1', 'some-other-member');
+    expect(prisma.busListing.update).toHaveBeenCalledTimes(1);
+  });
+
   describe('seller object (no phone)', () => {
     it('findOne selects USER_SELECT_LISTING_PUBLIC', async () => {
       prisma.busListing.findFirst.mockResolvedValue(makeBus());

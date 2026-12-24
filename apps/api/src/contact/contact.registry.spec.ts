@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { CONTACT_REGISTRY } from './contact.registry';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
 import { PrismaService } from '../prisma/prisma.service';
@@ -17,6 +17,26 @@ describe('CONTACT_REGISTRY targets unit tests', () => {
     employerProfile: { findUnique: jest.fn() },
     carrierProfile: { findUnique: jest.fn() },
     transportRequest: { findUnique: jest.fn() },
+  });
+
+  describe('a sold or rented listing', () => {
+    it.each([
+      [ENTITY_TYPES.LISTING, 'listing', 'findUnique'],
+      [ENTITY_TYPES.BUS_LISTING, 'busListing', 'findFirst'],
+      [ENTITY_TYPES.EQUIPMENT_LISTING, 'equipmentListing', 'findFirst'],
+      [ENTITY_TYPES.OPERATOR_LISTING, 'operatorListing', 'findUnique'],
+      [ENTITY_TYPES.SPARE_PART, 'sparePart', 'findUnique'],
+      [ENTITY_TYPES.CAR_SERVICE, 'carService', 'findUnique'],
+    ] as const)('%s gives no contact details', async (entityType, model, find) => {
+      const prisma = createMockPrisma();
+      const delegate = prisma[model] as Record<string, jest.Mock>;
+      for (const status of ['SOLD', 'RENTED']) {
+        delegate[find].mockResolvedValue({ id: 'x-1', userId: 'u-1', sellerId: 'u-1', status, whatsappEnabled: true });
+        await expect(
+          CONTACT_REGISTRY[entityType].loadTarget(wrapPrisma<PrismaService>(prisma), 'x-1'),
+        ).rejects.toThrow(ForbiddenException);
+      }
+    });
   });
 
   describe('LISTING (Cars)', () => {

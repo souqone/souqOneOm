@@ -76,6 +76,18 @@ describe('PartsService', () => {
     });
   });
 
+  describe('views', () => {
+    it("counts a visitor's view and not the owner's own", async () => {
+      mockPrisma.sparePart.findUnique.mockResolvedValue({ id: '1', sellerId: 'seller-1', status: 'ACTIVE' });
+
+      await service.findOne('1', 'seller-1');
+      expect(mockPrisma.sparePart.update).not.toHaveBeenCalled();
+
+      await service.findOne('1', 'buyer-1');
+      expect(mockPrisma.sparePart.update).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('5-minute duplicate guard', () => {
     it('throws ConflictException when duplicate spare part is created within 5 minutes', async () => {
       mockPrisma.sparePart.findFirst.mockResolvedValueOnce({ id: 'existing-part' });

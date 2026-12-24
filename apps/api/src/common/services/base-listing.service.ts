@@ -21,6 +21,7 @@ import {
   assertPublicOrOwner,
   stripModerationFields,
   stripModerationFieldsIfPublic,
+  viewerIdOf,
   VisibilityViewer,
 } from '../public-visibility';
 import { UserBlocksService } from '../../moderation/user-blocks.service';
@@ -268,15 +269,21 @@ export abstract class BaseListingService {
     if (item.deletedAt) throw new NotFoundException(this.config.notFoundMsg);
     assertPublicOrOwner(this.config.modelName as any, item, item.userId, viewer, this.config.notFoundMsg);
 
-    // Rate-limited view increment
-    const shouldCount = await incrementViewCount(
-      this.redis, this.config.entityType, id, ip,
-    );
-    if (shouldCount) {
-      await this.model.update({ where: { id }, data: { viewCount: { increment: 1 } } });
-    }
+    await this.countView(item, ip, viewer);
 
     return stripModerationFieldsIfPublic(item, item.userId, viewer);
+  }
+
+  /** One view per address per hour. The owner's own visit is not one. */
+  private async countView(
+    item: { id: string; userId: string },
+    ip?: string,
+    viewer?: VisibilityViewer | string | null,
+  ) {
+    if (viewerIdOf(viewer) === item.userId) return;
+    if (await incrementViewCount(this.redis, this.config.entityType, item.id, ip)) {
+      await this.model.update({ where: { id: item.id }, data: { viewCount: { increment: 1 } } });
+    }
   }
 
   // ══════════════════════════════════
@@ -291,13 +298,7 @@ export abstract class BaseListingService {
 
     assertPublicOrOwner(this.config.modelName as any, item, item.userId, viewer, this.config.notFoundMsg);
 
-    // Rate-limited view increment
-    const shouldCount = await incrementViewCount(
-      this.redis, this.config.entityType, item.id, ip,
-    );
-    if (shouldCount) {
-      await this.model.update({ where: { id: item.id }, data: { viewCount: { increment: 1 } } });
-    }
+    await this.countView(item, ip, viewer);
 
     return stripModerationFieldsIfPublic(item, item.userId, viewer);
   }

@@ -82,6 +82,43 @@ describe('OperatorsService', () => {
     service = module.get<OperatorsService>(OperatorsService);
   });
 
+  describe('findSimilar', () => {
+    const shown = { status: 'ACTIVE', hiddenByOwnerStatus: false, hiddenByModeration: false };
+    const original = {
+      id: 'op-1', userId: 'user-1', operatorType: 'DRIVER', equipmentTypes: ['EXCAVATOR'], governorateId: 1, dailyRate: null, ...shown,
+    };
+
+    it('returns active operators of the same kind, without moderation notes', async () => {
+      prisma.operatorListing.findFirst.mockResolvedValue(original);
+      prisma.operatorListing.findMany
+        .mockResolvedValueOnce([{ id: 'op-2', userId: 'user-2', moderationReason: 'note', createdAt: new Date(0) }])
+        .mockResolvedValueOnce([]);
+
+      const result = await service.findSimilar('op-1', 4, null);
+
+      expect(result).toEqual([{ id: 'op-2', userId: 'user-2', createdAt: new Date(0) }]);
+      expect(prisma.operatorListing.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'op-1' } }));
+      expect(prisma.operatorListing.findMany.mock.calls[0][0].where).toEqual({
+        status: 'ACTIVE',
+        hiddenByOwnerStatus: false,
+        hiddenByModeration: false,
+        operatorType: 'DRIVER',
+        isAvailableForWork: true,
+        governorateId: 1,
+        equipmentTypes: { hasSome: ['EXCAVATOR'] },
+        id: { not: 'op-1' },
+      });
+      expect(operatorLive.read).toHaveBeenCalledWith(['user-2']);
+    });
+
+    it('answers 404 when the public cannot see the operator', async () => {
+      prisma.operatorListing.findFirst.mockResolvedValue({ ...original, hiddenByModeration: true });
+
+      await expect(service.findSimilar('op-1', 4, null)).rejects.toThrow(NotFoundException);
+      expect(prisma.operatorListing.findMany).not.toHaveBeenCalled();
+    });
+  });
+
   describe('create', () => {
     it('should throw ConflictException if user already has an operator profile', async () => {
       prisma.operatorListing.findFirst.mockResolvedValue({ id: 'op-1', userId: 'user-1' });

@@ -55,6 +55,8 @@ export interface ExecuteSimilarQueryOptions<TOriginal = any, TItem = any> {
   notFoundMessage: string;
   originalSelect: Record<string, boolean>;
   ownerField?: 'userId' | 'sellerId';
+  /** False for a model without `deletedAt`. */
+  softDeletes?: boolean;
   /** Leaves out the ads of the accounts the viewer blocked. */
   userBlocks?: UserBlocksService;
   redis?: RedisService;
@@ -65,9 +67,9 @@ export interface ExecuteSimilarQueryOptions<TOriginal = any, TItem = any> {
 }
 
 /**
- * Shared execution pipeline for `GET /:vertical/:id/similar` across Buses, Equipment, Parts, and Services:
+ * Shared execution pipeline for `GET /:vertical/:id/similar` across Buses, Equipment, Operators, Parts and Services:
  * 1. Clamps limit (`Math.trunc(limit) || 8`, clamped 1..20).
- * 2. Fetches original record with `deletedAt: null` and runs visibility gate BEFORE checking cache.
+ * 2. Fetches the original record (not soft-deleted) and runs visibility gate BEFORE checking cache.
  * 3. Checks Redis cache (`${cachePrefix}:similar:${id}:${safeLimit}`) when `redis` + `cachePrefix` are provided.
  *    The cache is shared, so a viewer with blocked accounts neither reads nor writes it.
  * 4. Runs `findSimilarListings` (narrow -> rank by price proximity -> broader fallback) without the blocked accounts' ads.
@@ -79,7 +81,7 @@ export async function executeSimilarListingsQuery<TOriginal = any, TItem = any>(
   const safeLimit = clampSimilarLimit(opts.limit);
 
   const original = await opts.delegate.findFirst({
-    where: { id: opts.id, deletedAt: null },
+    where: { id: opts.id, ...(opts.softDeletes !== false && { deletedAt: null }) },
     select: opts.originalSelect,
   });
   if (!original) {

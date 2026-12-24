@@ -64,6 +64,7 @@ export const PUBLIC_ROUTES_ALLOWLIST = [
   'GET /notifications/push/vapid-key',
   'GET /operators',
   'GET /operators/:id',
+  'GET /operators/:id/similar',
   'GET /parts',
   'GET /parts/:id/similar',
   'GET /parts/:id',

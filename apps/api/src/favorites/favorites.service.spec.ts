@@ -12,6 +12,7 @@ const mockPrisma = {
   sparePart: { findUnique: jest.fn() },
   carService: { findUnique: jest.fn() },
   operatorListing: { findMany: jest.fn() },
+  busListing: { findMany: jest.fn() },
   favorite: {
     findUnique: jest.fn(),
     findMany: jest.fn(),
@@ -62,6 +63,20 @@ describe('FavoritesService', () => {
       { operatorListing: { id: 'op-1', isOnline: true, averageRating: 4.8, reviewCount: 12 } },
       { operatorListing: { id: 'op-2', isOnline: false, averageRating: null, reviewCount: 0 } },
     ]);
+  });
+
+  it('gives no plate number with a favourite bus', async () => {
+    const favorite = { id: 'fav-bus', entityType: 'BUS_LISTING', entityId: 'bus-1', createdAt: new Date(0), listing: null };
+    mockPrisma.$transaction.mockResolvedValue([[favorite], 1]);
+    mockPrisma.busListing.findMany.mockResolvedValue([
+      { id: 'bus-1', userId: 'owner-1', title: 'Bus', plateNumber: '123 AB', status: 'ACTIVE', hiddenByOwnerStatus: false, hiddenByModeration: false, deletedAt: null },
+    ]);
+
+    const { items } = await service.getUserFavorites('user-1');
+
+    expect(items).toHaveLength(1);
+    expect(items[0]).toHaveProperty('busListing.id', 'bus-1');
+    expect(items[0]).toHaveProperty('busListing.plateNumber', null);
   });
 
   describe('toggle', () => {
