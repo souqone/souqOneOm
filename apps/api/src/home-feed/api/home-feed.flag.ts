@@ -1,5 +1,5 @@
 /**
- * Server flag for the smart home (G15), for apps before client contract 4.
+ * Server flag for the smart home, for apps before client contract 4.
  *
  * Those apps hold the old home and the new one. Their own flags are fixed at build
  * time, so the server decides who gets the new one:

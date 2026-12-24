@@ -17,8 +17,8 @@ import { FeedStatsBuffer, FULL_UNITS } from './feed-stats.buffer';
 const ONCE_PREFIX = 'home:eng';
 
 /**
- * Contract R4: favourites and chats are counted by the server where they
- * happen. G2: the seller's own listing never counts, each account counts once
+ * Favourites and chats are counted by the server where they
+ * happen. The seller's own listing never counts, each account counts once
  * per listing (a favourite removed and added again is still one), and a new
  * or unconfirmed account counts half. Never fails the favourite or the chat.
  */
@@ -71,8 +71,8 @@ export class FeedEngagementListener {
           units,
         },
       ]);
-      // Plan 4.3: a favourite adds 5 and a chat 8 to the account's interests,
-      // half for a new or unconfirmed account (G2).
+      // A favourite adds 5 and a chat 8 to the account's interests,
+      // half for a new or unconfirmed account.
       const weight = INTEREST_WEIGHTS[payload.kind] * (units / FULL_UNITS);
       await this.interests.apply(
         { type: FeedSubjectType.USER, id: payload.actorUserId },

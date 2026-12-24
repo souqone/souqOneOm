@@ -3,7 +3,6 @@ import {
   decayedWeight,
   EMPTY_PROFILE,
   finalScore,
-  haversineKm,
   isProfileEmpty,
   mergeCandidatePools,
   personalMultiplier,
@@ -38,7 +37,6 @@ function cand(over: Partial<RankCandidate> = {}): RankCandidate {
     sellerId: `seller${seq}`,
     section: 'cars',
     subKey: null,
-    modelKey: null,
     governorateId: null,
     wilayaId: null,
     latitude: null,
@@ -63,7 +61,7 @@ function ranked(list: ScoredCandidate[]): ScoredCandidate[] {
   return [...list].sort((a, b) => b.finalScore - a.finalScore);
 }
 
-describe('home feed personalization (plan 4.2)', () => {
+describe('home feed personalization', () => {
   it('halves an interest every 14 days', () => {
     expect(decayedWeight(8, NOW, NOW)).toBe(8);
     expect(decayedWeight(8, new Date(NOW.getTime() - 14 * DAY), NOW)).toBeCloseTo(4, 6);
@@ -169,14 +167,6 @@ describe('home feed personalization (plan 4.2)', () => {
     const c = cand({ entityId: 'c' });
     expect(mergeCandidatePools([[a, b], [b, c], [a]]).map((x) => x.entityId)).toEqual(['a', 'b', 'c']);
   });
-
-  it('measures distance in km', () => {
-    // Muttrah to Al Seeb is about 40 km.
-    const km = haversineKm(23.617, 58.567, 23.68028, 58.1825);
-    expect(km).toBeGreaterThan(35);
-    expect(km).toBeLessThan(45);
-    expect(haversineKm(23, 58, 23, 58)).toBe(0);
-  });
 });
 
 function sections(cards: ArrangedCard[]): string[] {
@@ -224,7 +214,7 @@ function mixedPool(n: number): ScoredCandidate[] {
   return out;
 }
 
-describe('home feed slots (plan 4.4)', () => {
+describe('home feed slots', () => {
   it('keeps every card when diversity can be met, with no repeats', () => {
     const pool = mixedPool(120);
     const { cards } = arrangeFeed(pool, { now: NOW, mixSections: true, limit: 300 });
@@ -295,7 +285,7 @@ describe('home feed slots (plan 4.4)', () => {
     assertSmallPairs(cards);
   });
 
-  it('gives one card in every ten to a fresh listing from a trusted seller (G28)', () => {
+  it('gives one card in every ten to a fresh listing from a trusted seller', () => {
     const old = Array.from({ length: 40 }, (_, i) =>
       scored({
         entityId: `old${i}`,
@@ -323,7 +313,7 @@ describe('home feed slots (plan 4.4)', () => {
     expect(isFresh(untrusted, NOW)).toBe(false);
   });
 
-  it('skips excluded keys and carries the rules on into the next batch (G20)', () => {
+  it('skips excluded keys and carries the rules on into the next batch', () => {
     const pool = mixedPool(40);
     const first = arrangeFeed(pool, { now: NOW, mixSections: true, limit: 13 });
     const shown = new Set(first.cards.map((c) => c.candidate.key));
@@ -353,7 +343,7 @@ describe('home feed slots (plan 4.4)', () => {
   });
 });
 
-describe('home feed modules (plan 4.5)', () => {
+describe('home feed modules', () => {
   it('quick picks keeps order, skips excluded keys and takes at most two per seller', () => {
     const list = [
       scored({ entityId: 'q1', sellerId: 'a' }),

@@ -9,7 +9,7 @@ import {
   InterestRow,
 } from '../ranking/feed-personalization';
 
-/** P2: a viewer's interests are cached 10 minutes. */
+/** A viewer's interests are cached 10 minutes. */
 export const INTEREST_CACHE_TTL_SECONDS = 10 * 60;
 const CACHE_PREFIX = 'home:feed:int';
 /** More rows than this for one viewer is not expected; the strongest win. */
@@ -26,10 +26,10 @@ interface CachedInterests {
 }
 
 /**
- * Reads what a viewer is interested in (plan 4.2). Personalization is on by
- * default (D6); the switch lives in feed_personalization_settings. Any
+ * Reads what a viewer is interested in. Personalization is on by
+ * default; the switch lives in feed_personalization_settings. Any
  * failure gives an empty profile, so the home falls back to the global order
- * and never fails because of personalization (plan 4.6).
+ * and never fails because of personalization.
  */
 @Injectable()
 export class FeedInterestsService {

@@ -13,7 +13,7 @@ const MERGED_MARK_PREFIX = 'home:merged';
 export type DeviceMergeResult = 'merged' | 'linked' | 'already' | 'skipped';
 
 /**
- * Contract section 3: when a request carries a token and X-Device-Id
+ * When a request carries a token and X-Device-Id
  * together, the device's interests join the account once, and the device is
  * marked as merged (feed_device_links). There is no merge endpoint.
  *

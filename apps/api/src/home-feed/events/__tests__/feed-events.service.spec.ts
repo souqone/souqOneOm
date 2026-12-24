@@ -122,7 +122,7 @@ describe('home events helpers', () => {
     expect(a).not.toBe(eventDedupeId(ev({ type: 'search', section: 'cars', query: 'y' })));
   });
 
-  it('counts a new or unconfirmed account half (G2)', () => {
+  it('counts a new or unconfirmed account half', () => {
     expect(actorUnits(null, NOW)).toBe(2);
     expect(
       actorUnits(
@@ -205,7 +205,7 @@ describe('FeedEventsService.ingest', () => {
     expect(counts()).toEqual({ [field('CAR_SERVICE', 'svc-1', 'impressions')]: '2' });
   });
 
-  it('counts a batch sent twice once (G21)', async () => {
+  it('counts a batch sent twice once', async () => {
     const { service, counts } = setup();
     const batch = [imp('evt_00000001'), open('evt_00000002')];
     await service.ingest({ userId: null, deviceId: DEVICE, events: batch, now: NOW });
@@ -273,7 +273,7 @@ describe('FeedEventsService.ingest', () => {
     ).resolves.toEqual({ accepted: 0, dropped: 1 });
   });
 
-  describe('interests (plan 4.3)', () => {
+  describe('interests', () => {
     const sum = (deltas: readonly InterestDelta[]) => {
       const out: Record<string, number> = {};
       for (const d of deltas)

@@ -1,9 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { haversineKm } from '../ranking/feed-personalization';
+import { distanceKm, GeoPoint, roundPoint } from '../../locations/geo-point';
 import { FeedLocationResponse, LocationSource, NO_LOCATION } from './home-feed.contract';
 
-/** Contract section 9: further than this from every wilaya centre is outside the service area. */
+/** Further than this from every wilaya centre is outside the service area. */
 export const NEAREST_WILAYA_MAX_KM = 80;
 const WILAYA_CACHE_MS = 60 * 60 * 1000;
 
@@ -18,7 +18,7 @@ interface WilayaPoint {
 
 export interface ResolvedLocation extends FeedLocationResponse {
   /** The rounded point when the viewer sent one, for the "near you" strip. */
-  point: { latitude: number; longitude: number } | null;
+  point: GeoPoint | null;
 }
 
 export interface LocationInput {
@@ -28,32 +28,26 @@ export interface LocationInput {
   userId: string | null;
 }
 
-/** Contract: the server rounds the point to 2 decimals (about 1 km) whatever it receives. */
-export function roundPoint(lat: number, lng: number): { latitude: number; longitude: number } {
-  return { latitude: Math.round(lat * 100) / 100, longitude: Math.round(lng * 100) / 100 };
-}
-
 /** The wilaya with the nearest centre, however far, or null when no wilaya has a centre. Pure, for tests. */
 export function nearestWilaya(
   wilayas: readonly WilayaPoint[],
-  { latitude, longitude }: { latitude: number; longitude: number },
+  point: GeoPoint,
 ): { wilaya: WilayaPoint; distanceKm: number } | null {
   let best: { wilaya: WilayaPoint; distanceKm: number } | null = null;
   for (const w of wilayas) {
-    if (w.latitude === null || w.longitude === null) continue;
-    const km = haversineKm(latitude, longitude, w.latitude, w.longitude);
+    const { latitude, longitude } = w;
+    if (latitude === null || longitude === null) continue;
+    const km = distanceKm(point, { latitude, longitude });
     if (!best || km < best.distanceKm) best = { wilaya: w, distanceKm: km };
   }
   return best;
 }
 
 /**
- * Works out where the home is for (contract section 4, D15): the wilaya the
- * user picked in the header, then their GPS point, then their profile
- * governorate, else none. Until the wilaya centres are filled by their data
- * migration, a GPS point finds no wilaya and the next step is used, but the
- * point itself still feeds the "near you" strip. A point outside the service
- * area goes on to the next step too, and the answer says so.
+ * Works out where the home is for: the wilaya the user picked in the header,
+ * then their GPS point, then their profile governorate, else none. A point
+ * outside the service area goes on to the next step, the answer says so, and
+ * the point itself still feeds the "near you" strip.
  */
 @Injectable()
 export class FeedLocationService {

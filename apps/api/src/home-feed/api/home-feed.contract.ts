@@ -2,11 +2,11 @@ import { ENTITY_TYPES } from '../../common/constants/entity-types.constants';
 import { FeedEntityType } from '../home-feed.constants';
 import { CardLayout } from '../ranking/feed-slots';
 
-/** Contract version in every home response (contract section 3). The old one is in legacy-home-feed.ts. */
+/** Contract version in every home response. The old one is in legacy-home-feed.ts. */
 export const HOME_FEED_CONTRACT_VERSION = 2;
 
 /**
- * Contract entityType per feed entity type (contract section 5). Session
+ * Contract entityType per feed entity type. Session
  * keys inside the server use the outbox names; the app sees these.
  */
 export const CONTRACT_ENTITY_TYPE: Record<FeedEntityType, string> = {

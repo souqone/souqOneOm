@@ -61,7 +61,7 @@ export function subjectFor(userId: string | null, deviceId: string | null): Feed
   });
 }
 
-/** G21: the app's id when it sends one, else a hash of the event itself. */
+/** The app's id when it sends one, else a hash of the event itself. */
 export function eventDedupeId(e: FeedEventDto): string {
   if (e.id) return e.id;
   return createHash('sha1')
@@ -81,14 +81,14 @@ export function eventDedupeId(e: FeedEventDto): string {
     .digest('hex');
 }
 
-/** Contract section 7: older than 24 hours or more than 5 minutes ahead is dropped. */
+/** Older than 24 hours or more than 5 minutes ahead is dropped. */
 export function isInTimeWindow(at: Date, now: Date): boolean {
   const t = at.getTime();
   if (!Number.isFinite(t)) return false;
   return t >= now.getTime() - EVENT_MAX_AGE_MS && t <= now.getTime() + EVENT_MAX_FUTURE_MS;
 }
 
-/** G2: an account under 24 hours old or without a confirmed phone counts half. */
+/** An account under 24 hours old or without a confirmed phone counts half. */
 export function actorUnits(
   user: { createdAt: Date; phoneVerifiedAt: Date | null } | null,
   now: Date,
@@ -99,9 +99,9 @@ export function actorUnits(
 }
 
 /**
- * POST /api/v1/events (contract section 7). Drops events outside the time
- * window, duplicates (G21), events on the sender's own listing and on
- * listings the home doesn't show (G2), then counts impressions and detail
+ * POST /api/v1/events. Drops events outside the time
+ * window, duplicates, events on the sender's own listing and on
+ * listings the home doesn't show, then counts impressions and detail
  * opens into listing_daily_stats through the Redis buffer. Interests and
  * searches are written by the personalization step that follows.
  */
@@ -154,7 +154,7 @@ export class FeedEventsService {
     }
     if (events.length === 0) return [];
 
-    // G21: one SET NX per event id; the same id inside one batch counts once too.
+    // One SET NX per event id; the same id inside one batch counts once too.
     const seenInBatch = new Set<string>();
     const ids = events.map((e) => eventDedupeId(e.event));
     const dedupe = client.pipeline();
@@ -167,7 +167,7 @@ export class FeedEventsService {
       return firstSeen;
     });
 
-    // G2: only listings the home can show, and never the sender's own.
+    // Only listings the home can show, and never the sender's own.
     const onListing = events.filter((e) => e.entityType && e.event.entityId);
     if (onListing.length > 0) {
       const items = await this.prisma.feedItem.findMany({
@@ -215,7 +215,7 @@ export class FeedEventsService {
     return events;
   }
 
-  /** G2: a new or unconfirmed account counts half; a guest device counts full. */
+  /** A new or unconfirmed account counts half; a guest device counts full. */
   private async subjectUnits(subject: FeedSubject, now: Date): Promise<number> {
     if (subject.type !== FeedSubjectType.USER) return FULL_UNITS;
     const user = await this.prisma.user.findUnique({
@@ -244,7 +244,7 @@ export class FeedEventsService {
     const client = this.redis.getClient();
     const prefix = `${subject.type}:${subject.id}`;
     const once = client.pipeline();
-    // Contract section 7: one impression per listing in a page session.
+    // One impression per listing in a page session.
     for (const e of impressions) {
       once.set(
         `${IMPRESSION_PREFIX}:${prefix}:${e.event.sessionId}:${e.entityType}:${e.event.entityId}`,
@@ -297,9 +297,9 @@ export class FeedEventsService {
   }
 
   /**
-   * Plan 4.3: opens, dwells over 10 seconds, searches and filters build the
+   * Opens, dwells over 10 seconds, searches and filters build the
    * viewer's interests; searches and filters also go to the search history
-   * with phones and emails taken out (G24). Impressions don't. The writer
+   * with phones and emails taken out. Impressions don't. The writer
    * skips a viewer with personalization off.
    */
   private async learn(

@@ -36,7 +36,7 @@ export type FeedEntityType =
 
 export interface FeedEntityConfig {
   section: FeedSection;
-  /** Search index whose visibility policy (D-452) the feed reuses. */
+  /** Search index whose visibility policy the feed reuses. */
   index: SearchableIndex;
   delegate: VisibilityPrismaDelegateName;
   ownerField: 'sellerId' | 'userId';
@@ -44,7 +44,7 @@ export interface FeedEntityConfig {
   ownerRelation: 'seller' | 'user';
   /**
    * Same relations as the section's public list query, except that every section
-   * loads only the first image plus `_count.images` (contract R3).
+   * loads only the first image plus `_count.images`.
    */
   include: Record<string, unknown>;
   /** Spec fields counted for the quality score ("required specs filled"). */
@@ -52,7 +52,7 @@ export interface FeedEntityConfig {
   /** Brand, service type or part type, used for interests and diversity. */
   subKey: (row: Record<string, unknown>) => string | null;
   modelKey: (row: Record<string, unknown>) => string | null;
-  /** Half-life of the freshness score in hours (plan section 4.1). */
+  /** Half-life of the freshness score in hours. */
   freshnessHalfLifeHours: number;
 }
 

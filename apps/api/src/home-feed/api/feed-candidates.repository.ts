@@ -1,27 +1,27 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { GeoPoint } from '../../locations/geo-point';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../../redis/redis.service';
 import { buildFeedVisibleWhere } from '../feed-visibility';
 import { FEED_ENTITY_CONFIG, FeedEntityType, isFeedEntityType } from '../home-feed.constants';
 import { RankCandidate } from '../ranking/feed-personalization';
 import { MODULE_RULES, SLOT_RULES } from '../ranking/feed-ranking.config';
-import { GeoPoint } from '../ranking/feed-slots';
 import { FeedScope, visibleInScope } from './feed-scope';
 
 /**
- * Database reads for the smart home (plan 4.4, P1, P2, G11, G12, G28).
+ * Database reads for the smart home.
  *
  * Ranking reads only the small columns of feed_items from its indexes, with
- * no joins (P1). The card itself (cardPayload) is read for the cards on the
+ * no joins. The card itself (cardPayload) is read for the cards on the
  * page only. Pools that are the same for everyone are cached in Redis for 5
- * minutes per section and governorate (P2); anything per viewer (blocks,
- * favourites, own listings) is applied after that shared cache (G11).
+ * minutes per section and governorate; anything per viewer (blocks,
+ * favourites, own listings) is applied after that shared cache.
  */
 
 export const CANDIDATE_CACHE_TTL_SECONDS = 5 * 60;
 /** The number changes with what the pools hold, so servers of two versions never read each other's. */
-const CACHE_PREFIX = 'home:feed:pool:2';
+export const CANDIDATE_CACHE_PREFIX = 'home:feed:pool:2';
 /** Viewers in one cell of this many degrees share the services read around them. */
 const NEARBY_CELL_DEGREES = 0.1;
 const KM_PER_DEGREE = 111;
@@ -34,7 +34,6 @@ const CANDIDATE_SELECT = {
   sellerId: true,
   section: true,
   subKey: true,
-  modelKey: true,
   governorateId: true,
   wilayaId: true,
   latitude: true,
@@ -77,7 +76,6 @@ function toCandidate(row: CandidateRow): CachedCandidate {
     sellerId: row.sellerId,
     section: row.section,
     subKey: row.subKey,
-    modelKey: row.modelKey,
     governorateId: row.governorateId,
     wilayaId: row.wilayaId,
     latitude: row.latitude,
@@ -91,14 +89,12 @@ function toCandidate(row: CandidateRow): CachedCandidate {
 }
 
 function fromCached(c: CachedCandidate): RankCandidate {
-  // freshSlotEligible is filled per request from the seller check (G28).
+  // freshSlotEligible is filled per request from the seller check.
   return { ...c, publishedAt: new Date(c.publishedAt), freshSlotEligible: false };
 }
 
 @Injectable()
 export class FeedCandidatesRepository {
-  private readonly logger = new Logger(FeedCandidatesRepository.name);
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
@@ -114,7 +110,7 @@ export class FeedCandidatesRepository {
 
   /** Top visible listings by base score, optionally in one governorate. */
   topByScore(scope: FeedScope, governorateId: number | null, take: number): Promise<RankCandidate[]> {
-    const key = `${CACHE_PREFIX}:top:${scope}:${governorateId ?? 'any'}:${take}`;
+    const key = `${CANDIDATE_CACHE_PREFIX}:top:${scope}:${governorateId ?? 'any'}:${take}`;
     return this.cached(key, async () => {
       const rows = await this.prisma.feedItem.findMany({
         where: { ...visibleInScope(scope), ...(governorateId !== null ? { governorateId } : {}) },
@@ -128,7 +124,7 @@ export class FeedCandidatesRepository {
 
   /** Visible listings published in the last 24 hours, newest first (fresh slot pool). */
   newest(scope: FeedScope, now: Date, take: number): Promise<RankCandidate[]> {
-    const key = `${CACHE_PREFIX}:new:${scope}:${take}`;
+    const key = `${CANDIDATE_CACHE_PREFIX}:new:${scope}:${take}`;
     const since = new Date(now.getTime() - SLOT_RULES.freshMaxAgeHours * 3_600_000);
     return this.cached(key, async () => {
       const rows = await this.prisma.feedItem.findMany({
@@ -148,7 +144,7 @@ export class FeedCandidatesRepository {
   servicesAround(point: GeoPoint): Promise<RankCandidate[]> {
     const latCell = Math.round(point.latitude / NEARBY_CELL_DEGREES);
     const lngCell = Math.round(point.longitude / NEARBY_CELL_DEGREES);
-    return this.cached(`${CACHE_PREFIX}:near:${latCell}:${lngCell}`, async () => {
+    return this.cached(`${CANDIDATE_CACHE_PREFIX}:near:${latCell}:${lngCell}`, async () => {
       const latitude = latCell * NEARBY_CELL_DEGREES;
       const longitude = lngCell * NEARBY_CELL_DEGREES;
       const latReach = MODULE_RULES.nearbyRadiusKm / KM_PER_DEGREE + NEARBY_CELL_DEGREES;
@@ -168,11 +164,11 @@ export class FeedCandidatesRepository {
   }
 
   /**
-   * "Quick picks" pool (plan 4.5): listings with the most favourites and
+   * "Quick picks" pool: listings with the most favourites and
    * chats in the last 7 days, most first, then by base score.
    */
   quickPicks(scope: FeedScope, now: Date, take: number): Promise<RankCandidate[]> {
-    const key = `${CACHE_PREFIX}:quick:${scope}:${take}`;
+    const key = `${CANDIDATE_CACHE_PREFIX}:quick:${scope}:${take}`;
     const since = new Date(now.getTime() - MODULE_RULES.quickPicksWindowDays * 86_400_000);
     return this.cached(key, async () => {
       const top = await this.prisma.listingDailyStat.groupBy({
@@ -212,7 +208,7 @@ export class FeedCandidatesRepository {
   }
 
   /**
-   * Global order without a session, for when Redis is down (plan 4.6): base
+   * Global order without a session, for when Redis is down: base
    * score descending, then key, read from after the given position. Nothing here is shared, so the
    * sellers hidden from the viewer are left out by the read itself: a page is never short of them.
    */
@@ -249,7 +245,7 @@ export class FeedCandidatesRepository {
   }
 
   /**
-   * G28: sellers who may take the slot kept for new listings: a confirmed
+   * Sellers who may take the slot kept for new listings: a confirmed
    * phone, or an account older than 24 hours.
    */
   async trustedNewSellers(sellerIds: string[], now: Date): Promise<Set<string>> {
@@ -279,7 +275,7 @@ export class FeedCandidatesRepository {
   }
 
   /**
-   * G12: which of these listings the section lists would show right now,
+   * Which of these listings the section lists would show right now,
    * read from the listing tables themselves (active, not hidden by the owner
    * or by moderation, not deleted, owner account active). The feed copy can
    * lag a few seconds behind a change, so the page never trusts it alone.
@@ -312,14 +308,5 @@ export class FeedCandidatesRepository {
       select: { entityType: true, entityId: true },
     });
     return new Set(rows.map((r) => `${r.entityType}:${r.entityId}`));
-  }
-
-  /** Drops the shared pools, for tests and for a manual refresh. */
-  async clearCache(): Promise<void> {
-    try {
-      await this.redis.delPattern(`${CACHE_PREFIX}:*`);
-    } catch (err) {
-      this.logger.warn(`feed pool cache clear failed: ${(err as Error).message}`);
-    }
   }
 }

@@ -11,8 +11,8 @@ export interface PersonalizationState {
 }
 
 /**
- * Contract section 8: the "ads based on your interests" switch and the
- * clear button, for an account or a guest device (R5, D5, D6). On by
+ * The "ads based on your interests" switch and the
+ * clear button, for an account or a guest device. On by
  * default. Turning it off and clearing both delete the interests and the
  * search history at once; clearing keeps the switch as it is.
  */
@@ -57,7 +57,7 @@ export class FeedPersonalizationService {
     subject: FeedSubject,
   ): Promise<FeedSubject[]> {
     if (subject.type === FeedSubjectType.USER) {
-      // G10: the same helper as account deletion, keeping the switch and the listings.
+      // The same helper as account deletion, keeping the switch and the listings.
       const links = await tx.feedDeviceLink.findMany({
         where: { userId: subject.id },
         select: { deviceId: true },

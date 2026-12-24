@@ -1,4 +1,4 @@
-import { roundPoint } from '../locations/nearest-wilaya';
+import { roundPoint } from '../locations/geo-point';
 import { PrismaService } from '../prisma/prisma.service';
 import { FEED_ENTITY_CONFIG, FeedEntityType, isFeedEntityType } from './home-feed.constants';
 

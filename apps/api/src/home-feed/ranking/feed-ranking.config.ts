@@ -1,21 +1,19 @@
 /**
- * Home feed ranking settings (plan sections 4.2 to 4.5, decision D11: weights
- * live in one file in the code for now).
+ * Every number the ranking of the home feed uses.
  *
  * Change FEED_WEIGHTS_VERSION whenever a number here changes: every home feed
- * request logs it (G29), so the numbers before and after a change can be told
- * apart.
+ * request logs it, so the numbers before and after a change can be told apart.
  */
 export const FEED_WEIGHTS_VERSION = '2026-12-23.1';
 
-/** final = base x (1 + section + sub + price band) x proximity, capped (plan 4.2). */
+/** final = base x (1 + section + sub + price band) x proximity, capped. */
 export const PERSONALIZATION_WEIGHTS = {
   section: 0.6,
   sub: 0.3,
   priceBand: 0.2,
 } as const;
 
-/** Same wilaya x1.15, else same governorate x1.08 (plan 4.2). */
+/** Same wilaya x1.15, else same governorate x1.08. */
 export const PROXIMITY_MULTIPLIERS = {
   sameWilaya: 1.15,
   sameGovernorate: 1.08,
@@ -27,17 +25,14 @@ export const MAX_PERSONAL_MULTIPLIER = 2;
 /** Interest weights lose half their value every 14 days, worked out on read. */
 export const INTEREST_HALF_LIFE_DAYS = 14;
 
-/** Candidate pools per request (plan 4.4). */
 export const CANDIDATE_POOLS = {
   topGlobal: 600,
   topGovernorate: 200,
   topPerFavoriteSection: 200,
   favoriteSections: 2,
   newest: 100,
-  newestWindowHours: 24,
 } as const;
 
-/** Slot rules (plan 4.4, decision D7, G28). */
 export const SLOT_RULES = {
   /** No more than this many cards in a row from one section. */
   maxSameSectionRun: 2,
@@ -52,11 +47,11 @@ export const SLOT_RULES = {
   largeMinQuality: 0.6,
 } as const;
 
-/** The parts of the home above the list (plan 4.5, contract section 4). */
+/** The parts of the home above the list. */
 export const MODULE_RULES = {
   /** Most cards in one module. */
   size: 10,
-  // Contract section 12: 25 km to start, to be tuned from real numbers.
+  // 25 km to start, to be tuned from real numbers.
   nearbyRadiusKm: 25,
   /** Services read around the viewer before the nearest are picked. */
   nearbyPool: 200,

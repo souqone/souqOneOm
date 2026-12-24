@@ -10,7 +10,7 @@ import {
 import { SessionLayout } from './feed-page';
 
 /**
- * Redis store for smart home feed sessions (plan 4.4, contract R6, G20).
+ * Redis store for smart home feed sessions.
  *
  * Layout in Redis, both keys sharing one hash tag so they stay together:
  * - home:feed:s:{id}:items  LIST of "L|KEY" or "S|KEY" (large/small + card key)
@@ -19,7 +19,7 @@ import { SessionLayout } from './feed-page';
  * Both keys expire 30 minutes after the last read or write.
  *
  * Every method tells "Redis is down" apart from "this session is gone",
- * because the first means serve the global order (plan 4.6) and the second
+ * because the first means serve the global order and the second
  * means 410 FEED_SESSION_EXPIRED. The shared RedisService helpers return
  * null for both, so this store talks to the client directly.
  */
@@ -37,13 +37,12 @@ export interface NewFeedSession<S> {
   section: FeedTab;
   /** Where the ranking placed the viewer, kept so later batches use the same place. */
   location: unknown;
-  /** Slot rule state at the end of the stored entries, for the next batch (G20). */
+  /** Slot rule state at the end of the stored entries, for the next batch. */
   state: S;
   entries: FeedSessionEntry[];
   /** True when the ranking had nothing more to give: no next batch will be built. */
   exhausted: boolean;
   personalized: boolean;
-  weightsVersion: string;
 }
 
 export interface FeedSessionMeta<S> {
@@ -53,7 +52,6 @@ export interface FeedSessionMeta<S> {
   state: S;
   exhausted: boolean;
   personalized: boolean;
-  weightsVersion: string;
   createdAt: string;
   length: number;
 }
@@ -132,7 +130,6 @@ export class FeedSessionStore {
         state: JSON.stringify(input.state ?? null),
         exhausted: exhausted ? '1' : '0',
         personalized: input.personalized ? '1' : '0',
-        weightsVersion: input.weightsVersion,
         createdAt: new Date().toISOString(),
       });
       if (entries.length > 0) multi.rpush(items, ...entries.map(encodeEntry));
@@ -178,7 +175,6 @@ export class FeedSessionStore {
           state: safeParse(fields.state) as S,
           exhausted: fields.exhausted === '1',
           personalized: fields.personalized === '1',
-          weightsVersion: fields.weightsVersion ?? '',
           createdAt: fields.createdAt ?? '',
           length,
         },
@@ -204,7 +200,7 @@ export class FeedSessionStore {
     }
   }
 
-  /** Every key already in the session, so the next batch can leave them out (G20). */
+  /** Every key already in the session, so the next batch can leave them out. */
   async readAllKeys(id: string): Promise<Set<string> | null> {
     if (!this.isAvailable()) return null;
     try {
@@ -222,7 +218,7 @@ export class FeedSessionStore {
   }
 
   /**
-   * Adds the next batch (G20). It only lands if the session still has the
+   * Adds the next batch. It only lands if the session still has the
    * length the caller built it for, so two pages asked at the same moment
    * can't both add a batch. The loser gets "conflict" and simply reads
    * again.
@@ -262,17 +258,6 @@ export class FeedSessionStore {
     } catch (err) {
       this.logger.warn(`feed session append failed: ${(err as Error).message}`);
       return 'unavailable';
-    }
-  }
-
-  /** Drops a session, for pull to refresh. Best effort. */
-  async drop(id: string): Promise<void> {
-    if (!this.isAvailable()) return;
-    const { items, meta } = FeedSessionStore.keys(id);
-    try {
-      await this.redis.getClient().del(items, meta);
-    } catch {
-      /* the keys expire on their own */
     }
   }
 }

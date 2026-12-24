@@ -91,16 +91,16 @@ const LOOKAHEAD = 6;
 const MAX_READ_ROUNDS = 4;
 
 /**
- * The smart home feed (plan 4.4 to 4.6, contract section 4).
+ * The smart home feed.
  *
  * First page: pick the modules, rank the candidates for this viewer and tab,
  * keep about 300 of them in a Redis session, and serve the page from the
  * session. Next pages: read on from the session by offset; when it runs out,
- * add the next batch without anything already shown (G20). Every page is
- * checked again against the listing tables (G12) and the sellers hidden
- * from the viewer (G11) before it is sent. If Redis is down the page comes from the global
+ * add the next batch without anything already shown. Every page is
+ * checked again against the listing tables and the sellers hidden
+ * from the viewer before it is sent. If Redis is down the page comes from the global
  * order with a keyset cursor, so the home never fails because of the session
- * or personalization (plan 4.6).
+ * or personalization.
  */
 @Injectable()
 export class HomeFeedService {
@@ -158,7 +158,7 @@ export class HomeFeedService {
     }
     const response = viewer.legacy ? toLegacyResponse(page) : page;
 
-    // G29: every home request logs the weights version.
+    // Every home request logs the weights version.
     this.logger.log(
       JSON.stringify({
         event: 'home_feed',
@@ -181,7 +181,7 @@ export class HomeFeedService {
   private async viewerOf(req: HomeFeedRequest): Promise<HomeViewer> {
     const { legacy } = req;
     if (req.userId) {
-      // G11: no fallback here; showing a blocked seller is worse than a failed page.
+      // No fallback here; showing a blocked seller is worse than a failed page.
       const blocked = (await this.userBlocks?.getBlockedIdsByBlocker(req.userId)) ?? [];
       return {
         userId: req.userId,
@@ -205,7 +205,7 @@ export class HomeFeedService {
 
   // ── ranking ──
 
-  /** Marks which new listings may take the fresh slot (G28). */
+  /** Marks which new listings may take the fresh slot. */
   private async withFreshEligibility(candidates: RankCandidate[], now: Date): Promise<RankCandidate[]> {
     const cutoff = now.getTime() - SLOT_RULES.freshMaxAgeHours * 3_600_000;
     const young = candidates.filter((c) => c.publishedAt.getTime() >= cutoff);
@@ -229,8 +229,8 @@ export class HomeFeedService {
   }
 
   /**
-   * One batch of the session. The first batch reads the plan's pools, which viewers share in the
-   * cache; later batches (G20) read the global order deep enough to get past everything already
+   * One batch of the session. The first batch reads the candidate pools, which viewers share in the
+   * cache; later batches read the global order deep enough to get past everything already
    * shown.
    */
   private async buildBatch(request: BatchRequest): Promise<Batch> {
@@ -312,7 +312,6 @@ export class HomeFeedService {
       entries: batch.entries,
       exhausted: batch.exhausted,
       personalized,
-      weightsVersion: FEED_WEIGHTS_VERSION,
     });
     if (!sessionId) return this.globalPage(section, null, limit, location, viewer, now);
 
@@ -323,7 +322,6 @@ export class HomeFeedService {
       state,
       exhausted: batch.exhausted,
       personalized,
-      weightsVersion: FEED_WEIGHTS_VERSION,
       createdAt: now.toISOString(),
       length: batch.entries.length,
     };
@@ -353,7 +351,7 @@ export class HomeFeedService {
     return this.sessionPage(lookup.session, offset, limit, viewer, now);
   }
 
-  /** Adds the next batch (G20). Returns the session as it now stands. */
+  /** Adds the next batch. Returns the session as it now stands. */
   private async grow(
     meta: FeedSessionMeta<SessionState>,
     viewer: HomeViewer,

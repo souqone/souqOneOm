@@ -35,7 +35,7 @@ export interface DeleteFeedPersonalDataOptions {
 }
 
 /**
- * G10: one place that deletes a person's home feed data, so account deletion
+ * One place that deletes a person's home feed data, so account deletion
  * and the later personalisation clear can't drift apart. Pass the
  * transaction client so it commits or rolls back with the caller.
  *

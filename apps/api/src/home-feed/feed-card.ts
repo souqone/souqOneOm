@@ -8,7 +8,7 @@ import { FEED_ENTITY_CONFIG, FeedEntityType } from './home-feed.constants';
 
 /**
  * Fields the card never carries, on top of the response sanitizer's list:
- * the description (the card does not show it, contract R3) and the owner's
+ * the description (the card does not show it) and the owner's
  * phone. Contact numbers and secrets are in ALWAYS_STRIP_FIELDS.
  */
 const CARD_DROPPED_FIELDS = ['description', 'phone'] as const;
@@ -31,12 +31,12 @@ export function toJsonSafe(value: unknown): unknown {
 }
 
 /**
- * Builds the card stored in feed_items.cardPayload (contract R3).
+ * Builds the card stored in feed_items.cardPayload.
  *
  * The card is the section's own list row, read with the section's list relations
  * (see FEED_ENTITY_CONFIG.include), so the mobile mapper that draws the section
- * card draws the home card too. Differences from the list row, all from the
- * contract: no description, first image only with `_count.images`, prices as
+ * card draws the home card too. Differences from the list row:
+ * no description, first image only with `_count.images`, prices as
  * numbers, and the seller avatar at 96 px. No phone or WhatsApp number ever.
  * Per-viewer fields (isOwn, isFavorite, operators' isOnline) are added when a
  * page is served, not here.

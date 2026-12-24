@@ -17,7 +17,7 @@ export interface SellerStatsRunResult {
 }
 
 /**
- * Nightly seller reply stats (G16): reply speed isn't stored anywhere today,
+ * Nightly seller reply stats: reply speed isn't stored anywhere today,
  * so it is worked out from messages. For each seller with a visible feed row:
  * chats someone else started in the last 90 days, how many the seller
  * answered, the median minutes to the first answer, and the last answer time.

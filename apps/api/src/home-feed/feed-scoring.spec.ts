@@ -124,7 +124,7 @@ describe('feed scoring', () => {
   });
 
   describe('baseScore', () => {
-    it('applies the plan weights', () => {
+    it('applies the weights', () => {
       expect(
         baseScore({ freshness: 1, quality: 1, trust: 1, popularity: 1, penaltyFlags: [] }),
       ).toBe(1);
@@ -165,7 +165,7 @@ describe('feed scoring', () => {
   });
 });
 
-describe('seller trust (G23)', () => {
+describe('seller trust', () => {
   const base = {
     isVerified: false,
     phoneVerified: false,

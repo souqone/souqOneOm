@@ -127,7 +127,6 @@ export function feedAd(entityType: FeedEntityType, n: number, options: FeedAdOpt
     sellerId: `seller-of-${entityId}`,
     section,
     subKey: null,
-    modelKey: null,
     governorateId: MUSCAT.governorateId,
     wilayaId: MUSCAT.wilayaId,
     ...MUSCAT_POINT,

@@ -6,7 +6,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { buildFeedVisibleWhere } from './feed-visibility';
 import {
-  FEED_ENTITY_CONFIG,
   FEED_ENTITY_TYPES,
   FEED_PROJECTION_BACKOFF_DELAY_MS,
   FEED_PROJECTION_JOB,
@@ -15,6 +14,7 @@ import {
   FeedEntityType,
   isFeedProjectionEnabled,
 } from './home-feed.constants';
+import { listingIdPages } from './listing-id-pages';
 
 export const FEED_DRIFT_LOCK_KEY = 'lock:home-feed-drift-check';
 export const FEED_DRIFT_LOCK_TTL_SECONDS = 30 * 60;
@@ -42,17 +42,8 @@ export interface FeedDriftResult {
   disabled?: boolean;
 }
 
-type IdPageDelegate = {
-  findMany(args: {
-    where: Record<string, unknown>;
-    select: { id: true };
-    orderBy: { id: 'asc' };
-    take: number;
-  }): Promise<{ id: string }[]>;
-};
-
 /**
- * Daily check that feed_items matches the listing tables (plan 3.2, G19),
+ * Daily check that feed_items matches the listing tables,
  * like search-drift-check. It never writes feed rows itself: every
  * difference is queued as a projection job, and the worker reads the
  * listing and decides. Capped per run so a large gap is closed over a few nights.
@@ -159,21 +150,9 @@ export class FeedDriftCheckService {
 
   /** Ids the listing table shows publicly, by the same rule search uses. */
   async visibleSourceIds(entityType: FeedEntityType): Promise<Set<string>> {
-    const config = FEED_ENTITY_CONFIG[entityType];
-    const delegate = this.prisma[config.delegate] as unknown as IdPageDelegate;
-    const where = buildFeedVisibleWhere(entityType);
     const ids = new Set<string>();
-    let cursor: string | undefined;
-    for (;;) {
-      const page = await delegate.findMany({
-        where: cursor ? { AND: [where, { id: { gt: cursor } }] } : where,
-        select: { id: true },
-        orderBy: { id: 'asc' },
-        take: FEED_DRIFT_PAGE_SIZE,
-      });
-      for (const row of page) ids.add(row.id);
-      if (page.length < FEED_DRIFT_PAGE_SIZE) break;
-      cursor = page[page.length - 1].id;
+    for await (const page of listingIdPages(this.prisma, entityType, buildFeedVisibleWhere(entityType), FEED_DRIFT_PAGE_SIZE)) {
+      for (const id of page) ids.add(id);
     }
     return ids;
   }

@@ -3,8 +3,7 @@ import { Prisma } from '@prisma/client';
 import { FEED_ENTITY_CONFIG, FeedEntityType } from './home-feed.constants';
 
 /**
- * Home feed scoring (plan section 4.1). Pure functions, no database, so the
- * projection worker and the score cron give the same answer for the same row.
+ * Home feed scoring. Pure functions, no database, so the projection worker and the score cron give the same answer for the same row.
  *
  * base = 0.40 freshness + 0.25 quality + 0.15 trust + 0.20 popularity,
  * then multiplied by every active penalty.
@@ -30,7 +29,7 @@ export const QUALITY_FULL_IMAGES = 6;
 /** Description counts when it has at least this many characters. */
 export const QUALITY_MIN_DESCRIPTION = 80;
 
-/** Trust for a seller with no history yet (plan: new sellers start at 0.5). */
+/** Trust for a seller with no history yet. */
 export const DEFAULT_TRUST = 0.5;
 
 export const PENALTY_MULTIPLIERS = {
@@ -151,7 +150,7 @@ export function dedupeKey(sellerId: string, title: unknown, price: number | null
     .digest('hex');
 }
 
-/** Trust parts (sum = 1), plan section 4.1. */
+/** They add up to 1. */
 export const TRUST_WEIGHTS = {
   verified: 0.4,
   phone: 0.2,
@@ -199,8 +198,8 @@ export function ratingScore(averageRating: number | null, reviewCount: number): 
 }
 
 /**
- * Seller trust (G23: recomputed by the score job, since reviews and
- * verification send no event). A seller with no reviews and fewer than
+ * Seller trust, recomputed by the score job, since reviews and
+ * verification send no event. A seller with no reviews and fewer than
  * REPLY_MIN_CONVERSATIONS conversations is new and never starts below DEFAULT_TRUST.
  */
 export function sellerTrustScore(input: SellerTrustInput): number {

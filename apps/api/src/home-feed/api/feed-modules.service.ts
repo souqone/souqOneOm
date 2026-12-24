@@ -30,7 +30,7 @@ export interface ModulesRequest {
 const DAY_MS = 86_400_000;
 
 /**
- * The parts of the home above the list (plan 4.5): services near the viewer, quick picks and
+ * The parts of the home above the list: services near the viewer, quick picks and
  * operators. A failure here leaves them out and is logged; the list always goes out.
  */
 @Injectable()

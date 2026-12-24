@@ -7,7 +7,7 @@ import {
 } from './feed-ranking.config';
 
 /**
- * Personal score at request time (plan 4.2). Pure functions: the service loads
+ * Personal score at request time. Pure functions: the service loads
  * the rows, these decide the numbers.
  */
 
@@ -20,7 +20,6 @@ export interface RankCandidate {
   sellerId: string;
   section: string;
   subKey: string | null;
-  modelKey: string | null;
   governorateId: number | null;
   wilayaId: number | null;
   latitude: number | null;
@@ -32,7 +31,7 @@ export interface RankCandidate {
   qualityScore: number;
   baseScore: number;
   /**
-   * G28: only a seller with a confirmed phone or an account older than 24 hours
+   * Only a seller with a confirmed phone or an account older than 24 hours
    * can take the slot kept for new listings, since listings go live without review.
    */
   freshSlotEligible: boolean;
@@ -205,7 +204,7 @@ export function scoreCandidates(
     );
 }
 
-/** Joins the candidate pools, keeping the first copy of each key (plan 4.4). */
+/** Joins the candidate pools, keeping the first copy of each key. */
 export function mergeCandidatePools(pools: ReadonlyArray<readonly RankCandidate[]>): RankCandidate[] {
   const seen = new Set<string>();
   const out: RankCandidate[] = [];
@@ -217,14 +216,4 @@ export function mergeCandidatePools(pools: ReadonlyArray<readonly RankCandidate[
     }
   }
   return out;
-}
-
-/** Great-circle distance in km, used by the "near you" strip. */
-export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
-  const toRad = (d: number) => (d * Math.PI) / 180;
-  const dLat = toRad(lat2 - lat1);
-  const dLng = toRad(lng2 - lng1);
-  const a =
-    Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
-  return 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(a)));
 }

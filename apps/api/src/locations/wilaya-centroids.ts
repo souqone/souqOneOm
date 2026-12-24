@@ -1,6 +1,5 @@
 /**
- * Centre point of each wilaya, for GET /locations/nearest-wilaya (home feed
- * contract section 9, D15). Matched to the database by governorate nameEn and
+ * Centre point of each wilaya, by which the home finds the one a phone is in. Matched to the database by governorate nameEn and
  * wilaya nameEn, the names in prisma/seed-locations.ts.
  *
  * Each point is the wilaya's main town or the wilaya centre, as its source

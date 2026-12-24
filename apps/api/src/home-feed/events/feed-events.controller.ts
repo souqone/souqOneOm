@@ -11,9 +11,7 @@ import { FeedDeviceMergeService } from '../personalization/feed-device-merge.ser
 import { FeedEventsService } from './feed-events.service';
 
 /**
- * POST /api/v1/events (contract section 7). Not behind the home flag: plan
- * G26 has the app send events from the current home for a week before the
- * new home opens, so there are numbers to compare.
+ * POST /api/v1/events. Not behind the home flag, so apps that still get the old home send events too.
  */
 @Controller('events')
 @ThrottleGuestsByDevice()
@@ -35,7 +33,7 @@ export class FeedEventsController {
   ): Promise<FeedEventsResponse> {
     const userId = viewer?.sub ?? null;
     const deviceId = readDeviceIdHeader(deviceHeader);
-    // Contract section 3: a token and a device id together merge the device once.
+    // A token and a device id together merge the device once.
     void this.merge.mergeIfNeeded(userId, deviceId);
     return this.events.ingest({ userId, deviceId, events: body.events, now: new Date() });
   }

@@ -15,7 +15,7 @@ import { HomeFeedService } from './home-feed.service';
 import { isLegacyHomeClient, LegacyHomeFeedResponse } from './legacy-home-feed';
 
 /**
- * Smart home feed (contract section 4). Open to every app on client contract 4 or later; before it,
+ * Smart home feed. Open to every app on client contract 4 or later; before it,
  * off unless HOME_FEED_V2_ENABLED or the allowlist says so.
  */
 @Controller('home/feed')
@@ -27,7 +27,7 @@ export class HomeFeedController {
     private readonly merge: FeedDeviceMergeService,
   ) {}
 
-  /** An app before contract 4 asks this before it shows the new home (G15). */
+  /** An app before contract 4 asks this before it shows the new home. */
   @Get('config')
   @UseGuards(OptionalJwtAuthGuard)
   @Header('Cache-Control', 'private, no-store')
@@ -46,7 +46,7 @@ export class HomeFeedController {
   ): Promise<HomeFeedResponse | LegacyHomeFeedResponse> {
     const userId = viewer?.sub ?? null;
     const deviceId = readDeviceIdHeader(deviceHeader);
-    // Contract section 3: a token and a device id together merge the device once.
+    // A token and a device id together merge the device once.
     void this.merge.mergeIfNeeded(userId, deviceId);
     return this.feed.getFeed({
       userId,
@@ -56,7 +56,7 @@ export class HomeFeedController {
     });
   }
 
-  /** New listings since the first page (contract section 6). The app asks every minute while the home is open. */
+  /** New listings since the first page. The app asks every minute while the home is open. */
   @Get('new-count')
   @UseGuards(OptionalJwtAuthGuard)
   @Header('Cache-Control', 'private, no-store')

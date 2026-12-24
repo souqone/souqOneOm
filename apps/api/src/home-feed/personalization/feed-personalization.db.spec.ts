@@ -1,6 +1,6 @@
 /**
  * Real PostgreSQL check of the personalization switch, the clear button and
- * the device merge at sign-in (contract sections 3 and 8). Runs with
+ * the device merge at sign-in. Runs with
  * npm run test:db against a local PostgreSQL.
  */
 import { execSync } from 'child_process';

@@ -67,7 +67,7 @@ describe('HomeFeedService', () => {
     }
   });
 
-  it('drops blocked sellers (G11) and listings hidden since the session was made (G12)', async () => {
+  it('drops blocked sellers and listings hidden since the session was made', async () => {
     const { home, table } = homeWorld(cars(30), { blocked: ['s2'] });
     const first = await home({ query: { section: 'cars', limit: 10 } });
     table.hidden.add(`${ENTITY_TYPES.LISTING}:cars-25`);
@@ -78,7 +78,7 @@ describe('HomeFeedService', () => {
     expect(seen).not.toContain('cars-25');
   });
 
-  it('adds the next batch without anything already shown when the session runs out (G20)', async () => {
+  it('adds the next batch without anything already shown when the session runs out', async () => {
     const { home, store } = homeWorld(cars(650, 50));
     const first = await home({ query: { section: 'cars', limit: 30 } });
     const sessionId = first.sessionId ?? '';
@@ -110,7 +110,7 @@ describe('HomeFeedService', () => {
     await expect(home({ query: { cursor } })).rejects.toBeInstanceOf(FeedSessionExpiredException);
   });
 
-  it('serves the global order with a keyset cursor when Redis is down (plan 4.6)', async () => {
+  it('serves the global order with a keyset cursor when Redis is down', async () => {
     const { home, store, interests } = homeWorld(cars(25));
     store.available = false;
     const pages = await allPages(home, { userId: null, query: { section: 'cars', limit: 10 } });

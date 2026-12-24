@@ -20,9 +20,9 @@ import { UpdatePersonalizationDto } from './feed-personalization.dto';
 import { FeedPersonalizationService, PersonalizationState } from './feed-personalization.service';
 
 /**
- * Contract section 8: works with a token or with X-Device-Id (R5), so a guest
+ * Works with a token or with X-Device-Id, so a guest
  * can turn personalization off and clear it too. Not behind the home flag,
- * since events are collected before the new home opens (G26).
+ * since events are collected from apps that still get the old home too.
  */
 @Controller('personalization')
 @ThrottleGuestsByDevice()
