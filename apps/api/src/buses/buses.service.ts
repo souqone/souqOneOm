@@ -486,7 +486,7 @@ export class BusesService {
     return stripModerationFieldsIfPublic(this.readableBy(bus, viewer), bus.userId, viewer);
   }
 
-  private readableBy(bus: any, viewer?: VisibilityViewer | string | null) {
+  private readableBy<T extends { userId: string }>(bus: T, viewer?: VisibilityViewer | string | null): T {
     if (isOwnerOrStaff(bus.userId, viewer)) return stripNeverExposedFields(bus);
     return viewerIdOf(viewer) ? hideOwnerOnlyFields(stripNeverExposedFields(bus)) : stripMembersOnlyFields(bus);
   }
