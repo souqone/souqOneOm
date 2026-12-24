@@ -93,10 +93,11 @@ describe('OperatorsService', () => {
       prisma.operatorListing.findMany
         .mockResolvedValueOnce([{ id: 'op-2', userId: 'user-2', moderationReason: 'note', createdAt: new Date(0) }])
         .mockResolvedValueOnce([]);
+      operatorLive.read.mockResolvedValue(new Map([['user-2', { isOnline: true }]]));
 
       const result = await service.findSimilar('op-1', 4, null);
 
-      expect(result).toEqual([{ id: 'op-2', userId: 'user-2', createdAt: new Date(0) }]);
+      expect(result).toEqual([{ id: 'op-2', userId: 'user-2', createdAt: new Date(0), isOnline: true }]);
       expect(prisma.operatorListing.findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'op-1' } }));
       expect(prisma.operatorListing.findMany.mock.calls[0][0].where).toEqual({
         status: 'ACTIVE',
@@ -108,7 +109,6 @@ describe('OperatorsService', () => {
         equipmentTypes: { hasSome: ['EXCAVATOR'] },
         id: { not: 'op-1' },
       });
-      expect(operatorLive.read).toHaveBeenCalledWith(['user-2']);
     });
 
     it('answers 404 when the public cannot see the operator', async () => {

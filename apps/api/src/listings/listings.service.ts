@@ -28,7 +28,7 @@ import {
   VisibilityViewer,
   viewerIdOf,
 } from '../common/public-visibility';
-import { incrementViewCount } from '../common/utils/view-count.helper';
+import { countsAsView } from '../common/utils/view-count.helper';
 import {
   BODY_TYPES,
   CANCELLATION_POLICIES,
@@ -561,12 +561,8 @@ export class ListingsService {
 
     assertListingVisible(listing, viewer);
 
-    const viewerId = typeof viewer === 'string' ? viewer : viewer?.sub;
-    if (!viewerId || viewerId !== listing.sellerId) {
-      const shouldCount = await incrementViewCount(this.redis, 'LISTING', listing.id, ip);
-      if (shouldCount) {
-        await this.repo.incrementViewCount(listing.id);
-      }
+    if (await countsAsView(this.redis, 'LISTING', listing.id, { ownerId: listing.sellerId, viewer, ip })) {
+      await this.repo.incrementViewCount(listing.id);
     }
 
     return stripModerationFieldsIfPublic(listing, listing.sellerId, viewer);
@@ -581,12 +577,8 @@ export class ListingsService {
 
     assertListingVisible(listing, viewer);
 
-    const viewerId = typeof viewer === 'string' ? viewer : viewer?.sub;
-    if (!viewerId || viewerId !== listing.sellerId) {
-      const shouldCount = await incrementViewCount(this.redis, 'LISTING', listing.id, ip);
-      if (shouldCount) {
-        await this.repo.incrementViewCount(listing.id);
-      }
+    if (await countsAsView(this.redis, 'LISTING', listing.id, { ownerId: listing.sellerId, viewer, ip })) {
+      await this.repo.incrementViewCount(listing.id);
     }
 
     return stripModerationFieldsIfPublic(listing, listing.sellerId, viewer);
