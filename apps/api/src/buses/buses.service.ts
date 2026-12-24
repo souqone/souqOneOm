@@ -22,8 +22,11 @@ import { generateSlug, IMAGE_COUNT_INCLUDE, LIST_FIRST_IMAGE_AND_COUNT_INCLUDE, 
 import { USER_SELECT_LISTING_PUBLIC } from '../common/constants/user-select.constant';
 import { assertEntityVisible } from '../listings/listing-visibility';
 import {
+  hideOwnerOnlyFields,
+  isOwnerOrStaff,
   stripModerationFields,
   stripModerationFieldsIfPublic,
+  viewerIdOf,
   VisibilityViewer,
 } from '../common/public-visibility';
 import {
@@ -37,7 +40,6 @@ import { ContentFilterService } from '../moderation/content-filter.service';
 import { stripDeprecatedContactFields } from '../common/utils/contact.utils';
 import { toDecimal } from '../common/utils/decimal.util';
 
-const VIEW_COOLDOWN_SECONDS = 3600; // 1 view per IP per listing per hour
 const LIST_CACHE_TTL = 300;   // 5 min
 const DETAIL_CACHE_TTL = 600; // 10 min
 
@@ -64,9 +66,9 @@ export function stripNeverExposedFields<T extends Record<string, any>>(bus: T): 
   return copy as T;
 }
 
-/** Shallow copy without contact fields AND contract fields (visitors, lists, similar cards). */
+/** What visitors, lists and similar cards get: no owner-only and no contract data. */
 export function stripMembersOnlyFields<T extends Record<string, any>>(bus: T): T {
-  const copy: Record<string, any> = stripNeverExposedFields(bus);
+  const copy: Record<string, any> = hideOwnerOnlyFields(stripNeverExposedFields(bus));
   for (const f of MEMBERS_ONLY_FIELDS) delete copy[f];
   return copy as T;
 }
@@ -75,6 +77,7 @@ import { GeoService } from '../locations/geo.service';
 import { SearchService } from '../search/search.service';
 import { columnsTextWhere, sectionTextWhere } from '../search/search-text';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
+import { incrementViewCount } from '../common/utils/view-count.helper';
 import {
   assertOwnerCanEdit,
   assertOwnerCanSetDealType,
@@ -478,10 +481,14 @@ export class BusesService {
   private async serveDetail(bus: any, ip?: string, viewer?: VisibilityViewer | string | null) {
     if (!bus || bus.deletedAt) throw new NotFoundException('إعلان الحافلة غير موجود');
     assertEntityVisible('busListing', bus, bus.userId, viewer, 'إعلان الحافلة غير موجود');
-    await this.incrementViewIfAllowed(bus.id, ip);
-    const viewerId = typeof viewer === 'string' ? viewer : viewer?.sub;
-    const stripped = viewerId ? stripNeverExposedFields(bus) : stripMembersOnlyFields(bus);
-    return stripModerationFieldsIfPublic(stripped, bus.userId, viewer);
+    const viewerId = viewerIdOf(viewer);
+    if (viewerId !== bus.userId) await this.countView(bus.id, ip);
+    return stripModerationFieldsIfPublic(this.readableBy(bus, viewer), bus.userId, viewer);
+  }
+
+  private readableBy<T extends { userId: string }>(bus: T, viewer?: VisibilityViewer | string | null): T {
+    if (isOwnerOrStaff(bus.userId, viewer)) return stripNeverExposedFields(bus);
+    return viewerIdOf(viewer) ? hideOwnerOnlyFields(stripNeverExposedFields(bus)) : stripMembersOnlyFields(bus);
   }
 
   async findOne(id: string, ip?: string, viewer?: VisibilityViewer | string | null) {
@@ -583,20 +590,10 @@ export class BusesService {
     });
   }
 
-  private async incrementViewIfAllowed(listingId: string, ip?: string) {
-    if (!ip) {
-      // No IP available — increment anyway (graceful degradation)
-      await this.prisma.busListing.update({ where: { id: listingId }, data: { viewCount: { increment: 1 } } });
-      return;
-    }
-
-    const key = `bus:view:${ip}:${listingId}`;
-    const isNew = await this.redis.setNX(key, '1', VIEW_COOLDOWN_SECONDS);
-
-    if (isNew) {
+  private async countView(listingId: string, ip?: string) {
+    if (await incrementViewCount(this.redis, ENTITY_TYPES.BUS_LISTING, listingId, ip)) {
       await this.prisma.busListing.update({ where: { id: listingId }, data: { viewCount: { increment: 1 } } });
     }
-    // If key already existed (isNew === false), skip increment — already counted this hour
   }
 
   async myListings(userId: string, page = 1, limit = 20) {

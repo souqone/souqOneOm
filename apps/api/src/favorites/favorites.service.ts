@@ -5,7 +5,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { OperatorLiveService } from '../operators/operator-live.service';
 import { IMAGE_COUNT_INCLUDE, USER_SELECT } from '../common/utils/entity.utils';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
-import { isEntityPubliclyVisible } from '../common/public-visibility';
+import { hideOwnerOnlyFields, isEntityPubliclyVisible } from '../common/public-visibility';
 import { VisibilityPrismaDelegateName } from '../common/constants/owner-visibility.registry';
 import {
   HOME_FEED_ENGAGEMENT_EVENT,
@@ -360,7 +360,7 @@ export class FavoritesService {
 
   /**
    * Strips moderation metadata and never-exposed contact fields (contactPhone/whatsapp)
-   * from a favorite entity, matching list/detail endpoint sanitization.
+   * from a favorite entity and blanks owner-only ones, matching list/detail endpoint sanitization.
    */
   private sanitizeFavoriteEntity<
     T extends {
@@ -381,7 +381,7 @@ export class FavoritesService {
       moderatedById: _moderatedById,
       ...rest
     } = entity;
-    return rest;
+    return hideOwnerOnlyFields(rest);
   }
 
   /**

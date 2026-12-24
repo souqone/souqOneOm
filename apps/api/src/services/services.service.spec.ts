@@ -222,6 +222,15 @@ describe('ServicesService', () => {
       expect(mockPrisma.carService.update).not.toHaveBeenCalled();
     });
 
+    it("does not count the owner's own visit", async () => {
+      mockRedis.get.mockResolvedValue(null);
+      mockPrisma.carService.findUnique.mockResolvedValue(mockItem);
+
+      await service.findOne('svc-1', '192.168.1.1', mockItem.userId);
+
+      expect(mockPrisma.carService.update).not.toHaveBeenCalled();
+    });
+
     it('should throw NotFoundException for non-existent ID', async () => {
       mockRedis.get.mockResolvedValue(null);
       mockPrisma.carService.findUnique.mockResolvedValue(null);

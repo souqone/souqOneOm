@@ -1,6 +1,8 @@
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import {
   isEntityPubliclyVisible,
+  isOwnerOrStaff,
+  assertOpenForContact,
   assertPublicOrOwner,
   LISTING_STATUS_MODELS,
   PUBLIC_LISTING_STATUSES,
@@ -278,5 +280,38 @@ describe('public-visibility Helper', () => {
         }),
       ).not.toThrow();
     });
+  });
+});
+
+describe('assertOpenForContact', () => {
+  it.each(LISTING_STATUS_MODELS)('%s: only an ACTIVE listing is open', (model) => {
+    expect(() => assertOpenForContact(model, { status: 'ACTIVE' })).not.toThrow();
+    for (const status of ['SOLD', 'RENTED']) {
+      expect(() => assertOpenForContact(model, { status })).toThrow(ForbiddenException);
+    }
+  });
+
+  it('answers with a stable code', () => {
+    expect.assertions(1);
+    try {
+      assertOpenForContact('listing', { status: 'SOLD' });
+    } catch (error) {
+      expect((error as ForbiddenException).getResponse()).toMatchObject({ code: 'LISTING_CLOSED' });
+    }
+  });
+
+  it('leaves jobs and transport requests to their own status rules', () => {
+    expect(() => assertOpenForContact('driverJob', { status: 'CLOSED' })).not.toThrow();
+    expect(() => assertOpenForContact('transportRequest', { status: 'COMPLETED' })).not.toThrow();
+  });
+});
+
+describe('isOwnerOrStaff', () => {
+  it('is true for the owner, an admin and a moderator only', () => {
+    expect(isOwnerOrStaff('u1', 'u1')).toBe(true);
+    expect(isOwnerOrStaff('u1', { sub: 'u2', role: 'ADMIN' })).toBe(true);
+    expect(isOwnerOrStaff('u1', { sub: 'u2', role: 'MODERATOR' })).toBe(true);
+    expect(isOwnerOrStaff('u1', { sub: 'u2', role: 'USER' })).toBe(false);
+    expect(isOwnerOrStaff('u1', undefined)).toBe(false);
   });
 });

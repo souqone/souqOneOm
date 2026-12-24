@@ -117,6 +117,38 @@ describe('ChatService', () => {
       expect(mockPrisma.conversation.create).not.toHaveBeenCalled();
     });
 
+    it.each(['SOLD', 'RENTED'])('should not open a new conversation on a %s listing', async (status) => {
+      mockPrisma.listing.findUnique.mockResolvedValue({
+        id: 'listing-1',
+        sellerId: 'seller-1',
+        title: 'Car',
+        status,
+        hiddenByOwnerStatus: false,
+      });
+      mockPrisma.conversation.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createOrGetConversation({ entityType: 'LISTING', entityId: 'listing-1' }, 'buyer-1'),
+      ).rejects.toMatchObject({ response: { code: 'LISTING_CLOSED' } });
+      expect(mockPrisma.conversation.create).not.toHaveBeenCalled();
+    });
+
+    it('should keep an existing conversation open after the listing is sold', async () => {
+      mockPrisma.listing.findUnique.mockResolvedValue({
+        id: 'listing-1',
+        sellerId: 'seller-1',
+        title: 'Car',
+        status: 'SOLD',
+        hiddenByOwnerStatus: false,
+      });
+      mockPrisma.conversation.findFirst.mockResolvedValue(mockConversation);
+
+      const result = await service.createOrGetConversation({ entityType: 'LISTING', entityId: 'listing-1' }, 'buyer-1');
+
+      expect(result.id).toBe('conv-1');
+      expect(mockPrisma.conversation.create).not.toHaveBeenCalled();
+    });
+
     it('should throw NotFoundException if new conversation target entity is hidden', async () => {
       mockPrisma.listing.findUnique.mockResolvedValue({
         id: 'listing-1',
