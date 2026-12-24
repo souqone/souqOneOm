@@ -34,14 +34,13 @@ import {
   assertPublicOrOwner,
   stripModerationFields,
   stripModerationFieldsIfPublic,
-  viewerIdOf,
   VisibilityViewer,
 } from '../common/public-visibility';
 import {
   buildSimilarPriceWindow,
   executeSimilarListingsQuery,
 } from '../common/utils/similar-listings.util';
-import { incrementViewCount } from '../common/utils/view-count.helper';
+import { countsAsView } from '../common/utils/view-count.helper';
 import { PartMakesNormalizer } from './part-makes.normalizer';
 import { SearchService } from '../search/search.service';
 import { partsTextWhere, sectionTextWhere } from '../search/search-text';
@@ -355,10 +354,7 @@ export class PartsService {
 
     assertPublicOrOwner('sparePart', part, part.sellerId, viewer, 'قطعة الغيار غير موجودة');
 
-    const shouldCount =
-      viewerIdOf(viewer) !== part.sellerId &&
-      (!this.redis || (await incrementViewCount(this.redis, ENTITY_TYPES.SPARE_PART, id, ip)));
-    if (shouldCount) {
+    if (await countsAsView(this.redis, ENTITY_TYPES.SPARE_PART, id, { ownerId: part.sellerId, viewer, ip })) {
       await this.prisma.sparePart.update({ where: { id }, data: { viewCount: { increment: 1 } } });
     }
     return stripModerationFieldsIfPublic(part as unknown as Record<string, unknown>, part.sellerId, viewer);

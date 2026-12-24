@@ -10,7 +10,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../../redis/redis.service';
 
 import { generateSlug, LIST_FIRST_IMAGE_AND_COUNT_INCLUDE } from '../utils/entity.utils';
-import { incrementViewCount } from '../utils/view-count.helper';
+import { countsAsView } from '../utils/view-count.helper';
 import { LISTING_EVENTS, ListingEventPayload } from '../events/listing.events';
 import type { EntityType } from '../constants/entity-types.constants';
 import { USER_SELECT_PUBLIC, USER_SELECT_LISTING_PUBLIC } from '../constants/user-select.constant';
@@ -21,7 +21,6 @@ import {
   assertPublicOrOwner,
   stripModerationFields,
   stripModerationFieldsIfPublic,
-  viewerIdOf,
   VisibilityViewer,
 } from '../public-visibility';
 import { UserBlocksService } from '../../moderation/user-blocks.service';
@@ -274,14 +273,12 @@ export abstract class BaseListingService {
     return stripModerationFieldsIfPublic(item, item.userId, viewer);
   }
 
-  /** One view per address per hour. The owner's own visit is not one. */
   private async countView(
     item: { id: string; userId: string },
     ip?: string,
     viewer?: VisibilityViewer | string | null,
   ) {
-    if (viewerIdOf(viewer) === item.userId) return;
-    if (await incrementViewCount(this.redis, this.config.entityType, item.id, ip)) {
+    if (await countsAsView(this.redis, this.config.entityType, item.id, { ownerId: item.userId, viewer, ip })) {
       await this.model.update({ where: { id: item.id }, data: { viewCount: { increment: 1 } } });
     }
   }

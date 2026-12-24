@@ -66,9 +66,14 @@ export function stripNeverExposedFields<T extends Record<string, any>>(bus: T): 
   return copy as T;
 }
 
+/** What a signed-in reader who is neither the owner nor staff gets. */
+function asMemberReads<T extends Record<string, any>>(bus: T): T {
+  return hideOwnerOnlyFields(stripNeverExposedFields(bus));
+}
+
 /** What visitors, lists and similar cards get: no owner-only and no contract data. */
 export function stripMembersOnlyFields<T extends Record<string, any>>(bus: T): T {
-  const copy: Record<string, any> = hideOwnerOnlyFields(stripNeverExposedFields(bus));
+  const copy: Record<string, any> = asMemberReads(bus);
   for (const f of MEMBERS_ONLY_FIELDS) delete copy[f];
   return copy as T;
 }
@@ -77,7 +82,7 @@ import { GeoService } from '../locations/geo.service';
 import { SearchService } from '../search/search.service';
 import { columnsTextWhere, sectionTextWhere } from '../search/search-text';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
-import { incrementViewCount } from '../common/utils/view-count.helper';
+import { countsAsView } from '../common/utils/view-count.helper';
 import {
   assertOwnerCanEdit,
   assertOwnerCanSetDealType,
@@ -481,14 +486,13 @@ export class BusesService {
   private async serveDetail(bus: any, ip?: string, viewer?: VisibilityViewer | string | null) {
     if (!bus || bus.deletedAt) throw new NotFoundException('إعلان الحافلة غير موجود');
     assertEntityVisible('busListing', bus, bus.userId, viewer, 'إعلان الحافلة غير موجود');
-    const viewerId = viewerIdOf(viewer);
-    if (viewerId !== bus.userId) await this.countView(bus.id, ip);
+    await this.countView(bus, ip, viewer);
     return stripModerationFieldsIfPublic(this.readableBy(bus, viewer), bus.userId, viewer);
   }
 
   private readableBy<T extends { userId: string }>(bus: T, viewer?: VisibilityViewer | string | null): T {
     if (isOwnerOrStaff(bus.userId, viewer)) return stripNeverExposedFields(bus);
-    return viewerIdOf(viewer) ? hideOwnerOnlyFields(stripNeverExposedFields(bus)) : stripMembersOnlyFields(bus);
+    return viewerIdOf(viewer) ? asMemberReads(bus) : stripMembersOnlyFields(bus);
   }
 
   async findOne(id: string, ip?: string, viewer?: VisibilityViewer | string | null) {
@@ -590,9 +594,13 @@ export class BusesService {
     });
   }
 
-  private async countView(listingId: string, ip?: string) {
-    if (await incrementViewCount(this.redis, ENTITY_TYPES.BUS_LISTING, listingId, ip)) {
-      await this.prisma.busListing.update({ where: { id: listingId }, data: { viewCount: { increment: 1 } } });
+  private async countView(
+    bus: { id: string; userId: string },
+    ip?: string,
+    viewer?: VisibilityViewer | string | null,
+  ) {
+    if (await countsAsView(this.redis, ENTITY_TYPES.BUS_LISTING, bus.id, { ownerId: bus.userId, viewer, ip })) {
+      await this.prisma.busListing.update({ where: { id: bus.id }, data: { viewCount: { increment: 1 } } });
     }
   }
 
