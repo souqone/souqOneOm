@@ -48,9 +48,16 @@ const seedCars = (prisma: PrismaClient, sellerId: string) => {
   });
 };
 
-const seedBuses = (prisma: PrismaClient, userId: string) =>
-  prisma.busListing.createMany({
-    data: [...SALES, ...RENTS].map((ad, index) => ({
+const seedBuses = (prisma: PrismaClient, userId: string) => {
+  // New wanted buses are refused today; the column still lets one stand with no price.
+  const wanted: PricedAd[] = [
+    { title: 'wanted without a price', dealType: 'WANTED' },
+    { title: 'wanted at zero', dealType: 'WANTED', price: 0 },
+    { title: 'wanted 100', dealType: 'WANTED', price: 100 },
+    { title: 'wanted 4000', dealType: 'WANTED', price: 4000 },
+  ];
+  return prisma.busListing.createMany({
+    data: [...SALES, ...RENTS, ...wanted].map((ad, index) => ({
       ...written(ad, 'bus', index),
       // A rental may be stored with the daily rent 0 when only the monthly one is given.
       dailyPrice: ad.title === 'month 450' ? 0 : ad.dailyPrice,
@@ -62,6 +69,7 @@ const seedBuses = (prisma: PrismaClient, userId: string) =>
       capacity: 30,
     })),
   });
+};
 
 const seedEquipment = (prisma: PrismaClient, userId: string) => {
   const wanted: PricedAd[] = [
@@ -147,10 +155,21 @@ describe('prices in the lists (e2e)', () => {
   it.each([
     ['listings', 'priceMax=5000', ['wanted 4000']],
     ['listings', 'sortBy=price&sortOrder=asc', ['wanted 4000', 'wanted without a budget']],
+    ['listings', 'sortBy=price&sortOrder=desc', ['wanted 4000', 'wanted without a budget']],
     ['equipment', 'maxPrice=900&sortBy=price_asc', ['budget up to 900', 'budget from 200']],
     ['equipment', 'maxPrice=899', ['budget from 200']],
   ] as [ListName, string, string[]][])('/%s?%s reads what a wanted ad offers', async (list, query, titles) => {
     expect((await read(list, `dealType=WANTED&${query}`)).titles).toEqual(titles);
+  });
+
+  it.each([
+    ['price_asc', ['wanted 100', 'wanted 4000']],
+    ['price_desc', ['wanted 4000', 'wanted 100']],
+  ])('/buses?sort=%s ends with the wanted ads that name no price', async (sort, priced) => {
+    const wanted = (await read('buses', `sort=${sort}`)).titles.slice(SALES.length + RENTS.length);
+
+    expect(wanted.slice(0, 2)).toEqual(priced);
+    expect(wanted.slice(2).sort()).toEqual(['wanted at zero', 'wanted without a price']);
   });
 });
 

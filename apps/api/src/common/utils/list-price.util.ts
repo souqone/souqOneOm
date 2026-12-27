@@ -27,10 +27,22 @@ type SectionPrices<Where, OrderBy> = Record<ListingType, DealPrice<Where, OrderB
 export const emptyLast = (sort: Direction): Prisma.SortOrderInput => ({ sort, nulls: 'last' });
 
 const byPrice = (direction: Direction) => [{ price: direction }];
+/** For the sections whose price may be empty. */
+const byPriceEmptyLast = (direction: Direction) => [{ price: emptyLast(direction) }];
 
-const onePrice = (dealType: ListingType) => ({
+/** A sale is refused without a price, so its ads are one group. */
+const salePrice = <OrderBy>(orderBy: (direction: Direction) => OrderBy[]) => ({
   within: (price: PriceRange) => ({ price }),
-  groups: [{ where: { dealType }, orderBy: byPrice }],
+  groups: [{ where: { dealType: ListingType.SALE }, orderBy }],
+});
+
+/** A wanted ad may name no price: those follow the ones that do, in both directions. */
+const wantedPrice = <NoPrice extends object>(noPrice: NoPrice) => ({
+  within: (price: PriceRange) => ({ price }),
+  groups: [
+    { where: { dealType: ListingType.WANTED, price: { gt: 0 } }, orderBy: byPrice },
+    { where: { dealType: ListingType.WANTED, ...noPrice }, orderBy: () => [] },
+  ],
 });
 
 /** Zero is stored too when only the monthly rent is given. */
@@ -46,35 +58,29 @@ const RENT = {
     },
     {
       where: { dealType: ListingType.RENTAL, ...NO_DAILY_RENT },
-      orderBy: (direction: Direction) => [{ monthlyPrice: direction }],
+      orderBy: (direction: Direction) => [{ monthlyPrice: emptyLast(direction) }],
     },
   ],
 };
 
 export const CAR_PRICES: SectionPrices<Prisma.ListingWhereInput, Prisma.ListingOrderByWithRelationInput> = {
-  SALE: onePrice('SALE'),
+  SALE: salePrice(byPrice),
   RENTAL: RENT,
-  WANTED: {
-    within: (price) => ({ price }),
-    groups: [
-      { where: { dealType: 'WANTED', price: { gt: 0 } }, orderBy: byPrice },
-      // A wanted car with no budget is stored with the price 0.
-      { where: { dealType: 'WANTED', price: { lte: 0 } }, orderBy: () => [] },
-    ],
-  },
+  // The column can't be empty, so a wanted car with no budget is stored with the price 0.
+  WANTED: wantedPrice({ price: 0 }),
 };
 
 export const BUS_PRICES: SectionPrices<Prisma.BusListingWhereInput, Prisma.BusListingOrderByWithRelationInput> = {
-  SALE: onePrice('SALE'),
+  SALE: salePrice(byPriceEmptyLast),
   RENTAL: RENT,
-  WANTED: onePrice('WANTED'),
+  WANTED: wantedPrice({ OR: [{ price: null }, { price: 0 }] }),
 };
 
 export const EQUIPMENT_PRICES: SectionPrices<
   Prisma.EquipmentListingWhereInput,
   Prisma.EquipmentListingOrderByWithRelationInput
 > = {
-  SALE: onePrice('SALE'),
+  SALE: salePrice(byPriceEmptyLast),
   RENTAL: RENT,
   WANTED: {
     within: (range) => ({ OR: [{ budgetMax: range }, { budgetMax: null, budgetMin: range }] }),
