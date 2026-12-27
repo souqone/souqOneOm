@@ -35,7 +35,7 @@ import {
   sectionTextWhere,
   withExactNumbers,
 } from './search-text';
-import { Condition, dealPriceGroups, isSortedByDealPrice, meiliPriceFilter, searchedPrice } from './search-price';
+import { Condition, isSortedByPrice, meiliPriceFilter, priceGroups, searchedPrice } from './search-price';
 import { readGroupsInTurn } from '../common/utils/list-price.util';
 
 // Re-exported: many modules and specs import these from the search service.
@@ -110,17 +110,17 @@ export const INDEX_CONFIGS: Record<IndexName, IndexConfig> = {
   listings: {
     searchableAttributes: ['title', 'description', 'make', 'model'],
     filterableAttributes: ['price', 'dailyPrice', 'monthlyPrice', 'make', 'model', 'year', 'fuelType', 'transmission', 'condition', 'governorateId', 'wilayaId', 'dealType', 'status', 'isPremium', 'ownerId'],
-    sortableAttributes: ['price', 'createdAt', 'year', 'mileage', 'viewCount'],
+    sortableAttributes: ['createdAt'],
   },
   parts: {
     searchableAttributes: ['title', 'partNumber', 'compatibleMakes', 'compatibleModels', 'description'],
     filterableAttributes: ['price', 'partCategory', 'dealType', 'condition', 'compatibleMakes', 'governorateId', 'wilayaId', 'status', 'isOriginal', 'hasWarranty', 'compatibleVehicleTypes', 'ownerId'],
-    sortableAttributes: ['price', 'createdAt'],
+    sortableAttributes: ['createdAt'],
   },
   services: {
     searchableAttributes: ['title', 'description', 'providerName'],
     filterableAttributes: ['serviceType', 'providerType', 'governorateId', 'wilayaId', 'status', 'isHomeService', 'priceFrom', 'ownerId'],
-    sortableAttributes: ['priceFrom', 'createdAt'],
+    sortableAttributes: ['createdAt'],
   },
   jobs: {
     searchableAttributes: ['title', 'description'],
@@ -130,17 +130,17 @@ export const INDEX_CONFIGS: Record<IndexName, IndexConfig> = {
   buses: {
     searchableAttributes: ['title', 'description', 'make', 'model'],
     filterableAttributes: ['price', 'dailyPrice', 'monthlyPrice', 'dealType', 'busType', 'make', 'governorateId', 'wilayaId', 'status', 'capacity', 'isPremium', 'ownerId'],
-    sortableAttributes: ['price', 'createdAt', 'viewCount', 'capacity'],
+    sortableAttributes: ['createdAt'],
   },
   equipment: {
     searchableAttributes: ['title', 'description', 'make', 'model'],
     filterableAttributes: ['price', 'dailyPrice', 'monthlyPrice', 'budgetMin', 'budgetMax', 'equipmentType', 'dealType', 'make', 'condition', 'governorateId', 'wilayaId', 'status', 'isPremium', 'ownerId'],
-    sortableAttributes: ['price', 'dailyPrice', 'createdAt', 'viewCount'],
+    sortableAttributes: ['createdAt'],
   },
   operators: {
     searchableAttributes: ['title', 'searchTerms', 'description'],
     filterableAttributes: ['operatorType', 'governorateId', 'wilayaId', 'status', 'dailyRate', 'hourlyRate', 'isAvailableForWork', 'ownerId'],
-    sortableAttributes: ['dailyRate', 'hourlyRate', 'createdAt', 'viewCount', 'isAvailableForWork'],
+    sortableAttributes: ['createdAt', 'isAvailableForWork'],
   },
 };
 
@@ -454,14 +454,13 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
     if (targetIndexes.length === 1) {
       // Single-index search
       const indexName = targetIndexes[0];
-      if (isSortedByDealPrice(indexName, dto)) return this.searchByPrice(indexName, asked);
+      if (isSortedByPrice(dto)) return this.searchByPrice(indexName, asked);
       const filters = this.buildFilters(dto, indexName, viewer, makes);
-      const sort = this.buildIndexSort(dto, indexName);
       const searchParams: Record<string, any> = {
         limit,
         offset,
         filter: filters.join(' AND '),
-        sort: sort.length > 0 ? sort : undefined,
+        sort: this.buildIndexSort(dto),
         attributesToHighlight: ['title', 'description'],
         highlightPreTag: '<mark>',
         highlightPostTag: '</mark>',
@@ -488,14 +487,13 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
   /** Meilisearch multi-search query for one index (shared by legacy "all" and sections). */
   private buildIndexQuery(indexUid: SearchableIndex, { q, dto, page, limit, viewer, makes }: AskedSearch) {
     const filters = this.buildFilters(dto, indexUid, viewer, makes);
-    const sort = this.buildIndexSort(dto, indexUid);
     return {
       indexUid,
       q: this.toIndexQuery(q),
       limit,
       offset: (page - 1) * limit,
       filter: filters.join(' AND '),
-      sort: sort.length > 0 ? sort : undefined,
+      sort: this.buildIndexSort(dto),
       attributesToHighlight: ['title', 'description'],
       highlightPreTag: '<mark>',
       highlightPostTag: '</mark>',
@@ -527,30 +525,25 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  /** One page of each index, in their order: a single request to Meilisearch, apart from the ads sorted by deal price. */
+  /** One page of each index, in their order: a single request to Meilisearch, unless they are sorted by price. */
   private async readIndexes(indexNames: SearchableIndex[], asked: AskedSearch): Promise<IndexPage[]> {
-    const byPrice = indexNames.filter((indexName) => isSortedByDealPrice(indexName, asked.dto));
-    const readInMeili = async (): Promise<IndexPage[]> => {
-      const queries = indexNames
-        .filter((indexName) => !byPrice.includes(indexName))
-        .map((indexName) => this.buildIndexQuery(indexName, asked));
-      if (queries.length === 0) return [];
-      const { results }: { results: MeiliIndexResult[] } = await this.meili.multiSearch({ queries });
+    if (isSortedByPrice(asked.dto)) {
       return Promise.all(
-        results.map(async (result) => ({
-          entityType: result.indexUid,
-          processingTimeMs: result.processingTimeMs ?? 0,
-          ...(await this.toVisibleHits(result, result.indexUid, asked.viewer)),
-        })),
+        indexNames.map(async (entityType) => {
+          const { items, meta } = await this.searchByPrice(entityType, asked);
+          return { entityType, items, total: meta.total, processingTimeMs: meta.processingTimeMs };
+        }),
       );
-    };
-    const readByPrice = async (entityType: SearchableIndex): Promise<IndexPage> => {
-      const { items, meta } = await this.searchByPrice(entityType, asked);
-      return { entityType, items, total: meta.total, processingTimeMs: meta.processingTimeMs };
-    };
-    const read = (await Promise.all([readInMeili(), ...byPrice.map(readByPrice)])).flat();
-    const pages = new Map(read.map((page) => [page.entityType, page]));
-    return indexNames.flatMap((indexName) => pages.get(indexName) ?? []);
+    }
+    const queries = indexNames.map((indexName) => this.buildIndexQuery(indexName, asked));
+    const { results }: { results: MeiliIndexResult[] } = await this.meili.multiSearch({ queries });
+    return Promise.all(
+      results.map(async (result) => ({
+        entityType: result.indexUid,
+        processingTimeMs: result.processingTimeMs ?? 0,
+        ...(await this.toVisibleHits(result, result.indexUid, asked.viewer)),
+      })),
+    );
   }
 
   private async searchSingleIndex(indexName: SearchableIndex, params: Record<string, any>, asked: AskedSearch) {
@@ -701,7 +694,7 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
 
   /**
    * The cheapest or the dearest first, as in the list of the section: Meilisearch says which ads match
-   * the text, and PostgreSQL filters them and reads the sales, then the rents by day, then by month.
+   * the text, and PostgreSQL filters and orders them. Meilisearch itself would rank them by the text first.
    */
   private async searchByPrice(indexName: SearchableIndex, asked: AskedSearch) {
     const text = asked.q.trim();
@@ -719,11 +712,8 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
       ...asked,
       dto: { ...dto, dealType },
     });
-    const newest =
-      dto.entityType === INDEXES.OPERATORS
-        ? [{ isAvailableForWork: 'desc' }, { createdAt: 'desc' }]
-        : [{ createdAt: 'desc' }];
-    const groups = dealPriceGroups(indexName, dto, { where, dealType }) ?? [{ where, orderBy: newest }];
+    const availableFirst = dto.entityType === INDEXES.OPERATORS ? [{ isAvailableForWork: 'desc' }] : [];
+    const groups = priceGroups(indexName, dto, { where, dealType }) ?? [{ where, orderBy: [{ createdAt: 'desc' }] }];
 
     const [rows, total] = await readGroupsInTurn(groups, { skip: (page - 1) * limit, take: limit }, {
       count: (group) => model.count({ where: group.where }),
@@ -732,7 +722,7 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
           where: group.where,
           ...slice,
           // The id keeps pages stable on ties.
-          orderBy: [...group.orderBy, { id: 'desc' }],
+          orderBy: [...availableFirst, ...group.orderBy, { id: 'desc' }],
           include: SEARCH_DOCUMENT_INCLUDE[indexName],
         }),
     });
@@ -942,27 +932,8 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
     return filters;
   }
 
-  /** A search of the operators index lists the available ones first; a mixed "all" search does not. */
-  private buildIndexSort(dto: SearchQueryDto, indexName: IndexName): string[] {
-    const requested = this.buildSort(dto.sortBy, indexName);
-    return dto.entityType === INDEXES.OPERATORS ? ['isAvailableForWork:desc', ...requested] : requested;
-  }
-
-  /**
-   * Build Meilisearch sort array from sortBy param.
-   */
-  private buildSort(sortBy?: string, entityType?: IndexName): string[] {
-    const direction = sortBy === 'price:desc' ? 'desc' : 'asc';
-    switch (sortBy) {
-      case 'price:asc':
-      case 'price:desc': {
-        const priceField = entityType ? FILTER_SUPPORT[entityType].priceField : 'price';
-        return priceField ? [`${priceField}:${direction}`] : [];
-      }
-      case 'createdAt:desc':
-      case 'newest':
-      default:
-        return ['createdAt:desc'];
-    }
+  /** Newest first. A search of the operators index lists the available ones before them; a mixed "all" search does not. */
+  private buildIndexSort(dto: SearchQueryDto): string[] {
+    return [...(dto.entityType === INDEXES.OPERATORS ? ['isAvailableForWork:desc'] : []), 'createdAt:desc'];
   }
 }

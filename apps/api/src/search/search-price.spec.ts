@@ -6,24 +6,16 @@ import type { SearchQueryDto } from './dto/search-query.dto';
 import { SearchService } from './search.service';
 import { INDEX_TO_DELEGATE, SEARCHABLE_INDEXES, SearchableIndex } from './search-visibility';
 
-interface AskedOfMeili {
-  indexUid: string;
-  filter: string;
-}
-
 /** Meilisearch finds «found» in every index, and PostgreSQL holds 40 ads of each group. */
 function searchOn() {
   const search = jest.fn(async (_text: string, _asked: { filter: string }) => ({ hits: [{ id: 'found' }] }));
-  const multiSearch = jest.fn(async ({ queries }: { queries: AskedOfMeili[] }) => ({
-    results: queries.map(({ indexUid }) => ({ indexUid, hits: [], estimatedTotalHits: 7 })),
-  }));
   const findMany = jest.fn(async (_asked: { where: { AND: object[] } }) => []);
   const delegate = { findMany, count: async () => 40 };
   const prisma = createMockPrisma<PrismaService>(
     Object.fromEntries(SEARCHABLE_INDEXES.map((index) => [INDEX_TO_DELEGATE[index], delegate])),
   );
-  const service = new SearchService({ index: () => ({ search }), multiSearch }, prisma, noKnownMake, nobodyLive);
-  return { service, search, multiSearch, findMany };
+  const service = new SearchService({ index: () => ({ search }) }, prisma, noKnownMake, nobodyLive);
+  return { service, search, findMany };
 }
 
 const DAY = '(dailyPrice >= 10 AND dailyPrice <= 20';
@@ -54,14 +46,13 @@ describe('a search sorted by price', () => {
     expect(where.AND[0]).toEqual(expect.objectContaining({ AND: [{ id: { in: ['found'] } }], status: 'ACTIVE' }));
   });
 
-  it('leaves the sections with one price to Meilisearch, and keeps the sections in their order', async () => {
-    const { service, multiSearch } = searchOn();
+  it('keeps the sections in their order', async () => {
+    const { service } = searchOn();
 
     const { sections } = (await service.search({ view: 'sections', sortBy: 'price:desc' })) as {
-      sections: { entityType: string; total: number }[];
+      sections: { entityType: string }[];
     };
 
-    expect(multiSearch.mock.calls[0][0].queries.map(({ indexUid }) => indexUid)).toEqual(['parts', 'services', 'operators']);
     expect(sections.map(({ entityType }) => entityType)).toEqual([...SEARCHABLE_INDEXES]);
   });
 
