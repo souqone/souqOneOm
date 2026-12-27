@@ -274,7 +274,7 @@ export class ReviewsService {
           where: { id: entityId },
           select: { userId: true, deletedAt: true },
         });
-        if (!row || row.deletedAt != null) throw new NotFoundException('إعلان الحافلة غير موجود');
+        if (!row || row.deletedAt != null) throw new NotFoundException('إعلان الباص غير موجود');
         return row.userId;
       }
       case ENTITY_TYPES.EQUIPMENT_LISTING: {

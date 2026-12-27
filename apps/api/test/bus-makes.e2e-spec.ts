@@ -15,6 +15,8 @@ const BUSES: MadeBus[] = [
   { title: 'typed by hand', make: 'Foton' },
 ];
 
+const idOf = (index: number) => `bus-of-maker-${index}`;
+
 describe('GET /buses by maker (e2e)', () => {
   beforeAll(async () => {
     await createTestApp();
@@ -27,6 +29,7 @@ describe('GET /buses by maker (e2e)', () => {
     });
     await prisma.busListing.createMany({
       data: BUSES.map(({ title, make, isPicked }, index) => ({
+        id: idOf(index),
         title,
         make,
         manufacturerId: isPicked ? higer.id : null,
@@ -58,6 +61,15 @@ describe('GET /buses by maker (e2e)', () => {
   it('«Other» finds the buses whose maker is not in the catalog', async () => {
     expect(await titlesOf('Other')).toEqual(['typed by hand']);
   });
+
+  it.each(BUSES.slice(0, 3).map(({ title }, index) => [title, index] as const))(
+    'the ad «%s» has the other buses of its maker as similar ones',
+    async (opened, index) => {
+      const { body } = await request(getApp().getHttpServer()).get(`/api/buses/${idOf(index)}/similar`).expect(200);
+      const others = ['in Arabic', 'in English', 'picked, in Arabic'].filter((title) => title !== opened);
+      expect(body.map(({ title }: MadeBus) => title).sort()).toEqual(others);
+    },
+  );
 
   it('a maker the catalog does not know is matched by its words', async () => {
     expect(await titlesOf('foto')).toEqual(['typed by hand']);

@@ -9,6 +9,7 @@ import { INDEX_TO_DELEGATE, SearchableIndex, getOwnerRelationForDelegate } from 
 import { VisibilityPrismaDelegateName } from '../common/constants/owner-visibility.registry';
 import { invalidInput } from '../../test/helpers/invalid-input';
 import { createTypedMock } from '../../test/helpers/mock-factory';
+import { noKnownMake } from '../../test/helpers/search-mocks';
 
 describe('SearchService - Owner Relation & Visibility Filters', () => {
   let service: SearchService;
@@ -30,6 +31,7 @@ describe('SearchService - Owner Relation & Visibility Filters', () => {
       busListing: { findMany: jest.fn().mockResolvedValue([]) },
       equipmentListing: { findMany: jest.fn().mockResolvedValue([]) },
       operatorListing: { findMany: jest.fn().mockResolvedValue([]) },
+      busManufacturer: { findMany: async () => [{ id: 'higer', name: 'Higer', nameAr: 'هايجر' }] },
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -354,6 +356,29 @@ describe('SearchService - Owner Relation & Visibility Filters', () => {
       expect(partsMake!.filter).toContain('(compatibleMakes = "Toyota" OR compatibleMakes = "all")');
       expect(listingsMake!.filter).toContain('make = "toyota"');
       expect(equipmentMake!.filter).toContain('make = "toyota"');
+    });
+
+    it.each(['higer', 'هايجر'])('asks the buses for both names of the maker «%s»', async (make) => {
+      const multiSearch = jest.fn().mockResolvedValue({ results: [] });
+      const searchService = new SearchService({ multiSearch } as never, mockPrisma, noKnownMake, createTypedMock<OperatorLiveService>());
+
+      await searchService.search({ view: 'sections', make });
+
+      const queries: { indexUid: string; filter: string }[] = multiSearch.mock.calls[0][0].queries;
+      const filterOf = (index: string) => queries.find(({ indexUid }) => indexUid === index)?.filter;
+      expect(filterOf('buses')).toContain('(make = "Higer" OR make = "هايجر")');
+      expect(filterOf('listings')).toContain(`make = "${make}"`);
+    });
+
+    it('asks PostgreSQL for both names too when Meilisearch is down', async () => {
+      const down = { index: () => ({ search: () => Promise.reject(new Error('Meilisearch down')) }) };
+      mockPrisma.busListing.count = async () => 0;
+      const searchService = new SearchService(down as never, mockPrisma, noKnownMake, createTypedMock<OperatorLiveService>());
+
+      await searchService.search({ entityType: 'buses', make: 'هايجر' });
+
+      const [{ where }] = mockPrisma.busListing.findMany.mock.calls[0];
+      expect(where.make).toEqual({ in: ['Higer', 'هايجر'], mode: 'insensitive' });
     });
 
     it('drops parts without 400 when resolveFilterMake returns null for an unknown make', async () => {

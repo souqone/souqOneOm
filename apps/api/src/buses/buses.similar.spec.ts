@@ -54,7 +54,10 @@ describe('rankByPriceProximity / findSimilarListings (generic)', () => {
 });
 
 describe('BusesService.findSimilar', () => {
-  const prisma: any = { busListing: { findFirst: jest.fn(), findMany: jest.fn() } };
+  const prisma: any = {
+    busListing: { findFirst: jest.fn(), findMany: jest.fn() },
+    busManufacturer: { findMany: async () => [{ id: 'higer', name: 'Higer', nameAr: 'هايجر' }] },
+  };
   const redis: any = { get: jest.fn(), set: jest.fn().mockResolvedValue(undefined), delPattern: jest.fn(), del: jest.fn() };
   let service: BusesService;
 
@@ -103,6 +106,21 @@ describe('BusesService.findSimilar', () => {
     expect(where.price.gte.toNumber()).toBeCloseTo(7000);
     expect(where.price.lte.toNumber()).toBeCloseTo(13000);
     expect(where.dailyPrice).toBeUndefined();
+  });
+
+  it.each(['هايجر', 'Higer', 'HIGER'])('a bus whose ad says «%s» is like every bus of the maker, whichever name its ad has', async (make) => {
+    prisma.busListing.findFirst.mockResolvedValue(original({ make }));
+    await service.findSimilar('bus-1', 4, undefined);
+    const byMaker = { OR: [{ manufacturerId: 'higer' }, { make: { in: ['Higer', 'هايجر'], mode: 'insensitive' } }] };
+    const [narrow, broader] = prisma.busListing.findMany.mock.calls.map(([{ where }]: [{ where: object }]) => where);
+    expect(narrow).toMatchObject(byMaker);
+    expect(broader).toMatchObject(byMaker);
+  });
+
+  it('a maker typed by hand is matched by that name alone', async () => {
+    prisma.busListing.findFirst.mockResolvedValue(original({ make: 'Foton' }));
+    await service.findSimilar('bus-1', 4, undefined);
+    expect(prisma.busListing.findMany.mock.calls[0][0].where.make).toEqual({ in: ['Foton'], mode: 'insensitive' });
   });
 
   it('rent: compares dailyPrice instead of price', async () => {

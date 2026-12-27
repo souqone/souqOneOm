@@ -15,6 +15,7 @@ import { ListingType, Prisma, ReportTargetType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 
+import { BusMaker, busMakerNamed, namesOfBusMaker } from './bus-makers';
 import { CreateBusListingDto } from './dto/create-bus-listing.dto';
 import { UpdateBusListingDto } from './dto/update-bus-listing.dto';
 import { QueryBusListingsDto } from './dto/query-bus-listings.dto';
@@ -52,6 +53,11 @@ const DETAIL_CACHE_TTL = 600; // 10 min
 
 /** Asks for the buses whose maker is not in the catalog. */
 const OTHER_MAKERS = 'other';
+
+const namedAs = (names: string[]): Prisma.BusListingWhereInput => ({ make: { in: names, mode: 'insensitive' } });
+const madeBy = (maker: BusMaker): Prisma.BusListingWhereInput => ({
+  OR: [{ manufacturerId: maker.id }, namedAs(namesOfBusMaker(maker))],
+});
 
 /**
  * DEFENSIVE ONLY. BusListing no longer has contactPhone/whatsapp columns (dropped in PR-6), so new
@@ -157,7 +163,7 @@ export class BusesService {
         );
       }
       if (!fields.condition) {
-        throwFieldValidationError('condition', 'REQUIRED', 'حالة الحافلة مطلوبة لإعلانات البيع');
+        throwFieldValidationError('condition', 'REQUIRED', 'حالة الباص مطلوبة لإعلانات البيع');
       }
     } else if (fields.dealType === 'RENTAL') {
       const hasDaily = Boolean(fields.dailyPrice && fields.dailyPrice > 0);
@@ -173,7 +179,7 @@ export class BusesService {
 
     if (fields.condition !== 'NEW') {
       if (fields.mileage === undefined || fields.mileage === null) {
-        throwFieldValidationError('mileage', 'REQUIRED', 'الممشى مطلوب للحافلات غير الجديدة');
+        throwFieldValidationError('mileage', 'REQUIRED', 'الممشى مطلوب للباصات غير الجديدة');
       }
     }
 
@@ -221,7 +227,7 @@ export class BusesService {
       throwFieldValidationError('manufacturerId', 'INVALID_CHOICE', 'الشركة المصنعة غير صالحة');
     }
     if (modelId != null && (await this.prisma.busModel.count({ where: { id: modelId } })) === 0) {
-      throwFieldValidationError('modelId', 'INVALID_CHOICE', 'موديل الحافلة غير صالح');
+      throwFieldValidationError('modelId', 'INVALID_CHOICE', 'موديل الباص غير صالح');
     }
   }
 
@@ -488,16 +494,19 @@ export class BusesService {
    * found under both of its names, and "Other" stands for every maker that is not in the catalog.
    */
   private async makeWhere(make: string): Promise<Prisma.BusListingWhereInput> {
-    const asked = make.trim().toLowerCase();
     const catalog = await this.getManufacturers();
-    const madeBy = (names: string[]): Prisma.BusListingWhereInput => ({ make: { in: names, mode: 'insensitive' } });
-
-    const maker = catalog.find(({ name, nameAr }) => [name, nameAr].some((known) => known.toLowerCase() === asked));
-    if (maker) return { OR: [{ manufacturerId: maker.id }, madeBy([maker.name, maker.nameAr])] };
-    if (asked === OTHER_MAKERS) {
-      return { manufacturerId: null, NOT: madeBy(catalog.flatMap(({ name, nameAr }) => [name, nameAr])) };
+    const maker = busMakerNamed(catalog, make);
+    if (maker) return madeBy(maker);
+    if (make.trim().toLowerCase() === OTHER_MAKERS) {
+      return { manufacturerId: null, NOT: namedAs(catalog.flatMap(namesOfBusMaker)) };
     }
     return { make: { contains: make.trim(), mode: 'insensitive' } };
+  }
+
+  /** The buses of the maker that an ad names, under either of its names. */
+  private async sameMakerWhere(make: string): Promise<Prisma.BusListingWhereInput> {
+    const maker = busMakerNamed(await this.getManufacturers(), make);
+    return maker ? madeBy(maker) : namedAs([make]);
   }
 
   private textWhere(text: string): Promise<Prisma.BusListingWhereInput> {
@@ -506,8 +515,8 @@ export class BusesService {
 
   /** Applies the visibility gate + viewer-dependent field stripping, then counts the view. */
   private async serveDetail(bus: any, ip?: string, viewer?: VisibilityViewer | string | null) {
-    if (!bus || bus.deletedAt) throw new NotFoundException('إعلان الحافلة غير موجود');
-    assertEntityVisible('busListing', bus, bus.userId, viewer, 'إعلان الحافلة غير موجود');
+    if (!bus || bus.deletedAt) throw new NotFoundException('إعلان الباص غير موجود');
+    assertEntityVisible('busListing', bus, bus.userId, viewer, 'إعلان الباص غير موجود');
     await this.countView(bus, ip, viewer);
     return stripModerationFieldsIfPublic(this.readableBy(bus, viewer), bus.userId, viewer);
   }
@@ -531,7 +540,7 @@ export class BusesService {
           wilayaRef: true,
         },
       });
-      if (!bus) throw new NotFoundException('إعلان الحافلة غير موجود');
+      if (!bus) throw new NotFoundException('إعلان الباص غير موجود');
       // The cache holds the full record; the gate and field stripping run on every read.
       await this.redis.set(cKey, bus, DETAIL_CACHE_TTL);
     }
@@ -553,7 +562,7 @@ export class BusesService {
           wilayaRef: true,
         },
       });
-      if (!bus) throw new NotFoundException('إعلان الحافلة غير موجود');
+      if (!bus) throw new NotFoundException('إعلان الباص غير موجود');
       await this.redis.set(cKey, bus, DETAIL_CACHE_TTL);
     }
 
@@ -567,7 +576,7 @@ export class BusesService {
       id,
       limit,
       viewer,
-      notFoundMessage: 'إعلان الحافلة غير موجود',
+      notFoundMessage: 'إعلان الباص غير موجود',
       ownerField: 'userId',
       userBlocks: this.userBlocks,
       redis: this.redis,
@@ -578,7 +587,8 @@ export class BusesService {
         dealType: true, hasContract: true, busType: true, make: true, year: true,
         price: true, dailyPrice: true,
       },
-      buildSearch: (original) => {
+      buildSearch: async (original) => {
+        const sameMaker = await this.sameMakerWhere(original.make);
         const isRent = original.dealType === 'RENTAL';
         const priceField = isRent ? 'dailyPrice' : 'price';
         const reference = isRent ? original.dailyPrice : original.price;
@@ -594,11 +604,11 @@ export class BusesService {
             busType: original.busType,
           },
           narrowWhere: {
-            make: { equals: original.make, mode: 'insensitive' },
+            ...sameMaker,
             year: { gte: original.year - 3, lte: original.year + 3 },
             ...priceWindow,
           },
-          broaderWhere: { make: { equals: original.make, mode: 'insensitive' } },
+          broaderWhere: sameMaker,
           referencePrice: reference,
           priceOf: (row) => (isRent ? row.dailyPrice : row.price),
           query: {
@@ -662,7 +672,7 @@ export class BusesService {
       features: dto.features,
     });
     const bus = await this.prisma.busListing.findUnique({ where: { id } });
-    if (!bus || bus.deletedAt) throw new NotFoundException('إعلان الحافلة غير موجود');
+    if (!bus || bus.deletedAt) throw new NotFoundException('إعلان الباص غير موجود');
     if (bus.userId !== userId) throw new ForbiddenException('غير مصرح لك بتعديل هذا الإعلان');
 
     // Fail fast on a stale client; the version-guarded UPDATE below still protects against races.
@@ -839,7 +849,7 @@ export class BusesService {
 
   async remove(id: string, userId: string) {
     const bus = await this.prisma.busListing.findUnique({ where: { id } });
-    if (!bus) throw new NotFoundException('إعلان الحافلة غير موجود');
+    if (!bus) throw new NotFoundException('إعلان الباص غير موجود');
     if (bus.userId !== userId) throw new ForbiddenException('غير مصرح لك بحذف هذا الإعلان');
 
     await this.prisma.$transaction(async (tx) => {
@@ -865,7 +875,7 @@ export class BusesService {
 
   async addImages(id: string, userId: string, urls: string[]) {
     const bus = await this.prisma.busListing.findUnique({ where: { id } });
-    if (!bus || bus.deletedAt) throw new NotFoundException('إعلان الحافلة غير موجود');
+    if (!bus || bus.deletedAt) throw new NotFoundException('إعلان الباص غير موجود');
     if (bus.userId !== userId) throw new ForbiddenException('غير مصرح');
     assertOwnerCanEdit(bus.status);
 
@@ -945,7 +955,7 @@ export class BusesService {
 
   async getStatusHistory(listingId: string, userId: string) {
     const listing = await this.prisma.busListing.findUnique({ where: { id: listingId } });
-    if (!listing) throw new NotFoundException('إعلان الحافلة غير موجود');
+    if (!listing) throw new NotFoundException('إعلان الباص غير موجود');
     if (listing.userId !== userId) throw new ForbiddenException('غير مصرح');
 
     return this.prisma.busListingStatusLog.findMany({
@@ -956,7 +966,7 @@ export class BusesService {
 
   async getStats(listingId: string, userId: string) {
     const listing = await this.prisma.busListing.findUnique({ where: { id: listingId } });
-    if (!listing) throw new NotFoundException('إعلان الحافلة غير موجود');
+    if (!listing) throw new NotFoundException('إعلان الباص غير موجود');
     if (listing.userId !== userId) throw new ForbiddenException('غير مصرح');
 
     const statusHistory = await this.prisma.busListingStatusLog.findMany({

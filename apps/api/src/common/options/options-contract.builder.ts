@@ -65,10 +65,10 @@ const OPERATOR_AVAILABILITY_LABELS: Record<OperatorAvailabilityLabelKey, string>
 
 const BUS_TYPE_LABELS: Record<BusType, string> = {
   MINI_BUS: 'ميني باص',
-  MEDIUM_BUS: 'حافلة متوسطة',
-  LARGE_BUS: 'حافلة كبيرة',
+  MEDIUM_BUS: 'باص وسط',
+  LARGE_BUS: 'باص كبير',
   COASTER: 'كوستر',
-  SCHOOL_BUS: 'حافلة مدرسية',
+  SCHOOL_BUS: 'باص مدرسة',
 };
 
 const DEAL_TYPE_LABELS: Record<ListingType, string> = {

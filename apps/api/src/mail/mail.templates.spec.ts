@@ -748,7 +748,7 @@ describe('mail.templates', () => {
         expect(result.html).toContain('سارة البوسعيدية');
         expect(result.html).toContain('انضمامكم إلى منصة <bdi dir="ltr">SouqOne</bdi>');
         expect(result.html).toContain('السيارات');
-        expect(result.html).toContain('الحافلات');
+        expect(result.html).toContain('الباصات');
         expect(result.html).toContain('المعدات');
         expect(result.html).toContain('المشغّلون');
         expect(result.html).toContain('الوظائف');
@@ -761,7 +761,7 @@ describe('mail.templates', () => {
         expect(result.text).toContain('سارة البوسعيدية');
         expect(result.text).toContain('انضمامكم إلى منصة SouqOne');
         expect(result.text).toContain('السيارات');
-        expect(result.text).toContain('الحافلات');
+        expect(result.text).toContain('الباصات');
         expect(result.text).toContain('المعدات');
         expect(result.text).toContain('المشغّلون');
         expect(result.text).toContain('الوظائف');

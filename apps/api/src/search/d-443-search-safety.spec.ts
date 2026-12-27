@@ -177,6 +177,7 @@ describe('D-443: search filter safety', () => {
         operatorListing: { findMany },
         brand: { findMany: async () => [] },
         carModel: { findMany: async () => [] },
+        busManufacturer: { findMany: async () => [] },
       };
       const nothingStale = createTypedMock<SearchDriftCheckService>({
         checkAndHeal: async () => ({ indexes: [], drifted: [], resolved: [], enqueueCapHit: false }),

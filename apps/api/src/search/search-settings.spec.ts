@@ -37,6 +37,7 @@ function searchServiceOn(meili: object) {
   const prisma = createMockPrisma<PrismaService>({
     brand: { findMany: async () => [{ name: 'Fiat', nameAr: 'فيات' }] },
     carModel: { findMany: async () => [{ name: 'Fiorino', nameAr: 'فيورينو' }] },
+    busManufacturer: { findMany: async () => [{ name: 'Higer', nameAr: 'هايجر' }] },
   });
   return new SearchService(meili, prisma, noKnownMake, createTypedMock<OperatorLiveService>());
 }
@@ -52,6 +53,7 @@ describe('search index settings', () => {
     expect(filterableAttributes).toContain('priceFrom');
     expect(synonyms['فيات']).toEqual(['fiat']);
     expect(synonyms['فيورينو']).toEqual(['fiorino']);
+    expect(synonyms['هايجر']).toEqual(['higer']);
     expect(typoTolerance.disableOnWords).toEqual(expect.arrayContaining(['فيات', 'fiat', 'فيورينو', 'روفر']));
   });
 
