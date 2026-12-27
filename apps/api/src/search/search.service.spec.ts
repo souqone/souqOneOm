@@ -224,19 +224,23 @@ describe('SearchService - Owner Relation & Visibility Filters', () => {
           where: expect.objectContaining({
             status: 'ACTIVE',
             hiddenByOwnerStatus: false,
-            AND: expect.arrayContaining([
-              // Keyword filters for 'toyota' and 'camry'
-              expect.objectContaining({
-                OR: expect.arrayContaining([
-                  expect.objectContaining({ title: { contains: 'toyota', mode: 'insensitive' } }),
+            AND: [
+              {
+                AND: expect.arrayContaining([
+                  // Keyword filters for 'toyota' and 'camry'
+                  expect.objectContaining({
+                    OR: expect.arrayContaining([
+                      expect.objectContaining({ title: { contains: 'toyota', mode: 'insensitive' } }),
+                    ]),
+                  }),
+                  expect.objectContaining({
+                    OR: expect.arrayContaining([
+                      expect.objectContaining({ title: { contains: 'camry', mode: 'insensitive' } }),
+                    ]),
+                  }),
                 ]),
-              }),
-              expect.objectContaining({
-                OR: expect.arrayContaining([
-                  expect.objectContaining({ title: { contains: 'camry', mode: 'insensitive' } }),
-                ]),
-              }),
-            ]),
+              },
+            ],
             // Owner active relation filter (buildVisibleWhere)
             seller: { status: 'ACTIVE' },
           }),

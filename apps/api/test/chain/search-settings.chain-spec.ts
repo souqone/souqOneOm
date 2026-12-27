@@ -1,6 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import type { MeiliSearch } from 'meilisearch';
-import { closeTestApp, createTestApp, getPrisma, uniqueId } from '../setup';
+import { closeTestApp, createTestApp, getPrisma, registerUser, uniqueId } from '../setup';
 import { MEILI_CLIENT } from '../../src/search/meili.provider';
 import { SearchService } from '../../src/search/search.service';
 import { waitForMeiliTasks } from './chain-helpers';
@@ -19,6 +19,7 @@ describe('Chain Test — search settings reach the documents already in the inde
 
   afterAll(async () => {
     await meili.index('listings').deleteDocument('settings-car');
+    await meili.index('listings').deleteDocument('settings-rent');
     await meili.index('operators').deleteDocument('settings-operator');
     await waitForMeiliTasks(meili);
     await closeTestApp();
@@ -48,5 +49,22 @@ describe('Chain Test — search settings reach the documents already in the inde
     await waitForMeiliTasks(meili);
 
     expect(await search.matchingIds('operators', 'زعفران')).toEqual(['settings-operator']);
+  });
+
+  it('a rent is found by its price with no reindex', async () => {
+    const id = 'settings-rent';
+    const rent = { id, title: 'للإيجار', make: 'Toyota', model: 'Camry', dealType: 'RENTAL' as const, price: 8000, monthlyPrice: 250 };
+    const sellerId = (await registerUser()).user.id;
+    await getPrisma().listing.create({ data: { ...rent, slug: id, description: 'سيارة', year: 2020, status: 'ACTIVE', sellerId } });
+    const cars = meili.index('listings');
+    await cars.updateSettings({ filterableAttributes: ['price', 'dealType', 'status'] });
+    await cars.addDocuments([{ ...rent, status: 'ACTIVE' }]);
+    await waitForMeiliTasks(meili);
+
+    await search.configureIndexes();
+    await waitForMeiliTasks(meili);
+
+    const { items } = await search.search({ entityType: 'listings', dealType: 'RENTAL', minPrice: 200, maxPrice: 300 });
+    expect(items).toEqual([expect.objectContaining({ id })]);
   });
 });
