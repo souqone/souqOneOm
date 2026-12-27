@@ -139,7 +139,7 @@ export class QueryListingsDto {
 
   @IsOptional()
   @IsIn(['asc', 'desc'], { message: 'اتجاه الترتيب يجب أن يكون تصاعدي أو تنازلي' })
-  sortOrder?: string = 'desc';
+  sortOrder?: 'asc' | 'desc' = 'desc';
 
   @IsOptional()
   @IsString({ message: 'معرف البائع يجب أن يكون نصاً' })

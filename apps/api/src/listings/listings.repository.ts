@@ -45,15 +45,26 @@ export class ListingsRepository {
     skip: number,
     take: number,
   ) {
-    return this.prisma.$transaction([
-      this.prisma.listing.findMany({
-        where, skip, take,
-        // The id keeps pages stable on ties.
-        orderBy: [orderBy, { id: 'desc' }],
-        include: PUBLIC_LISTING_INCLUDE,
-      }),
-      this.prisma.listing.count({ where }),
-    ]);
+    return this.prisma.$transaction([this.readSlice(where, [orderBy], { skip, take }), this.count(where)]);
+  }
+
+  /** Prisma sends the query when it is awaited, so the same one can be part of a transaction. */
+  readSlice(
+    where: Prisma.ListingWhereInput,
+    orderBy: Prisma.ListingOrderByWithRelationInput[],
+    slice: { skip: number; take: number },
+  ) {
+    return this.prisma.listing.findMany({
+      where,
+      ...slice,
+      // The id keeps pages stable on ties.
+      orderBy: [...orderBy, { id: 'desc' }],
+      include: PUBLIC_LISTING_INCLUDE,
+    });
+  }
+
+  count(where: Prisma.ListingWhereInput) {
+    return this.prisma.listing.count({ where });
   }
 
   async findById(id: string) {

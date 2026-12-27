@@ -16,6 +16,7 @@ import { CreateBusListingDto } from './dto/create-bus-listing.dto';
 import { UpdateBusListingDto } from './dto/update-bus-listing.dto';
 import { QueryBusListingsDto } from './dto/query-bus-listings.dto';
 import { RequireClientContract } from '../common/decorators/require-client-contract.decorator';
+import { ThrottleGuestsByDevice } from '../common/decorators/throttle-guests-by-device.decorator';
 
 @Controller('buses')
 export class BusesController {
@@ -30,6 +31,7 @@ export class BusesController {
   }
 
   @RequireClientContract()
+  @ThrottleGuestsByDevice()
   @UseGuards(OptionalJwtAuthGuard)
   @Get()
   findAll(@Query() query: QueryBusListingsDto, @CurrentUser() viewer?: JwtPayload) {

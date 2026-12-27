@@ -28,6 +28,7 @@ import { ActiveListingsLimitService } from '../common/services/active-listings-l
 import { stripDeprecatedContactFields } from '../common/utils/contact.utils';
 import { throwFieldValidationError } from '../common/validation/field-error.helper';
 import { toDecimal } from '../common/utils/decimal.util';
+import { emptyLast } from '../common/utils/list-price.util';
 import {
   assertPublicOrOwner,
   stripModerationFields,
@@ -41,6 +42,12 @@ import { ContentFilterService } from '../moderation/content-filter.service';
 import { SearchService } from '../search/search.service';
 import { operatorsTextWhere, sectionTextWhere } from '../search/search-text';
 import { executeSimilarListingsQuery } from '../common/utils/similar-listings.util';
+
+const SORTS_AN_OPERATOR_MAY_LACK: ReadonlySet<QueryOperatorListingsDto['sortBy']> = new Set([
+  'dailyRate',
+  'hourlyRate',
+  'experienceYears',
+]);
 
 @Injectable()
 export class OperatorsService {
@@ -192,10 +199,12 @@ export class OperatorsService {
       };
     }
 
+    const sortBy = q.sortBy ?? 'createdAt';
+    const direction = q.sortOrder ?? 'desc';
     // Available operators come first under every sort; the id keeps pages stable on ties.
     const orderBy: Prisma.OperatorListingOrderByWithRelationInput[] = [
       { isAvailableForWork: 'desc' },
-      { [q.sortBy ?? 'createdAt']: q.sortOrder ?? 'desc' },
+      { [sortBy]: SORTS_AN_OPERATOR_MAY_LACK.has(sortBy) ? emptyLast(direction) : direction },
       { id: 'desc' },
     ];
 

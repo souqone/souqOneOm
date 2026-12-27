@@ -300,7 +300,8 @@ export class ServicesService extends BaseListingService {
 
       const queryHash = Buffer.from(JSON.stringify(query)).toString('base64url');
       const cacheKey = `${this.config.modelName}:list:${queryHash}`;
-      if (blockedIds.length === 0) {
+      const isCacheable = this.isListCacheable(query, blockedIds);
+      if (isCacheable) {
         const cached = await this.redis.get<any>(cacheKey);
         if (cached) return cached;
       }
@@ -343,13 +344,18 @@ export class ServicesService extends BaseListingService {
         .map((item: Record<string, unknown>) => stripModerationFields(item));
 
       const result = { items, meta: { total, page, limit, totalPages: Math.ceil(total / limit) } };
-      if (blockedIds.length === 0) {
+      if (isCacheable) {
         await this.redis.set(cacheKey, result, 300);
       }
       return result;
     }
 
     return super.findAll(query, viewerId);
+  }
+
+  /** Who is open now changes by the minute, and a cached answer lasts five. */
+  protected override isListCacheable(query: QueryServicesDto, blockedIds: string[]): boolean {
+    return !query.isOpenNow && super.isListCacheable(query, blockedIds);
   }
 
   async findSimilar(id: string, limit = 8, viewer?: VisibilityViewer | string | null) {

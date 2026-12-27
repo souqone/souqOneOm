@@ -14,6 +14,7 @@ import { CreatePartDto } from './dto/create-part.dto';
 import { UpdatePartDto } from './dto/update-part.dto';
 import { QueryPartsDto } from './dto/query-parts.dto';
 import { RequireClientContract } from '../common/decorators/require-client-contract.decorator';
+import { ThrottleGuestsByDevice } from '../common/decorators/throttle-guests-by-device.decorator';
 import { OwnerStatusCommandDto } from '../common/listing-status/owner-status-command.dto';
 
 @Controller('parts')
@@ -29,6 +30,7 @@ export class PartsController {
   }
 
   @RequireClientContract()
+  @ThrottleGuestsByDevice()
   @UseGuards(OptionalJwtAuthGuard)
   @Get()
   findAll(@Query() query: QueryPartsDto, @CurrentUser() viewer?: JwtPayload) {

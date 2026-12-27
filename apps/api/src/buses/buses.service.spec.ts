@@ -716,7 +716,7 @@ describe('BusesService', () => {
       expect(findManyCall.where.AND).toEqual(
         expect.arrayContaining([
           { userId: { notIn: ['blocked-user-2'] } },
-          expect.objectContaining({ OR: expect.any(Array) }),
+          { price: { gte: new Prisma.Decimal(1000), lte: new Prisma.Decimal(5000) } },
         ]),
       );
     });

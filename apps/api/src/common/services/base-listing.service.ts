@@ -187,6 +187,14 @@ export abstract class BaseListingService {
       : [];
   }
 
+  /**
+   * The cache is shared, so a viewer's blocked sellers bypass it. So does a text: the search index
+   * follows a new listing by a second or two, and a cached answer would keep it out for minutes.
+   */
+  protected isListCacheable(query: { search?: string }, blockedIds: string[]): boolean {
+    return blockedIds.length === 0 && !query.search?.trim();
+  }
+
   protected async buildPublicListWhere(query: any, blockedIds: string[]): Promise<Record<string, any>> {
     const where: Record<string, any> = {
       status: 'ACTIVE',
@@ -214,10 +222,10 @@ export abstract class BaseListingService {
 
     const blockedIds = await this.getBlockedUserIds(viewerId);
 
-    // Cache key based on query hash (bypass shared cache when blocker filter is active)
     const queryHash = Buffer.from(JSON.stringify(query)).toString('base64url');
     const cacheKey = this.cacheKey(`list:${queryHash}`);
-    if (blockedIds.length === 0) {
+    const isCacheable = this.isListCacheable(query, blockedIds);
+    if (isCacheable) {
       const cached = await this.redis.get<any>(cacheKey);
       if (cached) return cached;
     }
@@ -240,7 +248,7 @@ export abstract class BaseListingService {
       items: items.map((item: Record<string, unknown>) => stripModerationFields(item)),
       meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
     };
-    if (blockedIds.length === 0) {
+    if (isCacheable) {
       await this.redis.set(cacheKey, result, LIST_CACHE_TTL);
     }
     return result;

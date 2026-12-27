@@ -623,7 +623,7 @@ describe('OperatorsService', () => {
             hourlyRate: expect.any(Object),
             experienceYears: { gte: 3, lte: 10 },
           }),
-          orderBy: [{ isAvailableForWork: 'desc' }, { dailyRate: 'asc' }, { id: 'desc' }],
+          orderBy: [{ isAvailableForWork: 'desc' }, { dailyRate: { sort: 'asc', nulls: 'last' } }, { id: 'desc' }],
         }),
       );
     });
@@ -636,7 +636,7 @@ describe('OperatorsService', () => {
 
       expect(prisma.operatorListing.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          orderBy: [{ isAvailableForWork: 'desc' }, { dailyRate: 'asc' }, { id: 'desc' }],
+          orderBy: [{ isAvailableForWork: 'desc' }, { dailyRate: { sort: 'asc', nulls: 'last' } }, { id: 'desc' }],
         }),
       );
     });

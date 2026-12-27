@@ -16,6 +16,7 @@ import { QueryOperatorListingsDto } from './dto/query-operator-listings.dto';
 import { RequestDeletionDto } from './dto/request-deletion.dto';
 import { UpdateOperatorAvailabilityDto } from './dto/update-operator-availability.dto';
 import { RequireClientContract } from '../common/decorators/require-client-contract.decorator';
+import { ThrottleGuestsByDevice } from '../common/decorators/throttle-guests-by-device.decorator';
 
 @Controller('operators')
 export class OperatorsController {
@@ -29,6 +30,7 @@ export class OperatorsController {
   }
 
   @RequireClientContract()
+  @ThrottleGuestsByDevice()
   @UseGuards(OptionalJwtAuthGuard)
   @Get()
   findAll(@Query() query: QueryOperatorListingsDto, @CurrentUser() viewer?: JwtPayload) {
