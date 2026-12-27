@@ -44,16 +44,13 @@ function setup() {
 }
 
 describe('operator availability in search', () => {
-  it.each<[SearchQueryDto['sortBy'], string[]]>([
-    [undefined, ['isAvailableForWork:desc']],
-    ['price:asc', ['isAvailableForWork:desc', 'dailyRate:asc']],
-  ])('lists available operators first (sortBy=%s)', async (sortBy, expected) => {
+  // Sorted by price they come first too: test/helpers/search-prices.ts reads that order from the database.
+  it('lists available operators first', async () => {
     const { service, search } = setup();
 
-    await service.search({ entityType: 'operators', sortBy });
+    await service.search({ entityType: 'operators' });
 
-    const sort = search.mock.calls[0][1].sort ?? [];
-    expect(sort.slice(0, expected.length)).toEqual(expected);
+    expect(search.mock.calls[0][1].sort).toEqual(['isAvailableForWork:desc', 'createdAt:desc']);
   });
 
   it('gives the operators index no special order in a mixed "all" search', async () => {

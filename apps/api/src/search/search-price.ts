@@ -5,20 +5,32 @@ import {
   EQUIPMENT_PRICES,
   SectionPrices,
   SortedGroup,
+  emptyLast,
   priceFilter,
   priceSortGroups,
 } from '../common/utils/list-price.util';
 import type { SearchQueryDto } from './dto/search-query.dto';
-import type { IndexName } from './search-visibility';
+import type { IndexName, SearchableIndex } from './search-visibility';
 
 /** A PostgreSQL condition on the rows of a section. */
 export type Condition = Record<string, unknown>;
 
 /** The sections whose ads have a price of their own for each deal type: a rent is not in the sale column. */
-const DEAL_PRICES: Partial<Record<IndexName, SectionPrices<Condition, Condition>>> = {
+const DEAL_PRICES = {
   listings: CAR_PRICES,
   buses: BUS_PRICES,
   equipment: EQUIPMENT_PRICES,
+} satisfies Partial<Record<SearchableIndex, SectionPrices<Condition, Condition>>>;
+type DealSection = keyof typeof DEAL_PRICES;
+
+const dealPricesOf = (indexName: DealSection): SectionPrices<Condition, Condition> => DEAL_PRICES[indexName];
+const hasDealPrices = (indexName: IndexName): indexName is DealSection => indexName in DEAL_PRICES;
+
+/** The sections where one column holds every price. A service or an operator may lack it. */
+const ONE_PRICE_ORDER: Record<Exclude<SearchableIndex, DealSection>, (direction: Prisma.SortOrder) => Condition> = {
+  parts: (direction) => ({ price: direction }),
+  services: (direction) => ({ priceFrom: emptyLast(direction) }),
+  operators: (direction) => ({ dailyRate: emptyLast(direction) }),
 };
 
 const PRICE_SORTS: Partial<Record<string, Prisma.SortOrder>> = { 'price:asc': 'asc', 'price:desc': 'desc' };
@@ -29,27 +41,26 @@ export function searchedPrice(
   priceField: string | null,
   { dealType, minPrice: min, maxPrice: max }: SearchQueryDto,
 ): { dealType?: ListingType; where: Condition[] } {
-  const prices = DEAL_PRICES[indexName];
-  if (prices) return priceFilter(prices, { dealType, min, max });
+  if (hasDealPrices(indexName)) return priceFilter(dealPricesOf(indexName), { dealType, min, max });
   if (!priceField || (min === undefined && max === undefined)) return { dealType, where: [] };
   const range = { ...(min !== undefined && { gte: min }), ...(max !== undefined && { lte: max }) };
   return { dealType, where: [{ [priceField]: range }] };
 }
 
-/** True when the ads are asked for by price in a section where one column does not hold every price. */
-export function isSortedByDealPrice(indexName: IndexName, { sortBy }: SearchQueryDto): boolean {
-  return indexName in DEAL_PRICES && Boolean(sortBy && PRICE_SORTS[sortBy]);
+export function isSortedByPrice({ sortBy }: SearchQueryDto): boolean {
+  return Boolean(sortBy && PRICE_SORTS[sortBy]);
 }
 
-/** The groups that list reads one after the other when it is sorted by price; null for any other order. */
-export function dealPriceGroups(
-  indexName: IndexName,
+/** The groups the list of a section reads one after the other when it is sorted by price; null for any other order. */
+export function priceGroups(
+  indexName: SearchableIndex,
   { sortBy }: SearchQueryDto,
   { where, dealType }: { where: Condition; dealType?: ListingType },
 ): SortedGroup<Condition, Condition>[] | null {
-  const prices = DEAL_PRICES[indexName];
   const direction = sortBy && PRICE_SORTS[sortBy];
-  return prices && direction ? priceSortGroups(prices, { where, dealType, direction }) : null;
+  if (!direction) return null;
+  if (hasDealPrices(indexName)) return priceSortGroups(dealPricesOf(indexName), { where, dealType, direction });
+  return [{ where, orderBy: [ONE_PRICE_ORDER[indexName](direction)] }];
 }
 
 const MEILI_COMPARISONS = { gt: '>', gte: '>=', lte: '<=' } as const satisfies Partial<

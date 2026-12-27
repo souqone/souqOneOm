@@ -1,6 +1,6 @@
 import request from 'supertest';
-import { getApp } from '../setup';
-import { CHEAPEST_RENTS, DEAREST_RENTS, RENTS_IN_RANGE } from './priced-ads';
+import { getApp, getPrisma, registerUser } from '../setup';
+import { CHEAPEST_RENTS, DEAREST_RENTS, RENTS_IN_RANGE, seedOnePriceAds, seedPricedAds } from './priced-ads';
 
 interface Found {
   titles: string[];
@@ -19,7 +19,13 @@ async function find(query: object): Promise<Found> {
   return { titles: titlesOf(items), total: meta.total };
 }
 
-/** What the search must answer about the seeded ads (seedPricedAds), whichever engine answers it. */
+export async function seedSearchedPrices(): Promise<void> {
+  const [ownerId, ...otherOwnerIds] = await Promise.all([1, 2, 3, 4].map(async () => (await registerUser()).user.id));
+  await seedPricedAds(getPrisma(), ownerId);
+  await seedOnePriceAds(getPrisma(), ownerId, otherOwnerIds);
+}
+
+/** What the search must answer about the seeded ads (seedSearchedPrices), whichever engine finds them. */
 export function itReadsPricesAsTheListsDo() {
   describe.each(['listings', 'buses', 'equipment'])('in %s', (entityType) => {
     it.each(RENTS_IN_RANGE)('keeps the rentals whose card is in the range: $range', async ({ from, to, titles }) => {
@@ -56,6 +62,17 @@ export function itReadsPricesAsTheListsDo() {
     ['equipment', { maxPrice: 899 }, ['budget from 200']],
   ])('finds the wanted ads by what they offer: %s %j', async (entityType, range, titles) => {
     expect((await find({ entityType, dealType: 'WANTED', ...range })).titles.sort()).toEqual(titles);
+  });
+
+  it.each([
+    ['parts', 'price:asc', ['part 15', 'Priced 40', 'Priced 90']],
+    ['parts', 'price:desc', ['Priced 90', 'Priced 40', 'part 15']],
+    ['services', 'price:asc', ['service from 5', 'Priced from 60', 'Priced on request']],
+    ['services', 'price:desc', ['Priced from 60', 'service from 5', 'Priced on request']],
+    ['operators', 'price:asc', ['operator 20 a day', 'Priced 45 a day', 'Priced by the hour', 'Priced 10 but busy']],
+    ['operators', 'price:desc', ['Priced 45 a day', 'operator 20 a day', 'Priced by the hour', 'Priced 10 but busy']],
+  ])('orders the %s a text matches by %s, not by how well they match', async (entityType, sortBy, titles) => {
+    expect(await find({ entityType, q: 'priced', sortBy })).toEqual({ titles, total: titles.length });
   });
 
   it('shows each section of «all» in the same order', async () => {

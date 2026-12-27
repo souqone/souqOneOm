@@ -103,3 +103,41 @@ export const RENTS_IN_RANGE: { range: string; from?: number; to?: number; titles
   { range: 'from a rent that only a month reaches', from: 250, titles: ['month 250', 'month 450'] },
   { range: 'between a day and a month', from: 13, to: 250, titles: ['day 30', 'month 250'] },
 ];
+
+/**
+ * Ads of the sections with one price. The dear ones have the word «Priced» in their title and the cheap ones in
+ * their description only, so an order that weighs the text first would open with the dear ones.
+ */
+export async function seedOnePriceAds(prisma: PrismaClient, ownerId: string, otherOwnerIds: string[]): Promise<void> {
+  const { id: wilayaId, governorateId } = await prisma.wilaya.findFirstOrThrow();
+  const ad = (title: string) => ({
+    title,
+    slug: `one-price-${title.replaceAll(' ', '-')}`,
+    description: 'Priced',
+    status: 'ACTIVE' as const,
+    governorateId,
+    wilayaId,
+  });
+  const part = { sellerId: ownerId, partCategory: 'BRAKES' as const };
+  await prisma.sparePart.createMany({
+    data: [{ ...ad('Priced 90'), ...part, price: 90 }, { ...ad('part 15'), ...part, price: 15 }, { ...ad('Priced 40'), ...part, price: 40 }],
+  });
+  const service = { userId: ownerId, serviceType: 'TOWING' as const, providerType: 'MOBILE' as const, providerName: 'Owner' };
+  await prisma.carService.createMany({
+    data: [
+      { ...ad('Priced from 60'), ...service, priceFrom: 60 },
+      { ...ad('service from 5'), ...service, priceFrom: 5 },
+      { ...ad('Priced on request'), ...service },
+    ],
+  });
+  const [secondOwner, thirdOwner, fourthOwner] = otherOwnerIds;
+  const operator = { operatorType: 'OPERATOR' as const };
+  await prisma.operatorListing.createMany({
+    data: [
+      { ...ad('Priced 45 a day'), ...operator, userId: ownerId, dailyRate: 45 },
+      { ...ad('operator 20 a day'), ...operator, userId: secondOwner, dailyRate: 20 },
+      { ...ad('Priced by the hour'), ...operator, userId: thirdOwner, hourlyRate: 3 },
+      { ...ad('Priced 10 but busy'), ...operator, userId: fourthOwner, dailyRate: 10, isAvailableForWork: false },
+    ],
+  });
+}
