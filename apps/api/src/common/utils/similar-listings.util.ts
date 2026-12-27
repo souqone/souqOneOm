@@ -46,6 +46,9 @@ export interface SimilarOriginDelegate extends SimilarDelegate {
   findFirst(args: any): Promise<any>;
 }
 
+/** What a section says about its own similar ads. */
+type SimilarSearch = Omit<SimilarListingsOptions, 'delegate' | 'excludeId' | 'limit'>;
+
 export interface ExecuteSimilarQueryOptions<TOriginal = any, TItem = any> {
   model: VisibilityPrismaDelegateName;
   delegate: SimilarOriginDelegate;
@@ -62,7 +65,7 @@ export interface ExecuteSimilarQueryOptions<TOriginal = any, TItem = any> {
   redis?: RedisService;
   cachePrefix?: string;
   cacheTtlSeconds?: number;
-  buildSearch: (original: TOriginal, safeLimit: number) => Omit<SimilarListingsOptions, 'delegate' | 'excludeId' | 'limit'>;
+  buildSearch: (original: TOriginal, safeLimit: number) => SimilarSearch | Promise<SimilarSearch>;
   transformResults?: (items: any[]) => TItem[];
 }
 
@@ -100,7 +103,7 @@ export async function executeSimilarListingsQuery<TOriginal = any, TItem = any>(
     if (cached) return cached;
   }
 
-  const searchOpts = opts.buildSearch(original as TOriginal, safeLimit);
+  const searchOpts = await opts.buildSearch(original as TOriginal, safeLimit);
   const rawItems = await findSimilarListings({
     delegate: opts.delegate,
     excludeId: opts.id,

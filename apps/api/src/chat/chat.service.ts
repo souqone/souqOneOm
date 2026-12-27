@@ -84,7 +84,7 @@ export class ChatService {
           where: { id: entityId },
           select: { userId: true, title: true, status: true, hiddenByOwnerStatus: true, hiddenByModeration: true, deletedAt: true, images: imgSelect },
         });
-        if (!e) throw new NotFoundException('الحافلة غير موجودة');
+        if (!e) throw new NotFoundException('الباص غير موجود');
         return { ownerId: e.userId, title: e.title, imageUrl: e.images?.[0]?.url ?? null, entity: e, model: 'busListing' };
       }
       case 'SPARE_PART': {

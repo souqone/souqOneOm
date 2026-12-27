@@ -317,7 +317,7 @@ export class UploadImageManagerService {
       searchEntityType: ENTITY_TYPES.BUS_LISTING,
       userId,
       imageIds,
-      notFoundMessage: 'إعلان الحافلة غير موجود',
+      notFoundMessage: 'إعلان الباص غير موجود',
       findParent: async () => {
         const bus = await this.prisma.busListing.findFirst({ where: { id: busId, deletedAt: null } });
         return bus ? { ownerId: bus.userId, status: bus.status } : null;
@@ -661,7 +661,7 @@ export class UploadImageManagerService {
       userId,
       isPrimary,
       maxImages: MAX_IMAGES_BY_SECTION.buses,
-      notFoundMessage: 'إعلان الحافلة غير موجود',
+      notFoundMessage: 'إعلان الباص غير موجود',
       findParent: () => this.prisma.busListing.findFirst({ where: { id: busId, deletedAt: null } }),
       countImages: () => this.prisma.busListingImage.count({ where: { busListingId: busId } }),
       getMaxOrder: async () => {

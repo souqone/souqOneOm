@@ -6,6 +6,7 @@ import { MEILI_CLIENT } from './meili.provider';
 import { CatalogName, buildSynonymsMap, longNameRewriter, wordsOfNames } from './synonyms';
 import { SearchQueryDto, SEARCH_VIEW_SECTIONS } from './dto/search-query.dto';
 import { UserBlocksService } from '../moderation/user-blocks.service';
+import { busMakerNamed, namesOfBusMaker } from '../buses/bus-makers';
 import { PartMakesNormalizer } from '../parts/part-makes.normalizer';
 import { assertSectionDealType, DealTypeSection } from '../common/options';
 import {
@@ -194,6 +195,16 @@ interface ViewerContext {
   blockedOwnerIds: string[];
 }
 
+/** The make of a search, as the indexes that name it in their own way know it. */
+interface ResolvedMakes {
+  /** The parts' word for it, or null when they have none. */
+  part?: string | null;
+  /** Both names of a bus maker of the catalog. */
+  bus?: string[];
+}
+
+const busNamesIn = (indexName: IndexName, { bus }: ResolvedMakes) => (indexName === INDEXES.BUSES ? bus : undefined);
+
 const ANONYMOUS: ViewerContext = { blockedOwnerIds: [] };
 
 /** Meilisearch filter excluding blocked owners; null when the list is empty (no invalid filter). */
@@ -308,14 +319,15 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  /** The makes and models that have an Arabic name. */
+  /** The makes and models that have an Arabic name, and the makers of buses. */
   private async catalogNames(): Promise<CatalogName[]> {
     const named = { where: { nameAr: { not: null } }, select: { name: true, nameAr: true } };
-    const [makes, models] = await Promise.all([
+    const tables = await Promise.all([
       this.prisma.brand.findMany(named),
       this.prisma.carModel.findMany(named),
+      this.prisma.busManufacturer.findMany({ select: named.select }),
     ]);
-    return [...makes, ...models];
+    return tables.flat();
   }
 
   // ══════════════════════════════════════════
@@ -392,17 +404,12 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
       ? [entityType]
       : SEARCHABLE_INDEXES.filter((indexName) => supportsRequestedFilters(indexName, dto));
 
-    let resolvedPartsMake: string | null | undefined;
-    if (dto.make && targetIndexes.includes(INDEXES.PARTS)) {
-      resolvedPartsMake = await this.partMakesNormalizer.resolveFilterMake(dto.make);
-      if (resolvedPartsMake === null) {
-        targetIndexes = targetIndexes.filter((idx) => idx !== INDEXES.PARTS);
-      }
-    }
+    const makes = dto.make ? await this.resolveMakes(dto.make, targetIndexes) : {};
+    if (makes.part === null) targetIndexes = targetIndexes.filter((idx) => idx !== INDEXES.PARTS);
 
     if (asSections) {
       const sectionLimit = Math.min(dto.limit ?? SECTION_LIMIT_DEFAULT, SECTION_LIMIT_MAX);
-      return this.searchSections(targetIndexes, q, dto, sectionLimit, viewer, resolvedPartsMake);
+      return this.searchSections(targetIndexes, q, dto, sectionLimit, viewer, makes);
     }
 
     const limit = dto.limit ?? LEGACY_LIMIT_DEFAULT;
@@ -417,7 +424,7 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
     if (targetIndexes.length === 1) {
       // Single-index search
       const indexName = targetIndexes[0];
-      const filters = this.buildFilters(dto, indexName, viewer, resolvedPartsMake);
+      const filters = this.buildFilters(dto, indexName, viewer, makes);
       const sort = this.buildIndexSort(dto, indexName);
       const searchParams: Record<string, any> = {
         limit,
@@ -428,11 +435,23 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
         highlightPreTag: '<mark>',
         highlightPostTag: '</mark>',
       };
-      return this.searchSingleIndex(indexName, q, dto, searchParams, page, limit, viewer, resolvedPartsMake);
+      return this.searchSingleIndex(indexName, q, dto, searchParams, page, limit, viewer, makes);
     }
 
     // Multi-index search
-    return this.searchMultiIndex(targetIndexes, q, dto, page, limit, viewer, resolvedPartsMake);
+    return this.searchMultiIndex(targetIndexes, q, dto, page, limit, viewer, makes);
+  }
+
+  /** What a make is called in the indexes that do not keep it as it is typed. */
+  private async resolveMakes(make: string, indexNames: readonly SearchableIndex[]): Promise<ResolvedMakes> {
+    const [part, catalog] = await Promise.all([
+      indexNames.includes(INDEXES.PARTS) ? this.partMakesNormalizer.resolveFilterMake(make) : undefined,
+      indexNames.includes(INDEXES.BUSES)
+        ? this.prisma.busManufacturer.findMany({ select: { id: true, name: true, nameAr: true } })
+        : [],
+    ]);
+    const busMaker = busMakerNamed(catalog, make);
+    return { part, bus: busMaker && namesOfBusMaker(busMaker) };
   }
 
   /** Meilisearch multi-search query for one index (shared by legacy "all" and sections). */
@@ -443,9 +462,9 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
     limit: number,
     offset: number,
     viewer: ViewerContext,
-    resolvedPartsMake?: string | null,
+    makes: ResolvedMakes,
   ) {
-    const filters = this.buildFilters(dto, indexUid, viewer, resolvedPartsMake);
+    const filters = this.buildFilters(dto, indexUid, viewer, makes);
     const sort = this.buildIndexSort(dto, indexUid);
     return {
       indexUid,
@@ -470,14 +489,14 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
     dto: SearchQueryDto,
     limit: number,
     viewer: ViewerContext,
-    resolvedPartsMake?: string | null,
+    makes: ResolvedMakes,
   ) {
     if (!this.meili || indexNames.length === 0) {
       return { sections: [], meta: { processingTimeMs: 0 } };
     }
     try {
       const queries = indexNames.map((indexUid) =>
-        this.buildIndexQuery(indexUid, q, dto, limit, 0, viewer, resolvedPartsMake),
+        this.buildIndexQuery(indexUid, q, dto, limit, 0, viewer, makes),
       );
       const multiResult = await this.meili.multiSearch({ queries });
       let maxProcessingTime = 0;
@@ -493,7 +512,7 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
       this.logger.warn(`Meilisearch failed for sections, falling back to PostgreSQL: ${(err as Error).message}`);
       const sections = [];
       for (const indexName of indexNames) {
-        const fb = await this.fallbackSearch(indexName, q, dto, 1, limit, viewer, resolvedPartsMake);
+        const fb = await this.fallbackSearch(indexName, q, dto, 1, limit, viewer, makes);
         sections.push({ entityType: indexName, items: fb.items, total: fb.meta.total });
       }
       return { sections, meta: { processingTimeMs: 0 } };
@@ -508,7 +527,7 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
     page: number,
     limit: number,
     viewer: ViewerContext,
-    resolvedPartsMake?: string | null,
+    makes: ResolvedMakes,
   ) {
     try {
       const index = this.meili.index(indexName);
@@ -527,7 +546,7 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
       };
     } catch (err) {
       this.logger.warn(`Meilisearch failed for single index, falling back to PostgreSQL: ${(err as Error).message}`);
-      return this.fallbackSearch(indexName, q, dto, page, limit, viewer, resolvedPartsMake);
+      return this.fallbackSearch(indexName, q, dto, page, limit, viewer, makes);
     }
   }
 
@@ -538,12 +557,12 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
     page: number,
     limit: number,
     viewer: ViewerContext,
-    resolvedPartsMake?: string | null,
+    makes: ResolvedMakes,
   ) {
     try {
       // Use Meilisearch multi-search API with per-index filters and sorting
       const queries = indexNames.map((indexUid) =>
-        this.buildIndexQuery(indexUid, q, dto, limit, (page - 1) * limit, viewer, resolvedPartsMake),
+        this.buildIndexQuery(indexUid, q, dto, limit, (page - 1) * limit, viewer, makes),
       );
 
       const multiResult = await this.meili.multiSearch({ queries });
@@ -570,7 +589,7 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
       let allItems: Record<string, unknown>[] = [];
       let total = 0;
       for (const indexName of indexNames) {
-        const fb = await this.fallbackSearch(indexName, q, dto, page, limit, viewer, resolvedPartsMake);
+        const fb = await this.fallbackSearch(indexName, q, dto, page, limit, viewer, makes);
         allItems = allItems.concat(fb.items);
         total += fb.meta.total;
       }
@@ -638,7 +657,7 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
     q: string,
     dto: SearchQueryDto,
     viewer: ViewerContext,
-    resolvedPartsMake?: string | null,
+    makes: ResolvedMakes,
   ): Promise<Record<string, unknown>> {
     const s = FILTER_SUPPORT[indexName];
     const where: Record<string, unknown> = {
@@ -656,10 +675,11 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
     if (dto.condition && s.condition) where.condition = dto.condition;
     if (dto.dealType && s.dealType) where.dealType = dto.dealType;
     if (dto.make && s.make === 'make') {
-      where.make = { contains: dto.make, mode: 'insensitive' };
-    } else if (dto.make && s.make === 'compatibleMakes' && resolvedPartsMake) {
+      const names = busNamesIn(indexName, makes);
+      where.make = names ? { in: names, mode: 'insensitive' } : { contains: dto.make, mode: 'insensitive' };
+    } else if (dto.make && s.make === 'compatibleMakes' && makes.part) {
       where.compatibleMakes =
-        resolvedPartsMake === 'all' ? { hasSome: ['all'] } : { hasSome: [resolvedPartsMake, 'all'] };
+        makes.part === 'all' ? { hasSome: ['all'] } : { hasSome: [makes.part, 'all'] };
     }
     if (dto.category && s.category) where[s.category] = dto.category;
     if (dto.availableNow && s.availableNow) where.isAvailableForWork = true;
@@ -676,13 +696,13 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
     page: number,
     limit: number,
     viewer: ViewerContext = ANONYMOUS,
-    resolvedPartsMake?: string | null,
+    makes: ResolvedMakes = {},
   ) {
     const offset = (page - 1) * limit;
     let items: Record<string, unknown>[] = [];
     let total = 0;
     const model = this.delegateFor(indexName);
-    const where = await this.buildFallbackWhere(indexName, q, dto, viewer, resolvedPartsMake);
+    const where = await this.buildFallbackWhere(indexName, q, dto, viewer, makes);
 
     try {
       const [data, count] = await Promise.all([
@@ -881,7 +901,7 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
     dto: SearchQueryDto,
     indexName: IndexName,
     viewer: ViewerContext = ANONYMOUS,
-    resolvedPartsMake?: string | null,
+    makes: ResolvedMakes = {},
   ): string[] {
     const s = FILTER_SUPPORT[indexName];
     const filters: string[] = [];
@@ -892,13 +912,15 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
     if (dto.governorateId !== undefined) filters.push(`governorateId = ${dto.governorateId}`);
     if (dto.wilayaId !== undefined) filters.push(`wilayaId = ${dto.wilayaId}`);
     if (dto.make && s.make === 'make') {
-      filters.push(`make = "${escapeMeiliFilterValue(dto.make)}"`);
-    } else if (dto.make && s.make === 'compatibleMakes' && resolvedPartsMake) {
-      if (resolvedPartsMake === 'all') {
+      const names = busNamesIn(indexName, makes) ?? [dto.make];
+      const anyName = names.map((name) => `make = "${escapeMeiliFilterValue(name)}"`).join(' OR ');
+      filters.push(names.length > 1 ? `(${anyName})` : anyName);
+    } else if (dto.make && s.make === 'compatibleMakes' && makes.part) {
+      if (makes.part === 'all') {
         filters.push('compatibleMakes = "all"');
       } else {
         filters.push(
-          `(compatibleMakes = "${escapeMeiliFilterValue(resolvedPartsMake)}" OR compatibleMakes = "all")`,
+          `(compatibleMakes = "${escapeMeiliFilterValue(makes.part)}" OR compatibleMakes = "all")`,
         );
       }
     }
