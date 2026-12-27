@@ -120,7 +120,7 @@ describe('operator availability in search', () => {
     expect(findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({ isAvailableForWork: true }),
-        orderBy: [{ isAvailableForWork: 'desc' }, { createdAt: 'desc' }],
+        orderBy: [{ isAvailableForWork: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
       }),
     );
   });

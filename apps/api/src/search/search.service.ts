@@ -27,7 +27,16 @@ import {
   getOwnerFieldForIndex,
 } from './search-visibility';
 import { findVisibleIds } from './search-source';
-import { columnsTextWhere, operatorsTextWhere, partsTextWhere, searchWords, withExactNumbers } from './search-text';
+import {
+  columnsTextWhere,
+  operatorsTextWhere,
+  partsTextWhere,
+  searchWords,
+  sectionTextWhere,
+  withExactNumbers,
+} from './search-text';
+import { Condition, dealPriceGroups, isSortedByDealPrice, meiliPriceFilter, searchedPrice } from './search-price';
+import { readGroupsInTurn } from '../common/utils/list-price.util';
 
 // Re-exported: many modules and specs import these from the search service.
 export { INDEXES } from './search-visibility';
@@ -49,6 +58,16 @@ interface MeiliIndexResult {
   estimatedTotalHits?: number;
   processingTimeMs?: number;
 }
+
+/** One page of one index, as the client gets it. */
+interface IndexPage {
+  entityType: SearchableIndex;
+  items: SearchDocument[];
+  total: number;
+  processingTimeMs: number;
+}
+
+const slowest = (pages: IndexPage[]) => Math.max(0, ...pages.map(({ processingTimeMs }) => processingTimeMs));
 
 /** "All" as sections: default and max items per section. */
 export const SECTION_LIMIT_DEFAULT = 6;
@@ -90,7 +109,7 @@ interface IndexConfig {
 export const INDEX_CONFIGS: Record<IndexName, IndexConfig> = {
   listings: {
     searchableAttributes: ['title', 'description', 'make', 'model'],
-    filterableAttributes: ['price', 'make', 'model', 'year', 'fuelType', 'transmission', 'condition', 'governorateId', 'wilayaId', 'dealType', 'status', 'isPremium', 'ownerId'],
+    filterableAttributes: ['price', 'dailyPrice', 'monthlyPrice', 'make', 'model', 'year', 'fuelType', 'transmission', 'condition', 'governorateId', 'wilayaId', 'dealType', 'status', 'isPremium', 'ownerId'],
     sortableAttributes: ['price', 'createdAt', 'year', 'mileage', 'viewCount'],
   },
   parts: {
@@ -110,12 +129,12 @@ export const INDEX_CONFIGS: Record<IndexName, IndexConfig> = {
   },
   buses: {
     searchableAttributes: ['title', 'description', 'make', 'model'],
-    filterableAttributes: ['price', 'dealType', 'busType', 'make', 'governorateId', 'wilayaId', 'status', 'capacity', 'isPremium', 'ownerId'],
+    filterableAttributes: ['price', 'dailyPrice', 'monthlyPrice', 'dealType', 'busType', 'make', 'governorateId', 'wilayaId', 'status', 'capacity', 'isPremium', 'ownerId'],
     sortableAttributes: ['price', 'createdAt', 'viewCount', 'capacity'],
   },
   equipment: {
     searchableAttributes: ['title', 'description', 'make', 'model'],
-    filterableAttributes: ['price', 'dailyPrice', 'equipmentType', 'dealType', 'make', 'condition', 'governorateId', 'wilayaId', 'status', 'isPremium', 'ownerId'],
+    filterableAttributes: ['price', 'dailyPrice', 'monthlyPrice', 'budgetMin', 'budgetMax', 'equipmentType', 'dealType', 'make', 'condition', 'governorateId', 'wilayaId', 'status', 'isPremium', 'ownerId'],
     sortableAttributes: ['price', 'dailyPrice', 'createdAt', 'viewCount'],
   },
   operators: {
@@ -137,7 +156,7 @@ const typoToleranceExcept = (knownWords: string[]) => ({
   disableOnWords: knownWords,
 });
 
-/** Price column per index, first match wins (filter, sort and fallback all read FILTER_SUPPORT). */
+/** Price column per index, first match wins. A section of DEAL_PRICES reads the price of each deal type instead. */
 const PRICE_FIELD_PRIORITY = ['price', 'priceFrom', 'salary', 'dailyRate'] as const;
 
 type MakeFilterMode = 'make' | 'compatibleMakes' | null;
@@ -201,6 +220,16 @@ interface ResolvedMakes {
   part?: string | null;
   /** Both names of a bus maker of the catalog. */
   bus?: string[];
+}
+
+/** What was asked for and by whom, whichever engine answers it. */
+interface AskedSearch {
+  q: string;
+  dto: SearchQueryDto;
+  page: number;
+  limit: number;
+  viewer: ViewerContext;
+  makes: ResolvedMakes;
 }
 
 const busNamesIn = (indexName: IndexName, { bus }: ResolvedMakes) => (indexName === INDEXES.BUSES ? bus : undefined);
@@ -409,7 +438,7 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
 
     if (asSections) {
       const sectionLimit = Math.min(dto.limit ?? SECTION_LIMIT_DEFAULT, SECTION_LIMIT_MAX);
-      return this.searchSections(targetIndexes, q, dto, sectionLimit, viewer, makes);
+      return this.searchSections(targetIndexes, { q, dto, page: 1, limit: sectionLimit, viewer, makes });
     }
 
     const limit = dto.limit ?? LEGACY_LIMIT_DEFAULT;
@@ -420,10 +449,12 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
       };
     }
     const offset = (page - 1) * limit;
+    const asked: AskedSearch = { q, dto, page, limit, viewer, makes };
 
     if (targetIndexes.length === 1) {
       // Single-index search
       const indexName = targetIndexes[0];
+      if (isSortedByDealPrice(indexName, dto)) return this.searchByPrice(indexName, asked);
       const filters = this.buildFilters(dto, indexName, viewer, makes);
       const sort = this.buildIndexSort(dto, indexName);
       const searchParams: Record<string, any> = {
@@ -435,11 +466,11 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
         highlightPreTag: '<mark>',
         highlightPostTag: '</mark>',
       };
-      return this.searchSingleIndex(indexName, q, dto, searchParams, page, limit, viewer, makes);
+      return this.searchSingleIndex(indexName, searchParams, asked);
     }
 
     // Multi-index search
-    return this.searchMultiIndex(targetIndexes, q, dto, page, limit, viewer, makes);
+    return this.searchMultiIndex(targetIndexes, asked);
   }
 
   /** What a make is called in the indexes that do not keep it as it is typed. */
@@ -455,22 +486,14 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Meilisearch multi-search query for one index (shared by legacy "all" and sections). */
-  private buildIndexQuery(
-    indexUid: SearchableIndex,
-    q: string,
-    dto: SearchQueryDto,
-    limit: number,
-    offset: number,
-    viewer: ViewerContext,
-    makes: ResolvedMakes,
-  ) {
+  private buildIndexQuery(indexUid: SearchableIndex, { q, dto, page, limit, viewer, makes }: AskedSearch) {
     const filters = this.buildFilters(dto, indexUid, viewer, makes);
     const sort = this.buildIndexSort(dto, indexUid);
     return {
       indexUid,
       q: this.toIndexQuery(q),
       limit,
-      offset,
+      offset: (page - 1) * limit,
       filter: filters.join(' AND '),
       sort: sort.length > 0 ? sort : undefined,
       attributesToHighlight: ['title', 'description'],
@@ -483,52 +506,55 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
    * "All" as sections: one section per searchable index that survived the filter table,
    * each with its own limit and its own total. Per-vertical paging uses entityType + page.
    */
-  private async searchSections(
-    indexNames: SearchableIndex[],
-    q: string,
-    dto: SearchQueryDto,
-    limit: number,
-    viewer: ViewerContext,
-    makes: ResolvedMakes,
-  ) {
+  private async searchSections(indexNames: SearchableIndex[], asked: AskedSearch) {
     if (!this.meili || indexNames.length === 0) {
       return { sections: [], meta: { processingTimeMs: 0 } };
     }
     try {
-      const queries = indexNames.map((indexUid) =>
-        this.buildIndexQuery(indexUid, q, dto, limit, 0, viewer, makes),
-      );
-      const multiResult = await this.meili.multiSearch({ queries });
-      let maxProcessingTime = 0;
-      const results: MeiliIndexResult[] = multiResult.results;
-      const sections = await Promise.all(
-        results.map(async (result) => {
-          maxProcessingTime = Math.max(maxProcessingTime, result.processingTimeMs ?? 0);
-          return { entityType: result.indexUid, ...(await this.toVisibleHits(result, result.indexUid, viewer)) };
-        }),
-      );
-      return { sections, meta: { processingTimeMs: maxProcessingTime } };
+      const pages = await this.readIndexes(indexNames, asked);
+      return {
+        sections: pages.map(({ entityType, items, total }) => ({ entityType, items, total })),
+        meta: { processingTimeMs: slowest(pages) },
+      };
     } catch (err) {
       this.logger.warn(`Meilisearch failed for sections, falling back to PostgreSQL: ${(err as Error).message}`);
       const sections = [];
       for (const indexName of indexNames) {
-        const fb = await this.fallbackSearch(indexName, q, dto, 1, limit, viewer, makes);
+        const fb = await this.fallbackSearch(indexName, asked);
         sections.push({ entityType: indexName, items: fb.items, total: fb.meta.total });
       }
       return { sections, meta: { processingTimeMs: 0 } };
     }
   }
 
-  private async searchSingleIndex(
-    indexName: SearchableIndex,
-    q: string,
-    dto: SearchQueryDto,
-    params: Record<string, any>,
-    page: number,
-    limit: number,
-    viewer: ViewerContext,
-    makes: ResolvedMakes,
-  ) {
+  /** One page of each index, in their order: a single request to Meilisearch, apart from the ads sorted by deal price. */
+  private async readIndexes(indexNames: SearchableIndex[], asked: AskedSearch): Promise<IndexPage[]> {
+    const byPrice = indexNames.filter((indexName) => isSortedByDealPrice(indexName, asked.dto));
+    const readInMeili = async (): Promise<IndexPage[]> => {
+      const queries = indexNames
+        .filter((indexName) => !byPrice.includes(indexName))
+        .map((indexName) => this.buildIndexQuery(indexName, asked));
+      if (queries.length === 0) return [];
+      const { results }: { results: MeiliIndexResult[] } = await this.meili.multiSearch({ queries });
+      return Promise.all(
+        results.map(async (result) => ({
+          entityType: result.indexUid,
+          processingTimeMs: result.processingTimeMs ?? 0,
+          ...(await this.toVisibleHits(result, result.indexUid, asked.viewer)),
+        })),
+      );
+    };
+    const readByPrice = async (entityType: SearchableIndex): Promise<IndexPage> => {
+      const { items, meta } = await this.searchByPrice(entityType, asked);
+      return { entityType, items, total: meta.total, processingTimeMs: meta.processingTimeMs };
+    };
+    const read = (await Promise.all([readInMeili(), ...byPrice.map(readByPrice)])).flat();
+    const pages = new Map(read.map((page) => [page.entityType, page]));
+    return indexNames.flatMap((indexName) => pages.get(indexName) ?? []);
+  }
+
+  private async searchSingleIndex(indexName: SearchableIndex, params: Record<string, any>, asked: AskedSearch) {
+    const { q, page, limit, viewer } = asked;
     try {
       const index = this.meili.index(indexName);
       const result = await index.search(this.toIndexQuery(q), params);
@@ -546,42 +572,25 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
       };
     } catch (err) {
       this.logger.warn(`Meilisearch failed for single index, falling back to PostgreSQL: ${(err as Error).message}`);
-      return this.fallbackSearch(indexName, q, dto, page, limit, viewer, makes);
+      return this.fallbackSearch(indexName, asked);
     }
   }
 
-  private async searchMultiIndex(
-    indexNames: SearchableIndex[],
-    q: string,
-    dto: SearchQueryDto,
-    page: number,
-    limit: number,
-    viewer: ViewerContext,
-    makes: ResolvedMakes,
-  ) {
+  private async searchMultiIndex(indexNames: SearchableIndex[], asked: AskedSearch) {
+    const { page, limit } = asked;
     try {
-      // Use Meilisearch multi-search API with per-index filters and sorting
-      const queries = indexNames.map((indexUid) =>
-        this.buildIndexQuery(indexUid, q, dto, limit, (page - 1) * limit, viewer, makes),
-      );
-
-      const multiResult = await this.meili.multiSearch({ queries });
-      const results: MeiliIndexResult[] = multiResult.results;
-      const perIndex = await Promise.all(
-        results.map((result) => this.toVisibleHits(result, result.indexUid, viewer)),
-      );
-      const totalEstimate = perIndex.reduce((sum, { total }) => sum + total, 0);
-      const maxProcessingTime = Math.max(0, ...results.map((result) => result.processingTimeMs ?? 0));
+      const pages = await this.readIndexes(indexNames, asked);
+      const totalEstimate = pages.reduce((sum, { total }) => sum + total, 0);
 
       return {
         // Legacy flat "all": hits concatenated per index, then cut (known gap, replaced by view=sections).
-        items: perIndex.flatMap(({ items }) => items).slice(0, limit),
+        items: pages.flatMap(({ items }) => items).slice(0, limit),
         meta: {
           total: totalEstimate,
           page,
           limit,
           totalPages: Math.ceil(totalEstimate / limit),
-          processingTimeMs: maxProcessingTime,
+          processingTimeMs: slowest(pages),
         },
       };
     } catch (err) {
@@ -589,7 +598,7 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
       let allItems: Record<string, unknown>[] = [];
       let total = 0;
       for (const indexName of indexNames) {
-        const fb = await this.fallbackSearch(indexName, q, dto, page, limit, viewer, makes);
+        const fb = await this.fallbackSearch(indexName, asked);
         allItems = allItems.concat(fb.items);
         total += fb.meta.total;
       }
@@ -651,27 +660,16 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
     return columnsTextWhere(indexName, q);
   }
 
-  /** PostgreSQL `where` = the shared visibility rule + text + the filters this index supports. */
-  private async buildFallbackWhere(
+  /** PostgreSQL `where` = the shared visibility rule + the text and price + the filters this index supports. */
+  private buildPostgresWhere(
     indexName: SearchableIndex,
-    q: string,
-    dto: SearchQueryDto,
-    viewer: ViewerContext,
-    makes: ResolvedMakes,
-  ): Promise<Record<string, unknown>> {
+    textAndPrice: Condition[],
+    { dto, viewer, makes }: AskedSearch,
+  ): Condition {
     const s = FILTER_SUPPORT[indexName];
-    const where: Record<string, unknown> = {
-      ...buildVisibleWhere(indexName),
-      ...(await this.fallbackTextWhere(indexName, q)),
-    };
+    const where: Condition = { ...buildVisibleWhere(indexName), AND: textAndPrice };
     if (dto.governorateId !== undefined) where.governorateId = dto.governorateId;
     if (dto.wilayaId !== undefined) where.wilayaId = dto.wilayaId;
-    if (s.priceField && (dto.minPrice !== undefined || dto.maxPrice !== undefined)) {
-      where[s.priceField] = {
-        ...(dto.minPrice !== undefined ? { gte: dto.minPrice } : {}),
-        ...(dto.maxPrice !== undefined ? { lte: dto.maxPrice } : {}),
-      };
-    }
     if (dto.condition && s.condition) where.condition = dto.condition;
     if (dto.dealType && s.dealType) where.dealType = dto.dealType;
     if (dto.make && s.make === 'make') {
@@ -689,52 +687,60 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
     return where;
   }
 
-  private async fallbackSearch(
-    indexName: SearchableIndex,
-    q: string,
-    dto: SearchQueryDto,
-    page: number,
-    limit: number,
-    viewer: ViewerContext = ANONYMOUS,
-    makes: ResolvedMakes = {},
-  ) {
-    const offset = (page - 1) * limit;
-    let items: Record<string, unknown>[] = [];
-    let total = 0;
-    const model = this.delegateFor(indexName);
-    const where = await this.buildFallbackWhere(indexName, q, dto, viewer, makes);
-
+  /** Meilisearch cannot answer: PostgreSQL matches the text too. */
+  private async fallbackSearch(indexName: SearchableIndex, asked: AskedSearch) {
+    const { q, page, limit } = asked;
+    const textWhere = await this.fallbackTextWhere(indexName, q);
     try {
-      const [data, count] = await Promise.all([
-        model.findMany({
-          where,
-          take: limit,
-          skip: offset,
-          orderBy:
-            dto.entityType === INDEXES.OPERATORS
-              ? [{ isAvailableForWork: 'desc' }, { createdAt: 'desc' }]
-              : { createdAt: 'desc' },
-          include: SEARCH_DOCUMENT_INCLUDE[indexName],
-        }),
-        model.count({ where }),
-      ]);
-      // Same builder as the index: only document fields, never the raw row.
-      const documents = data.map((row) => buildSearchDocument(indexName, row));
-      items = await this.toResponseHits(documents, indexName, viewer);
-      total = count;
+      return await this.searchPostgres(indexName, textWhere, asked);
     } catch (err) {
       this.logger.error(`Fallback search failed for ${indexName}: ${(err as Error).message}`);
+      return { items: [], meta: { total: 0, page, limit, totalPages: 0, processingTimeMs: 0 } };
     }
+  }
 
+  /**
+   * The cheapest or the dearest first, as in the list of the section: Meilisearch says which ads match
+   * the text, and PostgreSQL filters them and reads the sales, then the rents by day, then by month.
+   */
+  private async searchByPrice(indexName: SearchableIndex, asked: AskedSearch) {
+    const text = asked.q.trim();
+    const textWhere = text
+      ? await sectionTextWhere(this, indexName, text, () => this.fallbackTextWhere(indexName, text))
+      : {};
+    return this.searchPostgres(indexName, textWhere, asked);
+  }
+
+  private async searchPostgres(indexName: SearchableIndex, textWhere: object, asked: AskedSearch) {
+    const { dto, page, limit, viewer } = asked;
+    const model = this.delegateFor(indexName);
+    const { dealType, where: priceWhere } = searchedPrice(indexName, FILTER_SUPPORT[indexName].priceField, dto);
+    const where = this.buildPostgresWhere(indexName, [{ ...textWhere }, ...priceWhere], {
+      ...asked,
+      dto: { ...dto, dealType },
+    });
+    const newest =
+      dto.entityType === INDEXES.OPERATORS
+        ? [{ isAvailableForWork: 'desc' }, { createdAt: 'desc' }]
+        : [{ createdAt: 'desc' }];
+    const groups = dealPriceGroups(indexName, dto, { where, dealType }) ?? [{ where, orderBy: newest }];
+
+    const [rows, total] = await readGroupsInTurn(groups, { skip: (page - 1) * limit, take: limit }, {
+      count: (group) => model.count({ where: group.where }),
+      read: (group, slice) =>
+        model.findMany({
+          where: group.where,
+          ...slice,
+          // The id keeps pages stable on ties.
+          orderBy: [...group.orderBy, { id: 'desc' }],
+          include: SEARCH_DOCUMENT_INCLUDE[indexName],
+        }),
+    });
+    // Same builder as the index: only document fields, never the raw row.
+    const documents = rows.map((row) => buildSearchDocument(indexName, row));
     return {
-      items,
-      meta: {
-        total,
-        page,
-        limit,
-        totalPages: Math.ceil(total / limit),
-        processingTimeMs: 0,
-      },
+      items: await this.toResponseHits(documents, indexName, viewer),
+      meta: { total, page, limit, totalPages: Math.ceil(total / limit), processingTimeMs: 0 },
     };
   }
 
@@ -906,8 +912,8 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
     const s = FILTER_SUPPORT[indexName];
     const filters: string[] = [];
 
-    if (s.priceField && dto.minPrice !== undefined) filters.push(`${s.priceField} >= ${dto.minPrice}`);
-    if (s.priceField && dto.maxPrice !== undefined) filters.push(`${s.priceField} <= ${dto.maxPrice}`);
+    const price = searchedPrice(indexName, s.priceField, dto);
+    filters.push(...price.where.map(meiliPriceFilter));
     if (dto.category && s.category) filters.push(`${s.category} = "${escapeMeiliFilterValue(dto.category)}"`);
     if (dto.governorateId !== undefined) filters.push(`governorateId = ${dto.governorateId}`);
     if (dto.wilayaId !== undefined) filters.push(`wilayaId = ${dto.wilayaId}`);
@@ -925,9 +931,7 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
       }
     }
     if (dto.condition && s.condition) filters.push(`condition = "${escapeMeiliFilterValue(dto.condition)}"`);
-    if (dto.dealType && s.dealType) {
-      filters.push(`dealType = "${escapeMeiliFilterValue(dto.dealType)}"`);
-    }
+    if (price.dealType && s.dealType) filters.push(`dealType = "${escapeMeiliFilterValue(price.dealType)}"`);
     if (dto.availableNow && s.availableNow) filters.push('isAvailableForWork = true');
 
     const blockedFilter = buildBlockedOwnersFilter(viewer.blockedOwnerIds);

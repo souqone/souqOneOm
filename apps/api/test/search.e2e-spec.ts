@@ -1,5 +1,7 @@
 import request from 'supertest';
-import { createTestApp, closeTestApp, getApp } from './setup';
+import { createTestApp, closeTestApp, getApp, getPrisma, registerUser } from './setup';
+import { seedPricedAds } from './helpers/priced-ads';
+import { itReadsPricesAsTheListsDo } from './helpers/search-prices';
 import { SearchService } from '../src/search/search.service';
 
 beforeAll(async () => {
@@ -54,5 +56,15 @@ describe('Search API (e2e)', () => {
       expect(Array.isArray(res.body.items)).toBeTruthy();
       expect(res.body.meta).toBeDefined();
     });
+  });
+
+  describe('prices while Meilisearch is down', () => {
+    beforeAll(async () => {
+      await seedPricedAds(getPrisma(), (await registerUser()).user.id);
+      const down = jest.fn().mockRejectedValue(new Error('Meilisearch down'));
+      Object.assign(getApp().get(SearchService), { meili: { index: () => ({ search: down }), multiSearch: down } });
+    });
+
+    itReadsPricesAsTheListsDo();
   });
 });

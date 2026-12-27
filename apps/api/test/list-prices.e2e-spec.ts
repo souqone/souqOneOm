@@ -1,89 +1,6 @@
 import request from 'supertest';
-import { ListingType, PrismaClient } from '@prisma/client';
 import { closeTestApp, createTestApp, getApp, getPrisma, registerUser } from './setup';
-
-interface PricedAd {
-  title: string;
-  dealType: ListingType;
-  price?: number;
-  dailyPrice?: number;
-  monthlyPrice?: number;
-  budgetMin?: number;
-  budgetMax?: number;
-}
-
-const RENTS: PricedAd[] = [
-  { title: 'day 30', dealType: 'RENTAL', dailyPrice: 30, monthlyPrice: 700 },
-  { title: 'day 12', dealType: 'RENTAL', dailyPrice: 12 },
-  { title: 'month 450', dealType: 'RENTAL', monthlyPrice: 450 },
-  { title: 'month 250', dealType: 'RENTAL', monthlyPrice: 250 },
-];
-const SALES: PricedAd[] = [
-  { title: 'sale 9000', dealType: 'SALE', price: 9000 },
-  { title: 'sale 300', dealType: 'SALE', price: 300 },
-];
-
-const written = (ad: PricedAd, section: string, index: number) => ({
-  ...ad,
-  slug: `price-${section}-${index}`,
-  description: 'Priced',
-  status: 'ACTIVE' as const,
-});
-
-const seedCars = (prisma: PrismaClient, sellerId: string) => {
-  const wanted: PricedAd[] = [
-    { title: 'wanted without a budget', dealType: 'WANTED', price: 0 },
-    { title: 'wanted 4000', dealType: 'WANTED', price: 4000 },
-  ];
-  return prisma.listing.createMany({
-    data: [...SALES, ...RENTS, ...wanted].map((ad, index) => ({
-      ...written(ad, 'car', index),
-      // The app sends 0 as the price of a rental, and an ad moved from sale to rent keeps its sale price.
-      price: ad.price ?? (index % 2) * 8000,
-      sellerId,
-      make: 'Toyota',
-      model: 'Camry',
-      year: 2020,
-    })),
-  });
-};
-
-const seedBuses = (prisma: PrismaClient, userId: string) => {
-  // New wanted buses are refused today; the column still lets one stand with no price.
-  const wanted: PricedAd[] = [
-    { title: 'wanted without a price', dealType: 'WANTED' },
-    { title: 'wanted at zero', dealType: 'WANTED', price: 0 },
-    { title: 'wanted 100', dealType: 'WANTED', price: 100 },
-    { title: 'wanted 4000', dealType: 'WANTED', price: 4000 },
-  ];
-  return prisma.busListing.createMany({
-    data: [...SALES, ...RENTS, ...wanted].map((ad, index) => ({
-      ...written(ad, 'bus', index),
-      // A rental may be stored with the daily rent 0 when only the monthly one is given.
-      dailyPrice: ad.title === 'month 450' ? 0 : ad.dailyPrice,
-      userId,
-      busType: 'COASTER' as const,
-      make: 'Toyota',
-      model: 'Coaster',
-      year: 2020,
-      capacity: 30,
-    })),
-  });
-};
-
-const seedEquipment = (prisma: PrismaClient, userId: string) => {
-  const wanted: PricedAd[] = [
-    { title: 'budget up to 900', dealType: 'WANTED', budgetMin: 100, budgetMax: 900 },
-    { title: 'budget from 200', dealType: 'WANTED', budgetMin: 200 },
-  ];
-  return prisma.equipmentListing.createMany({
-    data: [...SALES, ...RENTS, ...wanted].map((ad, index) => ({
-      ...written(ad, 'equipment', index),
-      userId,
-      equipmentType: 'CRANE' as const,
-    })),
-  });
-};
+import { CHEAPEST_RENTS, DEAREST_RENTS, RENTS, RENTS_IN_RANGE, SALES, seedPricedAds } from './helpers/priced-ads';
 
 /** How each list names the same three things. */
 const LISTS = {
@@ -98,9 +15,7 @@ describe('prices in the lists (e2e)', () => {
   beforeAll(async () => {
     await createTestApp();
     const ownerId = (await registerUser()).user.id;
-    await seedCars(getPrisma(), ownerId);
-    await seedBuses(getPrisma(), ownerId);
-    await seedEquipment(getPrisma(), ownerId);
+    await seedPricedAds(getPrisma(), ownerId);
   });
 
   afterAll(closeTestApp);
@@ -113,13 +28,9 @@ describe('prices in the lists (e2e)', () => {
   describe.each(PRICED_LISTS)('/%s', (list) => {
     const { min, max, cheapest, dearest } = LISTS[list];
 
-    it.each([
-      ['up to a daily rent', `${max}=12`, ['day 12']],
-      ['just under a daily rent', `${max}=11`, []],
-      ['from a rent that only a month reaches', `${min}=250`, ['month 250', 'month 450']],
-      ['between a day and a month', `${min}=13&${max}=250`, ['day 30', 'month 250']],
-    ])('keeps the rentals whose card is in the range: %s', async (_range, range, titles) => {
-      const shown = await read(list, `dealType=RENTAL&${range}&${cheapest}`);
+    it.each(RENTS_IN_RANGE)('keeps the rentals whose card is in the range: $range', async ({ from, to, titles }) => {
+      const range = [from && `&${min}=${from}`, to && `&${max}=${to}`].filter(Boolean).join('');
+      const shown = await read(list, `dealType=RENTAL&${cheapest}${range}`);
 
       expect(shown).toEqual({ titles, total: titles.length });
     });
@@ -130,8 +41,8 @@ describe('prices in the lists (e2e)', () => {
     });
 
     it('sorts the days first and then the months', async () => {
-      expect((await read(list, `dealType=RENTAL&${cheapest}`)).titles).toEqual(['day 12', 'day 30', 'month 250', 'month 450']);
-      expect((await read(list, `dealType=RENTAL&${dearest}`)).titles).toEqual(['day 30', 'day 12', 'month 450', 'month 250']);
+      expect((await read(list, `dealType=RENTAL&${cheapest}`)).titles).toEqual(CHEAPEST_RENTS);
+      expect((await read(list, `dealType=RENTAL&${dearest}`)).titles).toEqual(DEAREST_RENTS);
     });
 
     it('sorts every deal type by its own price, sales first, across the pages', async () => {
@@ -141,7 +52,7 @@ describe('prices in the lists (e2e)', () => {
         titles.push(...(await read(list, `${cheapest}&limit=3&page=${page}`)).titles);
       }
 
-      expect(titles.slice(0, 6)).toEqual(['sale 300', 'sale 9000', 'day 12', 'day 30', 'month 250', 'month 450']);
+      expect(titles.slice(0, 6)).toEqual(['sale 300', 'sale 9000', ...CHEAPEST_RENTS]);
       expect(new Set(titles).size).toBe(total);
     });
 

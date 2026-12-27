@@ -105,11 +105,10 @@ describe('D-443: search filter safety', () => {
       const findMany = jest.fn().mockResolvedValue([]);
       const count = jest.fn().mockResolvedValue(0);
       const prisma = { sparePart: { findMany, count }, carService: { findMany, count } };
-      const service = makeService(null, prisma) as unknown as {
-        fallbackSearch(i: string, q: string, d: SearchQueryDto, p: number, l: number): Promise<unknown>;
-      };
-      await service.fallbackSearch('parts', '', { category: 'ENGINE' } as SearchQueryDto, 1, 20);
-      await service.fallbackSearch('services', '', { category: 'MAINTENANCE' } as SearchQueryDto, 1, 20);
+      const down = { index: () => ({ search: jest.fn().mockRejectedValue(new Error('down')) }) };
+      const service = makeService(down, prisma);
+      await service.search({ entityType: 'parts', category: 'ENGINE' });
+      await service.search({ entityType: 'services', category: 'MAINTENANCE' });
       expect(findMany.mock.calls[0][0].where.partCategory).toBe('ENGINE');
       expect(findMany.mock.calls[1][0].where.serviceType).toBe('MAINTENANCE');
     });
@@ -118,7 +117,7 @@ describe('D-443: search filter safety', () => {
   describe('services price filter', () => {
     it('uses priceFrom and priceFrom is filterable on services', () => {
       const filters = filtersFor({ minPrice: 5, maxPrice: 50 }, 'services');
-      expect(filters).toEqual(expect.arrayContaining(['priceFrom >= 5', 'priceFrom <= 50']));
+      expect(filters).toContain('priceFrom >= 5 AND priceFrom <= 50');
     });
   });
 

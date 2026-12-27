@@ -21,7 +21,7 @@ interface DealPrice<Where, OrderBy> {
   groups: PriceGroup<Where, OrderBy>[];
 }
 
-type SectionPrices<Where, OrderBy> = Record<ListingType, DealPrice<Where, OrderBy>>;
+export type SectionPrices<Where, OrderBy> = Record<ListingType, DealPrice<Where, OrderBy>>;
 
 /** PostgreSQL counts an empty value as the highest one, so a descending list would open with the ads that have none. */
 export const emptyLast = (sort: Direction): Prisma.SortOrderInput => ({ sort, nulls: 'last' });
