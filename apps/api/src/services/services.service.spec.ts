@@ -25,6 +25,7 @@ const mockPrisma = {
     count: jest.fn(),
     update: jest.fn(),
     delete: jest.fn(),
+    fields: { workingHoursClose: 'workingHoursClose' },
   },
   carServiceImage: {
     count: jest.fn().mockResolvedValue(1),
@@ -593,6 +594,27 @@ describe('ServicesService', () => {
 
       expect(mockRedis.get).toHaveBeenCalledTimes(1);
       expect(mockRedis.set).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('findAll answers that would be wrong from the cache', () => {
+    const NEAR_ME = { latitude: 23.588, longitude: 58.382 };
+
+    beforeEach(() => {
+      mockPrisma.carService.findMany.mockResolvedValueOnce([]);
+      mockPrisma.carService.count.mockResolvedValueOnce(0);
+    });
+
+    it.each([
+      ['who is open now', { isOpenNow: true }],
+      ['who is open now near me', { isOpenNow: true, ...NEAR_ME }],
+      ['a text', { search: 'ميكانيكي' }],
+      ['a text near me', { search: 'ميكانيكي', ...NEAR_ME }],
+    ])('are read fresh: %s', async (_question, query) => {
+      await service.findAll(partialDto<Parameters<ServicesService['findAll']>[0]>(query));
+
+      expect(mockRedis.get).not.toHaveBeenCalled();
+      expect(mockRedis.set).not.toHaveBeenCalled();
     });
   });
 });

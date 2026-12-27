@@ -15,6 +15,7 @@ import { CreateEquipmentListingDto } from './dto/create-equipment-listing.dto';
 import { UpdateEquipmentListingDto } from './dto/update-equipment-listing.dto';
 import { QueryEquipmentListingsDto } from './dto/query-equipment-listings.dto';
 import { RequireClientContract } from '../common/decorators/require-client-contract.decorator';
+import { ThrottleGuestsByDevice } from '../common/decorators/throttle-guests-by-device.decorator';
 
 @Controller('equipment')
 export class EquipmentController {
@@ -29,6 +30,7 @@ export class EquipmentController {
   }
 
   @RequireClientContract()
+  @ThrottleGuestsByDevice()
   @UseGuards(OptionalJwtAuthGuard)
   @Get()
   findAll(@Query() query: QueryEquipmentListingsDto, @CurrentUser() viewer?: JwtPayload) {

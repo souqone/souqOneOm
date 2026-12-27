@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { LISTING_EVENTS, ListingEventPayload } from '../common/events/listing.events';
-import { Prisma, EquipmentType, ItemCondition, ReportTargetType } from '@prisma/client';
+import { Prisma, EquipmentType, ItemCondition, ListingType, ReportTargetType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateEquipmentListingDto } from './dto/create-equipment-listing.dto';
 import { UpdateEquipmentListingDto } from './dto/update-equipment-listing.dto';
@@ -27,6 +27,14 @@ import { SellerContactGate } from '../common/services/seller-contact-gate.servic
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
 import { stripDeprecatedContactFields } from '../common/utils/contact.utils';
 import { toDecimal } from '../common/utils/decimal.util';
+import {
+  emptyLast,
+  EQUIPMENT_PRICES,
+  priceFilter,
+  priceSortGroups,
+  readGroupsInTurn,
+  SortedGroup,
+} from '../common/utils/list-price.util';
 import {
   assertPublicOrOwner,
   stripModerationFields,
@@ -270,11 +278,13 @@ export class EquipmentListingsService {
     if (blockedIds.length > 0) and.push({ userId: { notIn: blockedIds } });
     const text = q.search?.trim();
     if (text) and.push(await this.textWhere(text));
+    const price = priceFilter(EQUIPMENT_PRICES, { dealType: q.dealType, min: q.minPrice, max: q.maxPrice });
+    and.push(...price.where);
     if (and.length > 0) where.AND = and;
 
     // ─── Existing filters ────────────────────────────────────────────────────
     if (q.equipmentType) where.equipmentType = q.equipmentType;
-    if (q.dealType) where.dealType = q.dealType;
+    if (price.dealType) where.dealType = price.dealType;
     if (q.governorateId) where.governorateId = q.governorateId;
     if (q.wilayaId) where.wilayaId = q.wilayaId;
     if (q.userId) where.userId = q.userId;
@@ -311,49 +321,39 @@ export class EquipmentListingsService {
       };
     }
 
-    // price range — sale listings use `price`, rent listings use `dailyPrice`
-    if (q.minPrice != null || q.maxPrice != null) {
-      const priceFilter: Prisma.DecimalNullableFilter = {
-        ...(q.minPrice != null && { gte: new Prisma.Decimal(q.minPrice) }),
-        ...(q.maxPrice != null && { lte: new Prisma.Decimal(q.maxPrice) }),
-      };
-      if (q.dealType === 'RENTAL') {
-        where.dailyPrice = priceFilter;
-      } else {
-        // Applies to SALE or unspecified dealType
-        where.price = priceFilter;
-      }
-    }
-
-    let orderBy: Prisma.EquipmentListingOrderByWithRelationInput = { createdAt: 'desc' };
-    if (q.sortBy === 'price_asc') {
-      orderBy = q.dealType === 'RENTAL' ? { dailyPrice: 'asc' } : { price: 'asc' };
-    } else if (q.sortBy === 'price_desc') {
-      orderBy = q.dealType === 'RENTAL' ? { dailyPrice: 'desc' } : { price: 'desc' };
-    } else if (q.sortBy === 'year_desc') {
-      orderBy = { year: 'desc' };
-    } else if (q.sortBy === 'views_desc') {
-      orderBy = { viewCount: 'desc' };
-    }
-
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.equipmentListing.findMany({
-        where, skip: (page - 1) * limit, take: limit,
-        // The id keeps pages stable on ties.
-        orderBy: [orderBy, { id: 'desc' }],
-        include: {
-          user: { select: USER_SELECT },
-          ...LIST_FIRST_IMAGE_AND_COUNT_INCLUDE,
-          governorateRef: true,
-          wilayaRef: true,
-        },
-      }),
-      this.prisma.equipmentListing.count({ where }),
-    ]);
+    const groups = this.sortedGroups(where, q.sortBy, price.dealType);
+    const [items, total] = await readGroupsInTurn(groups, { skip: (page - 1) * limit, take: limit }, {
+      count: (group) => this.prisma.equipmentListing.count({ where: group.where }),
+      read: (group, slice) =>
+        this.prisma.equipmentListing.findMany({
+          where: group.where,
+          ...slice,
+          // The id keeps pages stable on ties.
+          orderBy: [...group.orderBy, { id: 'desc' }],
+          include: {
+            user: { select: USER_SELECT },
+            ...LIST_FIRST_IMAGE_AND_COUNT_INCLUDE,
+            governorateRef: true,
+            wilayaRef: true,
+          },
+        }),
+    });
     return {
       items: items.map((item) => stripModerationFields(item as unknown as Record<string, unknown>)),
       meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
     };
+  }
+
+  private sortedGroups(
+    where: Prisma.EquipmentListingWhereInput,
+    sortBy: QueryEquipmentListingsDto['sortBy'],
+    dealType?: ListingType,
+  ): SortedGroup<Prisma.EquipmentListingWhereInput, Prisma.EquipmentListingOrderByWithRelationInput>[] {
+    if (sortBy === 'price_asc') return priceSortGroups(EQUIPMENT_PRICES, { where, dealType, direction: 'asc' });
+    if (sortBy === 'price_desc') return priceSortGroups(EQUIPMENT_PRICES, { where, dealType, direction: 'desc' });
+    if (sortBy === 'year_desc') return [{ where, orderBy: [{ year: emptyLast('desc') }] }];
+    if (sortBy === 'views_desc') return [{ where, orderBy: [{ viewCount: 'desc' }] }];
+    return [{ where, orderBy: [{ createdAt: 'desc' }] }];
   }
 
   private textWhere(text: string): Promise<Prisma.EquipmentListingWhereInput> {

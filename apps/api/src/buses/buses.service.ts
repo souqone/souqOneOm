@@ -11,7 +11,7 @@ import { assertBusContractAllowed, assertSectionDealType, MAX_IMAGES_BY_SECTION 
 import { throwFieldValidationError } from '../common/validation/field-error.helper';
 import { assertListingHasImagesForActive, lockListingRow } from '../common/validation/listing-images.guard';
 import { LISTING_EVENTS, ListingEventPayload } from '../common/events/listing.events';
-import { Prisma, ReportTargetType } from '@prisma/client';
+import { ListingType, Prisma, ReportTargetType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 
@@ -39,6 +39,13 @@ import { UserBlocksService } from '../moderation/user-blocks.service';
 import { ContentFilterService } from '../moderation/content-filter.service';
 import { stripDeprecatedContactFields } from '../common/utils/contact.utils';
 import { toDecimal } from '../common/utils/decimal.util';
+import {
+  BUS_PRICES,
+  priceFilter,
+  priceSortGroups,
+  readGroupsInTurn,
+  SortedGroup,
+} from '../common/utils/list-price.util';
 
 const LIST_CACHE_TTL = 300;   // 5 min
 const DETAIL_CACHE_TTL = 600; // 10 min
@@ -395,10 +402,14 @@ export class BusesService {
     }
 
     if (text) andConditions.push(await this.textWhere(text));
-    if (query.dealType) {
-      assertSectionDealType('buses', query.dealType);
-      where.dealType = query.dealType;
-    }
+    if (query.dealType) assertSectionDealType('buses', query.dealType);
+    const price = priceFilter(BUS_PRICES, {
+      dealType: query.dealType,
+      min: query.minPrice || query.priceMin,
+      max: query.maxPrice || query.priceMax,
+    });
+    andConditions.push(...price.where);
+    if (price.dealType) where.dealType = price.dealType;
     if (query.hasContract !== undefined) where.hasContract = query.hasContract;
     if (query.busType) where.busType = query.busType;
     if (query.make) where.make = { contains: query.make, mode: 'insensitive' };
@@ -406,22 +417,6 @@ export class BusesService {
     if (query.wilayaId) where.wilayaId = query.wilayaId;
     if (query.userId) where.userId = query.userId;
     if (query.isPremium !== undefined) where.isPremium = query.isPremium;
-
-    const minPrice = query.minPrice || query.priceMin;
-    const maxPrice = query.maxPrice || query.priceMax;
-    if (minPrice || maxPrice) {
-      const priceRange: Prisma.DecimalFilter = {};
-      if (minPrice) priceRange.gte = new Prisma.Decimal(minPrice);
-      if (maxPrice) priceRange.lte = new Prisma.Decimal(maxPrice);
-
-      andConditions.push({
-        OR: [
-          { price: priceRange },
-          { dailyPrice: priceRange },
-          { monthlyPrice: priceRange },
-        ],
-      });
-    }
 
     if (andConditions.length > 0) {
       where.AND = andConditions;
@@ -445,27 +440,23 @@ export class BusesService {
       if (query.yearMax) where.year.lte = query.yearMax;
     }
 
-    let orderBy: Prisma.BusListingOrderByWithRelationInput[] = [{ createdAt: 'desc' }];
-    if (query.sort === 'price_asc') orderBy = [{ price: 'asc' }];
-    else if (query.sort === 'price_desc') orderBy = [{ price: 'desc' }];
-    else if (query.sort === 'popular') orderBy = [{ viewCount: 'desc' }, { createdAt: 'desc' }];
-
-    const [items, total] = await Promise.all([
-      this.prisma.busListing.findMany({
-        where,
-        skip,
-        take: limit,
-        // The id keeps pages stable on ties.
-        orderBy: [...orderBy, { id: 'desc' }],
-        include: {
-          user: { select: USER_SELECT_LISTING_PUBLIC },
-          images: { orderBy: { order: 'asc' } },
-          governorateRef: true,
-          wilayaRef: true,
-        },
-      }),
-      this.prisma.busListing.count({ where }),
-    ]);
+    const groups = this.sortedGroups(where, query.sort, price.dealType);
+    const [items, total] = await readGroupsInTurn(groups, { skip, take: limit }, {
+      count: (group) => this.prisma.busListing.count({ where: group.where }),
+      read: (group, slice) =>
+        this.prisma.busListing.findMany({
+          where: group.where,
+          ...slice,
+          // The id keeps pages stable on ties.
+          orderBy: [...group.orderBy, { id: 'desc' }],
+          include: {
+            user: { select: USER_SELECT_LISTING_PUBLIC },
+            images: { orderBy: { order: 'asc' } },
+            governorateRef: true,
+            wilayaRef: true,
+          },
+        }),
+    });
 
     // List cards never need contact/contract data — strip for everyone (cache is shared)
     const result = {
@@ -476,6 +467,17 @@ export class BusesService {
       await this.redis.set(cKey, result, LIST_CACHE_TTL);
     }
     return result;
+  }
+
+  private sortedGroups(
+    where: Prisma.BusListingWhereInput,
+    sort: QueryBusListingsDto['sort'],
+    dealType?: ListingType,
+  ): SortedGroup<Prisma.BusListingWhereInput, Prisma.BusListingOrderByWithRelationInput>[] {
+    if (sort === 'price_asc') return priceSortGroups(BUS_PRICES, { where, dealType, direction: 'asc' });
+    if (sort === 'price_desc') return priceSortGroups(BUS_PRICES, { where, dealType, direction: 'desc' });
+    if (sort === 'popular') return [{ where, orderBy: [{ viewCount: 'desc' }, { createdAt: 'desc' }] }];
+    return [{ where, orderBy: [{ createdAt: 'desc' }] }];
   }
 
   private textWhere(text: string): Promise<Prisma.BusListingWhereInput> {

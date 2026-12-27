@@ -29,6 +29,7 @@ import {
   viewerIdOf,
 } from '../common/public-visibility';
 import { countsAsView } from '../common/utils/view-count.helper';
+import { CAR_PRICES, emptyLast, priceFilter, priceSortGroups, readGroupsInTurn } from '../common/utils/list-price.util';
 import {
   BODY_TYPES,
   CANCELLATION_POLICIES,
@@ -445,6 +446,8 @@ export class ListingsService {
     const and: Prisma.ListingWhereInput[] = [];
     if (blockedIds.length > 0) and.push({ sellerId: { notIn: blockedIds } });
     if (text) and.push(await this.textWhere(text, effectiveStatus));
+    const price = priceFilter(CAR_PRICES, { dealType: query.dealType, min: query.priceMin, max: query.priceMax });
+    and.push(...price.where);
     if (and.length > 0) where.AND = and;
 
     if (query.make) where.make = { equals: query.make, mode: 'insensitive' };
@@ -468,7 +471,7 @@ export class ListingsService {
     if (query.governorateId) where.governorateId = query.governorateId;
     if (query.wilayaId) where.wilayaId = query.wilayaId;
     if (query.sellerId) where.sellerId = query.sellerId;
-    if (query.dealType) where.dealType = query.dealType;
+    if (price.dealType) where.dealType = price.dealType;
     where.status = effectiveStatus;
     where.hiddenByOwnerStatus = false;
     where.hiddenByModeration = false;
@@ -479,23 +482,25 @@ export class ListingsService {
       if (query.yearMax) where.year.lte = query.yearMax;
     }
 
-    if (query.priceMin || query.priceMax) {
-      where.price = {};
-      if (query.priceMin) where.price.gte = new Prisma.Decimal(query.priceMin);
-      if (query.priceMax) where.price.lte = new Prisma.Decimal(query.priceMax);
-    }
-
     if (query.mileageMin || query.mileageMax) {
       where.mileage = {};
       if (query.mileageMin) where.mileage.gte = query.mileageMin;
       if (query.mileageMax) where.mileage.lte = query.mileageMax;
     }
 
-    const orderBy: Prisma.ListingOrderByWithRelationInput = {
-      [query.sortBy ?? 'createdAt']: query.sortOrder ?? 'desc',
-    };
-
-    const [items, total] = await this.repo.findMany(where, orderBy, skip, limit);
+    const sortBy = query.sortBy ?? 'createdAt';
+    const direction = query.sortOrder ?? 'desc';
+    const [items, total] =
+      sortBy === 'price'
+        ? await readGroupsInTurn(
+            priceSortGroups(CAR_PRICES, { where, dealType: price.dealType, direction }),
+            { skip, take: limit },
+            {
+              count: (group) => this.repo.count(group.where),
+              read: (group, slice) => this.repo.readSlice(group.where, group.orderBy, slice),
+            },
+          )
+        : await this.repo.findMany(where, { [sortBy]: sortBy === 'mileage' ? emptyLast(direction) : direction }, skip, limit);
 
     const result = {
       items: items.map((item) => stripModerationFields(item as Record<string, unknown>)),

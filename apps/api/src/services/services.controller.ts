@@ -15,6 +15,7 @@ import { CreateServiceDto } from './dto/create-service.dto';
 import { UpdateServiceDto } from './dto/update-service.dto';
 import { QueryServicesDto } from './dto/query-services.dto';
 import { RequireClientContract } from '../common/decorators/require-client-contract.decorator';
+import { ThrottleGuestsByDevice } from '../common/decorators/throttle-guests-by-device.decorator';
 import { OwnerStatusCommandDto } from '../common/listing-status/owner-status-command.dto';
 
 @Controller('services')
@@ -30,6 +31,7 @@ export class ServicesController {
   }
 
   @RequireClientContract()
+  @ThrottleGuestsByDevice()
   @UseGuards(OptionalJwtAuthGuard)
   @Get()
   findAll(@Query() query: QueryServicesDto, @CurrentUser() viewer?: JwtPayload) {

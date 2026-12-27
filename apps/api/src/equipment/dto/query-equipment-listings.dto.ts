@@ -46,7 +46,7 @@ export class QueryEquipmentListingsDto {
   @QueryChoices(Object.values(ItemCondition))
   conditions?: ItemCondition[];
 
-  /** Sale price, or daily price for a rental. */
+  /** The price the card writes: a rental's daily or monthly rent, a wanted ad's budget. */
   @QueryNumber(0)
   minPrice?: number;
 

@@ -25,6 +25,7 @@ import { UpdateListingDto } from './dto/update-listing.dto';
 import { QueryListingsDto } from './dto/query-listings.dto';
 import { SimilarListingsQueryDto } from './dto/similar-listings-query.dto';
 import { RequireClientContract } from '../common/decorators/require-client-contract.decorator';
+import { ThrottleGuestsByDevice } from '../common/decorators/throttle-guests-by-device.decorator';
 import { OwnerStatusCommandDto } from '../common/listing-status/owner-status-command.dto';
 
 @ApiTags('Listings')
@@ -43,6 +44,7 @@ export class ListingsController {
   }
 
   @RequireClientContract()
+  @ThrottleGuestsByDevice()
   @UseGuards(OptionalJwtAuthGuard)
   @Get()
   findAll(@Query() query: QueryListingsDto, @CurrentUser() viewer?: JwtPayload) {
