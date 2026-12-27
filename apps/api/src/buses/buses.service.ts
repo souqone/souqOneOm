@@ -50,6 +50,9 @@ import {
 const LIST_CACHE_TTL = 300;   // 5 min
 const DETAIL_CACHE_TTL = 600; // 10 min
 
+/** Asks for the buses whose maker is not in the catalog. */
+const OTHER_MAKERS = 'other';
+
 /**
  * DEFENSIVE ONLY. BusListing no longer has contactPhone/whatsapp columns (dropped in PR-6), so new
  * records never contain them. This strip stays because Redis may still hold detail records cached
@@ -402,6 +405,7 @@ export class BusesService {
     }
 
     if (text) andConditions.push(await this.textWhere(text));
+    if (query.make) andConditions.push(await this.makeWhere(query.make));
     if (query.dealType) assertSectionDealType('buses', query.dealType);
     const price = priceFilter(BUS_PRICES, {
       dealType: query.dealType,
@@ -412,7 +416,6 @@ export class BusesService {
     if (price.dealType) where.dealType = price.dealType;
     if (query.hasContract !== undefined) where.hasContract = query.hasContract;
     if (query.busType) where.busType = query.busType;
-    if (query.make) where.make = { contains: query.make, mode: 'insensitive' };
     if (query.governorateId) where.governorateId = query.governorateId;
     if (query.wilayaId) where.wilayaId = query.wilayaId;
     if (query.userId) where.userId = query.userId;
@@ -478,6 +481,23 @@ export class BusesService {
     if (sort === 'price_desc') return priceSortGroups(BUS_PRICES, { where, dealType, direction: 'desc' });
     if (sort === 'popular') return [{ where, orderBy: [{ viewCount: 'desc' }, { createdAt: 'desc' }] }];
     return [{ where, orderBy: [{ createdAt: 'desc' }] }];
+  }
+
+  /**
+   * An ad keeps its maker's Arabic name, its English one, or words typed by hand. A maker of the catalog is
+   * found under both of its names, and "Other" stands for every maker that is not in the catalog.
+   */
+  private async makeWhere(make: string): Promise<Prisma.BusListingWhereInput> {
+    const asked = make.trim().toLowerCase();
+    const catalog = await this.getManufacturers();
+    const madeBy = (names: string[]): Prisma.BusListingWhereInput => ({ make: { in: names, mode: 'insensitive' } });
+
+    const maker = catalog.find(({ name, nameAr }) => [name, nameAr].some((known) => known.toLowerCase() === asked));
+    if (maker) return { OR: [{ manufacturerId: maker.id }, madeBy([maker.name, maker.nameAr])] };
+    if (asked === OTHER_MAKERS) {
+      return { manufacturerId: null, NOT: madeBy(catalog.flatMap(({ name, nameAr }) => [name, nameAr])) };
+    }
+    return { make: { contains: make.trim(), mode: 'insensitive' } };
   }
 
   private textWhere(text: string): Promise<Prisma.BusListingWhereInput> {
