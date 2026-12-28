@@ -56,6 +56,7 @@ export const PUBLIC_ROUTES_ALLOWLIST = [
   'GET /listings',
   'GET /listings/:id',
   'GET /listings/:id/similar',
+  'GET /listings/brand-counts',
   'GET /listings/slug/:slug',
   'GET /listings/search/suggestions',
   'GET /locations/governorates',

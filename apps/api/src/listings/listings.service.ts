@@ -419,9 +419,7 @@ export class ListingsService {
       ? query.status
       : ListingStatus.ACTIVE;
 
-    const blockedIds = viewerId
-      ? (await this.userBlocks?.getBlockedIdsByBlocker(viewerId)) ?? []
-      : [];
+    const blockedIds = await this.blockedSellerIds(viewerId);
 
     const sanitizedQuery = { ...query, status: effectiveStatus };
 
@@ -512,6 +510,33 @@ export class ListingsService {
     }
 
     return result;
+  }
+
+  /** What `findAll` would count for each maker with no other filter, in one query. */
+  async countByMake(viewerId?: string) {
+    const blockedIds = await this.blockedSellerIds(viewerId);
+    const isCacheable = blockedIds.length === 0;
+    // Under `listings:`, so a change to any listing drops it with the cached lists.
+    const cacheKey = 'listings:brand-counts';
+    if (isCacheable) {
+      const cached = await this.redis.get(cacheKey);
+      if (cached) return cached;
+    }
+
+    const items = await this.repo.countByMake({
+      status: ListingStatus.ACTIVE,
+      hiddenByOwnerStatus: false,
+      hiddenByModeration: false,
+      ...(blockedIds.length > 0 && { sellerId: { notIn: blockedIds } }),
+    });
+    const result = { items };
+    if (isCacheable) await this.redis.set(cacheKey, result, 300);
+    return result;
+  }
+
+  private async blockedSellerIds(viewerId?: string): Promise<string[]> {
+    if (!viewerId) return [];
+    return (await this.userBlocks?.getBlockedIdsByBlocker(viewerId)) ?? [];
   }
 
   /** The search index holds active listings only: a text among sold or rented ones is matched in PostgreSQL. */
