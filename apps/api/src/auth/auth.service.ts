@@ -3,7 +3,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import * as bcrypt from 'bcryptjs';
 import * as crypto from 'crypto';
 import { OAuth2Client } from 'google-auth-library';
-import { OtpPurpose, AuthProvider, AccountStatus, ReportTargetType } from '@prisma/client';
+import { OtpPurpose, AuthProvider, AccountStatus, ReportTargetType, User } from '@prisma/client';
+import type { AlreadyVerified, AuthSession, VerificationChallenge } from './auth.types';
 import { LoginDto } from './dto/login.dto';
 import { SignupDto } from './dto/signup.dto';
 import { GoogleAuthDto } from './dto/google-auth.dto';
@@ -123,7 +124,7 @@ export class AuthService {
   }
 
   /** Issues a code for this address, sends it, and returns what the client needs to verify it. */
-  private async startEmailVerification(userId: string, email: string) {
+  private async startEmailVerification(userId: string, email: string): Promise<VerificationChallenge> {
     const emailSent = await this.sendVerificationCode(userId, email);
     const verificationToken = await this.tokens.signVerificationToken(userId);
     return { requiresVerification: true, verificationToken, emailSent, user: { email } };
@@ -233,7 +234,13 @@ export class AuthService {
     return this.startEmailVerification(user.id, email);
   }
 
-  async login(dto: LoginDto, ip?: string, userAgent?: string) {
+  private async startSession(user: User): Promise<AuthSession> {
+    const accessToken = await this.tokens.signAccessToken(user);
+    const refreshToken = await this.tokens.generateRefreshToken(user.id);
+    return { accessToken, refreshToken, user: this.tokens.sanitizeUser(user) };
+  }
+
+  async login(dto: LoginDto, ip?: string, userAgent?: string): Promise<AuthSession | VerificationChallenge> {
     const email = normalizeEmail(dto.email);
 
     // Brute-force lockout check
@@ -295,14 +302,7 @@ export class AuthService {
     await this.audit.resetLockout(email);
     await this.audit.logAudit({ email, userId: user.id, success: true, ip, userAgent });
 
-    const accessToken = await this.tokens.signAccessToken(user);
-    const refreshToken = await this.tokens.generateRefreshToken(user.id);
-
-    return {
-      accessToken,
-      refreshToken,
-      user: this.tokens.sanitizeUser(user),
-    };
+    return this.startSession(user);
   }
 
   async refresh(token: string) {
@@ -600,14 +600,7 @@ export class AuthService {
 
     await this.audit.logAudit({ email: normalizedEmail, userId: user.id, success: true, method: 'GOOGLE', ip, userAgent });
 
-    const accessToken = await this.tokens.signAccessToken(user);
-    const refreshToken = await this.tokens.generateRefreshToken(user.id);
-
-    return {
-      accessToken,
-      refreshToken,
-      user: this.tokens.sanitizeUser(user),
-    };
+    return this.startSession(user);
   }
 
   async appleAuth(dto: AppleAuthDto, ip?: string, userAgent?: string) {
@@ -866,17 +859,10 @@ export class AuthService {
       userAgent,
     });
 
-    const accessToken = await this.tokens.signAccessToken(user);
-    const refreshToken = await this.tokens.generateRefreshToken(user.id);
-
-    return {
-      accessToken,
-      refreshToken,
-      user: this.tokens.sanitizeUser(user),
-    };
+    return this.startSession(user);
   }
 
-  async verifyEmail(userId: string, code: string) {
+  async verifyEmail(userId: string, code: string): Promise<AuthSession | AlreadyVerified> {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new UnauthorizedException('المستخدم غير موجود');
 
@@ -915,14 +901,7 @@ export class AuthService {
         });
     }
 
-    const accessToken = await this.tokens.signAccessToken(updated);
-    const refreshToken = await this.tokens.generateRefreshToken(updated.id);
-
-    return {
-      accessToken,
-      refreshToken,
-      user: this.tokens.sanitizeUser(updated),
-    };
+    return this.startSession(updated);
   }
 
   async resendVerification(userId: string) {
