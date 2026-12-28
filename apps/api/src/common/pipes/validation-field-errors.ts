@@ -20,6 +20,12 @@ import { CreateListingDto } from '../../listings/dto/create-listing.dto';
 import { UpdateListingDto } from '../../listings/dto/update-listing.dto';
 import { ChangePasswordDto } from '../../users/dto/change-password.dto';
 import { UpdateProfileDto } from '../../users/dto/update-profile.dto';
+import { SignupDto } from '../../auth/dto/signup.dto';
+import { LoginDto } from '../../auth/dto/login.dto';
+import { VerifyEmailDto } from '../../auth/dto/verify-email.dto';
+import { ForgotPasswordDto } from '../../auth/dto/forgot-password.dto';
+import { ResetPasswordDto } from '../../auth/dto/reset-password.dto';
+import { ChangeEmailDto } from '../../auth/dto/change-email.dto';
 
 export type FieldErrorCode =
   | 'REQUIRED'
@@ -28,7 +34,10 @@ export type FieldErrorCode =
   | 'TOO_LONG'
   | 'OUT_OF_RANGE'
   | 'INVALID_CHOICE'
-  | 'CONTENT_BLOCKED';
+  | 'CONTENT_BLOCKED'
+  | 'TAKEN'
+  | 'INCORRECT'
+  | 'EXPIRED';
 
 export interface FieldError {
   field: string;
@@ -50,6 +59,9 @@ export const ALLOWED_FIELD_ERROR_CODES: ReadonlySet<FieldErrorCode> = new Set<Fi
   'OUT_OF_RANGE',
   'INVALID_CHOICE',
   'CONTENT_BLOCKED',
+  'TAKEN',
+  'INCORRECT',
+  'EXPIRED',
 ]);
 
 // Strict allowlist for Parts DTO validation errors (explicitly excludes listingType, contactPhone, whatsapp)
@@ -271,7 +283,31 @@ export const USERS_PROFILE_ALLOWED_FIELDS: ReadonlySet<string> = new Set<string>
   'showWhatsappOnProfile',
 ]);
 
+// Fields of the signed-out screens: signup, login, email verification and password reset
+export const AUTH_ALLOWED_FIELDS: ReadonlySet<string> = new Set<string>([
+  'email',
+  'username',
+  'password',
+  'newPassword',
+  'code',
+  'displayName',
+  'phone',
+  'country',
+  'governorate',
+  'city',
+  'governorateId',
+  'wilayaId',
+  'acceptTerms',
+  'ageConfirmed',
+]);
+
 export const ALL_STRUCTURED_VALIDATION_DTOS: ReadonlyArray<DtoAllowlistEntry> = [
+  { dto: SignupDto, allowedFields: AUTH_ALLOWED_FIELDS },
+  { dto: LoginDto, allowedFields: AUTH_ALLOWED_FIELDS },
+  { dto: VerifyEmailDto, allowedFields: AUTH_ALLOWED_FIELDS },
+  { dto: ForgotPasswordDto, allowedFields: AUTH_ALLOWED_FIELDS },
+  { dto: ResetPasswordDto, allowedFields: AUTH_ALLOWED_FIELDS },
+  { dto: ChangeEmailDto, allowedFields: AUTH_ALLOWED_FIELDS },
   { dto: CreatePartDto, allowedFields: PARTS_ALLOWED_FIELDS },
   { dto: UpdatePartDto, allowedFields: PARTS_ALLOWED_FIELDS },
   { dto: CreateServiceDto, allowedFields: SERVICES_ALLOWED_FIELDS },
@@ -301,11 +337,11 @@ export const ALL_ALLOWED_FIELD_ERROR_FIELDS: ReadonlySet<string> = new Set<strin
   ...LISTINGS_ALLOWED_FIELDS,
   ...CHANGE_PASSWORD_ALLOWED_FIELDS,
   ...USERS_PROFILE_ALLOWED_FIELDS,
-  // Content-filter free-text fields across chat, reviews, and signup
+  ...AUTH_ALLOWED_FIELDS,
+  // Content-filter free-text fields across chat and reviews
   'content',
   'comment',
   'body',
-  'username',
 ]);
 
 const REQUIRED_CONSTRAINT_KEYS = new Set(['isNotEmpty', 'isDefined', 'arrayNotEmpty']);

@@ -13,6 +13,7 @@ import { AccountStatusService } from '../account-status.service';
 import { BanBlacklistService } from '../../ban-blacklist/ban-blacklist.service';
 import { AccountStatus } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
+import { GeoService } from '../../locations/geo.service';
 
 describe('B3: Google Hardening & Pre-Hijacking Mitigation (AuthService.googleAuth)', () => {
   let authService: AuthService;
@@ -94,6 +95,7 @@ describe('B3: Google Hardening & Pre-Hijacking Mitigation (AuthService.googleAut
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,
+        { provide: GeoService, useValue: { validateLocationPair: jest.fn() } },
         AuthTokenService,
         AuthAuditService,
         { provide: OtpService, useValue: mockOtp },

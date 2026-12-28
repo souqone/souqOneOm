@@ -9,6 +9,8 @@ import { CURRENT_TERMS_VERSION } from '../../config/terms.config';
 import { SignupDto } from '../dto/signup.dto';
 import { GoogleAuthDto } from '../dto/google-auth.dto';
 import { AppleAuthDto } from '../dto/apple-auth.dto';
+import { createTypedMock } from '../../../test/helpers/mock-factory';
+import { GeoService } from '../../locations/geo.service';
 
 describe('D-B36: Age confirmation (18+) on new-account registration (Email/Google/Apple)', () => {
   const origTermsFlag = process.env.REQUIRE_TERMS_ON_REGISTER;
@@ -133,6 +135,7 @@ describe('D-B36: Age confirmation (18+) on new-account registration (Email/Googl
       {} as never,
       accountStatusMock as never,
       banBlacklistMock as never,
+      createTypedMock<GeoService>({ validateLocationPair: jest.fn() }),
       (overrides?.appleVerifier ?? defaultAppleVerifier) as never,
     );
 

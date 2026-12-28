@@ -24,6 +24,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { createTypedMock } from '../../../test/helpers/mock-factory';
 import { partialEntity } from '../../../test/helpers/dto-builders';
 import { requireLocalDb } from '../../test-support/real-services';
+import { GeoService } from '../../locations/geo.service';
 
 function getLocalDbUrls() {
   const rawUrl = process.env.DATABASE_URL;
@@ -174,6 +175,7 @@ describe('BanBlacklist Integration & Real PostgreSQL Deterministic Concurrency',
       createTypedMock<ConstructorParameters<typeof AuthService>[5]>(mockGate),
       accountStatusService,
       banBlacklistService,
+      createTypedMock<GeoService>({ validateLocationPair: jest.fn() }),
     );
   }, 45000);
 

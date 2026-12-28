@@ -16,11 +16,13 @@ import { AppleTokenVerifierService } from './apple-token-verifier.service';
 import { AppleRevocationService } from './apple-revocation.service';
 import { getJwtModuleOptions } from '../config/jwt.config';
 import { BanBlacklistModule } from '../ban-blacklist/ban-blacklist.module';
+import { LocationsModule } from '../locations/locations.module';
 
 @Module({
   imports: [
     PassportModule,
     BanBlacklistModule,
+    LocationsModule,
     JwtModule.registerAsync({
       useFactory: () => getJwtModuleOptions(),
     }),

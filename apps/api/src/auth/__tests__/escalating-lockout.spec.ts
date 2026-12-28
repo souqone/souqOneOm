@@ -12,6 +12,7 @@ import { AccessTokenGate } from '../access-token-gate.service';
 import { AccountStatusService } from '../account-status.service';
 import { BanBlacklistService } from '../../ban-blacklist/ban-blacklist.service';
 import * as bcrypt from 'bcryptjs';
+import { GeoService } from '../../locations/geo.service';
 
 describe('B2: Escalating Lockout (AuthAuditService & AuthService)', () => {
   let authService: AuthService;
@@ -96,6 +97,7 @@ describe('B2: Escalating Lockout (AuthAuditService & AuthService)', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,
+        { provide: GeoService, useValue: { validateLocationPair: jest.fn() } },
         AuthTokenService,
         AuthAuditService,
         { provide: OtpService, useValue: mockOtp },

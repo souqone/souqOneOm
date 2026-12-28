@@ -4,6 +4,8 @@ import * as jwt from 'jsonwebtoken';
 import { AuthService } from '../auth.service';
 import { AppleTokenVerifierService } from '../apple-token-verifier.service';
 import { CURRENT_TERMS_VERSION } from '../../config/terms.config';
+import { createTypedMock } from '../../../test/helpers/mock-factory';
+import { GeoService } from '../../locations/geo.service';
 
 describe('D-B33: OAuth (Google/Apple) new-account terms enforcement & retry safety', () => {
   const origFlag = process.env.REQUIRE_TERMS_ON_REGISTER;
@@ -118,6 +120,7 @@ describe('D-B33: OAuth (Google/Apple) new-account terms enforcement & retry safe
       {} as never,
       accountStatusMock as never,
       banBlacklistMock as never,
+      createTypedMock<GeoService>({ validateLocationPair: jest.fn() }),
       (overrides?.appleVerifier ?? defaultAppleVerifier) as never,
     );
 

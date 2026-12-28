@@ -38,6 +38,8 @@ import {
   ALL_ALLOWED_FIELD_ERROR_FIELDS,
   sanitizeAllowedFieldErrors,
 } from '../common/pipes/validation-field-errors';
+import { createTypedMock } from '../../test/helpers/mock-factory';
+import { GeoService } from '../locations/geo.service';
 
 /**
  * Neutral placeholder terms ONLY — zero real banned words anywhere in the repo.
@@ -470,6 +472,7 @@ describe('D-B32: ContentFilterService, Auto-Filter Reports, Terms Gate & Benchma
           {} as never,
           {} as never,
           {} as never,
+          createTypedMock<GeoService>({ validateLocationPair: jest.fn() }),
           undefined,
           filterService,
         );

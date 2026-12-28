@@ -14,3 +14,8 @@ export function isPrismaUniqueError(err: unknown, fieldOrConstraint?: string): b
   }
   return false;
 }
+
+/** An update or delete whose conditions matched no row. */
+export function isPrismaRecordNotFoundError(err: unknown): boolean {
+  return (err as { code?: string } | null)?.code === 'P2025';
+}
