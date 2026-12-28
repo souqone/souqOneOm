@@ -19,6 +19,7 @@ export const PUBLIC_ROUTES_ALLOWLIST = [
   'POST /auth/logout',
   'POST /auth/verify-email',
   'POST /auth/resend-verification',
+  'POST /auth/change-email',
   'POST /auth/forgot-password',
   'POST /auth/reset-password',
   'POST /auth/otp/request',

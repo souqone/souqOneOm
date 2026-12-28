@@ -10,6 +10,6 @@ export class VerifyOtpDto {
 
   @Transform(({ value }) => (typeof value === 'string' ? normalizeDigits(value).trim() : value))
   @IsString({ message: 'رمز التحقق مطلوب' })
-  @Matches(/^\d{6}$/, { message: 'رمز التحقق يجب أن يتكون من ٦ أرقام' })
+  @Matches(/^\d{6}$/, { message: 'رمز التحقق يجب أن يتكون من 6 أرقام' })
   code!: string;
 }

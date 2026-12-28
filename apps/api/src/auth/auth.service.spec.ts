@@ -12,6 +12,7 @@ import { OtpService } from './otp.service';
 import { AccessTokenGate } from './access-token-gate.service';
 import { AccountStatusService } from './account-status.service';
 import { BanBlacklistService } from '../ban-blacklist/ban-blacklist.service';
+import { GeoService } from '../locations/geo.service';
 
 const mockBanBlacklistService = {
   isPhoneBlocked: jest.fn().mockResolvedValue(false),
@@ -129,6 +130,7 @@ describe('AuthService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,
+        { provide: GeoService, useValue: { validateLocationPair: jest.fn() } },
         AuthTokenService,
         AuthAuditService,
         { provide: OtpService, useValue: mockOtp },

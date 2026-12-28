@@ -1,22 +1,18 @@
 import { BadRequestException } from '@nestjs/common';
+import type { FieldErrorCode } from '../pipes/validation-field-errors';
 
-export type ValidationFieldErrorCode =
-  | 'REQUIRED'
-  | 'OUT_OF_RANGE'
-  | 'INVALID_CHOICE'
-  | 'INVALID_FORMAT'
-  | 'TOO_SHORT'
-  | 'TOO_LONG';
-
+/** A 400 that names the field at fault; `errorCode` is the stable code of the whole response. */
 export function throwFieldValidationError(
   field: string,
-  code: ValidationFieldErrorCode,
+  code: FieldErrorCode,
   message: string,
+  errorCode?: string,
 ): never {
   throw new BadRequestException({
     statusCode: 400,
     message,
     error: 'Bad Request',
+    ...(errorCode ? { code: errorCode } : {}),
     fieldErrors: [{ field, code }],
   });
 }

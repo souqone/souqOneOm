@@ -9,6 +9,7 @@ import { AuthService } from '../auth.service';
 import { normalizeDigits } from '../auth.validators';
 import { createTypedMock } from '../../../test/helpers/mock-factory';
 import { invalidInput } from '../../../test/helpers/invalid-input';
+import { GeoService } from '../../locations/geo.service';
 
 describe('Auth & Input Validation Suite', () => {
   let pipe: ValidationPipe;
@@ -195,6 +196,7 @@ describe('Auth & Input Validation Suite', () => {
         createTypedMock<ConstructorParameters<typeof AuthService>[5]>(mockAccessTokenGate),
         createTypedMock<ConstructorParameters<typeof AuthService>[6]>(mockAccountStatusService),
         createTypedMock<ConstructorParameters<typeof AuthService>[7]>(mockBanBlacklistService),
+        createTypedMock<GeoService>({ validateLocationPair: jest.fn() }),
       );
     });
 
@@ -386,6 +388,7 @@ describe('Auth & Input Validation Suite', () => {
         createTypedMock<ConstructorParameters<typeof AuthService>[5]>(mockAccessTokenGate),
         createTypedMock<ConstructorParameters<typeof AuthService>[6]>(mockAccountStatusService),
         createTypedMock<ConstructorParameters<typeof AuthService>[7]>(mockBanBlacklistService),
+        createTypedMock<GeoService>({ validateLocationPair: jest.fn() }),
       );
     });
 

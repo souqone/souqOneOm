@@ -20,6 +20,7 @@ import { AccountStatusService } from '../account-status.service';
 import { BanBlacklistService } from '../../ban-blacklist/ban-blacklist.service';
 import { OtpPurpose } from '@prisma/client';
 import { createTypedMock } from '../../../test/helpers/mock-factory';
+import { GeoService } from '../../locations/geo.service';
 
 describe('Rate Limit Fix Part 1: AuthAuditService & AuthService', () => {
   let moduleRef: TestingModule;
@@ -117,6 +118,7 @@ describe('Rate Limit Fix Part 1: AuthAuditService & AuthService', () => {
     moduleRef = await Test.createTestingModule({
       providers: [
         AuthService,
+        { provide: GeoService, useValue: { validateLocationPair: jest.fn() } },
         AuthAuditService,
         { provide: PrismaService, useValue: mockPrisma },
         { provide: RedisService, useValue: fakeRedis },
@@ -508,6 +510,7 @@ describe('Rate Limit Fix Part 1: AuthAuditService & AuthService', () => {
         createTypedMock<AccessTokenGate>({ validate: jest.fn() }),
         createTypedMock<AccountStatusService>({ assertCanAuthenticate: jest.fn() }),
         createTypedMock<BanBlacklistService>({ isPhoneBlocked: jest.fn() }),
+        createTypedMock<GeoService>({ validateLocationPair: jest.fn() }),
       );
     });
 

@@ -200,6 +200,15 @@ describe('OtpService Unit Tests', () => {
     });
   });
 
+  describe('a code bound to an address', () => {
+    it('verifies only with the address it was sent to', async () => {
+      const code = await service.issue('user-1', OtpPurpose.EMAIL_VERIFY, 900, 'old@example.com');
+
+      await expect(service.verify('user-1', OtpPurpose.EMAIL_VERIFY, code, 'new@example.com')).resolves.toBe('INVALID');
+      await expect(service.verify('user-1', OtpPurpose.EMAIL_VERIFY, code, 'old@example.com')).resolves.toBe('OK');
+    });
+  });
+
   describe('5. issueForPhone & verifyForPhone', () => {
     it('issues a 6-digit code for a phone and verifies successfully with OK', async () => {
       const code = await service.issueForPhone('+96891234567', OtpPurpose.PHONE_VERIFY, 300);

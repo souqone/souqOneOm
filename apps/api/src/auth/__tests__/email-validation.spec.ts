@@ -10,6 +10,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../../redis/redis.service';
 import { createTypedMock } from '../../../test/helpers/mock-factory';
 import { partialDto } from '../../../test/helpers/dto-builders';
+import { GeoService } from '../../locations/geo.service';
 
 describe('AUTH-4A-1 Email Normalization & Validation', () => {
   const hiddenChars = [
@@ -262,6 +263,7 @@ describe('AUTH-4A-1 Email Normalization & Validation', () => {
         createTypedMock<ConstructorParameters<typeof AuthService>[5]>(mockAccessTokenGate),
         createTypedMock<ConstructorParameters<typeof AuthService>[6]>(mockAccountStatusService),
         createTypedMock<ConstructorParameters<typeof AuthService>[7]>(mockBanBlacklistService),
+        createTypedMock<GeoService>({ validateLocationPair: jest.fn() }),
       );
     });
 

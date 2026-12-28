@@ -11,7 +11,7 @@ import { AppleAuthDto } from './dto/apple-auth.dto';
 import { MailService } from '../mail/mail.service';
 import { AuthTokenService } from './auth-token.service';
 import { AuthAuditService } from './auth-audit.service';
-import { OtpService } from './otp.service';
+import { OtpService, OtpVerifyResult } from './otp.service';
 import { AccessTokenGate } from './access-token-gate.service';
 import { AccountStatusService } from './account-status.service';
 import { BanBlacklistService } from '../ban-blacklist/ban-blacklist.service';
@@ -21,6 +21,10 @@ import { isValidNormalizedEmail, normalizeEmail } from './auth.validators';
 import { normalizePhoneStrict } from '../common/utils/normalize-phone';
 import { redactEmails } from '../common/utils/mask-email';
 import { ContentFilterService } from '../moderation/content-filter.service';
+import { GeoService } from '../locations/geo.service';
+import { throwFieldValidationError } from '../common/validation/field-error.helper';
+import { isPrismaRecordNotFoundError, isPrismaUniqueError } from '../common/utils/prisma-error.util';
+import type { FieldErrorCode } from '../common/pipes/validation-field-errors';
 import {
   CURRENT_TERMS_VERSION,
   isRequireAgeConfirmationOnRegisterEnabled,
@@ -29,6 +33,51 @@ import {
 
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
 const GOOGLE_IOS_CLIENT_ID = process.env.GOOGLE_IOS_CLIENT_ID || '';
+
+type OtpFailure = Exclude<OtpVerifyResult, 'OK'>;
+
+const OTP_FAILURE_CODES: Record<OtpFailure, { fieldCode: FieldErrorCode; errorCode: string }> = {
+  MISSING_OR_EXPIRED: { fieldCode: 'EXPIRED', errorCode: 'OTP_EXPIRED' },
+  TOO_MANY_ATTEMPTS: { fieldCode: 'EXPIRED', errorCode: 'OTP_ATTEMPTS_EXCEEDED' },
+  INVALID: { fieldCode: 'INCORRECT', errorCode: 'OTP_INVALID' },
+};
+
+const VERIFY_EMAIL_FAILURES: Record<OtpFailure, string> = {
+  MISSING_OR_EXPIRED: 'لا يوجد رمز تحقق مرسل. اطلب رمز جديد.',
+  TOO_MANY_ATTEMPTS: 'تم تجاوز عدد المحاولات. اطلب رمزاً جديداً.',
+  INVALID: 'رمز التحقق غير صحيح',
+};
+
+const RESET_PASSWORD_FAILURES: Record<OtpFailure, string> = {
+  MISSING_OR_EXPIRED: 'رمز إعادة التعيين منتهي. اطلب رمزاً جديداً.',
+  TOO_MANY_ATTEMPTS: 'تم تجاوز عدد المحاولات. اطلب رمزاً جديداً.',
+  INVALID: 'رمز إعادة التعيين غير صحيح',
+};
+
+function rejectOtp(failure: OtpFailure, messages: Record<OtpFailure, string>): never {
+  const { fieldCode, errorCode } = OTP_FAILURE_CODES[failure];
+  throwFieldValidationError('code', fieldCode, messages[failure], errorCode);
+}
+
+function loginRefused(code: string, message: string): UnauthorizedException {
+  return new UnauthorizedException({ statusCode: 401, code, message });
+}
+
+function rejectVerifiedEmail(): never {
+  throw new BadRequestException({
+    statusCode: 400,
+    code: 'EMAIL_ALREADY_VERIFIED',
+    message: 'البريد موثق بالفعل. يرجى تسجيل الدخول.',
+  });
+}
+
+function rejectTakenEmail(): never {
+  throwFieldValidationError('email', 'TAKEN', 'البريد الإلكتروني مستخدم بالفعل', 'EMAIL_TAKEN');
+}
+
+function rejectTakenUsername(): never {
+  throwFieldValidationError('username', 'TAKEN', 'اسم المستخدم مستخدم بالفعل', 'USERNAME_TAKEN');
+}
 
 @Injectable()
 export class AuthService {
@@ -44,6 +93,7 @@ export class AuthService {
     private readonly accessTokenGate: AccessTokenGate,
     private readonly accountStatusService: AccountStatusService,
     private readonly banBlacklistService: BanBlacklistService,
+    private readonly geoService: GeoService,
     @Optional()
     private readonly appleVerifier?: AppleTokenVerifierService,
     @Optional()
@@ -72,6 +122,31 @@ export class AuthService {
     }
   }
 
+  /** Issues a code for this address, sends it, and returns what the client needs to verify it. */
+  private async startEmailVerification(userId: string, email: string) {
+    const emailSent = await this.sendVerificationCode(userId, email);
+    const verificationToken = await this.tokens.signVerificationToken(userId);
+    return { requiresVerification: true, verificationToken, emailSent, user: { email } };
+  }
+
+  private async sendVerificationCode(userId: string, email: string): Promise<boolean> {
+    const code = await this.otp.issue(userId, OtpPurpose.EMAIL_VERIFY, OTP_TTL_SECONDS, email);
+    try {
+      await this.mailService.sendVerificationEmail(email, code);
+      return true;
+    } catch {
+      this.logger.error(`Failed to send verification email for user ${userId}`);
+      return false;
+    }
+  }
+
+  /** The app sends a governorate without a wilaya (0) when the user stops half way: only the names are kept then. */
+  private async signupLocation({ governorateId, wilayaId }: SignupDto) {
+    if (!governorateId || !wilayaId) return {};
+    await this.geoService.validateLocationPair(governorateId, wilayaId);
+    return { governorateId, wilayaId };
+  }
+
   async signup(dto: SignupDto, ip?: string) {
     let signupSlotReserved = false;
     if (ip) {
@@ -79,11 +154,11 @@ export class AuthService {
     }
 
     let email: string;
-    let user: { id: string; email: string | null };
+    let user: { id: string };
     try {
       email = normalizeEmail(dto.email);
       if (!isValidNormalizedEmail(email)) {
-        throw new BadRequestException('البريد الإلكتروني غير صالح');
+        throwFieldValidationError('email', 'INVALID_FORMAT', 'البريد الإلكتروني غير صالح', 'INVALID_EMAIL');
       }
       const username = dto.username.trim().toLowerCase();
 
@@ -99,7 +174,7 @@ export class AuthService {
       if (dto.phone !== undefined && dto.phone !== null && dto.phone.trim() !== '') {
         const strict = normalizePhoneStrict(dto.phone);
         if (!strict) {
-          throw new BadRequestException('رقم الهاتف غير صالح أو غير مدعوم في دولتك');
+          throwFieldValidationError('phone', 'INVALID_FORMAT', 'رقم الهاتف غير صالح أو غير مدعوم في دولتك', 'INVALID_PHONE');
         }
         normalizedPhone = strict.e164;
       }
@@ -114,8 +189,10 @@ export class AuthService {
         select: { id: true },
       });
       if (existingUserByUsername) {
-        throw new BadRequestException('اسم المستخدم مستخدم بالفعل');
+        rejectTakenUsername();
       }
+
+      const location = await this.signupLocation(dto);
 
       const passwordHash = await bcrypt.hash(dto.password, 10);
       const termsData =
@@ -130,6 +207,7 @@ export class AuthService {
           country: dto.country,
           governorate: dto.governorate,
           city: dto.city,
+          ...location,
           ...termsData,
           ...ageData,
         },
@@ -147,31 +225,12 @@ export class AuthService {
       if (signupSlotReserved) {
         await this.audit.releaseSignupIpSlot(ip);
       }
-      if (err.code === 'P2002') {
-        const field = err.meta?.target?.includes('email') ? 'البريد الإلكتروني' : 'اسم المستخدم';
-        throw new BadRequestException(`${field} مستخدم بالفعل`);
-      }
+      if (isPrismaUniqueError(err, 'email')) rejectTakenEmail();
+      if (isPrismaUniqueError(err)) rejectTakenUsername();
       throw err;
     }
 
-    const code = await this.otp.issue(user.id, OtpPurpose.EMAIL_VERIFY, OTP_TTL_SECONDS);
-
-    let emailSent = true;
-    try {
-      await this.mailService.sendVerificationEmail(email, code);
-    } catch {
-      emailSent = false;
-      this.logger.error(`Failed to send verification email for user ${user.id}`);
-    }
-
-    const verificationToken = await this.tokens.signVerificationToken(user.id);
-
-    return {
-      requiresVerification: true,
-      verificationToken,
-      emailSent,
-      user: { email: user.email },
-    };
+    return this.startEmailVerification(user.id, email);
   }
 
   async login(dto: LoginDto, ip?: string, userAgent?: string) {
@@ -181,7 +240,8 @@ export class AuthService {
     const lockout = await this.audit.checkLockout(email);
     if (lockout.locked) {
       await this.audit.logAudit({ email, success: false, reason: 'ACCOUNT_LOCKED', ip, userAgent });
-      throw new UnauthorizedException(
+      throw loginRefused(
+        'LOGIN_LOCKED',
         `تم قفل الحساب مؤقتاً بسبب محاولات فاشلة متعددة. حاول مرة أخرى بعد ${lockout.ttlMinutes} دقيقة.`,
       );
     }
@@ -190,26 +250,26 @@ export class AuthService {
     if (!user) {
       await this.audit.recordFailedAttempt(email);
       await this.audit.logAudit({ email, success: false, reason: 'USER_NOT_FOUND', ip, userAgent });
-      throw new UnauthorizedException('بيانات الدخول غير صحيحة');
+      throw loginRefused('INVALID_CREDENTIALS', 'بيانات الدخول غير صحيحة');
     }
 
     if (!user.passwordHash) {
       if (user.appleSub) {
         await this.audit.logAudit({ email, userId: user.id, success: false, reason: 'APPLE_ONLY', ip, userAgent });
-        throw new UnauthorizedException('هذا الحساب مسجل بواسطة Apple. استخدم تسجيل الدخول بـ Apple.');
+        throw loginRefused('APPLE_SIGN_IN_REQUIRED', 'هذا الحساب مسجل بواسطة Apple. استخدم تسجيل الدخول بـ Apple.');
       }
       if (user.googleId) {
         await this.audit.logAudit({ email, userId: user.id, success: false, reason: 'GOOGLE_ONLY', ip, userAgent });
-        throw new UnauthorizedException('هذا الحساب مسجل بواسطة Google. استخدم تسجيل الدخول بـ Google.');
+        throw loginRefused('GOOGLE_SIGN_IN_REQUIRED', 'هذا الحساب مسجل بواسطة Google. استخدم تسجيل الدخول بـ Google.');
       }
       await this.audit.logAudit({ email, userId: user.id, success: false, reason: 'PHONE_ONLY', ip, userAgent });
-      throw new UnauthorizedException('هذا الحساب مسجل بواسطة رقم الهاتف. استخدم تسجيل الدخول برقم الهاتف.');
+      throw loginRefused('PHONE_SIGN_IN_REQUIRED', 'هذا الحساب مسجل بواسطة رقم الهاتف. استخدم تسجيل الدخول برقم الهاتف.');
     }
     const ok = await bcrypt.compare(dto.password, user.passwordHash);
     if (!ok) {
       await this.audit.recordFailedAttempt(email);
       await this.audit.logAudit({ email, userId: user.id, success: false, reason: 'WRONG_PASSWORD', ip, userAgent });
-      throw new UnauthorizedException('بيانات الدخول غير صحيحة');
+      throw loginRefused('INVALID_CREDENTIALS', 'بيانات الدخول غير صحيحة');
     }
 
     try {
@@ -228,24 +288,7 @@ export class AuthService {
       await this.audit.resetLockout(email);
       await this.audit.logAudit({ email, userId: user.id, success: false, reason: 'EMAIL_NOT_VERIFIED', ip, userAgent });
 
-      const code = await this.otp.issue(user.id, OtpPurpose.EMAIL_VERIFY, OTP_TTL_SECONDS);
-
-      let emailSent = true;
-      try {
-        await this.mailService.sendVerificationEmail(email, code);
-      } catch {
-        emailSent = false;
-        this.logger.error(`Failed to send verification email on login for user ${user.id}`);
-      }
-
-      const verificationToken = await this.tokens.signVerificationToken(user.id);
-
-      return {
-        requiresVerification: true,
-        verificationToken,
-        emailSent,
-        user: { email: user.email },
-      };
+      return this.startEmailVerification(user.id, email);
     }
 
     // Reset lockout on success
@@ -844,23 +887,22 @@ export class AuthService {
       };
     }
 
-    const verifyResult = await this.otp.verify(userId, OtpPurpose.EMAIL_VERIFY, code);
-    if (verifyResult === 'MISSING_OR_EXPIRED') {
-      throw new BadRequestException('لا يوجد رمز تحقق مرسل. اطلب رمز جديد.');
-    }
-    if (verifyResult === 'TOO_MANY_ATTEMPTS') {
-      throw new BadRequestException('تم تجاوز عدد المحاولات. اطلب رمزاً جديداً.');
-    }
-    if (verifyResult === 'INVALID') {
-      throw new BadRequestException('رمز التحقق غير صحيح');
-    }
+    const verifyResult = await this.otp.verify(userId, OtpPurpose.EMAIL_VERIFY, code, user.email ?? undefined);
+    if (verifyResult !== 'OK') rejectOtp(verifyResult, VERIFY_EMAIL_FAILURES);
 
     await this.accountStatusService.assertCanAuthenticate(user);
 
-    const updated = await this.prisma.user.update({
-      where: { id: userId },
-      data: { isVerified: true, emailVerifiedAt: new Date() },
-    });
+    // The address is part of the condition: a change made while the code was being
+    // checked must not leave the new address verified.
+    const updated = await this.prisma.user
+      .update({
+        where: { id: userId, email: user.email },
+        data: { isVerified: true, emailVerifiedAt: new Date() },
+      })
+      .catch((err: unknown) => {
+        if (!isPrismaRecordNotFoundError(err)) throw err;
+        return rejectOtp('MISSING_OR_EXPIRED', VERIFY_EMAIL_FAILURES);
+      });
 
     if (!user.isVerified && updated.email) {
       this.mailService
@@ -891,18 +933,35 @@ export class AuthService {
     }
 
     await this.audit.assertResendVerificationLimit(userId);
-
-    const code = await this.otp.issue(user.id, OtpPurpose.EMAIL_VERIFY, OTP_TTL_SECONDS);
-
-    let emailSent = true;
-    try {
-      await this.mailService.sendVerificationEmail(user.email, code);
-    } catch {
-      emailSent = false;
-      this.logger.error(`Failed to send verification email on resend for user ${userId}`);
-    }
+    const emailSent = await this.sendVerificationCode(user.id, user.email);
 
     return { message: 'تم إرسال رمز تحقق جديد', emailSent };
+  }
+
+  async changeVerificationEmail(userId: string, newEmail: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new UnauthorizedException('المستخدم غير موجود');
+    if (user.isVerified) rejectVerifiedEmail();
+    await this.accountStatusService.assertCanAuthenticate(user);
+
+    const email = normalizeEmail(newEmail);
+    if (email === user.email) {
+      throwFieldValidationError('email', 'INVALID_CHOICE', 'هذا هو بريدك الحالي. اكتب بريداً مختلفاً.', 'EMAIL_UNCHANGED');
+    }
+    // Checked before the send limit, so a taken address does not use up the minute's wait.
+    const owner = await this.prisma.user.findUnique({ where: { email }, select: { id: true } });
+    if (owner) rejectTakenEmail();
+    await this.audit.assertResendVerificationLimit(userId);
+
+    try {
+      await this.prisma.user.update({ where: { id: userId, isVerified: false }, data: { email } });
+    } catch (err) {
+      if (isPrismaUniqueError(err, 'email')) rejectTakenEmail();
+      if (isPrismaRecordNotFoundError(err)) rejectVerifiedEmail();
+      throw err;
+    }
+
+    return this.startEmailVerification(userId, email);
   }
 
   async forgotPassword(email: string, ip?: string) {
@@ -932,20 +991,11 @@ export class AuthService {
 
   async resetPassword(email: string, code: string, newPassword: string) {
     const user = await this.prisma.user.findUnique({ where: { email: normalizeEmail(email) } });
-    if (!user) {
-      throw new BadRequestException('رمز إعادة التعيين منتهي. اطلب رمزاً جديداً.');
-    }
+    // An unknown address answers like an expired code, so the reply does not reveal which addresses exist.
+    if (!user) rejectOtp('MISSING_OR_EXPIRED', RESET_PASSWORD_FAILURES);
 
     const verifyResult = await this.otp.verify(user.id, OtpPurpose.PASSWORD_RESET, code);
-    if (verifyResult === 'MISSING_OR_EXPIRED') {
-      throw new BadRequestException('رمز إعادة التعيين منتهي. اطلب رمزاً جديداً.');
-    }
-    if (verifyResult === 'TOO_MANY_ATTEMPTS') {
-      throw new BadRequestException('تم تجاوز عدد المحاولات. اطلب رمزاً جديداً.');
-    }
-    if (verifyResult === 'INVALID') {
-      throw new BadRequestException('رمز إعادة التعيين غير صحيح');
-    }
+    if (verifyResult !== 'OK') rejectOtp(verifyResult, RESET_PASSWORD_FAILURES);
 
     const passwordHash = await bcrypt.hash(newPassword, 10);
     await this.prisma.$transaction(async (tx) => {
