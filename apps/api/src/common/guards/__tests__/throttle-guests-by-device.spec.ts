@@ -13,6 +13,7 @@ import { EquipmentController } from '../../../equipment/equipment.controller';
 import { ListingsController } from '../../../listings/listings.controller';
 import { OperatorsController } from '../../../operators/operators.controller';
 import { PartsController } from '../../../parts/parts.controller';
+import { SearchController } from '../../../search/search.controller';
 import { ServicesController } from '../../../services/services.controller';
 import { CustomThrottlerGuard, GUEST_IP_LIMIT_FACTOR } from '../custom-throttler.guard';
 
@@ -103,5 +104,11 @@ describe('The browse lists, which many phones behind one mobile IP read', () => 
     ServicesController,
   ])('%p limits a guest by device', (controller) => {
     expect(Reflect.getMetadata(THROTTLE_GUESTS_BY_DEVICE, controller.prototype.findAll)).toBe(true);
+  });
+});
+
+describe('The search, which the same phones type into', () => {
+  it.each(['search', 'autocomplete'] as const)('limits a guest of %s by device', (route) => {
+    expect(Reflect.getMetadata(THROTTLE_GUESTS_BY_DEVICE, SearchController.prototype[route])).toBe(true);
   });
 });

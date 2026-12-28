@@ -109,8 +109,8 @@ describe('D-443: search filter safety', () => {
       const service = makeService(down, prisma);
       await service.search({ entityType: 'parts', category: 'ENGINE' });
       await service.search({ entityType: 'services', category: 'MAINTENANCE' });
-      expect(findMany.mock.calls[0][0].where.partCategory).toBe('ENGINE');
-      expect(findMany.mock.calls[1][0].where.serviceType).toBe('MAINTENANCE');
+      expect(findMany.mock.calls[0][0].where.partCategory).toEqual({ in: ['ENGINE'] });
+      expect(findMany.mock.calls[1][0].where.serviceType).toEqual({ in: ['MAINTENANCE'] });
     });
   });
 

@@ -1,6 +1,6 @@
 import { SearchService } from './search.service';
 import { SearchDocument, stripServerOnlyFields } from './search-documents';
-import { noKnownMake, prismaWhereVisible } from '../../test/helpers/search-mocks';
+import { noKnownMake, prismaWhereVisible, sectionsPrisma } from '../../test/helpers/search-mocks';
 import { nobodyLive } from '../../test/helpers/operator-live';
 
 /** Nobody is connected. */
@@ -108,18 +108,18 @@ describe('D-454: ownerId leak & isOwn boolean guarantee', () => {
     });
 
     it('view=sections has no ownerId anywhere and emits boolean isOwn', async () => {
-      const service = new SearchService(makeMeiliMock(), prismaWhereVisible(), noKnownMake, nobodyLive);
-      const res = (await service.search({ q: 'Skoda', view: 'sections' })) as {
+      const row = {
+        id: 'r1', title: 'Skoda', description: 'D', status: 'ACTIVE', createdAt: new Date(1000), sellerId: 'owner-secret-1',
+        userId: 'owner-secret-1', images: [], specializations: [], equipmentTypes: [], operatorType: 'DRIVER', user: {},
+      };
+      const service = new SearchService(makeMeiliMock(), sectionsPrisma([row]).prisma, noKnownMake, nobodyLive);
+      const res = (await service.search({ view: 'sections' })) as {
         sections: { items: Record<string, unknown>[] }[];
       };
-      expect(res.sections.length).toBeGreaterThan(0);
-      expect(JSON.stringify(res)).not.toContain('"ownerId"');
-      for (const sec of res.sections) {
-        for (const item of sec.items) {
-          expect(typeof item.isOwn).toBe('boolean');
-          expect(item.isOwn).toBe(false);
-        }
-      }
+      const items = res.sections.flatMap((section) => section.items);
+      expect(items).toHaveLength(6);
+      expect(JSON.stringify(res)).not.toContain('owner-secret-1');
+      for (const item of items) expect(item.isOwn).toBe(false);
     });
 
     it('autocomplete has no ownerId anywhere', async () => {

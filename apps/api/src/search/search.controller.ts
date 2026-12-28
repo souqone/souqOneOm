@@ -9,6 +9,7 @@ import type { JwtPayload } from '../auth/auth.types';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { RequireClientContract } from '../common/decorators/require-client-contract.decorator';
+import { ThrottleGuestsByDevice } from '../common/decorators/throttle-guests-by-device.decorator';
 
 @Controller('search')
 export class SearchController {
@@ -23,6 +24,7 @@ export class SearchController {
    * Login is optional: a logged-in viewer gets blocked owners filtered out and isOwn on hits.
    */
   @RequireClientContract()
+  @ThrottleGuestsByDevice()
   @UseGuards(OptionalJwtAuthGuard)
   @Get()
   search(@Query() dto: SearchQueryDto, @CurrentUser() viewer?: JwtPayload) {
@@ -32,10 +34,11 @@ export class SearchController {
   /**
    * GET /api/search/autocomplete — Fast autocomplete suggestions.
    */
+  @ThrottleGuestsByDevice()
   @UseGuards(OptionalJwtAuthGuard)
   @Get('autocomplete')
   autocomplete(@Query() dto: AutocompleteQueryDto, @CurrentUser() viewer?: JwtPayload) {
-    return this.searchService.autocomplete(dto.q, dto.limit, viewer?.sub);
+    return this.searchService.autocomplete(dto.q, dto.limit, viewer?.sub, dto.entityType);
   }
 
   /**

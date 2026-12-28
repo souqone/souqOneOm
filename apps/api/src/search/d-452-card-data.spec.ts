@@ -167,9 +167,9 @@ describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
         })),
         index: () => ({ search: jest.fn().mockRejectedValue(new Error('down')) }),
       };
-      const service = new SearchService(meili, createMockPrisma<PrismaService>(prismaWith('parts', FIXTURES.parts)), noKnownMake, createTypedMock<OperatorLiveService>());
+      const service = new SearchService(meili, createMockPrisma<PrismaService>(prismaWith('parts', FIXTURES.parts)), noKnownMake, nobodyLive);
       const legacy = (await service.search({ q: 't' })) as { items: Record<string, unknown>[] };
-      const sections = (await service.search({ q: 't', view: 'sections' })) as { sections: { items: Record<string, unknown>[] }[] };
+      const sections = (await service.search({ view: 'sections' })) as { sections: { items: Record<string, unknown>[] }[] };
       const fallback = (await service.search({ q: 't', entityType: 'parts' })) as { items: Record<string, unknown>[] };
       const all = [...legacy.items, ...sections.sections.flatMap((s) => s.items), ...fallback.items];
       expect(fallback.items).toHaveLength(1);

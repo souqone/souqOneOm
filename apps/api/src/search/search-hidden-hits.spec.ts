@@ -1,8 +1,10 @@
 import { Logger } from '@nestjs/common';
 import { createTypedMock } from '../../test/helpers/mock-factory';
-import { noKnownMake, prismaWhereVisible } from '../../test/helpers/search-mocks';
+import { nobodyLive } from '../../test/helpers/operator-live';
+import { noKnownMake, prismaWhereVisible, sectionsPrisma } from '../../test/helpers/search-mocks';
 import { OperatorLiveService } from '../operators/operator-live.service';
 import { MATCHING_IDS_LIMIT, SearchService } from './search.service';
+import { buildVisibleWhere } from './search-visibility';
 
 const HITS = [
   { id: 'shown', title: 'a' },
@@ -26,10 +28,13 @@ describe('a listing hidden before the index caught up', () => {
     expect(result).toMatchObject({ items: [{ id: 'shown' }], meta: { total: 20, totalPages: 1 } });
   });
 
-  it('is left out of the section view', async () => {
-    const result = await searchWithLateIndex().search({ q: 'x', view: 'sections' });
+  it('is left out of the section view, which reads the visible ads of PostgreSQL only', async () => {
+    const { prisma, asked } = sectionsPrisma();
+    const meili = { index: () => ({ search: async () => ({ hits: HITS }) }) };
 
-    expect(result).toMatchObject({ sections: [{ entityType: 'parts', items: [{ id: 'shown' }], total: 20 }] });
+    await new SearchService(meili, prisma, noKnownMake, nobodyLive).search({ q: 'x', view: 'sections' });
+
+    expect(asked('parts').where).toMatchObject({ ...buildVisibleWhere('parts'), AND: [{ id: { in: ['shown', 'hidden'] } }] });
   });
 
   it('is left out of the mixed list', async () => {
