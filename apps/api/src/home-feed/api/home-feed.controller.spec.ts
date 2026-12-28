@@ -1,5 +1,5 @@
 import { homeAds, homeWorld } from '../../../test/helpers/home-feed-world';
-import { createTypedMock } from '../../../test/helpers/mock-factory';
+import { createMockPrisma, createTypedMock } from '../../../test/helpers/mock-factory';
 import type { JwtPayload } from '../../auth/auth.types';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../../redis/redis.service';
@@ -21,7 +21,7 @@ function homeController() {
   const controller = new HomeFeedController(
     homeWorld(homeAds()).service,
     new FeedNewCountService(
-      createTypedMock<PrismaService>({ feedItem: { findMany } }),
+      createMockPrisma<PrismaService>({ feedItem: { findMany } }),
       createTypedMock<RedisService>({ get: async () => null, set: async () => undefined }),
     ),
     createTypedMock<FeedDeviceMergeService>({ mergeIfNeeded: async () => 'skipped' }),
