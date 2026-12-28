@@ -45,7 +45,7 @@ export class FeedModulesService {
 
   /** Null when this tab has no modules, or when they could not be read. */
   async pick(request: ModulesRequest): Promise<PickedModules | null> {
-    if (request.tab !== 'all' && !request.viewer.legacy) return null;
+    if (request.tab !== 'all') return null;
     try {
       const [nearbyServices, operators] = await Promise.all([this.nearbyServices(request), this.operators(request)]);
       return { nearbyServices, operators, quickPicks: await this.quickPicks(request, nearbyServices) };
@@ -91,7 +91,6 @@ export class FeedModulesService {
   }
 
   private async operators({ location, profile, viewer }: ModulesRequest): Promise<RankCandidate[]> {
-    if (viewer.legacy) return [];
     const best = await this.repo.topByScore('operators', null, MODULE_RULES.operatorsPool);
     return scoreCandidates(withoutHiddenSellers(best, viewer), profile, location);
   }
@@ -101,11 +100,11 @@ export class FeedModulesService {
     { tab, viewer, now }: ModulesRequest,
     nearbyServices: readonly RankCandidate[],
   ): Promise<RankCandidate[]> {
-    const scope = feedScopeOf(tab, viewer.legacy);
+    const scope = feedScopeOf(tab);
     const taken = new Set(nearbyServices.map((c) => c.key));
     const engaged = await this.repo.quickPicks(scope, now, MODULE_RULES.quickPicksPool);
     const picked = pickQuickPicks(withoutHiddenSellers(engaged, viewer), taken);
-    if (viewer.legacy || picked.length >= MODULE_RULES.size) return picked;
+    if (picked.length >= MODULE_RULES.size) return picked;
 
     for (const c of picked) taken.add(c.key);
     const best = await this.repo.topByScore(scope, null, CANDIDATE_POOLS.topGlobal);

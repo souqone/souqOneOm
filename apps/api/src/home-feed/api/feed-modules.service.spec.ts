@@ -8,12 +8,7 @@ const daysAgo = (days: number) => new Date(HOME_NOW.getTime() - days * DAY_MS);
 const NOWHERE = { ...IN_MUSCAT, source: 'none' as const, governorateId: null, governorateName: null };
 
 describe('home modules', () => {
-  const env = process.env;
-  beforeEach(() => {
-    process.env = { ...env, HOME_FEED_V2_ENABLED: 'true' };
-  });
   afterEach(() => {
-    process.env = env;
     jest.restoreAllMocks();
   });
 

@@ -10,9 +10,7 @@ import { FeedEventsBatchDto, FeedEventsResponse } from './feed-events.dto';
 import { FeedDeviceMergeService } from '../personalization/feed-device-merge.service';
 import { FeedEventsService } from './feed-events.service';
 
-/**
- * POST /api/v1/events. Not behind the home flag, so apps that still get the old home send events too.
- */
+/** POST /api/v1/events. */
 @Controller('events')
 @ThrottleGuestsByDevice()
 export class FeedEventsController {

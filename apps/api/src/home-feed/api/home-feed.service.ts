@@ -1,4 +1,4 @@
-import { Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { FeedSubjectType } from '@prisma/client';
 import { UserBlocksService } from '../../moderation/user-blocks.service';
 import { FeedSection } from '../home-feed.constants';
@@ -37,16 +37,12 @@ import {
   HOME_FEED_CONTRACT_VERSION,
   HomeFeedResponse,
 } from './home-feed.contract';
-import { isHomeFeedV2On } from './home-feed.flag';
-import { LegacyHomeFeedResponse, toLegacyResponse } from './legacy-home-feed';
 
 export interface HomeFeedRequest {
   userId: string | null;
   /** X-Device-Id, already checked to be a UUID v4 by the controller. */
   deviceId: string | null;
   query: HomeFeedQueryDto;
-  /** The app speaks the old home contract. */
-  legacy: boolean;
   now?: Date;
 }
 
@@ -54,8 +50,8 @@ export interface HomeFeedRequest {
 interface SessionState {
   arrange: ArrangeState;
   /**
-   * Module cards of the first page, never placed in the list (no repeats). The name is the old
-   * contract's: sessions already in Redis have it.
+   * Module cards of the first page, never placed in the list (no repeats). Sessions already in
+   * Redis carry this name, so renaming it would repeat module cards for whoever is scrolling.
    */
   stripKeys: string[];
 }
@@ -116,19 +112,7 @@ export class HomeFeedService {
     @Optional() private readonly userBlocks?: UserBlocksService,
   ) {}
 
-  isEnabledFor(userId: string | null): boolean {
-    return isHomeFeedV2On(userId);
-  }
-
-  /** The flag is for the apps that can still show their old home. From contract 4 on, this home is the only one. */
-  assertOpenFor(userId: string | null, legacy: boolean): void {
-    if (legacy && !this.isEnabledFor(userId)) {
-      throw new NotFoundException({ statusCode: 404, code: 'HOME_FEED_DISABLED', message: 'الصفحة غير متاحة' });
-    }
-  }
-
-  async getFeed(req: HomeFeedRequest): Promise<HomeFeedResponse | LegacyHomeFeedResponse> {
-    this.assertOpenFor(req.userId, req.legacy);
+  async getFeed(req: HomeFeedRequest): Promise<HomeFeedResponse> {
     const started = Date.now();
     const now = req.now ?? new Date();
     const limit = req.query.limit ?? FEED_PAGE_LIMIT_DEFAULT;
@@ -156,30 +140,28 @@ export class HomeFeedService {
       page = await this.firstPage(section, limit, location, viewer, now);
       mode = page.sessionId ? 'first' : 'global';
     }
-    const response = viewer.legacy ? toLegacyResponse(page) : page;
 
     // Every home request logs the weights version.
     this.logger.log(
       JSON.stringify({
         event: 'home_feed',
-        contract: response.contractVersion,
+        contract: page.contractVersion,
         weightsVersion: FEED_WEIGHTS_VERSION,
         mode,
-        section: response.section,
-        personalized: response.personalized,
-        location: response.location.source,
-        items: response.items.length,
-        hasMore: response.hasMore,
+        section: page.section,
+        personalized: page.personalized,
+        location: page.location.source,
+        items: page.items.length,
+        hasMore: page.hasMore,
         ms: Date.now() - started,
       }),
     );
-    return response;
+    return page;
   }
 
   // ── viewer ──
 
   private async viewerOf(req: HomeFeedRequest): Promise<HomeViewer> {
-    const { legacy } = req;
     if (req.userId) {
       // No fallback here; showing a blocked seller is worse than a failed page.
       const blocked = (await this.userBlocks?.getBlockedIdsByBlocker(req.userId)) ?? [];
@@ -188,7 +170,6 @@ export class HomeFeedService {
         session: { kind: 'user', id: req.userId },
         subject: { type: FeedSubjectType.USER, id: req.userId },
         hiddenSellers: new Set([...blocked, req.userId]),
-        legacy,
       };
     }
     if (req.deviceId) {
@@ -197,10 +178,9 @@ export class HomeFeedService {
         session: { kind: 'device', id: req.deviceId },
         subject: { type: FeedSubjectType.DEVICE, id: req.deviceId },
         hiddenSellers: new Set(),
-        legacy,
       };
     }
-    return { userId: null, session: { kind: 'anonymous' }, subject: null, hiddenSellers: new Set(), legacy };
+    return { userId: null, session: { kind: 'anonymous' }, subject: null, hiddenSellers: new Set() };
   }
 
   // ── ranking ──
@@ -235,7 +215,7 @@ export class HomeFeedService {
    */
   private async buildBatch(request: BatchRequest): Promise<Batch> {
     const { section, location, profile, viewer, exclude, previous, now } = request;
-    const scope = feedScopeOf(section, viewer.legacy);
+    const scope = feedScopeOf(section);
     const globalTake = previous ? exclude.size + CANDIDATE_POOLS.topGlobal : CANDIDATE_POOLS.topGlobal;
     const pools: Array<Promise<RankCandidate[]>> = [
       previous
@@ -247,7 +227,7 @@ export class HomeFeedService {
       pools.push(this.repo.topByScore(scope, location.governorateId, CANDIDATE_POOLS.topGovernorate));
     }
     if (section === 'all') {
-      for (const favorite of this.favoriteSections(profile, viewer)) {
+      for (const favorite of this.favoriteSections(profile)) {
         pools.push(this.repo.topByScore(favorite, null, CANDIDATE_POOLS.topPerFavoriteSection));
       }
     }
@@ -257,7 +237,7 @@ export class HomeFeedService {
     const { cards, state: next } = arrangeFeed(scored, {
       now,
       limit: FEED_SESSION_BATCH_SIZE,
-      mixSections: section === 'all' || viewer.legacy,
+      mixSections: section === 'all',
       exclude,
       state: previous ?? INITIAL_ARRANGE_STATE,
     });
@@ -270,9 +250,9 @@ export class HomeFeedService {
   }
 
   /** Sections this viewer looks at most, out of the ones the "all" tab holds. */
-  private favoriteSections(profile: InterestProfile, viewer: HomeViewer): FeedSection[] {
+  private favoriteSections(profile: InterestProfile): FeedSection[] {
     return profile.topSections
-      .filter((s): s is FeedSection => isFeedTab(s) && s !== 'all' && (viewer.legacy || s !== 'operators'))
+      .filter((s): s is FeedSection => isFeedTab(s) && s !== 'all' && s !== 'operators')
       .slice(0, CANDIDATE_POOLS.favoriteSections);
   }
 
@@ -450,12 +430,10 @@ export class HomeFeedService {
   ): Promise<HomeFeedResponse> {
     // Without a session nothing remembers the modules' cards, so only this page can leave them out.
     const picked =
-      after === null && !viewer.legacy
-        ? await this.modules.pick({ tab: section, location, profile: EMPTY_PROFILE, viewer, now })
-        : null;
+      after === null ? await this.modules.pick({ tab: section, location, profile: EMPTY_PROFILE, viewer, now }) : null;
     const moduleKeys = listKeysOf(picked);
     const want = limit + LOOKAHEAD + moduleKeys.size;
-    const rows = await this.repo.globalAfter(feedScopeOf(section, viewer.legacy), after, want, viewer.hiddenSellers);
+    const rows = await this.repo.globalAfter(feedScopeOf(section), after, want, viewer.hiddenSellers);
     const collected = await this.smallCards(rows, moduleKeys, viewer);
     const noMore = rows.length < want && collected.length <= limit;
     const take = collected.slice(0, limit);

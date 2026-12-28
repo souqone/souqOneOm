@@ -7,7 +7,6 @@ import { FeedModulesService } from '../../src/home-feed/api/feed-modules.service
 import { FeedScope } from '../../src/home-feed/api/feed-scope';
 import { FeedCard, HomeFeedModules, HomeFeedResponse } from '../../src/home-feed/api/home-feed.contract';
 import { HomeFeedRequest, HomeFeedService } from '../../src/home-feed/api/home-feed.service';
-import { LegacyHomeFeedResponse } from '../../src/home-feed/api/legacy-home-feed';
 import { EMPTY_PROFILE, InterestProfile, RankCandidate } from '../../src/home-feed/ranking/feed-personalization';
 import {
   AppendResult,
@@ -96,7 +95,6 @@ export class FakeSessionStore {
 }
 
 function covers(scope: FeedScope, section: string): boolean {
-  if (scope === 'adsAndOperators') return true;
   return scope === 'ads' ? section !== 'operators' : section === scope;
 }
 
@@ -176,13 +174,12 @@ export function homeWorld(ads: readonly FeedAd[], options: HomeWorldOptions = {}
     cards,
     createTypedMock<UserBlocksService>({ getBlockedIdsByBlocker: async () => options.blocked ?? [] }),
   );
-  const request = (over: Partial<HomeFeedRequest>, legacy: boolean): HomeFeedRequest => ({
+  const request = (over: Partial<HomeFeedRequest>): HomeFeedRequest => ({
     userId: 'viewer-1',
     deviceId: null,
     query: {},
     now: HOME_NOW,
     ...over,
-    legacy,
   });
   return {
     service,
@@ -190,18 +187,8 @@ export function homeWorld(ads: readonly FeedAd[], options: HomeWorldOptions = {}
     store,
     table,
     interests,
-    /** One page as an app on the current contract gets it. */
-    home: async (over: Partial<HomeFeedRequest> = {}): Promise<HomeFeedResponse> => {
-      const response = await service.getFeed(request(over, false));
-      if (!('modules' in response)) throw new Error('expected the current contract');
-      return response;
-    },
-    /** One page as an app before contract 4 gets it. */
-    legacyHome: async (over: Partial<HomeFeedRequest> = {}): Promise<LegacyHomeFeedResponse> => {
-      const response = await service.getFeed(request(over, true));
-      if ('modules' in response) throw new Error('expected the old contract');
-      return response;
-    },
+    /** One page of the home. */
+    home: (over: Partial<HomeFeedRequest> = {}): Promise<HomeFeedResponse> => service.getFeed(request(over)),
   };
 }
 

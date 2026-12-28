@@ -3,24 +3,21 @@ import { join } from 'path';
 import { Logger } from '@nestjs/common';
 import { homeAds, HOME_FIXTURE_OPTIONS, homeWorld } from '../../../test/helpers/home-feed-world';
 import { HomeFeedResponse } from './home-feed.contract';
-import { LegacyHomeFeedResponse } from './legacy-home-feed';
 
 /**
  * Contract fixtures for the mobile app: whole home responses, from the real services over an
  * in-memory table. The mobile CI reads the same files, so a field renamed or removed here fails
  * this spec first and the mobile tests next.
  *
- * v1-first-page.json was written by the code before contract 4 and is never rewritten: apps that
- * send contract 3 must keep getting it byte for byte. After an intended change to the others:
+ * After an intended change:
  *   UPDATE_CONTRACT_FIXTURES=1 npx jest src/home-feed/api/home-feed.contract-v2.spec.ts
  */
 const FIXTURES_DIR = join(__dirname, '..', '..', '..', 'contract-fixtures', 'home-feed');
 const UPDATE = process.env.UPDATE_CONTRACT_FIXTURES === '1';
-const FROZEN = 'v1-first-page';
 
 const world = () => homeWorld(homeAds(), HOME_FIXTURE_OPTIONS);
 
-const RESPONSES: Record<string, () => Promise<HomeFeedResponse | LegacyHomeFeedResponse>> = {
+const RESPONSES: Record<string, () => Promise<HomeFeedResponse>> = {
   'first-page-all': () => world().home(),
   'first-page-cars': () => world().home({ query: { section: 'cars' } }),
   'first-page-operators': () => world().home({ query: { section: 'operators' } }),
@@ -36,17 +33,13 @@ const RESPONSES: Record<string, () => Promise<HomeFeedResponse | LegacyHomeFeedR
     store.available = false;
     return home();
   },
-  [FROZEN]: () => world().legacyHome(),
 };
 
 describe('home feed contract fixtures', () => {
-  const env = process.env;
   beforeEach(() => {
-    process.env = { ...env, HOME_FEED_V2_ENABLED: 'true' };
     jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
   });
   afterEach(() => {
-    process.env = env;
     jest.restoreAllMocks();
   });
 
@@ -55,7 +48,7 @@ describe('home feed contract fixtures', () => {
 
     const file = join(FIXTURES_DIR, `${name}.json`);
     const sent = `${JSON.stringify(response, null, 2)}\n`;
-    if (UPDATE && name !== FROZEN) writeFileSync(file, sent);
+    if (UPDATE) writeFileSync(file, sent);
     expect(sent).toBe(readFileSync(file, 'utf8'));
   });
 
@@ -63,7 +56,7 @@ describe('home feed contract fixtures', () => {
     expect(readdirSync(FIXTURES_DIR).sort()).toEqual(Object.keys(RESPONSES).map((name) => `${name}.json`).sort());
   });
 
-  it('contract 4 has no strips, no exact place and no resized photo', async () => {
+  it('sends cards only, with no exact place and no resized photo', async () => {
     const page = await world().home();
 
     const { nearbyServices, quickPicks, operators } = page.modules ?? { nearbyServices: [], quickPicks: [], operators: [] };

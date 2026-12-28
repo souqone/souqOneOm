@@ -2,7 +2,7 @@ import { ENTITY_TYPES } from '../../common/constants/entity-types.constants';
 import { FeedEntityType } from '../home-feed.constants';
 import { CardLayout } from '../ranking/feed-slots';
 
-/** Contract version in every home response. The old one is in legacy-home-feed.ts. */
+/** Contract version in every home response. */
 export const HOME_FEED_CONTRACT_VERSION = 2;
 
 /**
@@ -28,7 +28,7 @@ export interface FeedLocationResponse {
   wilayaName: string | null;
   /**
    * The point sent is too far from every wilaya. Only there when it is so: a point with neither this
-   * nor a `gps` source could not be placed. Apps before contract 4 never get it.
+   * nor a `gps` source could not be placed.
    */
   outsideServiceArea?: true;
 }

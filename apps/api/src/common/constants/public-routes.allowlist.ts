@@ -42,7 +42,6 @@ export const PUBLIC_ROUTES_ALLOWLIST = [
   'GET /equipment/:id/similar',
   'GET /equipment/:id',
   'GET /home/feed',
-  'GET /home/feed/config',
   'GET /home/feed/new-count',
   'POST /events',
   'GET /personalization',

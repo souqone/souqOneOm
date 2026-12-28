@@ -18,8 +18,14 @@ import { MEILI_CLIENT } from '../../src/search/meili.provider';
 import { SEARCH_SYNC_JOB_OPTIONS, SEARCH_SYNC_QUEUE } from '../../src/search/search.constants';
 import { FEED_PROJECTION_QUEUE } from '../../src/home-feed/home-feed.constants';
 import { INDEX_TO_DELEGATE, INDEX_TO_ENTITY_TYPE, SearchableIndex } from '../../src/search/search-visibility';
-import type { LegacyHomeFeedResponse } from '../../src/home-feed/api/legacy-home-feed';
-import { CONTRACT_HEADERS, createChainUser, getSeededLocation, waitForMeiliTasks } from './chain-helpers';
+import {
+  CONTRACT_HEADERS,
+  createChainUser,
+  getSeededLocation,
+  homeFirstPageIds,
+  homeTabIds,
+  waitForMeiliTasks,
+} from './chain-helpers';
 import { ServiceGate } from '../helpers/service-gate';
 
 type Seller = Awaited<ReturnType<typeof createChainUser>>;
@@ -207,14 +213,6 @@ describe('Chain Test — a listing nobody may see is not found anywhere (Real Me
     return found.results.some((document) => document.id === id);
   }
 
-  async function homeFeedIds(): Promise<string[]> {
-    const response = await http().get('/api/home/feed').expect(200);
-    const feed: LegacyHomeFeedResponse = response.body;
-    return feed.items.flatMap((entry) =>
-      entry.kind === 'card' ? [entry.id] : entry.strip.items.map((item) => item.id),
-    );
-  }
-
   /** Every public place that could show the listing. */
   async function whereFound(section: Section, { id, word }: { id: string; word: string }) {
     const sectionView = await http().get(`/api/search?q=${word}&view=sections`).set(CONTRACT_HEADERS).expect(200);
@@ -225,7 +223,10 @@ describe('Chain Test — a listing nobody may see is not found anywhere (Real Me
       sections: sections.some(({ items }) => items.some((item) => item.id === id)),
       suggestions: (await idsAt(`/api/search/autocomplete?q=${word}`)).includes(id),
       list: (await idsAt(section.path)).includes(id),
-      homeFeed: (await homeFeedIds()).includes(id),
+      homeFeed: [
+        ...(await homeFirstPageIds(app)),
+        ...(await homeTabIds(app, section.index === 'listings' ? 'cars' : section.index)),
+      ].includes(id),
     };
   }
 
