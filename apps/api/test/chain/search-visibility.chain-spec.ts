@@ -18,7 +18,14 @@ import { MEILI_CLIENT } from '../../src/search/meili.provider';
 import { SEARCH_SYNC_JOB_OPTIONS, SEARCH_SYNC_QUEUE } from '../../src/search/search.constants';
 import { FEED_PROJECTION_QUEUE } from '../../src/home-feed/home-feed.constants';
 import { INDEX_TO_DELEGATE, INDEX_TO_ENTITY_TYPE, SearchableIndex } from '../../src/search/search-visibility';
-import { CONTRACT_HEADERS, createChainUser, getSeededLocation, homeFeedIds, waitForMeiliTasks } from './chain-helpers';
+import {
+  CONTRACT_HEADERS,
+  createChainUser,
+  getSeededLocation,
+  homeFirstPageIds,
+  homeTabIds,
+  waitForMeiliTasks,
+} from './chain-helpers';
 import { ServiceGate } from '../helpers/service-gate';
 
 type Seller = Awaited<ReturnType<typeof createChainUser>>;
@@ -216,7 +223,10 @@ describe('Chain Test — a listing nobody may see is not found anywhere (Real Me
       sections: sections.some(({ items }) => items.some((item) => item.id === id)),
       suggestions: (await idsAt(`/api/search/autocomplete?q=${word}`)).includes(id),
       list: (await idsAt(section.path)).includes(id),
-      homeFeed: (await homeFeedIds(app)).includes(id),
+      homeFeed: [
+        ...(await homeFirstPageIds(app)),
+        ...(await homeTabIds(app, section.index === 'listings' ? 'cars' : section.index)),
+      ].includes(id),
     };
   }
 

@@ -92,7 +92,7 @@ describe('Chain Test — Operators (Real Meilisearch + Contract Gate)', () => {
     expect(searched.body.items.some((h: { id: string }) => h.id === id)).toBe(true);
 
     // Home feed (populated by real Bull feed-projection worker)
-    await assertInHomeFeed(app, id);
+    await assertInHomeFeed(app, id, 'operators');
 
     // Detail
     const detail = await request(app.getHttpServer())
@@ -202,7 +202,7 @@ describe('Chain Test — Operators (Real Meilisearch + Contract Gate)', () => {
     expect(now.map((hit) => hit.id)).toEqual([available.id]);
 
     await app.get(RedisService).delPattern(`${CANDIDATE_CACHE_PREFIX}:*`);
-    await assertInHomeFeed(app, available.id);
+    await assertInHomeFeed(app, available.id, 'operators');
     const home = await request(app.getHttpServer()).get('/api/home/feed').expect(200);
     const { modules, items }: HomeFeedResponse = home.body;
     const shown = modules?.operators.find((operator) => operator.id === available.id);

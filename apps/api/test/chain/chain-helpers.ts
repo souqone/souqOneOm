@@ -9,6 +9,7 @@ import { OutboxRelayService } from '../../src/search/outbox-relay.service';
 import { SEARCH_SYNC_QUEUE } from '../../src/search/search.constants';
 import { FEED_PROJECTION_QUEUE } from '../../src/home-feed/home-feed.constants';
 import type { HomeFeedResponse } from '../../src/home-feed/api/home-feed.contract';
+import type { FeedTab } from '../../src/home-feed/session/feed-session.constants';
 import {
   CLIENT_CONTRACT_UPGRADE_MESSAGE,
   DEFAULT_MIN_CLIENT_CONTRACT,
@@ -188,16 +189,38 @@ export async function relayOutboxAndWaitForSync(
   await waitForMeiliTasks(meili);
 }
 
-/** The ids on the first page of the home: the list and every block above it. */
-export async function homeFeedIds(app: INestApplication): Promise<string[]> {
-  const response = await request(app.getHttpServer()).get('/api/home/feed').expect(200);
-  const { items, modules }: HomeFeedResponse = response.body;
+async function homePage(app: INestApplication, query: { section: FeedTab; cursor?: string }): Promise<HomeFeedResponse> {
+  const response = await request(app.getHttpServer()).get('/api/home/feed').query(query).expect(200);
+  return response.body;
+}
+
+/** Every id one home page shows: its list and every block above it. */
+function idsOnPage({ items, modules }: HomeFeedResponse): string[] {
   const blocks = modules ? [modules.nearbyServices, modules.quickPicks, modules.operators] : [];
   return [items, ...blocks].flat().map((card) => card.id);
 }
 
-export async function assertInHomeFeed(app: INestApplication, entityId: string): Promise<void> {
-  expect(await homeFeedIds(app)).toContain(entityId);
+export async function homeFirstPageIds(app: INestApplication): Promise<string[]> {
+  return idsOnPage(await homePage(app, { section: 'all' }));
+}
+
+/**
+ * Every id of one home tab, to its last page. Operators are not in the list of "all", and the
+ * block that shows them there is read from a pool the test cache keeps, so a new ad is looked for
+ * in the tab of its own section.
+ */
+export async function homeTabIds(app: INestApplication, section: FeedTab): Promise<string[]> {
+  let page = await homePage(app, { section });
+  const ids = idsOnPage(page);
+  while (page.nextCursor) {
+    page = await homePage(app, { section, cursor: page.nextCursor });
+    ids.push(...idsOnPage(page));
+  }
+  return ids;
+}
+
+export async function assertInHomeFeed(app: INestApplication, entityId: string, section: FeedTab = 'all'): Promise<void> {
+  expect(await homeTabIds(app, section)).toContain(entityId);
 }
 
 interface FavoriteListItem {
