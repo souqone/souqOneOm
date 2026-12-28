@@ -332,7 +332,9 @@ export async function createTestApp(options?: {
     exclude: ['health/{*path}', ''],
   });
 
-  await app.init();
+  // Listening once, for the whole suite. On a server that is not listening, supertest starts it for one request
+  // and closes it when that request ends, which resets the requests sent beside it (ECONNRESET).
+  await app.listen(0, '127.0.0.1');
   prisma = app.get(PrismaService);
 
   // In E2E tests against remote database, increase default interactive transaction timeout
