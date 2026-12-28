@@ -328,9 +328,7 @@ describe('NestJS 11 + Express 5 Parity (E2E)', () => {
     const activeSockets: Socket[] = [];
 
     beforeAll(async () => {
-      await getApp().listen(0);
-      const rawUrl = await getApp().getUrl();
-      url = rawUrl.replace('[::1]', '127.0.0.1');
+      url = await getApp().getUrl();
     });
 
     afterEach(() => {
