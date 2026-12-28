@@ -328,6 +328,12 @@ describe('SearchService - Owner Relation & Visibility Filters', () => {
       expect(FILTER_SUPPORT.equipment.make).toBe('make');
     });
 
+    const toyotaOnly = {
+      resolveFilterMake: jest.fn(async (val: string) =>
+        val.toLowerCase() === 'toyota' ? 'Toyota' : val.toLowerCase() === 'all' ? 'all' : null,
+      ),
+    } as unknown as PartMakesNormalizer;
+
     it('builds Meilisearch filter strings for parts compatibleMakes (X OR all) and equipment make', async () => {
       const multiSearch = jest.fn(
         async ({ queries }: { queries: { indexUid: string; filter: string }[] }) => ({
@@ -339,19 +345,14 @@ describe('SearchService - Owner Relation & Visibility Filters', () => {
           })),
         }),
       );
-      const normalizer = {
-        resolveFilterMake: jest.fn(async (val: string) =>
-          val.toLowerCase() === 'toyota' ? 'Toyota' : val.toLowerCase() === 'all' ? 'all' : null,
-        ),
-      } as unknown as PartMakesNormalizer;
       const searchService = new SearchService(
         { multiSearch } as never,
         mockPrisma,
-        normalizer,
+        toyotaOnly,
         createTypedMock<OperatorLiveService>(),
       );
 
-      await searchService.search({ q: 'part', view: 'sections', make: 'toyota' });
+      await searchService.search({ q: 'part', make: 'toyota' });
       const makeQueries = multiSearch.mock.calls[0][0].queries as { indexUid: string; filter: string }[];
       const partsMake = makeQueries.find((q) => q.indexUid === 'parts');
       const listingsMake = makeQueries.find((q) => q.indexUid === 'listings');
@@ -366,7 +367,7 @@ describe('SearchService - Owner Relation & Visibility Filters', () => {
       const multiSearch = jest.fn().mockResolvedValue({ results: [] });
       const searchService = new SearchService({ multiSearch } as never, mockPrisma, noKnownMake, createTypedMock<OperatorLiveService>());
 
-      await searchService.search({ view: 'sections', make });
+      await searchService.search({ make });
 
       const queries: { indexUid: string; filter: string }[] = multiSearch.mock.calls[0][0].queries;
       const filterOf = (index: string) => queries.find(({ indexUid }) => indexUid === index)?.filter;

@@ -83,6 +83,10 @@ export class AutocompleteQueryDto {
   @IsString()
   q!: string;
 
+  /** Suggest from one section only (the one the user is inside). */
+  @QueryChoice(SEARCHABLE_INDEXES)
+  entityType?: SearchableIndex;
+
   /** Max suggestions to return */
   @QueryInt(1, 20)
   limit?: number = 8;

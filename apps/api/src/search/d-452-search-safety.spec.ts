@@ -18,7 +18,7 @@ import {
   isVisibleForSearch,
 } from './search-visibility';
 import { createMockPrisma } from '../../test/helpers/mock-factory';
-import { noKnownMake, prismaWhereVisible } from '../../test/helpers/search-mocks';
+import { noKnownMake, sectionsPrisma } from '../../test/helpers/search-mocks';
 import { PrismaService } from '../prisma/prisma.service';
 import { nobodyLive } from '../../test/helpers/operator-live';
 
@@ -87,9 +87,9 @@ describe('D-452 commit 1: search safety and correctness', () => {
     });
 
     it('view=sections does not query jobs', async () => {
-      const meili = meiliMock();
-      await new SearchService(meili, prismaMock() as never, {} as never, nobodyLive).search({ q: 'x', view: 'sections' });
-      expect(queriedIndexes(meili)).not.toContain(INDEXES.JOBS);
+      const service = new SearchService(null, sectionsPrisma().prisma, noKnownMake, nobodyLive);
+      const { sections } = (await service.search({ view: 'sections' })) as { sections: { entityType: string }[] };
+      expect(sections.map((s) => s.entityType)).toEqual([...SEARCHABLE_INDEXES]);
     });
 
     it('autocomplete (Meili) does not query jobs', async () => {
@@ -125,6 +125,15 @@ describe('D-452 commit 1: search safety and correctness', () => {
       await new SearchService(meili, prismaMock() as never, {} as never, nobodyLive).search({ q: 'x', minPrice: 5 });
       const queries = meili.multiSearch.mock.calls[0][0].queries as Query[];
       expect(queries.every((q) => q.filter?.endsWith(ACTIVE_FILTER))).toBe(true);
+    });
+  });
+
+  describe('autocomplete inside one section', () => {
+    it('asks that index alone, for as many suggestions as were asked for', async () => {
+      const meili = meiliMock();
+      await new SearchService(meili, prismaMock() as never, {} as never, nobodyLive).autocomplete('x', 8, undefined, 'parts');
+      expect(queriedIndexes(meili)).toEqual(['parts']);
+      expect((meili.multiSearch.mock.calls[0][0].queries as Query[])[0].limit).toBe(9);
     });
   });
 
@@ -193,20 +202,17 @@ describe('D-452 commit 1: search safety and correctness', () => {
   });
 
   describe('(e) filters an index does not support drop it from "all"', () => {
-    it('condition drops services, operators and buses', async () => {
+    it('condition drops services and operators', async () => {
       const meili = meiliMock();
       await new SearchService(meili, prismaMock() as never, {} as never, nobodyLive).search({ q: 'x', condition: 'USED' });
-      const indexes = queriedIndexes(meili);
-      expect(indexes).not.toEqual(expect.arrayContaining(['services']));
-      expect(indexes).not.toContain('operators');
-      expect(indexes).not.toContain('buses');
-      expect(indexes.sort()).toEqual(['equipment', 'listings', 'parts']);
+      expect(queriedIndexes(meili).sort()).toEqual(['buses', 'equipment', 'listings', 'parts']);
     });
 
     it('the table is derived from the index configs', () => {
       expect(FILTER_SUPPORT.services.priceField).toBe('priceFrom');
       expect(FILTER_SUPPORT.operators.priceField).toBe('dailyRate');
-      expect(FILTER_SUPPORT.buses.condition).toBe(false);
+      expect(FILTER_SUPPORT.buses.condition).toBe(true);
+      expect(FILTER_SUPPORT.operators.condition).toBe(false);
       expect(FILTER_SUPPORT.parts.category).toBe('partCategory');
     });
 
@@ -222,25 +228,40 @@ describe('D-452 commit 1: search safety and correctness', () => {
 
   describe('(f) view=sections', () => {
     it('returns one section per index with its own total, default limit 6', async () => {
-      const meili = meiliMock(42);
-      const result = await new SearchService(meili, prismaWhereVisible(), noKnownMake, nobodyLive).search({ q: 'x', view: 'sections' });
+      const { prisma, asked } = sectionsPrisma([], 42);
+      const result = await new SearchService(null, prisma, noKnownMake, nobodyLive).search({ view: 'sections' });
       expect(Object.keys(result).sort()).toEqual(['meta', 'sections']);
-      const { sections, meta } = result as {
-        sections: { entityType: string; items: unknown[]; total: number }[];
-        meta: { processingTimeMs: number };
-      };
+      const { sections } = result as { sections: { entityType: string; total: number }[] };
       expect(sections.map((s) => s.entityType)).toEqual([...SEARCHABLE_INDEXES]);
-      expect(sections.every((s) => s.total === 42 && s.items.length === 1)).toBe(true);
-      expect(meta).toEqual({ processingTimeMs: 3 });
-      const queries = meili.multiSearch.mock.calls[0][0].queries as Query[];
-      expect(queries.every((q) => q.limit === SECTION_LIMIT_DEFAULT)).toBe(true);
+      expect(sections.every((s) => s.total === 42)).toBe(true);
+      expect(SEARCHABLE_INDEXES.map((index) => asked(index).take)).toEqual(SEARCHABLE_INDEXES.map(() => SECTION_LIMIT_DEFAULT));
     });
 
     it('per-section limit is capped at 20', async () => {
-      const meili = meiliMock();
-      await new SearchService(meili, prismaMock() as never, {} as never, nobodyLive).search({ view: 'sections', limit: 50 });
-      const queries = meili.multiSearch.mock.calls[0][0].queries as Query[];
-      expect(queries.every((q) => q.limit === SECTION_LIMIT_MAX)).toBe(true);
+      const { prisma, asked } = sectionsPrisma();
+      await new SearchService(null, prisma, noKnownMake, nobodyLive).search({ view: 'sections', limit: 50 });
+      expect(SEARCHABLE_INDEXES.map((index) => asked(index).take)).toEqual(SEARCHABLE_INDEXES.map(() => SECTION_LIMIT_MAX));
+    });
+
+    it('a condition or a category of another section matches none of its ads, instead of failing', async () => {
+      const { prisma, asked } = sectionsPrisma();
+      const service = new SearchService(null, prisma, noKnownMake, nobodyLive);
+      await service.search({ view: 'sections', condition: 'REFURBISHED' });
+      expect(asked('listings').where.condition).toEqual({ in: [] });
+      expect(asked('parts').where.condition).toEqual({ in: ['REFURBISHED'] });
+
+      const byCategory = sectionsPrisma();
+      await new SearchService(null, byCategory.prisma, noKnownMake, nobodyLive).search({ view: 'sections', category: 'ENGINE' });
+      expect(byCategory.asked('parts').where.partCategory).toEqual({ in: ['ENGINE'] });
+      expect(byCategory.asked('services').where.serviceType).toEqual({ in: [] });
+    });
+
+    it('«used» in «all» is every condition but new for the cars, and the word itself elsewhere', async () => {
+      const { prisma, asked } = sectionsPrisma();
+      await new SearchService(null, prisma, noKnownMake, nobodyLive).search({ view: 'sections', condition: 'USED' });
+      expect(asked('listings').where.condition).toEqual({ in: ['USED', 'LIKE_NEW', 'GOOD', 'FAIR', 'POOR'] });
+      expect(asked('buses').where.condition).toEqual({ in: ['USED'] });
+      expect(asked('equipment').where.condition).toEqual({ in: ['USED'] });
     });
 
     it('without view the legacy { items, meta } shape is kept (limit default 20)', async () => {

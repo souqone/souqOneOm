@@ -1,5 +1,5 @@
 import type { PrismaService } from '../../src/prisma/prisma.service';
-import { INDEX_TO_DELEGATE, SEARCHABLE_INDEXES } from '../../src/search/search-visibility';
+import { INDEX_TO_DELEGATE, SEARCHABLE_INDEXES, SearchableIndex } from '../../src/search/search-visibility';
 import type { PartMakesNormalizer } from '../../src/parts/part-makes.normalizer';
 import { createMockPrisma, createTypedMock } from './mock-factory';
 
@@ -35,3 +35,19 @@ export function prismaWhereVisible(hiddenIds: string[] = []): PrismaService {
 
 /** No word of the text is the name of a car make. */
 export const noKnownMake = createTypedMock<PartMakesNormalizer>({ resolveFilterMake: async () => null });
+
+type AskedRows = { where: Record<string, unknown>; take: number };
+
+/** A database that answers every section with the given rows, and keeps what each section was asked. */
+export function sectionsPrisma(rows: object[] = [], total = rows.length) {
+  const reads = Object.fromEntries(
+    SEARCHABLE_INDEXES.map((index) => [index, jest.fn(async (_asked: AskedRows) => rows)]),
+  ) as Record<SearchableIndex, jest.Mock<Promise<object[]>, [AskedRows]>>;
+  const prisma = createMockPrisma<PrismaService>(
+    Object.fromEntries(
+      SEARCHABLE_INDEXES.map((index) => [INDEX_TO_DELEGATE[index], { findMany: reads[index], count: async () => total }]),
+    ),
+  );
+  const asked = (index: SearchableIndex) => reads[index].mock.calls[0][0];
+  return { prisma, asked };
+}

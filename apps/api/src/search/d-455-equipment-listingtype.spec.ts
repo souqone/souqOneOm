@@ -1,5 +1,6 @@
 import { SearchService } from './search.service';
 import { createTypedMock } from '../../test/helpers/mock-factory';
+import { noKnownMake, sectionsPrisma } from '../../test/helpers/search-mocks';
 import { OperatorLiveService } from '../operators/operator-live.service';
 
 describe('TASK 3a: unified dealType (SALE/RENTAL/WANTED) across listings, buses, equipment, and parts', () => {
@@ -65,18 +66,14 @@ describe('TASK 3a: unified dealType (SALE/RENTAL/WANTED) across listings, buses,
   });
 
   it('view=sections with dealType=SALE includes listings, buses, equipment, and parts with dealType = "SALE"', async () => {
-    const multiSearch = jest.fn(async ({ queries }: { queries: { indexUid: string; filter: string }[] }) => ({
-      results: queries.map((q) => ({ indexUid: q.indexUid, hits: [], estimatedTotalHits: 0, processingTimeMs: 1 })),
-    }));
-    const service = new SearchService({ multiSearch } as never, {} as never, {} as never, createTypedMock<OperatorLiveService>());
+    const { prisma, asked } = sectionsPrisma();
+    const service = new SearchService(null, prisma, noKnownMake, createTypedMock<OperatorLiveService>());
 
-    await service.search({ q: 'a', view: 'sections', dealType: 'SALE' });
-    const queries = (multiSearch.mock.calls[0] as unknown as [{ queries: { indexUid: string; filter: string }[] }])[0]
-      .queries;
-    for (const uid of ['listings', 'buses', 'equipment', 'parts']) {
-      const q = queries.find((item) => item.indexUid === uid);
-      expect(q).toBeDefined();
-      expect(q!.filter).toContain('dealType = "SALE"');
-    }
+    const { sections } = (await service.search({ view: 'sections', dealType: 'SALE' })) as {
+      sections: { entityType: string }[];
+    };
+
+    expect(sections.map(({ entityType }) => entityType)).toEqual(['listings', 'parts', 'buses', 'equipment']);
+    for (const index of ['listings', 'buses', 'equipment', 'parts'] as const) expect(asked(index).where.dealType).toBe('SALE');
   });
 });

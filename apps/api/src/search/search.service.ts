@@ -35,6 +35,7 @@ import {
   sectionTextWhere,
   withExactNumbers,
 } from './search-text';
+import { categoriesSearched, conditionsOfAll, conditionsSearched } from './search-choices';
 import { Condition, isSortedByPrice, meiliPriceFilter, priceGroups, searchedPrice } from './search-price';
 import { readGroupsInTurn } from '../common/utils/list-price.util';
 
@@ -68,6 +69,9 @@ interface IndexPage {
 }
 
 const slowest = (pages: IndexPage[]) => Math.max(0, ...pages.map(({ processingTimeMs }) => processingTimeMs));
+
+/** «All» shown section by section: no one index asked for, in the sections view. */
+const isSectionsView = ({ entityType, view }: SearchQueryDto) => !entityType && view === SEARCH_VIEW_SECTIONS;
 
 /** "All" as sections: default and max items per section. */
 export const SECTION_LIMIT_DEFAULT = 6;
@@ -129,7 +133,7 @@ export const INDEX_CONFIGS: Record<IndexName, IndexConfig> = {
   },
   buses: {
     searchableAttributes: ['title', 'description', 'make', 'model'],
-    filterableAttributes: ['price', 'dailyPrice', 'monthlyPrice', 'dealType', 'busType', 'make', 'governorateId', 'wilayaId', 'status', 'capacity', 'isPremium', 'ownerId'],
+    filterableAttributes: ['price', 'dailyPrice', 'monthlyPrice', 'dealType', 'busType', 'make', 'condition', 'governorateId', 'wilayaId', 'status', 'capacity', 'isPremium', 'ownerId'],
     sortableAttributes: ['createdAt'],
   },
   equipment: {
@@ -426,7 +430,6 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
       }
     }
     const viewer = await this.resolveViewer(viewerId);
-    const asSections = !entityType && dto.view === SEARCH_VIEW_SECTIONS;
 
     // A single index is searched as requested; "all" keeps only the indexes that support every filter set.
     let targetIndexes: SearchableIndex[] = entityType
@@ -436,7 +439,7 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
     const makes = dto.make ? await this.resolveMakes(dto.make, targetIndexes) : {};
     if (makes.part === null) targetIndexes = targetIndexes.filter((idx) => idx !== INDEXES.PARTS);
 
-    if (asSections) {
+    if (isSectionsView(dto)) {
       const sectionLimit = Math.min(dto.limit ?? SECTION_LIMIT_DEFAULT, SECTION_LIMIT_MAX);
       return this.searchSections(targetIndexes, { q, dto, page: 1, limit: sectionLimit, viewer, makes });
     }
@@ -454,7 +457,7 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
     if (targetIndexes.length === 1) {
       // Single-index search
       const indexName = targetIndexes[0];
-      if (isSortedByPrice(dto)) return this.searchByPrice(indexName, asked);
+      if (isSortedByPrice(dto)) return this.searchAsList(indexName, asked);
       const filters = this.buildFilters(dto, indexName, viewer, makes);
       const searchParams: Record<string, any> = {
         limit,
@@ -484,7 +487,7 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
     return { part, bus: busMaker && namesOfBusMaker(busMaker) };
   }
 
-  /** Meilisearch multi-search query for one index (shared by legacy "all" and sections). */
+  /** Meilisearch multi-search query for one index of the flat "all". */
   private buildIndexQuery(indexUid: SearchableIndex, { q, dto, page, limit, viewer, makes }: AskedSearch) {
     const filters = this.buildFilters(dto, indexUid, viewer, makes);
     return {
@@ -501,28 +504,19 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * "All" as sections: one section per searchable index that survived the filter table,
-   * each with its own limit and its own total. Per-vertical paging uses entityType + page.
+   * "All" as sections: one section per searchable index that survived the filter table, each with its own
+   * limit and total, read as the list of that section reads it: «view all» opens the same count and order.
+   * Per-vertical paging uses entityType + page.
    */
   private async searchSections(indexNames: SearchableIndex[], asked: AskedSearch) {
-    if (!this.meili || indexNames.length === 0) {
-      return { sections: [], meta: { processingTimeMs: 0 } };
-    }
-    try {
-      const pages = await this.readIndexes(indexNames, asked);
-      return {
-        sections: pages.map(({ entityType, items, total }) => ({ entityType, items, total })),
-        meta: { processingTimeMs: slowest(pages) },
-      };
-    } catch (err) {
-      this.logger.warn(`Meilisearch failed for sections, falling back to PostgreSQL: ${(err as Error).message}`);
-      const sections = [];
-      for (const indexName of indexNames) {
-        const fb = await this.fallbackSearch(indexName, asked);
-        sections.push({ entityType: indexName, items: fb.items, total: fb.meta.total });
-      }
-      return { sections, meta: { processingTimeMs: 0 } };
-    }
+    const startedAt = Date.now();
+    const sections = await Promise.all(
+      indexNames.map(async (entityType) => {
+        const { items, meta } = await this.searchAsList(entityType, asked);
+        return { entityType, items, total: meta.total };
+      }),
+    );
+    return { sections, meta: { processingTimeMs: Date.now() - startedAt } };
   }
 
   /** One page of each index, in their order: a single request to Meilisearch, unless they are sorted by price. */
@@ -530,7 +524,7 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
     if (isSortedByPrice(asked.dto)) {
       return Promise.all(
         indexNames.map(async (entityType) => {
-          const { items, meta } = await this.searchByPrice(entityType, asked);
+          const { items, meta } = await this.searchAsList(entityType, asked);
           return { entityType, items, total: meta.total, processingTimeMs: meta.processingTimeMs };
         }),
       );
@@ -663,7 +657,10 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
     const where: Condition = { ...buildVisibleWhere(indexName), AND: textAndPrice };
     if (dto.governorateId !== undefined) where.governorateId = dto.governorateId;
     if (dto.wilayaId !== undefined) where.wilayaId = dto.wilayaId;
-    if (dto.condition && s.condition) where.condition = dto.condition;
+    if (dto.condition && s.condition) {
+      const conditionsRead = isSectionsView(dto) ? conditionsOfAll : conditionsSearched;
+      where.condition = { in: conditionsRead(indexName, dto.condition) };
+    }
     if (dto.dealType && s.dealType) where.dealType = dto.dealType;
     if (dto.make && s.make === 'make') {
       const names = busNamesIn(indexName, makes);
@@ -672,7 +669,7 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
       where.compatibleMakes =
         makes.part === 'all' ? { hasSome: ['all'] } : { hasSome: [makes.part, 'all'] };
     }
-    if (dto.category && s.category) where[s.category] = dto.category;
+    if (dto.category && s.category) where[s.category] = { in: categoriesSearched(indexName, dto.category) };
     if (dto.availableNow && s.availableNow) where.isAvailableForWork = true;
     if (viewer.blockedOwnerIds.length > 0) {
       where[getOwnerFieldForIndex(indexName)] = { notIn: viewer.blockedOwnerIds };
@@ -693,10 +690,10 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * The cheapest or the dearest first, as in the list of the section: Meilisearch says which ads match
-   * the text, and PostgreSQL filters and orders them. Meilisearch itself would rank them by the text first.
+   * One index as the list of its section reads it: Meilisearch says which ads match the text, and PostgreSQL
+   * filters, orders and counts them. Meilisearch itself would rank them by the text first.
    */
-  private async searchByPrice(indexName: SearchableIndex, asked: AskedSearch) {
+  private async searchAsList(indexName: SearchableIndex, asked: AskedSearch) {
     const text = asked.q.trim();
     const textWhere = text
       ? await sectionTextWhere(this, indexName, text, () => this.fallbackTextWhere(indexName, text))
@@ -712,7 +709,7 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
       ...asked,
       dto: { ...dto, dealType },
     });
-    const availableFirst = dto.entityType === INDEXES.OPERATORS ? [{ isAvailableForWork: 'desc' }] : [];
+    const availableFirst = indexName === INDEXES.OPERATORS ? [{ isAvailableForWork: 'desc' }] : [];
     const groups = priceGroups(indexName, dto, { where, dealType }) ?? [{ where, orderBy: [{ createdAt: 'desc' }] }];
 
     const [rows, total] = await readGroupsInTurn(groups, { skip: (page - 1) * limit, take: limit }, {
@@ -738,17 +735,18 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
   // Autocomplete — lightweight suggestions
   // ══════════════════════════════════════════
 
-  async autocomplete(q: string, limit: number = 8, viewerId?: string) {
+  async autocomplete(q: string, limit: number = 8, viewerId?: string, entityType?: SearchableIndex) {
     if (!q || !q.trim()) return [];
     const viewer = await this.resolveViewer(viewerId);
+    const indexNames: readonly SearchableIndex[] = entityType ? [entityType] : SEARCHABLE_INDEXES;
     const blockedFilter = buildBlockedOwnersFilter(viewer.blockedOwnerIds);
 
     if (this.meili) {
       try {
-        const queries = SEARCHABLE_INDEXES.map((indexUid) => ({
+        const queries = indexNames.map((indexUid) => ({
           indexUid,
           q: this.toIndexQuery(q),
-          limit: Math.ceil(limit / SEARCHABLE_INDEXES.length) + 1,
+          limit: Math.ceil(limit / indexNames.length) + 1,
           filter: blockedFilter ? `${ACTIVE_FILTER} AND ${blockedFilter}` : ACTIVE_FILTER,
           attributesToRetrieve: ['id', 'title'],
           attributesToHighlight: ['title'],
@@ -782,7 +780,7 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
 
     // Graceful fallback to PostgreSQL — never throws 500
     try {
-      return await this.fallbackAutocomplete(q, limit, viewer);
+      return await this.fallbackAutocomplete(q, limit, viewer, indexNames);
     } catch (err) {
       this.logger.error(`Fallback autocomplete failed: ${(err as Error).message}`);
       return [];
@@ -799,12 +797,17 @@ export class SearchService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
-  private async fallbackAutocomplete(q: string, limit: number, viewer: ViewerContext) {
+  private async fallbackAutocomplete(
+    q: string,
+    limit: number,
+    viewer: ViewerContext,
+    indexNames: readonly SearchableIndex[],
+  ) {
     const words = q.trim().split(/\s+/).filter(Boolean);
     const titleConditions = words.map((w) => ({ title: { contains: w, mode: 'insensitive' as const } }));
 
     const perIndex = await Promise.all(
-      SEARCHABLE_INDEXES.map(async (indexName) => {
+      indexNames.map(async (indexName) => {
         const rows = await this.delegateFor(indexName).findMany({
           where: {
             ...buildVisibleWhere(indexName),
