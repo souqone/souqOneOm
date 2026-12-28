@@ -1,28 +1,36 @@
 'use client'
 
-import { useQueries } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { apiRequest } from '@/lib/auth'
 
-interface ListingsCountResponse {
-  meta: { total: number }
+interface BrandCountsResponse {
+  items: { make: string; count: number }[]
 }
 
+/**
+ * Ads per brand for the brand grid. One request however many brands the grid shows: one per
+ * brand went over the API's rate limit and left the list next to it empty.
+ */
 export function useBrandCounts(brands: string[]): Record<string, number> {
-  const results = useQueries({
-    queries: brands.map(brand => ({
-      queryKey: ['brand-count', brand],
-      queryFn: () =>
-        apiRequest<ListingsCountResponse>(
-          `/listings?make=${encodeURIComponent(brand)}&limit=1`,
-        ),
-      staleTime: 1000 * 60 * 10,
-      gcTime:    1000 * 60 * 30,
-    })),
+  const { data } = useQuery({
+    queryKey: ['brand-counts'],
+    queryFn: () => apiRequest<BrandCountsResponse>('/listings/brand-counts'),
+    enabled: brands.length > 0,
+    staleTime: 1000 * 60 * 10,
+    gcTime:    1000 * 60 * 30,
   })
 
+  // The list's `make` filter ignores case, so two spellings of a maker are one brand here.
+  const totals = new Map<string, number>()
+  for (const { make, count } of data?.items ?? []) {
+    const key = make.toLowerCase()
+    totals.set(key, (totals.get(key) ?? 0) + count)
+  }
+
   const counts: Record<string, number> = {}
-  results.forEach((result, i) => {
-    if (result.data) counts[brands[i]] = result.data.meta.total
-  })
+  for (const brand of brands) {
+    const total = totals.get(brand.toLowerCase())
+    if (total !== undefined) counts[brand] = total
+  }
   return counts
 }

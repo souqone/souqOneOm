@@ -26,6 +26,7 @@ import { Navbar } from '@/components/layout/navbar'
 import { Footer } from '@/components/layout/footer'
 
 import { BrandGrid } from './BrandGrid'
+import { ListingsLoadError } from './ListingsLoadError'
 import { CategorySlider } from './CategorySlider'
 import { FilterSidebar } from './FilterSidebar'
 import { FilterSheet } from './FilterSheet'
@@ -174,7 +175,9 @@ function ShellContent({ category }: { category: ListingCategory }) {
   const page = Number(filters['page'] ?? '1')
 
   // Fetch Data
-  const { items, total, totalPages, isLoading, isFetching } = useUnifiedListings(category, filters, page)
+  const { items, total, totalPages, isLoading, isFetching, error, refetch } = useUnifiedListings(category, filters, page)
+  // A request that failed with nothing to show is not an empty list.
+  const loadFailed = !isLoading && error !== null && total === 0
 
   // Brand counts (cars only)
   const carBrandValues = category === 'cars' ? (CATEGORY_SLIDER_MAP['cars']?.items.map(i => i.value) ?? []) : []
@@ -411,7 +414,7 @@ function ShellContent({ category }: { category: ListingCategory }) {
             <span className="text-[13px] text-on-surface-variant">
               {isLoading
                 ? <span className="h-4 w-24 bg-surface-container rounded animate-pulse inline-block" />
-                : `${total.toLocaleString('en-US')} ${t('advertisement')}` 
+                : !loadFailed && `${total.toLocaleString('en-US')} ${t('advertisement')}`
               }
             </span>
 
@@ -495,10 +498,10 @@ function ShellContent({ category }: { category: ListingCategory }) {
           )}
 
           {/* Error */}
-          {/* NOTE: error state not currently returned by hook in a way that triggers this, but keeping structure ready */}
+          {loadFailed && <ListingsLoadError onRetry={refetch} />}
 
           {/* Empty (No filters) */}
-          {!isLoading && total === 0 && !hasActiveFilters && (
+          {!isLoading && !loadFailed && total === 0 && !hasActiveFilters && (
             <div className="flex flex-col items-center justify-center py-16 text-center border border-outline-variant/30 rounded-xl bg-background mt-4">
               <div className="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center mb-4">
                 <CategoryIcon size={30} className="text-on-surface-variant/40" />
@@ -520,7 +523,7 @@ function ShellContent({ category }: { category: ListingCategory }) {
           )}
 
           {/* Empty (With filters) */}
-          {!isLoading && total === 0 && hasActiveFilters && (
+          {!isLoading && !loadFailed && total === 0 && hasActiveFilters && (
             <div className="flex flex-col items-center justify-center py-16 text-center border border-outline-variant/30 rounded-xl bg-background mt-4">
               <div className="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center mb-4">
                 <SearchX size={30} className="text-on-surface-variant/40" />

@@ -350,6 +350,7 @@
     "rentalDetails": "تفاصيل الإيجار",
     "browseInOman": "تصفح {total} {label} في سلطنة عمان",
     "loadError": "حدث خطأ في تحميل البيانات",
+    "retry": "إعادة المحاولة",
     "tryDifferentSearch": "جرب البحث بكلمات مختلفة",
     "new": "جديد",
     "featured": "مميز",

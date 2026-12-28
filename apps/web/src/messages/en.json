@@ -347,6 +347,7 @@
     "rentalDetails": "Rental details",
     "browseInOman": "Browse {total} {label} in Oman",
     "loadError": "Error loading data",
+    "retry": "Retry",
     "tryDifferentSearch": "Try different search terms",
     "new": "New",
     "featured": "Featured",

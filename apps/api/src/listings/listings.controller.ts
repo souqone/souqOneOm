@@ -51,6 +51,13 @@ export class ListingsController {
     return this.listingsService.findAll(query, viewer?.sub);
   }
 
+  @UseGuards(OptionalJwtAuthGuard)
+  @ApiOperation({ summary: 'Active car listings per maker' })
+  @Get('brand-counts')
+  countByMake(@CurrentUser() viewer?: JwtPayload) {
+    return this.listingsService.countByMake(viewer?.sub);
+  }
+
   @UseGuards(JwtAuthGuard)
   @Get('my')
   findMy(@Query() query: QueryListingsDto, @CurrentUser() user: JwtPayload) {

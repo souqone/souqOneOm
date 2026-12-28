@@ -67,6 +67,11 @@ export class ListingsRepository {
     return this.prisma.listing.count({ where });
   }
 
+  async countByMake(where: Prisma.ListingWhereInput) {
+    const groups = await this.prisma.listing.groupBy({ by: ['make'], where, _count: { _all: true } });
+    return groups.map(({ make, _count }) => ({ make, count: _count._all }));
+  }
+
   async findById(id: string) {
     return this.prisma.listing.findUnique({
       where: { id },
