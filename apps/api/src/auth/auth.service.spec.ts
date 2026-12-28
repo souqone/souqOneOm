@@ -925,7 +925,8 @@ describe('AuthService', () => {
           expect(err).toBeInstanceOf(UnauthorizedException);
           expect(err.getStatus()).toBe(401);
           expect(err.message).toBe('بيانات الدخول غير صحيحة');
-          expect(err.getResponse()).not.toHaveProperty('code');
+          // The same answer an unknown address gets, so nothing tells the account apart
+          expect(err.getResponse()).toEqual({ statusCode: 401, code: 'INVALID_CREDENTIALS', message: 'بيانات الدخول غير صحيحة' });
 
           // Log reason must be WRONG_PASSWORD, not ACCOUNT_BANNED
           expect(mockPrisma.loginAudit.create).toHaveBeenCalledWith({
