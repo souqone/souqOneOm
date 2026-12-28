@@ -20,10 +20,10 @@ export const metadata: Metadata = {
 
 async function getEquipmentData() {
   const [saleEquipment, rentalEquipment, operators, requests] = await Promise.all([
-    serverFetch<PaginatedEquipment>('/equipment?page=1&limit=8&listingType=EQUIPMENT_SALE', { revalidate: 60, tags: ['equipment'] }).catch(() => null),
-    serverFetch<PaginatedEquipment>('/equipment?page=1&limit=4&listingType=EQUIPMENT_RENT', { revalidate: 60, tags: ['equipment'] }).catch(() => null),
+    serverFetch<PaginatedEquipment>('/equipment?page=1&limit=8&dealType=SALE', { revalidate: 60, tags: ['equipment'] }).catch(() => null),
+    serverFetch<PaginatedEquipment>('/equipment?page=1&limit=4&dealType=RENTAL', { revalidate: 60, tags: ['equipment'] }).catch(() => null),
     serverFetch<PaginatedOperators>('/operators?page=1&limit=6', { revalidate: 60, tags: ['operators'] }).catch(() => null),
-    serverFetch<PaginatedEquipment>('/equipment?page=1&limit=6&listingType=EQUIPMENT_WANTED', { revalidate: 60, tags: ['equipment'] }).catch(() => null),
+    serverFetch<PaginatedEquipment>('/equipment?page=1&limit=6&dealType=WANTED', { revalidate: 60, tags: ['equipment'] }).catch(() => null),
   ]);
   return { saleEquipment, rentalEquipment, operators, requests };
 }

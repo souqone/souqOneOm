@@ -48,7 +48,7 @@ const BG_CLS: { [k: string]: string } = {
 
 const QUICK_LINKS = [
   { title: 'معدات للبيع',   sublabel: 'جديدة ومستعملة',      icon: Package, color: '#d97706', href: '/browse/equipment' },
-  { title: 'معدات للإيجار', sublabel: 'يومي وشهري',           icon: Wrench,  color: '#16a34a', href: '/browse/equipment?listingType=EQUIPMENT_RENT' },
+  { title: 'معدات للإيجار', sublabel: 'يومي وشهري',           icon: Wrench,  color: '#16a34a', href: '/browse/equipment?dealType=RENTAL' },
   { title: 'طلبات المعدات', sublabel: 'انشر واحصل على عروض', icon: HardHat, color: '#2563eb', href: '/equipment/requests/new' },
   { title: 'مشغلين معدات',  sublabel: 'سائقين وفنيين',        icon: Users,   color: '#7c3aed', href: '/browse/equipment?tab=operators' },
 ] as const;
@@ -174,8 +174,8 @@ export function EquipmentShell({ saleEquipment, rentalEquipment, operators, requ
           label: 'معدات',
           route: '/browse/equipment',
           subcategories: [
-            { key: 'sale',      label: 'معدات للبيع',    route: '/browse/equipment?listingType=EQUIPMENT_SALE' },
-            { key: 'rent',      label: 'معدات للإيجار',  route: '/browse/equipment?listingType=EQUIPMENT_RENT' },
+            { key: 'sale',      label: 'معدات للبيع',    route: '/browse/equipment?dealType=SALE' },
+            { key: 'rent',      label: 'معدات للإيجار',  route: '/browse/equipment?dealType=RENTAL' },
             { key: 'requests',  label: 'طلبات المعدات',  route: '/equipment/requests/new'                     },
             { key: 'operators', label: 'مشغلين معدات',   route: '/browse/equipment?tab=operators'             },
           ],
@@ -271,7 +271,7 @@ export function EquipmentShell({ saleEquipment, rentalEquipment, operators, requ
                 </div>
                 <p className="text-sm text-[var(--color-on-surface-variant)]">يومي، أسبوعي، أو شهري</p>
               </div>
-              <Link href="/browse/equipment?listingType=EQUIPMENT_RENT" className="flex items-center gap-1.5 font-bold text-xs sm:text-sm hover:underline" style={{ color: '#16a34a' }}>
+              <Link href="/browse/equipment?dealType=RENTAL" className="flex items-center gap-1.5 font-bold text-xs sm:text-sm hover:underline" style={{ color: '#16a34a' }}>
                 عرض الكل <ArrowLeft size={14} />
               </Link>
             </div>

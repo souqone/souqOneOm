@@ -42,7 +42,7 @@ const EQUIPMENT_LINKS: NavLink[] = [
 const CARS_LINKS: NavLink[] = [
   { href: '/cars',                              label: 'الرئيسية',        icon: Car      },
   { href: '/cars/browse',                       label: 'سيارات للبيع',   icon: Search   },
-  { href: '/cars/browse?listingType=RENTAL',    label: 'سيارات للإيجار', icon: Key      },
+  { href: '/cars/browse?dealType=RENTAL',       label: 'سيارات للإيجار', icon: Key      },
   { href: '/browse/parts',                      label: 'قطع الغيار',     icon: Settings },
   { href: '/browse/services',                   label: 'خدمات السيارات', icon: Wrench   },
   { href: '/cars/new',                          label: 'أضف إعلان',      icon: PlusCircle },
@@ -51,9 +51,9 @@ const CARS_LINKS: NavLink[] = [
 // ── Buses links ─────────────────────────────────────────────────
 const BUS_LINKS: NavLink[] = [
   { href: '/buses',                                          label: 'الرئيسية',        icon: Bus       },
-  { href: '/browse/buses?busListingType=BUS_SALE',           label: 'حافلات للبيع',   icon: Search    },
-  { href: '/browse/buses?busListingType=BUS_RENT',           label: 'حافلات للإيجار', icon: KeyRound  },
-  { href: '/browse/buses?busListingType=BUS_SALE_WITH_CONTRACT', label: 'بيع مع عقد', icon: Truck },
+  { href: '/browse/buses?dealType=SALE',                     label: 'حافلات للبيع',   icon: Search    },
+  { href: '/browse/buses?dealType=RENTAL',                   label: 'حافلات للإيجار', icon: KeyRound  },
+  { href: '/browse/buses?dealType=SALE_WITH_CONTRACT',       label: 'بيع مع عقد', icon: Truck },
   { href: '/add-listing/bus',                                label: 'أضف حافلتك',     icon: PlusCircle },
 ]
 

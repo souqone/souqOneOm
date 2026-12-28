@@ -43,8 +43,8 @@ export const metadata: Metadata = {
 
 async function getCarsData() {
   const [saleCars, rentalCars, services, parts] = await Promise.all([
-    serverFetch<ListingsResponse>('/listings?page=1&limit=8&listingType=SALE', { revalidate: 60, tags: ['listings'] }).catch(() => null),
-    serverFetch<ListingsResponse>('/listings?page=1&limit=4&listingType=RENTAL', { revalidate: 60, tags: ['listings'] }).catch(() => null),
+    serverFetch<ListingsResponse>('/listings?page=1&limit=8&dealType=SALE', { revalidate: 60, tags: ['listings'] }).catch(() => null),
+    serverFetch<ListingsResponse>('/listings?page=1&limit=4&dealType=RENTAL', { revalidate: 60, tags: ['listings'] }).catch(() => null),
     serverFetch<PaginatedServices>('/services?page=1&limit=6', { revalidate: 60, tags: ['services'] }).catch(() => null),
     serverFetch<PaginatedParts>('/parts?page=1&limit=8', { revalidate: 60, tags: ['parts'] }).catch(() => null),
   ]);

@@ -17,13 +17,7 @@ const BADGE_MAP: Record<string, BadgeStyle> = {
   RENTAL:                 { label: 'إيجار',        dot: 'bg-emerald-500', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800' },
   WANTED:                 { label: 'مطلوب',        dot: 'bg-orange-500',  cls: 'bg-orange-50 text-orange-800 border-orange-200 dark:bg-orange-900/30 dark:text-orange-300 dark:border-orange-800' },
   // ── Bus ──
-  BUS_SALE:               { label: 'للبيع',        dot: 'bg-blue-500',    cls: 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-800' },
-  BUS_RENT:               { label: 'للإيجار',      dot: 'bg-emerald-500', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800' },
-  BUS_SALE_WITH_CONTRACT: { label: 'بيع مع عقد',   dot: 'bg-amber-500',   cls: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800' },
-  // ── Equipment ──
-  EQUIPMENT_SALE:         { label: 'للبيع',        dot: 'bg-blue-500',    cls: 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-800' },
-  EQUIPMENT_RENT:         { label: 'للإيجار',      dot: 'bg-emerald-500', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800' },
-  EQUIPMENT_WANTED:       { label: 'مطلوب',        dot: 'bg-orange-500',  cls: 'bg-orange-50 text-orange-800 border-orange-200 dark:bg-orange-900/30 dark:text-orange-300 dark:border-orange-800' },
+  SALE_WITH_CONTRACT:     { label: 'بيع مع عقد',   dot: 'bg-amber-500',   cls: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800' },
   // ── Part & Service ──
   PART:                   { label: 'قطعة غيار',    dot: 'bg-slate-500',   cls: 'bg-slate-50 text-slate-800 border-slate-200 dark:bg-slate-900/30 dark:text-slate-300 dark:border-slate-800' },
   SERVICE:                { label: 'خدمة',          dot: 'bg-teal-500',    cls: 'bg-teal-50 text-teal-800 border-teal-200 dark:bg-teal-900/30 dark:text-teal-300 dark:border-teal-800' },

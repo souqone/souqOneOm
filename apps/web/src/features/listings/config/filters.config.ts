@@ -14,7 +14,7 @@ export const FILTERS_CONFIG: Record<ListingCategory, FilterField[]> = {
 
   cars: [
     {
-      key: 'listingType',
+      key: 'dealType',
       labelAr: 'نوع الإعلان',
       type: 'select',
       primary: true,
@@ -89,7 +89,7 @@ export const FILTERS_CONFIG: Record<ListingCategory, FilterField[]> = {
       options: [
         { value: 'SEDAN',     labelAr: 'سيدان' },
         { value: 'SUV',       labelAr: 'SUV' },
-        { value: 'PICKUP',    labelAr: 'بيك أب' },
+        { value: 'TRUCK',     labelAr: 'بيك أب' },
         { value: 'HATCHBACK', labelAr: 'هاتشباك' },
         { value: 'COUPE',     labelAr: 'كوبيه' },
         { value: 'VAN',       labelAr: 'فان' },
@@ -111,14 +111,14 @@ export const FILTERS_CONFIG: Record<ListingCategory, FilterField[]> = {
 
   buses: [
     {
-      key: 'busListingType',
+      key: 'dealType',
       labelAr: 'نوع الإعلان',
       type: 'select',
       primary: true,
       options: [
-        { value: 'BUS_SALE',               labelAr: 'للبيع' },
-        { value: 'BUS_SALE_WITH_CONTRACT', labelAr: 'بيع مع عقد' },
-        { value: 'BUS_RENT',               labelAr: 'للإيجار' },
+        { value: 'SALE',               labelAr: 'للبيع' },
+        { value: 'SALE_WITH_CONTRACT', labelAr: 'بيع مع عقد', params: { dealType: 'SALE', hasContract: 'true' } },
+        { value: 'RENTAL',             labelAr: 'للإيجار' },
       ],
     },
     {
@@ -171,13 +171,13 @@ export const FILTERS_CONFIG: Record<ListingCategory, FilterField[]> = {
 
   equipment: [
     {
-      key: 'listingType',
+      key: 'dealType',
       labelAr: 'نوع الإعلان',
       type: 'select',
       primary: true,
       options: [
-        { value: 'EQUIPMENT_SALE', labelAr: 'للبيع' },
-        { value: 'EQUIPMENT_RENT', labelAr: 'للإيجار' },
+        { value: 'SALE',   labelAr: 'للبيع' },
+        { value: 'RENTAL', labelAr: 'للإيجار' },
       ],
     },
     {

@@ -16,6 +16,8 @@ export interface FilterOption {
   value: string
   labelAr: string
   labelEn?: string
+  /** Server params this choice stands for, when it is not just `key=value` */
+  params?: Record<string, string>
 }
 
 export interface FilterField {

@@ -15,6 +15,7 @@ import SubNavBar from '@/components/layout/SubNavBar';
 import { UnifiedCard } from '@/features/listings/components/UnifiedCard';
 import { useItemTransformers } from '@/features/listings/hooks/useItemTransformers';
 import type { BusListingItem } from '@/lib/api/buses';
+import { dealKindOf, type DealKind } from '@/lib/deal-type';
 import type { UnifiedListingItem } from '@/features/listings/types/unified-item.types';
 
 // ── Config ────────────────────────────────────────────────────────────────────
@@ -52,9 +53,9 @@ const BG_CLS: { [k: string]: string } = {
 };
 
 const QUICK_LINKS = [
-  { title: 'حافلات للبيع',       sublabel: 'جديدة ومستعملة',   icon: Bus,      color: '#2563eb', href: '/browse/buses?busListingType=BUS_SALE' },
-  { title: 'حافلات للإيجار',    sublabel: 'أسعار مرنة',       icon: KeyRound, color: '#16a34a', href: '/browse/buses?busListingType=BUS_RENT' },
-  { title: 'بيع مع عقد تشغيل', sublabel: 'شراء مع ضمان عقد', icon: Truck,    color: '#7c3aed', href: '/browse/buses?busListingType=BUS_SALE_WITH_CONTRACT' },
+  { title: 'حافلات للبيع',       sublabel: 'جديدة ومستعملة',   icon: Bus,      color: '#2563eb', href: '/browse/buses?dealType=SALE' },
+  { title: 'حافلات للإيجار',    sublabel: 'أسعار مرنة',       icon: KeyRound, color: '#16a34a', href: '/browse/buses?dealType=RENTAL' },
+  { title: 'بيع مع عقد تشغيل', sublabel: 'شراء مع ضمان عقد', icon: Truck,    color: '#7c3aed', href: '/browse/buses?dealType=SALE_WITH_CONTRACT' },
   { title: 'أضف حافلتك',        sublabel: 'مجاناً الآن',      icon: Plus,     color: '#d97706', href: '/add-listing/bus' },
 ] as const;
 
@@ -73,11 +74,11 @@ const HOW_STEPS = [
   { num: 4, icon: Shield, title: 'أتمّ الصفقة بأمان', desc: 'تحقق من الوثائق واستلم حافلتك بكل ثقة.',             color: '#16a34a' },
 ] as const;
 
-const BUS_SECTIONS_CONFIG = [
-  { type: 'BUS_SALE',               title: 'حافلات للبيع',      subtitle: 'حافلات جديدة ومستعملة بأفضل الأسعار',   color: '#2563eb', href: '/browse/buses?busListingType=BUS_SALE' },
-  { type: 'BUS_RENT',               title: 'حافلات للإيجار',    subtitle: 'خيارات إيجار مرنة تناسب كل الاحتياجات', color: '#16a34a', href: '/browse/buses?busListingType=BUS_RENT' },
-  { type: 'BUS_SALE_WITH_CONTRACT', title: 'بيع مع عقد تشغيل', subtitle: 'شراء الحافلة مع ضمان العقد',             color: '#d97706', href: '/browse/buses?busListingType=BUS_SALE_WITH_CONTRACT' },
-] as const;
+const BUS_SECTIONS_CONFIG: { type: DealKind; title: string; subtitle: string; color: string; href: string }[] = [
+  { type: 'SALE',               title: 'حافلات للبيع',      subtitle: 'حافلات جديدة ومستعملة بأفضل الأسعار',   color: '#2563eb', href: '/browse/buses?dealType=SALE' },
+  { type: 'RENTAL',             title: 'حافلات للإيجار',    subtitle: 'خيارات إيجار مرنة تناسب كل الاحتياجات', color: '#16a34a', href: '/browse/buses?dealType=RENTAL' },
+  { type: 'SALE_WITH_CONTRACT', title: 'بيع مع عقد تشغيل', subtitle: 'شراء الحافلة مع ضمان العقد',             color: '#d97706', href: '/browse/buses?dealType=SALE_WITH_CONTRACT' },
+];
 
 /* ─── Main Component ──────────────────────────────────────────────────── */
 
@@ -92,7 +93,7 @@ export function BusesLandingClient({ buses, totalBuses }: Props) {
   const busGroups = useMemo(() => {
     const groups: Record<string, BusListingItem[]> = {};
     for (const bus of buses) {
-      const key = bus.busListingType || 'BUS_SALE';
+      const key = dealKindOf(bus);
       if (!groups[key]) groups[key] = [];
       groups[key].push(bus);
     }
@@ -190,9 +191,9 @@ export function BusesLandingClient({ buses, totalBuses }: Props) {
             label: 'حافلات',
             route: '/browse/buses',
             subcategories: [
-              { key: 'sale',          label: 'حافلات للبيع',      route: '/browse/buses?busListingType=BUS_SALE'              },
-              { key: 'rent',          label: 'حافلات للإيجار',    route: '/browse/buses?busListingType=BUS_RENT'              },
-              { key: 'sale_contract', label: 'بيع مع عقد تشغيل', route: '/browse/buses?busListingType=BUS_SALE_WITH_CONTRACT' },
+              { key: 'sale',          label: 'حافلات للبيع',      route: '/browse/buses?dealType=SALE'                  },
+              { key: 'rent',          label: 'حافلات للإيجار',    route: '/browse/buses?dealType=RENTAL'                },
+              { key: 'sale_contract', label: 'بيع مع عقد تشغيل', route: '/browse/buses?dealType=SALE_WITH_CONTRACT'    },
             ],
           }]}
           defaultCat="buses"

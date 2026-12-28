@@ -4,6 +4,8 @@
  * into a single interface with type-specific data extensions.
  */
 
+import type { DealKind } from '@/lib/deal-type';
+
 /** The 5 supported sale listing types */
 export type SaleEntityType = 'car' | 'bus' | 'equipment' | 'part' | 'service';
 
@@ -124,7 +126,7 @@ export interface UnifiedListing {
   views: number;
   createdAt: string;
   status: string;
-  listingType: string;
+  badgeType: DealKind | 'PART' | 'SERVICE';
   /** Car-specific data (when type === 'car') */
   carData?: CarSpecificData;
   /** Bus-specific data (when type === 'bus') */

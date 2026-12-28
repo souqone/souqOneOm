@@ -1,4 +1,4 @@
-import { API_BASE } from './config';
+import { API_BASE, CLIENT_CONTRACT, CLIENT_CONTRACT_HEADER } from './config';
 
 export const authTokenKey = 'carone.auth_token';
 export const refreshTokenKey = 'carone.refresh_token';
@@ -111,6 +111,7 @@ export async function apiFetch(
 
   const buildHeaders = (token: string | null): Headers => {
     const headers = new Headers(init.headers ?? {});
+    headers.set(CLIENT_CONTRACT_HEADER, CLIENT_CONTRACT);
     if (token) headers.set('Authorization', `Bearer ${token}`);
     return headers;
   };

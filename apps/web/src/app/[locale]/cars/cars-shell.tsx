@@ -18,7 +18,7 @@ import type { UnifiedListingItem } from '@/features/listings/types/unified-item.
 
 const CAR_TYPES = [
   { label: 'سيارات للبيع',   sublabel: 'جديدة ومستعملة بأفضل الأسعار',   icon: Car,      color: '#2563eb', href: '/cars/browse' },
-  { label: 'سيارات للإيجار', sublabel: 'يومي وأسبوعي وشهري',              icon: Key,      color: '#16a34a', href: '/cars/browse?listingType=RENTAL' },
+  { label: 'سيارات للإيجار', sublabel: 'يومي وأسبوعي وشهري',              icon: Key,      color: '#16a34a', href: '/cars/browse?dealType=RENTAL' },
   { label: 'قطع الغيار',    sublabel: 'أصلية وبديلة لجميع الماركات',      icon: Settings, color: '#d97706', href: '/browse/parts' },
   { label: 'خدمات السيارات', sublabel: 'صيانة وطلاء وتجليد وأكثر',        icon: Wrench,   color: '#7c3aed', href: '/browse/services' },
 ] as const;
@@ -182,8 +182,8 @@ export function CarsShell({ saleCars, rentalCars, services, parts }: CarsShellPr
           label: 'سيارات',
           route: '/cars/browse',
           subcategories: [
-            { key: 'sale',     label: 'سيارات للبيع',   route: '/cars/browse?listingType=SALE'   },
-            { key: 'rent',     label: 'سيارات للإيجار', route: '/cars/browse?listingType=RENTAL' },
+            { key: 'sale',     label: 'سيارات للبيع',   route: '/cars/browse?dealType=SALE'     },
+            { key: 'rent',     label: 'سيارات للإيجار', route: '/cars/browse?dealType=RENTAL'   },
             { key: 'parts',    label: 'قطع الغيار',     route: '/browse/parts'                   },
             { key: 'services', label: 'خدمات السيارات', route: '/browse/services'                },
           ],
@@ -258,7 +258,7 @@ export function CarsShell({ saleCars, rentalCars, services, parts }: CarsShellPr
                 </div>
                 <p className="text-sm text-[var(--color-on-surface-variant)]">خيارات إيجار مرنة تناسب كل الاحتياجات</p>
               </div>
-              <Link href="/cars/browse?listingType=RENTAL" className="flex items-center gap-1.5 text-emerald-600 font-bold text-xs sm:text-sm hover:underline transition-colors">
+              <Link href="/cars/browse?dealType=RENTAL" className="flex items-center gap-1.5 text-emerald-600 font-bold text-xs sm:text-sm hover:underline transition-colors">
                 عرض الكل <ArrowLeft size={14} />
               </Link>
             </div>
