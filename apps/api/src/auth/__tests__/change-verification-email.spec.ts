@@ -1,6 +1,6 @@
 /**
- * The guards around changing the address of an unverified account that need a
- * failure the database or the send limit cannot be made to produce over HTTP.
+ * The races around changing the address of an unverified account: the database is made
+ * to fail the way a concurrent request would, which HTTP calls cannot produce on demand.
  */
 import { HttpException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -26,7 +26,7 @@ async function build() {
   };
   const mail = { sendVerificationEmail: jest.fn().mockResolvedValue(undefined) };
   const tokens = { signVerificationToken: jest.fn().mockResolvedValue('verification-token') };
-  const audit = { assertResendVerificationLimit: jest.fn().mockResolvedValue(undefined) };
+  const audit = { assertResendVerificationLimit: jest.fn(), assertChangeEmailAddressLimit: jest.fn() };
   const otp = { issue: jest.fn().mockResolvedValue('123456'), verify: jest.fn().mockResolvedValue('OK') };
   const moduleRef = await Test.createTestingModule({
     providers: [
@@ -42,7 +42,7 @@ async function build() {
       { provide: GeoService, useValue: {} },
     ],
   }).compile();
-  return { service: moduleRef.get(AuthService), prisma, mail, audit, otp };
+  return { service: moduleRef.get(AuthService), prisma };
 }
 
 const refusal = (attempt: Promise<unknown>) =>
@@ -53,70 +53,29 @@ const refusal = (attempt: Promise<unknown>) =>
 
 const prismaError = (code: string, target?: string[]) => Object.assign(new Error(code), { code, meta: { target } });
 
-describe('changeVerificationEmail', () => {
-  it('binds the new code to the new address and only moves a still unverified account', async () => {
-    const { service, prisma, otp, mail } = await build();
-
-    await service.changeVerificationEmail('u1', ' New@Example.com ');
-
-    expect(prisma.user.update).toHaveBeenCalledWith({
-      where: { id: 'u1', isVerified: false },
-      data: { email: 'new@example.com' },
-    });
-    expect(otp.issue).toHaveBeenCalledWith('u1', 'EMAIL_VERIFY', expect.any(Number), 'new@example.com');
-    expect(mail.sendVerificationEmail).toHaveBeenCalledWith('new@example.com', '123456');
-  });
-
-  it('refuses the address the account already has without using up the send limit', async () => {
-    const { service, audit } = await build();
-
-    const body = await refusal(service.changeVerificationEmail('u1', USER.email));
-
-    expect(body).toMatchObject({ code: 'EMAIL_UNCHANGED' });
-    expect(audit.assertResendVerificationLimit).not.toHaveBeenCalled();
-  });
-
-  it('keeps the address when the send limit is reached', async () => {
-    const { service, prisma, audit } = await build();
-    audit.assertResendVerificationLimit.mockRejectedValue(new HttpException({ code: 'RESEND_COOLDOWN' }, 429));
-
-    const body = await refusal(service.changeVerificationEmail('u1', 'new@example.com'));
-
-    expect(body).toMatchObject({ code: 'RESEND_COOLDOWN' });
-    expect(prisma.user.update).not.toHaveBeenCalled();
-  });
-
-  it('reports the address as taken when another account claims it first', async () => {
-    const { service, prisma, otp } = await build();
-    prisma.user.update.mockRejectedValue(prismaError('P2002', ['email']));
-
-    const body = await refusal(service.changeVerificationEmail('u1', 'new@example.com'));
-
-    expect(body).toMatchObject({ code: 'EMAIL_TAKEN' });
-    expect(otp.issue).not.toHaveBeenCalled();
-  });
-
-  it('reports the account as verified when it was verified meanwhile', async () => {
+describe('a database write that loses to a concurrent request', () => {
+  it.each([
+    ['another account claims the address first', prismaError('P2002', ['email']), 'EMAIL_TAKEN'],
+    ['the account is verified meanwhile', prismaError('P2025'), 'EMAIL_ALREADY_VERIFIED'],
+  ])('changing the address when %s', async (_race, failure, code) => {
     const { service, prisma } = await build();
-    prisma.user.update.mockRejectedValue(prismaError('P2025'));
+    prisma.user.update.mockRejectedValue(failure);
 
     const body = await refusal(service.changeVerificationEmail('u1', 'new@example.com'));
 
-    expect(body).toMatchObject({ code: 'EMAIL_ALREADY_VERIFIED' });
+    expect(body).toMatchObject({ code });
   });
-});
 
-describe('verifyEmail after an address change', () => {
-  it('checks the code against the current address and only verifies that address', async () => {
-    const { service, prisma, otp } = await build();
+  it('verifies only the address the code was checked against', async () => {
+    const { service, prisma } = await build();
     prisma.user.update.mockRejectedValue(prismaError('P2025'));
 
     const body = await refusal(service.verifyEmail('u1', '123456'));
 
-    expect(otp.verify).toHaveBeenCalledWith('u1', 'EMAIL_VERIFY', '123456', USER.email);
-    expect(prisma.user.update).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: 'u1', email: USER.email } }),
-    );
+    expect(prisma.user.update).toHaveBeenCalledWith({
+      where: { id: 'u1', email: USER.email },
+      data: { isVerified: true, emailVerifiedAt: expect.any(Date) },
+    });
     expect(body).toMatchObject({ code: 'OTP_EXPIRED' });
   });
 });

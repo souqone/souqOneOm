@@ -9,6 +9,7 @@ import {
   FORGOT_PASSWORD_DAILY_CAP,
   FORGOT_PASSWORD_GLOBAL_DAILY_CAP,
   RESEND_VERIFICATION_DAILY_CAP,
+  CHANGE_EMAIL_ADDRESS_DAILY_CAP,
   SIGNUP_DAILY_IP_CAP,
 } from '../auth-audit.service';
 import { OtpService } from '../otp.service';
@@ -366,6 +367,30 @@ describe('Rate Limit Fix Part 1: AuthAuditService & AuthService', () => {
 
       const res = await authService.resendVerification(userId);
       expect(res).toEqual({ message: 'تم إرسال رمز تحقق جديد', emailSent: true });
+    });
+  });
+
+  describe('change-email sends to one address', () => {
+    const address = 'stranger@example.com';
+    const sendTo = async (times: number) => {
+      for (let i = 0; i < times; i++) await auditService.assertChangeEmailAddressLimit(address);
+    };
+
+    it('refuses the send after the daily cap, whichever account asks', async () => {
+      await sendTo(CHANGE_EMAIL_ADDRESS_DAILY_CAP);
+
+      const refused = auditService.assertChangeEmailAddressLimit(address);
+
+      await expect(refused).rejects.toMatchObject({
+        status: HttpStatus.TOO_MANY_REQUESTS,
+        response: { code: 'EMAIL_SEND_LIMIT_EXCEEDED' },
+      });
+    });
+
+    it('allows the send when Redis fails', async () => {
+      fakeRedis.incr.mockRejectedValueOnce(new Error('Redis connection down'));
+
+      await expect(auditService.assertChangeEmailAddressLimit(address)).resolves.toBeUndefined();
     });
   });
 

@@ -35,6 +35,8 @@ import {
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
 const GOOGLE_IOS_CLIENT_ID = process.env.GOOGLE_IOS_CLIENT_ID || '';
 
+const ALREADY_VERIFIED_MESSAGE = 'البريد موثق بالفعل. يرجى تسجيل الدخول.';
+
 type OtpFailure = Exclude<OtpVerifyResult, 'OK'>;
 
 const OTP_FAILURE_CODES: Record<OtpFailure, { fieldCode: FieldErrorCode; errorCode: string }> = {
@@ -64,11 +66,16 @@ function loginRefused(code: string, message: string): UnauthorizedException {
   return new UnauthorizedException({ statusCode: 401, code, message });
 }
 
+/** One answer for an unknown address and a wrong password, so neither reveals the other. */
+function invalidCredentials(): UnauthorizedException {
+  return loginRefused('INVALID_CREDENTIALS', 'بيانات الدخول غير صحيحة');
+}
+
 function rejectVerifiedEmail(): never {
   throw new BadRequestException({
     statusCode: 400,
     code: 'EMAIL_ALREADY_VERIFIED',
-    message: 'البريد موثق بالفعل. يرجى تسجيل الدخول.',
+    message: ALREADY_VERIFIED_MESSAGE,
   });
 }
 
@@ -123,7 +130,6 @@ export class AuthService {
     }
   }
 
-  /** Issues a code for this address, sends it, and returns what the client needs to verify it. */
   private async startEmailVerification(userId: string, email: string): Promise<VerificationChallenge> {
     const emailSent = await this.sendVerificationCode(userId, email);
     const verificationToken = await this.tokens.signVerificationToken(userId);
@@ -257,7 +263,7 @@ export class AuthService {
     if (!user) {
       await this.audit.recordFailedAttempt(email);
       await this.audit.logAudit({ email, success: false, reason: 'USER_NOT_FOUND', ip, userAgent });
-      throw loginRefused('INVALID_CREDENTIALS', 'بيانات الدخول غير صحيحة');
+      throw invalidCredentials();
     }
 
     if (!user.passwordHash) {
@@ -276,7 +282,7 @@ export class AuthService {
     if (!ok) {
       await this.audit.recordFailedAttempt(email);
       await this.audit.logAudit({ email, userId: user.id, success: false, reason: 'WRONG_PASSWORD', ip, userAgent });
-      throw loginRefused('INVALID_CREDENTIALS', 'بيانات الدخول غير صحيحة');
+      throw invalidCredentials();
     }
 
     try {
@@ -868,7 +874,7 @@ export class AuthService {
 
     if (user.isVerified) {
       return {
-        message: 'البريد موثق بالفعل. يرجى تسجيل الدخول.',
+        message: ALREADY_VERIFIED_MESSAGE,
         alreadyVerified: true,
       };
     }
@@ -879,17 +885,7 @@ export class AuthService {
 
     await this.accountStatusService.assertCanAuthenticate(user);
 
-    // The address is part of the condition: a change made while the code was being
-    // checked must not leave the new address verified.
-    const updated = await this.prisma.user
-      .update({
-        where: { id: userId, email: address },
-        data: { isVerified: true, emailVerifiedAt: new Date() },
-      })
-      .catch((err: unknown) => {
-        if (!isPrismaRecordNotFoundError(err)) throw err;
-        return rejectOtp('MISSING_OR_EXPIRED', VERIFY_EMAIL_FAILURES);
-      });
+    const updated = await this.markEmailVerified(userId, address);
 
     if (!user.isVerified && updated.email) {
       this.mailService
@@ -925,14 +921,23 @@ export class AuthService {
     await this.accountStatusService.assertCanAuthenticate(user);
 
     const email = normalizeEmail(newEmail);
-    if (email === user.email) {
+    await this.assertAddressIsNew(email, user.email);
+    await this.audit.assertResendVerificationLimit(userId);
+    await this.audit.assertChangeEmailAddressLimit(email);
+    await this.moveUnverifiedAccount(userId, email);
+    return this.startEmailVerification(userId, email);
+  }
+
+  /** Runs before the send limits, so a refused address does not use up the minute's wait. */
+  private async assertAddressIsNew(email: string, current: string | null): Promise<void> {
+    if (email === current) {
       throwFieldValidationError('email', 'INVALID_CHOICE', 'هذا هو بريدك الحالي. اكتب بريداً مختلفاً.', 'EMAIL_UNCHANGED');
     }
-    // Checked before the send limit, so a taken address does not use up the minute's wait.
     const owner = await this.prisma.user.findUnique({ where: { email }, select: { id: true } });
     if (owner) rejectTakenEmail();
-    await this.audit.assertResendVerificationLimit(userId);
+  }
 
+  private async moveUnverifiedAccount(userId: string, email: string): Promise<void> {
     try {
       await this.prisma.user.update({ where: { id: userId, isVerified: false }, data: { email } });
     } catch (err) {
@@ -940,8 +945,22 @@ export class AuthService {
       if (isPrismaRecordNotFoundError(err)) rejectVerifiedEmail();
       throw err;
     }
+  }
 
-    return this.startEmailVerification(userId, email);
+  /**
+   * The address is part of the condition: a change made while the code was being
+   * checked must not leave the new address verified.
+   */
+  private async markEmailVerified(userId: string, address: string | undefined): Promise<User> {
+    try {
+      return await this.prisma.user.update({
+        where: { id: userId, email: address },
+        data: { isVerified: true, emailVerifiedAt: new Date() },
+      });
+    } catch (err) {
+      if (isPrismaRecordNotFoundError(err)) rejectOtp('MISSING_OR_EXPIRED', VERIFY_EMAIL_FAILURES);
+      throw err;
+    }
   }
 
   async forgotPassword(email: string, ip?: string) {

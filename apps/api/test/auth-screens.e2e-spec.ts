@@ -14,6 +14,8 @@ beforeAll(async () => {
 });
 afterAll(async () => { await closeTestApp(); });
 
+const freshAddress = () => `new_${uniqueId()}@test.com`;
+
 const post = (path: string, body: object, token?: string) => {
   const call = request(getApp().getHttpServer()).post(`/api/auth/${path}`);
   if (token) call.set('Authorization', `Bearer ${token}`);
@@ -34,42 +36,39 @@ function codeSentTo(email: string): string {
 }
 
 describe('signup location', () => {
-  it('keeps the chosen governorate and wilaya on the account', async () => {
-    const { email } = await signUp({ ...LOCATION });
+  it.each([
+    ['both chosen', { ...LOCATION }, { ...LOCATION }],
+    // The app sends wilayaId 0 when the user picks a governorate and stops there
+    ['a governorate alone', { governorateId: LOCATION.governorateId, wilayaId: 0 }, { governorateId: null, wilayaId: null }],
+  ])('keeps the pair on the account: %s', async (_case, sent, kept) => {
+    const { email } = await signUp(sent);
 
     const user = await getPrisma().user.findUniqueOrThrow({ where: { email } });
 
-    expect(user.governorateId).toBe(LOCATION.governorateId);
-    expect(user.wilayaId).toBe(LOCATION.wilayaId);
+    expect({ governorateId: user.governorateId, wilayaId: user.wilayaId }).toEqual(kept);
   });
 
-  it('accepts a governorate without a wilaya, as the app sends it, and keeps neither id', async () => {
-    const { email } = await signUp({ governorateId: LOCATION.governorateId, wilayaId: 0 });
+  it('creates no account for a wilaya outside the governorate', async () => {
+    const email = freshAddress();
 
-    const user = await getPrisma().user.findUniqueOrThrow({ where: { email } });
+    await post('signup', {
+      email, username: `u_${uniqueId()}`, password: PASSWORD,
+      governorateId: LOCATION.governorateId, wilayaId: 999_999,
+    }).expect(400);
 
-    expect(user.governorateId).toBeNull();
-    expect(user.wilayaId).toBeNull();
+    await expect(getPrisma().user.findUnique({ where: { email } })).resolves.toBeNull();
   });
 });
 
 describe('refusals name the field and carry a stable code', () => {
-  it('names the username when it is taken', async () => {
-    const { username } = await signUp();
+  it.each(['username', 'email'] as const)('names the %s when it is taken', async (field) => {
+    const existing = await signUp();
+    const account = { email: freshAddress(), username: `u_${uniqueId()}`, password: PASSWORD };
 
-    const res = await post('signup', { email: `other_${uniqueId()}@test.com`, username, password: PASSWORD }).expect(400);
+    const res = await post('signup', { ...account, [field]: existing[field] }).expect(400);
 
-    expect(res.body.code).toBe('USERNAME_TAKEN');
-    expect(res.body.fieldErrors).toEqual([{ field: 'username', code: 'TAKEN' }]);
-  });
-
-  it('names the email when it is taken', async () => {
-    const { email } = await signUp();
-
-    const res = await post('signup', { email, username: `other_${uniqueId()}`, password: PASSWORD }).expect(400);
-
-    expect(res.body.code).toBe('EMAIL_TAKEN');
-    expect(res.body.fieldErrors).toEqual([{ field: 'email', code: 'TAKEN' }]);
+    expect(res.body.code).toBe(`${field.toUpperCase()}_TAKEN`);
+    expect(res.body.fieldErrors).toEqual([{ field, code: 'TAKEN' }]);
   });
 
   it('names each field the request validation rejects', async () => {
@@ -81,14 +80,6 @@ describe('refusals name the field and carry a stable code', () => {
         { field: 'password', code: 'TOO_SHORT' },
       ]),
     );
-  });
-
-  it('gives a wrong password its own login code', async () => {
-    const { email } = await signUp();
-
-    const res = await post('login', { email, password: 'WrongPass1' }).expect(401);
-
-    expect(res.body.code).toBe('INVALID_CREDENTIALS');
   });
 
   it('names the code field when the verification code is wrong', async () => {
@@ -103,8 +94,6 @@ describe('refusals name the field and carry a stable code', () => {
 });
 
 describe('changing the address of an unverified account', () => {
-  const freshAddress = () => `new_${uniqueId()}@test.com`;
-
   it('moves the account to the new address and verifies it with the code sent there', async () => {
     const { token, username } = await signUp();
     const email = freshAddress();
@@ -132,6 +121,35 @@ describe('changing the address of an unverified account', () => {
     const res = await post('change-email', { email: freshAddress() }, token).expect(400);
 
     expect(res.body.code).toBe('EMAIL_ALREADY_VERIFIED');
+  });
+
+  it('leaves the send wait unused when the current address is sent again', async () => {
+    const { email, token } = await signUp();
+
+    const same = await post('change-email', { email }, token).expect(400);
+
+    expect(same.body.code).toBe('EMAIL_UNCHANGED');
+    await post('change-email', { email: freshAddress() }, token).expect(200);
+  });
+
+  it('makes a second change wait, and keeps the address', async () => {
+    const { token } = await signUp();
+    const first = freshAddress();
+    await post('change-email', { email: first }, token).expect(200);
+
+    const res = await post('change-email', { email: freshAddress() }, token).expect(429);
+
+    expect(res.body.code).toBe('RESEND_COOLDOWN');
+    await expect(getPrisma().user.findUnique({ where: { email: first } })).resolves.not.toBeNull();
+  });
+
+  it('rejects a code once the account has moved off the address it was sent to', async () => {
+    const { email, token } = await signUp();
+    await getPrisma().user.update({ where: { email }, data: { email: freshAddress() } });
+
+    const res = await post('verify-email', { code: codeSentTo(email) }, token).expect(400);
+
+    expect(res.body.code).toBe('OTP_INVALID');
   });
 
   it('is closed to a caller without a verification token', async () => {

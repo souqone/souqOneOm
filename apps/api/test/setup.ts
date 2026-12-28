@@ -108,6 +108,9 @@ class MockRedisService {
     if (ttl) this.ttls.set(key, ttl);
     return true;
   }
+  async trySetNX(key: string, value: string, ttl: number): Promise<'acquired' | 'exists'> {
+    return (await this.setNX(key, value, ttl)) ? 'acquired' : 'exists';
+  }
   async getOnlineUserIds(_userIds: string[]): Promise<Set<string>> { return new Set(); }
 }
 

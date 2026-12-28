@@ -10,6 +10,7 @@ export const FORGOT_PASSWORD_GLOBAL_DAILY_CAP = 20;
 export const FORGOT_PASSWORD_COOLDOWN_SECONDS = 120; // 2 minutes
 export const RESEND_VERIFICATION_DAILY_CAP = 10;
 export const RESEND_VERIFICATION_COOLDOWN_SECONDS = 60; // 60 seconds
+export const CHANGE_EMAIL_ADDRESS_DAILY_CAP = 5;
 export const DAY_SECONDS = 24 * 60 * 60; // 86400 seconds
 
 export function hashEmailForRedis(email: string): string {
@@ -155,6 +156,30 @@ export class AuthAuditService {
     } catch (err) {
       this.logger.warn(`Redis forgot-password limit check failed (fail-open): ${(err as Error).message}`);
       return true;
+    }
+  }
+
+  /**
+   * Caps how often any account can be moved to one address in a day, so changing the address
+   * cannot be used to fill a stranger's inbox with codes. Fail-open on Redis errors.
+   */
+  async assertChangeEmailAddressLimit(email: string): Promise<void> {
+    let count: number;
+    try {
+      count = await this.redis.incr(`auth:change-email:address:${hashEmailForRedis(email)}`, DAY_SECONDS);
+    } catch (err) {
+      this.logger.warn(`Redis change-email limit check failed (fail-open): ${(err as Error).message}`);
+      return;
+    }
+    if (count > CHANGE_EMAIL_ADDRESS_DAILY_CAP) {
+      throw new HttpException(
+        {
+          statusCode: 429,
+          code: 'EMAIL_SEND_LIMIT_EXCEEDED',
+          message: 'تم إرسال رموز كثيرة إلى هذا البريد اليوم. يرجى المحاولة غداً.',
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
     }
   }
 

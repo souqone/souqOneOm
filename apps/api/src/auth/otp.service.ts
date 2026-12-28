@@ -7,15 +7,23 @@ import { MAX_VERIFY_ATTEMPTS } from './auth.constants';
 
 export type OtpVerifyResult = 'OK' | 'INVALID' | 'TOO_MANY_ATTEMPTS' | 'MISSING_OR_EXPIRED';
 
+type HashedChallenge = {
+  purpose: OtpPurpose;
+  /** The user id, or the phone number for a phone challenge. */
+  subject: string;
+  challengeId: string;
+  /**
+   * Ties a code to something that may change after it is sent (the email address it went
+   * to): a code issued with a binding only verifies with the same one.
+   */
+  binding?: string;
+};
+
 @Injectable()
 export class OtpService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /**
-   * `binding` ties a code to something that may change after it is sent (the email
-   * address it went to). A code issued with a binding only verifies with the same one.
-   */
-  private hashCode(purpose: OtpPurpose, subject: string, challengeId: string, code: string, binding?: string): string {
+  private hashCode({ purpose, subject, challengeId, binding }: HashedChallenge, code: string): string {
     const parts = [purpose, subject, challengeId, code, ...(binding ? [binding] : [])];
     return crypto.createHmac('sha256', getAuthPepper()).update(parts.join(':')).digest('hex');
   }
@@ -28,7 +36,7 @@ export class OtpService {
   async issue(userId: string, purpose: OtpPurpose, ttlSeconds: number, binding?: string): Promise<string> {
     const code = crypto.randomInt(100000, 1000000).toString();
     const challengeId = crypto.randomUUID();
-    const codeHash = this.hashCode(purpose, userId, challengeId, code, binding);
+    const codeHash = this.hashCode({ purpose, subject: userId, challengeId, binding }, code);
 
     const now = new Date();
     const expiresAt = new Date(now.getTime() + ttlSeconds * 1000);
@@ -110,7 +118,7 @@ export class OtpService {
     const currentAttempts = challenge.attempts + 1;
 
     // Timing-safe HMAC hash comparison
-    const expectedHash = this.hashCode(purpose, userId, challenge.id, code, binding);
+    const expectedHash = this.hashCode({ purpose, subject: userId, challengeId: challenge.id, binding }, code);
 
     const bufActual = Buffer.from(challenge.codeHash, 'hex');
     const bufExpected = Buffer.from(expectedHash, 'hex');
@@ -180,7 +188,7 @@ export class OtpService {
   ): Promise<string> {
     const code = crypto.randomInt(100000, 1000000).toString();
     const challengeId = crypto.randomUUID();
-    const codeHash = this.hashCode(purpose, phoneE164, challengeId, code);
+    const codeHash = this.hashCode({ purpose, subject: phoneE164, challengeId }, code);
 
     const now = new Date();
     const expiresAt = new Date(now.getTime() + ttlSeconds * 1000);
@@ -281,7 +289,7 @@ export class OtpService {
     const currentAttempts = challenge.attempts + 1;
 
     // Timing-safe HMAC hash comparison
-    const expectedHash = this.hashCode(purpose, phoneE164, challenge.id, code);
+    const expectedHash = this.hashCode({ purpose, subject: phoneE164, challengeId: challenge.id }, code);
 
     const bufActual = Buffer.from(challenge.codeHash, 'hex');
     const bufExpected = Buffer.from(expectedHash, 'hex');
