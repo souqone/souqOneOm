@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { UseQueryResult, UseMutationResult } from '@tanstack/react-query';
 import { apiRequest } from '../auth';
+import type { DealType } from '../deal-type';
 
 export interface ListingItem {
   id: string;
@@ -27,7 +28,7 @@ export interface ListingItem {
   driveType: string | null;
   description: string;
   isPriceNegotiable: boolean;
-  listingType?: 'SALE' | 'RENTAL' | 'WANTED';
+  dealType: DealType;
   dailyPrice?: string | null;
   monthlyPrice?: string | null;
   withDriver?: boolean;

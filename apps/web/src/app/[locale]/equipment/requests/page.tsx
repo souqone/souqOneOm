@@ -140,7 +140,7 @@ export default function EquipmentWantedPage() {
   const [showFilters, setShowFilters] = useState(false);
   const [page, setPage] = useState(1);
 
-  const params: Record<string, string> = { page: String(page), limit: '12', listingType: 'EQUIPMENT_WANTED' };
+  const params: Record<string, string> = { page: String(page), limit: '12', dealType: 'WANTED' };
   if (search.trim()) params.q = search.trim();
   if (equipmentType) params.equipmentType = equipmentType;
   if (governorate) params.governorate = governorate;

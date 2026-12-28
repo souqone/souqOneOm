@@ -14,6 +14,12 @@ import { Step1Specs } from './Step1Specs';
 import { Step2Pricing } from './Step2Pricing';
 import { Step3Location } from './Step3Location';
 import { DEFAULT_EQUIPMENT_FORM, type EquipmentFormData } from './types';
+import type { DealType } from '@/lib/deal-type';
+
+/** The form's ad type values, by the `dealType` the API returns. */
+const FORM_LISTING_TYPE: Record<DealType, string> = {
+  SALE: 'EQUIPMENT_SALE', RENTAL: 'EQUIPMENT_RENT', WANTED: 'EQUIPMENT_WANTED',
+};
 
 export interface EquipmentFormProps {
   mode: 'add' | 'edit';
@@ -47,7 +53,7 @@ export function EquipmentFormShell({ mode, id }: EquipmentFormProps) {
     hydratedRef.current = true;
     setForm({
       ...DEFAULT_EQUIPMENT_FORM,
-      listingType:       equip.listingType ?? '',
+      listingType:       FORM_LISTING_TYPE[equip.dealType],
       equipmentType:     equip.equipmentType ?? '',
       title:             equip.title ?? '',
       description:       equip.description ?? '',

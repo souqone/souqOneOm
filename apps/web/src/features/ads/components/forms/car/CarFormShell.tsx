@@ -62,7 +62,7 @@ function mapCarToForm(car: Record<string, any>): Partial<ListingFormData> {
     latitude:           car.latitude ?? null,
     longitude:          car.longitude ?? null,
     isPriceNegotiable:  car.isPriceNegotiable ?? false,
-    listingType:        (car.listingType as 'SALE' | 'RENTAL' | 'WANTED') ?? 'SALE',
+    listingType:        (car.dealType as 'SALE' | 'RENTAL' | 'WANTED') ?? 'SALE',
     dailyPrice:         car.dailyPrice != null ? String(car.dailyPrice) : '',
     monthlyPrice:       car.monthlyPrice != null ? String(car.monthlyPrice) : '',
     withDriver:         car.withDriver ?? false,
