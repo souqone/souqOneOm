@@ -8,8 +8,6 @@ export interface HomeViewer {
   subject: FeedSubject | null;
   /** Sellers whose listings never reach this viewer's home: the ones they blocked, and themselves. */
   hiddenSellers: ReadonlySet<string>;
-  /** The app speaks the old home contract (see legacy-home-feed.ts). */
-  legacy: boolean;
 }
 
 export function withoutHiddenSellers<T extends { sellerId: string }>(listings: readonly T[], viewer: HomeViewer): T[] {

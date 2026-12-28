@@ -27,14 +27,6 @@ async function allPages(home: ReadPage, over: Partial<HomeFeedRequest>): Promise
 const listIds = (pages: readonly HomeFeedResponse[]) => pages.flatMap((page) => idsOf(page.items));
 
 describe('HomeFeedService', () => {
-  const env = process.env;
-  beforeEach(() => {
-    process.env = { ...env, HOME_FEED_V2_ENABLED: 'true' };
-  });
-  afterAll(() => {
-    process.env = env;
-  });
-
   it('serves the first page from a new session with contract keys and a session cursor', async () => {
     const { home, store } = homeWorld(cars(40));
     const page = await home({ query: { section: 'cars', limit: 10 } });
@@ -141,13 +133,11 @@ describe('HomeFeedService', () => {
     expect(idsOf(page.items).filter((id) => [...nearbyServices, ...quickPicks].includes(id))).toEqual([]);
   });
 
-  it('keeps operators out of the "all" list, and in it for the old contract', async () => {
-    const { home, legacyHome } = homeWorld(homeAds());
+  it('keeps operators out of the "all" list, and in their own tab', async () => {
+    const { home } = homeWorld(homeAds());
     const isOperator = (id: string) => id.startsWith('operators-');
     expect(listIds(await allPages(home, {})).filter(isOperator)).toEqual([]);
     expect(idsOf(await home({ query: { section: 'operators' } }).then((page) => page.items))).toHaveLength(3);
-    const old = await legacyHome();
-    expect(old.items.flatMap((item) => (item.kind === 'card' ? [item.id] : [])).filter(isOperator)).toHaveLength(3);
   });
 
   it('gives a favourite section a pool of its own, but not operators', async () => {
@@ -216,13 +206,9 @@ describe('HomeFeedService', () => {
       expect((await home()).modules?.operatorsOnline).toBe(1);
     });
 
-    it('leaves them out of one section, and out of the home of an app on the old contract', async () => {
-      const { home, legacyHome } = withOwnAds();
+    it('leaves them out of one section', async () => {
+      const { home } = withOwnAds();
       expect(idsOf((await home({ userId: OWNER, query: { section: 'operators' } })).items)).toEqual(['operators-2', 'operators-3']);
-      const oldHomeOf = async (userId: string) => JSON.stringify((await legacyHome({ userId })).items);
-      const theirId = /"id":"[a-z]+-1"/;
-      expect(await oldHomeOf('viewer-1')).toMatch(theirId);
-      expect(await oldHomeOf(OWNER)).not.toMatch(theirId);
     });
 
     it('leaves them out of a session made before the rule', async () => {

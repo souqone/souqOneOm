@@ -27,7 +27,3 @@ export function withCloudinaryTransform(url: unknown, transformation: string): u
 
 /** Seller avatar on a card: 96 px wide. */
 export const AVATAR_TRANSFORMATION = 'w_96,f_auto,q_auto';
-/** Small card and strip image (applied when the page is built, by card size). */
-export const CARD_SMALL_TRANSFORMATION = 'w_400,f_auto,q_auto';
-/** Large card image. */
-export const CARD_LARGE_TRANSFORMATION = 'w_800,f_auto,q_auto';

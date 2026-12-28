@@ -2,7 +2,6 @@ import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { closeTestApp, createTestApp, getPrisma } from '../setup';
 import { ENTITY_TYPES } from '../../src/common/constants/entity-types.constants';
-import { CLIENT_CONTRACT_HEADER } from '../../src/common/config/client-contract.config';
 import { CANDIDATE_CACHE_PREFIX } from '../../src/home-feed/api/feed-candidates.repository';
 import type { HomeFeedResponse } from '../../src/home-feed/api/home-feed.contract';
 import { RedisService } from '../../src/redis/redis.service';
@@ -204,13 +203,7 @@ describe('Chain Test — Operators (Real Meilisearch + Contract Gate)', () => {
 
     await app.get(RedisService).delPattern(`${CANDIDATE_CACHE_PREFIX}:*`);
     await assertInHomeFeed(app, available.id);
-    const feed = await request(app.getHttpServer()).get('/api/home/feed').expect(200);
-    expect(JSON.stringify(feed.body)).not.toContain(unavailable.id);
-
-    const home = await request(app.getHttpServer())
-      .get('/api/home/feed')
-      .set(CLIENT_CONTRACT_HEADER, '4')
-      .expect(200);
+    const home = await request(app.getHttpServer()).get('/api/home/feed').expect(200);
     const { modules, items }: HomeFeedResponse = home.body;
     const shown = modules?.operators.find((operator) => operator.id === available.id);
     expect(shown?.card).toMatchObject({ isOnline: false, averageRating: null, reviewCount: 0 });

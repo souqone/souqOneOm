@@ -58,22 +58,17 @@ export class FeedCardsService {
       entityType: CONTRACT_ENTITY_TYPE[c.ref.entityType],
       id: c.ref.entityId,
       card: {
-        ...this.listingFields(c, viewer),
-        ...(isOperator(c) ? this.liveFields(live.get(c.sellerId) ?? OPERATOR_NOT_LIVE, viewer) : {}),
+        ...this.listingFields(c),
+        ...(isOperator(c) ? (live.get(c.sellerId) ?? OPERATOR_NOT_LIVE) : {}),
         isOwn: viewer.userId === c.sellerId,
         isFavorite: favorites.has(refKey(c.ref)),
       },
     }));
   }
 
-  private listingFields({ card }: VisibleCard, viewer: HomeViewer): Record<string, unknown> {
-    if (viewer.legacy) return card;
+  private listingFields({ card }: VisibleCard): Record<string, unknown> {
     const shown = { ...card };
     for (const field of EXACT_PLACE_FIELDS) delete shown[field];
     return shown;
-  }
-
-  private liveFields(live: OperatorLive, viewer: HomeViewer): Partial<OperatorLive> {
-    return viewer.legacy ? { isOnline: live.isOnline } : live;
   }
 }

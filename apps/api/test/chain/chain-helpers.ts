@@ -8,7 +8,7 @@ import { MEILI_CLIENT } from '../../src/search/meili.provider';
 import { OutboxRelayService } from '../../src/search/outbox-relay.service';
 import { SEARCH_SYNC_QUEUE } from '../../src/search/search.constants';
 import { FEED_PROJECTION_QUEUE } from '../../src/home-feed/home-feed.constants';
-import type { LegacyHomeFeedResponse } from '../../src/home-feed/api/legacy-home-feed';
+import type { HomeFeedResponse } from '../../src/home-feed/api/home-feed.contract';
 import {
   CLIENT_CONTRACT_UPGRADE_MESSAGE,
   DEFAULT_MIN_CLIENT_CONTRACT,
@@ -188,22 +188,16 @@ export async function relayOutboxAndWaitForSync(
   await waitForMeiliTasks(meili);
 }
 
-export async function assertInHomeFeed(
-  app: INestApplication,
-  entityId: string,
-): Promise<void> {
-  const feed = await request(app.getHttpServer())
-    .get('/api/home/feed')
-    .expect(200);
+/** The ids on the first page of the home: the list and every block above it. */
+export async function homeFeedIds(app: INestApplication): Promise<string[]> {
+  const response = await request(app.getHttpServer()).get('/api/home/feed').expect(200);
+  const { items, modules }: HomeFeedResponse = response.body;
+  const blocks = modules ? [modules.nearbyServices, modules.quickPicks, modules.operators] : [];
+  return [items, ...blocks].flat().map((card) => card.id);
+}
 
-  const body = feed.body as LegacyHomeFeedResponse;
-  expect(Array.isArray(body.items)).toBe(true);
-  const found = body.items.some((entry) =>
-    entry.kind === 'card'
-      ? entry.id === entityId
-      : entry.strip.items.some((stripItem) => stripItem.id === entityId),
-  );
-  expect(found).toBe(true);
+export async function assertInHomeFeed(app: INestApplication, entityId: string): Promise<void> {
+  expect(await homeFeedIds(app)).toContain(entityId);
 }
 
 interface FavoriteListItem {

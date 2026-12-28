@@ -37,7 +37,6 @@ const GUEST: HomeViewer = {
   session: { kind: 'anonymous' },
   subject: null,
   hiddenSellers: new Set(),
-  legacy: false,
 };
 const KM_PER_DEGREE_OF_LATITUDE = 111.195;
 

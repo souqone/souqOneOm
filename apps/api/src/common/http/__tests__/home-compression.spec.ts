@@ -12,9 +12,9 @@ class FakeHomeController {
     return BIG;
   }
 
-  @Get('config')
-  config() {
-    return { enabled: true };
+  @Get('new-count')
+  newCount() {
+    return { count: 0 };
   }
 }
 
@@ -58,9 +58,9 @@ describe('homeCompression', () => {
   });
 
   it('does not gzip a home response under the size threshold', async () => {
-    const res = await request(app.getHttpServer()).get('/api/v1/home/feed/config').set('Accept-Encoding', 'gzip');
+    const res = await request(app.getHttpServer()).get('/api/v1/home/feed/new-count').set('Accept-Encoding', 'gzip');
     expect(res.headers['content-encoding']).toBeUndefined();
-    expect(res.body).toEqual({ enabled: true });
+    expect(res.body).toEqual({ count: 0 });
   });
 
   it('does not touch other routes', async () => {

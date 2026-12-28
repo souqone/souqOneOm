@@ -31,8 +31,7 @@ import { FeedStatsBuffer } from './events/feed-stats.buffer';
  * listing tables, re-scores it every 15 minutes and works out seller reply
  * stats nightly, checks it against the listing tables daily and deletes old
  * stats and searches. Exports the queue so the outbox relay can enqueue to it.
- * Phase 2 adds GET /home/feed and its Redis page sessions, off behind
- * HOME_FEED_V2_ENABLED and HOME_FEED_V2_ALLOWLIST for apps before client contract 4.
+ * Phase 2 adds GET /home/feed and its Redis page sessions.
  * Phase 3 adds POST /events and the daily stats it and the favourite and
  * chat services feed (HOME_FEED_EVENTS_DISABLED turns recording off).
  */
