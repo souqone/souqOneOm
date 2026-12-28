@@ -887,7 +887,8 @@ export class AuthService {
       };
     }
 
-    const verifyResult = await this.otp.verify(userId, OtpPurpose.EMAIL_VERIFY, code, user.email ?? undefined);
+    const address = user.email ?? undefined;
+    const verifyResult = await this.otp.verify(userId, OtpPurpose.EMAIL_VERIFY, code, address);
     if (verifyResult !== 'OK') rejectOtp(verifyResult, VERIFY_EMAIL_FAILURES);
 
     await this.accountStatusService.assertCanAuthenticate(user);
@@ -896,7 +897,7 @@ export class AuthService {
     // checked must not leave the new address verified.
     const updated = await this.prisma.user
       .update({
-        where: { id: userId, email: user.email },
+        where: { id: userId, email: address },
         data: { isVerified: true, emailVerifiedAt: new Date() },
       })
       .catch((err: unknown) => {
