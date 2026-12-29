@@ -144,9 +144,8 @@ describe('Slug cache invalidation', () => {
     expect(redis.del).toHaveBeenCalledWith('busListing:detail:bus-1');
   });
 
-  it('update also drops cached similar lists and list pages', async () => {
+  it('update also drops cached list pages', async () => {
     await service.update('bus-1', 'owner-1', { version: 3, title: 'x' });
-    expect(redis.delPattern).toHaveBeenCalledWith('busListing:similar:*');
     expect(redis.delPattern).toHaveBeenCalledWith('busListing:list:*');
   });
 });

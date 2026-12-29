@@ -139,6 +139,9 @@ describe('FeedRetentionService', () => {
       userSearchEvent: { deleteMany: jest.fn().mockResolvedValue({ count: 3 }) },
       userInterest: { deleteMany: jest.fn().mockResolvedValue({ count: 5 }) },
       feedPersonalizationSetting: { deleteMany: jest.fn().mockResolvedValue({ count: 2 }) },
+      similarServing: { deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      similarEvent: { deleteMany: jest.fn().mockResolvedValue({ count: 4 }) },
+      listingViewLog: { deleteMany: jest.fn().mockResolvedValue({ count: 6 }) },
     };
     const service = new FeedRetentionService(
       prisma as unknown as PrismaService,
@@ -150,6 +153,7 @@ describe('FeedRetentionService', () => {
       searchEventsDeleted: 3,
       interestsDeleted: 5,
       deviceSettingsDeleted: 2,
+      similarLogDeleted: 11,
     });
 
     expect(DAILY_STATS_RETENTION_DAYS).toBe(180);
@@ -164,6 +168,11 @@ describe('FeedRetentionService', () => {
     expect(prisma.userInterest.deleteMany).toHaveBeenCalledWith({
       where: { updatedAt: { lt: new Date('2026-06-15T01:00:00Z') } },
     });
+    expect(prisma.similarServing.deleteMany).toHaveBeenCalledWith({
+      where: { createdAt: { lt: new Date('2026-06-15T01:00:00Z') } },
+    });
+    expect(prisma.similarEvent.deleteMany).toHaveBeenCalledWith({ where: { at: { lt: new Date('2026-06-15T01:00:00Z') } } });
+    expect(prisma.listingViewLog.deleteMany).toHaveBeenCalledWith({ where: { day: { lt: new Date('2026-06-15T00:00:00Z') } } });
     // Only device rows that hold the default; an "off" choice is kept.
     expect(prisma.feedPersonalizationSetting.deleteMany).toHaveBeenCalledWith({
       where: {
@@ -185,6 +194,7 @@ describe('FeedRetentionService', () => {
       searchEventsDeleted: 0,
       interestsDeleted: 0,
       deviceSettingsDeleted: 0,
+      similarLogDeleted: 0,
     });
     await service.runNightly();
     expect(purge).toHaveBeenCalled();

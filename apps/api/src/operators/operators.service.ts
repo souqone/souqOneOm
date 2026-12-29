@@ -41,7 +41,6 @@ import { UserBlocksService } from '../moderation/user-blocks.service';
 import { ContentFilterService } from '../moderation/content-filter.service';
 import { SearchService } from '../search/search.service';
 import { operatorsTextWhere, sectionTextWhere } from '../search/search-text';
-import { executeSimilarListingsQuery } from '../common/utils/similar-listings.util';
 
 const SORTS_AN_OPERATOR_MAY_LACK: ReadonlySet<QueryOperatorListingsDto['sortBy']> = new Set([
   'dailyRate',
@@ -223,42 +222,6 @@ export class OperatorsService {
       this.prisma.operatorListing.count({ where }),
     ]);
     return { items: await this.asCards(items), meta: { total, page, limit, totalPages: Math.ceil(total / limit) } };
-  }
-
-  /** Active operators of the same kind: the same equipment, place and availability come first. */
-  async findSimilar(id: string, limit?: number, viewer?: VisibilityViewer | string | null) {
-    const items = await executeSimilarListingsQuery({
-      model: 'operatorListing',
-      delegate: this.prisma.operatorListing,
-      id,
-      limit,
-      viewer,
-      notFoundMessage: 'إعلان المشغل غير موجود',
-      userBlocks: this.userBlocks,
-      softDeletes: false,
-      originalSelect: {
-        id: true, status: true, userId: true, hiddenByOwnerStatus: true, hiddenByModeration: true,
-        operatorType: true, equipmentTypes: true, governorateId: true, dailyRate: true,
-      },
-      buildSearch: (original) => ({
-        baseWhere: {
-          status: 'ACTIVE',
-          hiddenByOwnerStatus: false,
-          hiddenByModeration: false,
-          operatorType: original.operatorType,
-        },
-        narrowWhere: {
-          isAvailableForWork: true,
-          ...(original.governorateId && { governorateId: original.governorateId }),
-          ...(original.equipmentTypes.length > 0 && { equipmentTypes: { hasSome: original.equipmentTypes } }),
-        },
-        broaderWhere: {},
-        referencePrice: original.dailyRate,
-        priceOf: (row) => row.dailyRate,
-        query: { include: { user: { select: USER_SELECT }, governorateRef: true, wilayaRef: true } },
-      }),
-    });
-    return this.asCards(items);
   }
 
   /** The rows of a list: no moderation notes, with what changes without the listing changing. */

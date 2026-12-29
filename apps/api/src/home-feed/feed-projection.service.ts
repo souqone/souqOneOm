@@ -24,6 +24,8 @@ type FindUniqueDelegate = {
 
 export type ProjectionResult = 'upserted-visible' | 'upserted-hidden' | 'removed';
 
+const text = (v: unknown): string | null => (typeof v === 'string' ? v : null);
+
 const finite = (v: unknown): number | null =>
   typeof v === 'number' && Number.isFinite(v) ? v : null;
 
@@ -95,6 +97,7 @@ export class FeedProjectionService {
       section: config.section,
       subKey: config.subKey(row),
       modelKey: config.modelKey(row),
+      dealType: text(row.dealType),
       governorateId: (row.governorateId as number | null) ?? null,
       wilayaId: (row.wilayaId as number | null) ?? null,
       latitude: finite(row.latitude),

@@ -1,4 +1,5 @@
 import request from 'supertest';
+import { FeedProjectionService } from '../src/home-feed/feed-projection.service';
 import { closeTestApp, createTestApp, getApp, getPrisma, registerUser } from './setup';
 
 interface MadeBus {
@@ -45,6 +46,9 @@ describe('GET /buses by maker (e2e)', () => {
         userId,
       })),
     });
+    // Similar ads are read from the home's rows.
+    const projection = getApp().get(FeedProjectionService, { strict: false });
+    for (const index of BUSES.keys()) await projection.project('BUS_LISTING', idOf(index));
   });
 
   afterAll(closeTestApp);
@@ -63,11 +67,13 @@ describe('GET /buses by maker (e2e)', () => {
   });
 
   it.each(BUSES.slice(0, 3).map(({ title }, index) => [title, index] as const))(
-    'the ad «%s» has the other buses of its maker as similar ones',
+    'the ad «%s» puts the other buses of its maker first among its similar ones',
     async (opened, index) => {
       const { body } = await request(getApp().getHttpServer()).get(`/api/buses/${idOf(index)}/similar`).expect(200);
       const others = ['in Arabic', 'in English', 'picked, in Arabic'].filter((title) => title !== opened);
-      expect(body.map(({ title }: MadeBus) => title).sort()).toEqual(others);
+      const titles = body.map(({ title }: MadeBus) => title);
+      expect(titles.slice(0, others.length).sort()).toEqual(others);
+      expect(titles.slice(others.length)).toEqual(['typed by hand']);
     },
   );
 

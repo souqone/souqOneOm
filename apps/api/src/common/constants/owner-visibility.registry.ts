@@ -52,7 +52,6 @@ export const OWNER_VISIBILITY_REGISTRY: readonly OwnerVisibilityConfig[] = [
     indexedInMeili: true,
     cachePatterns: [
       'busListing:list:*',
-      'busListing:similar:*',
       'busListing:detail:*',
       'busListing:slug:*',
     ],
@@ -79,7 +78,7 @@ export const OWNER_VISIBILITY_REGISTRY: readonly OwnerVisibilityConfig[] = [
     ownerField: 'sellerId',
     ownerRelation: 'seller',
     indexedInMeili: true,
-    cachePatterns: ['sparePart:similar:*'],
+    cachePatterns: [],
   },
   {
     entityType: ENTITY_TYPES.CAR_SERVICE,
@@ -87,7 +86,7 @@ export const OWNER_VISIBILITY_REGISTRY: readonly OwnerVisibilityConfig[] = [
     ownerField: 'userId',
     ownerRelation: 'user',
     indexedInMeili: true,
-    cachePatterns: ['carService:list:*', 'carService:similar:*', 'carService:detail:*'],
+    cachePatterns: ['carService:list:*', 'carService:detail:*'],
   },
   {
     entityType: ENTITY_TYPES.JOB,

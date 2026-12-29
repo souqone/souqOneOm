@@ -25,6 +25,7 @@ import { FeedPersonalizationController } from './personalization/feed-personaliz
 import { FeedPersonalizationService } from './personalization/feed-personalization.service';
 import { FeedEventsService } from './events/feed-events.service';
 import { FeedStatsBuffer } from './events/feed-stats.buffer';
+import { SimilarLogWriter } from './events/similar-log.writer';
 
 /**
  * Smart home feed, server data (phase 1): keeps feed_items in step with the
@@ -34,6 +35,7 @@ import { FeedStatsBuffer } from './events/feed-stats.buffer';
  * Phase 2 adds GET /home/feed and its Redis page sessions.
  * Phase 3 adds POST /events and the daily stats it and the favourite and
  * chat services feed (HOME_FEED_EVENTS_DISABLED turns recording off).
+ * The similar rows (SimilarModule) draw their cards and keep their log here.
  */
 @Module({
   imports: [BullModule.registerQueue({ name: FEED_PROJECTION_QUEUE }), OperatorLiveModule],
@@ -59,7 +61,8 @@ import { FeedStatsBuffer } from './events/feed-stats.buffer';
     FeedDeviceMergeService,
     FeedPersonalizationService,
     FeedEngagementListener,
+    SimilarLogWriter,
   ],
-  exports: [BullModule, FeedProjectionService],
+  exports: [BullModule, FeedProjectionService, FeedCardsService, SimilarLogWriter],
 })
 export class HomeFeedModule {}

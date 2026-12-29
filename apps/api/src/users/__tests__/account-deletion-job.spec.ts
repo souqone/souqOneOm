@@ -85,6 +85,8 @@ describe('AccountDeletionJob (PR 2B Unit Tests)', () => {
       feedPersonalizationSetting: { deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
       feedSellerStat: { deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
       feedItem: { deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      similarEvent: { deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      listingViewLog: { deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
     };
 
     mockPrisma = {
@@ -484,6 +486,9 @@ describe('AccountDeletionJob (PR 2B Unit Tests)', () => {
       });
       expect(txMock.userInterest.deleteMany).toHaveBeenCalledWith({ where: subjects });
       expect(txMock.userSearchEvent.deleteMany).toHaveBeenCalledWith({ where: subjects });
+      const viewerLogs = { viewerKey: { in: [`USER:${candidate.id}`, 'DEVICE:device-1'] } };
+      expect(txMock.similarEvent.deleteMany).toHaveBeenCalledWith({ where: viewerLogs });
+      expect(txMock.listingViewLog.deleteMany).toHaveBeenCalledWith({ where: viewerLogs });
       expect(txMock.feedPersonalizationSetting.deleteMany).toHaveBeenCalledWith({ where: subjects });
       expect(txMock.feedDeviceLink.deleteMany).toHaveBeenCalledWith({ where: { userId: candidate.id } });
       expect(txMock.feedSellerStat.deleteMany).toHaveBeenCalledWith({ where: { userId: candidate.id } });

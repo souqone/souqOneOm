@@ -3,6 +3,7 @@ import { RedisService } from '../../../redis/redis.service';
 import { FeedEngagementListener } from '../feed-engagement.listener';
 import { FeedInterestsWriter } from '../feed-interests.writer';
 import { FEED_STATS_BUFFER_KEY, FeedStatsBuffer, statField } from '../feed-stats.buffer';
+import { SimilarLogWriter } from '../similar-log.writer';
 import { FakeRedisClient, fakeRedisService } from './fake-redis';
 
 const AT = new Date('2026-12-13T08:00:00.000Z');
@@ -13,7 +14,9 @@ function setup(
     phoneVerifiedAt: new Date('2025-01-02'),
   },
   ready = true,
+  setting: { enabled: boolean } | null = null,
 ) {
+  const createContact = jest.fn();
   const prisma = {
     feedItem: {
       findUnique: jest.fn(async (args: { where: { entityType_entityId: { entityId: string } } }) =>
@@ -21,6 +24,8 @@ function setup(
       ),
     },
     user: { findUnique: jest.fn(async () => user) },
+    feedPersonalizationSetting: { findUnique: jest.fn(async () => setting) },
+    similarEvent: { create: createContact },
   } as unknown as PrismaService;
   const client = new FakeRedisClient();
   const redis = fakeRedisService(client, ready) as unknown as RedisService;
@@ -30,9 +35,10 @@ function setup(
     redis,
     new FeedStatsBuffer(prisma, redis),
     writer,
+    new SimilarLogWriter(prisma, writer),
   );
   const counts = () => client.hgetall(FEED_STATS_BUFFER_KEY);
-  return { listener, counts };
+  return { listener, counts, createContact };
 }
 
 const fav = (actorUserId: string, entityId = 'car-1') =>
@@ -66,6 +72,22 @@ describe('FeedEngagementListener', () => {
     });
     await listener.handle(fav('buyer-1'));
     expect(counts()).toEqual({ [field('favorites')]: '1' });
+  });
+
+  it('keeps one contact per account and ad for the similar stats', async () => {
+    const { listener, createContact } = setup();
+    await listener.handle(fav('buyer-1'));
+    await listener.handle(fav('buyer-1'));
+    await listener.handle(fav('seller-1'));
+    expect(createContact.mock.calls).toEqual([
+      [{ data: { action: 'CONTACT', entityType: 'LISTING', entityId: 'car-1', viewerKey: 'USER:buyer-1', at: AT } }],
+    ]);
+  });
+
+  it('keeps no contact of an account with personalization off', async () => {
+    const { listener, createContact } = setup(undefined, true, { enabled: false });
+    expect(await listener.handle(fav('buyer-1'))).toBe(true);
+    expect(createContact).not.toHaveBeenCalled();
   });
 
   it('does nothing and never throws when Redis is down or the switch is off', async () => {

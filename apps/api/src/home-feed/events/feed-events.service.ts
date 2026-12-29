@@ -15,6 +15,7 @@ import {
   MIN_DWELL_MS,
   NEW_ACCOUNT_HOURS,
   OPEN_DETAIL_COOLDOWN_SECONDS,
+  SIMILAR_SOURCE,
 } from './feed-events.constants';
 import { omanStatDay } from './feed-stat-day';
 import {
@@ -29,6 +30,7 @@ import {
   SearchRecord,
 } from './feed-interests.writer';
 import { FeedStatsBuffer, FULL_UNITS, HALF_UNITS, StatIncrement } from './feed-stats.buffer';
+import { SimilarLogWriter, ViewedAd } from './similar-log.writer';
 
 const DEDUPE_PREFIX = 'home:ev:id';
 const IMPRESSION_PREFIX = 'home:ev:imp';
@@ -72,6 +74,7 @@ export function eventDedupeId(e: FeedEventDto): string {
         e.entityType,
         e.entityId,
         e.sessionId,
+        e.servingId,
         e.position,
         e.query,
         e.filters,
@@ -86,6 +89,24 @@ export function isInTimeWindow(at: Date, now: Date): boolean {
   const t = at.getTime();
   if (!Number.isFinite(t)) return false;
   return t >= now.getTime() - EVENT_MAX_AGE_MS && t <= now.getTime() + EVENT_MAX_FUTURE_MS;
+}
+
+const isFromSimilarRow = ({ event }: AcceptedFeedEvent) => event.source === SIMILAR_SOURCE;
+
+function viewedAd(e: AcceptedFeedEvent): ViewedAd {
+  const { entityId, servingId, position } = e.event;
+  return {
+    entityType: e.entityType as FeedEntityType,
+    entityId: entityId as string,
+    at: e.at,
+    similar: isFromSimilarRow(e) ? { servingId: servingId as string, position: position as number } : null,
+  };
+}
+
+/** What one batch counted: the first opens and dwells, and the similar cards seen for the first time. */
+interface Recorded {
+  firsts: Set<AcceptedFeedEvent>;
+  similarShown: AcceptedFeedEvent[];
 }
 
 /** An account under 24 hours old or without a confirmed phone counts half. */
@@ -114,6 +135,7 @@ export class FeedEventsService {
     private readonly redis: RedisService,
     private readonly stats: FeedStatsBuffer,
     private readonly interests: FeedInterestsWriter,
+    private readonly similarLog: SimilarLogWriter,
   ) {}
 
   async ingest(input: IngestInput): Promise<FeedEventsResponse> {
@@ -125,8 +147,12 @@ export class FeedEventsService {
       const accepted = await this.filter(subject, input);
       if (accepted.length > 0) {
         const units = await this.subjectUnits(subject, input.now);
-        const firsts = await this.record(subject, accepted, units);
+        const { firsts, similarShown } = await this.record(subject, accepted, units);
         await this.learn(subject, input.now, accepted, firsts, units);
+        await this.similarLog.recordViews(subject, {
+          shown: similarShown.map(viewedAd),
+          opened: accepted.filter((e) => e.event.type === 'open_detail').map(viewedAd),
+        });
       }
       return { accepted: accepted.length, dropped: total - accepted.length };
     } catch (err) {
@@ -228,26 +254,27 @@ export class FeedEventsService {
   /**
    * Counts impressions and opens into the daily stats. Returns the opens and
    * dwells that are the first on their listing this hour, which are the ones
-   * that also feed interests.
+   * that also feed interests. A card seen in a similar row is not a home
+   * impression, because popularity is divided by those.
    */
   private async record(
     subject: FeedSubject,
     events: readonly AcceptedFeedEvent[],
     units: number,
-  ): Promise<Set<AcceptedFeedEvent>> {
+  ): Promise<Recorded> {
     const impressions = events.filter((e) => e.event.type === 'impression');
     const opens = events.filter((e) => e.event.type === 'open_detail');
     const dwells = events.filter((e) => e.event.type === 'dwell');
-    const firsts = new Set<AcceptedFeedEvent>();
-    if (impressions.length === 0 && opens.length === 0 && dwells.length === 0) return firsts;
+    const recorded: Recorded = { firsts: new Set(), similarShown: [] };
+    if (impressions.length === 0 && opens.length === 0 && dwells.length === 0) return recorded;
 
     const client = this.redis.getClient();
     const prefix = `${subject.type}:${subject.id}`;
     const once = client.pipeline();
-    // One impression per listing in a page session.
+    // One impression per listing in a page session, or in one serving of a similar row.
     for (const e of impressions) {
       once.set(
-        `${IMPRESSION_PREFIX}:${prefix}:${e.event.sessionId}:${e.entityType}:${e.event.entityId}`,
+        `${IMPRESSION_PREFIX}:${prefix}:${e.event.sessionId ?? e.event.servingId}:${e.entityType}:${e.event.entityId}`,
         '1',
         'EX',
         EVENT_DEDUPE_TTL_SECONDS,
@@ -278,12 +305,13 @@ export class FeedEventsService {
     const increments: StatIncrement[] = [];
     [...impressions, ...opens, ...dwells].forEach((e, i) => {
       if (results[i]?.[1] !== 'OK') return;
-      if (e.event.type === 'dwell') {
-        firsts.add(e);
+      const isImpression = e.event.type === 'impression';
+      if (!isImpression) recorded.firsts.add(e);
+      if (e.event.type === 'dwell') return;
+      if (isImpression && isFromSimilarRow(e)) {
+        recorded.similarShown.push(e);
         return;
       }
-      const isImpression = e.event.type === 'impression';
-      if (!isImpression) firsts.add(e);
       increments.push({
         entityType: e.entityType as FeedEntityType,
         entityId: e.event.entityId as string,
@@ -293,7 +321,7 @@ export class FeedEventsService {
       });
     });
     await this.stats.add(increments);
-    return firsts;
+    return recorded;
   }
 
   /**

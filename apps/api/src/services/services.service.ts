@@ -26,14 +26,8 @@ import { SellerContactGate } from '../common/services/seller-contact-gate.servic
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
 import { UserBlocksService } from '../moderation/user-blocks.service';
 import { ContentFilterService } from '../moderation/content-filter.service';
-import { stripModerationFields, VisibilityViewer } from '../common/public-visibility';
-import { USER_SELECT_PUBLIC } from '../common/constants/user-select.constant';
-import { LIST_FIRST_IMAGE_AND_COUNT_INCLUDE } from '../common/utils/entity.utils';
+import { stripModerationFields } from '../common/public-visibility';
 import { toDecimal } from '../common/utils/decimal.util';
-import {
-  buildSimilarPriceWindow,
-  executeSimilarListingsQuery,
-} from '../common/utils/similar-listings.util';
 
 function priceNumber(value: Prisma.Decimal | number | null | undefined): number | null {
   if (value === null || value === undefined) return null;
@@ -356,62 +350,6 @@ export class ServicesService extends BaseListingService {
   /** Who is open now changes by the minute, and a cached answer lasts five. */
   protected override isListCacheable(query: QueryServicesDto, blockedIds: string[]): boolean {
     return !query.isOpenNow && super.isListCacheable(query, blockedIds);
-  }
-
-  async findSimilar(id: string, limit = 8, viewer?: VisibilityViewer | string | null) {
-    return executeSimilarListingsQuery({
-      model: 'carService',
-      delegate: this.prisma.carService,
-      id,
-      limit,
-      viewer,
-      notFoundMessage: this.config.notFoundMsg,
-      ownerField: 'userId',
-      userBlocks: this.userBlocks,
-      redis: this.redis,
-      cachePrefix: this.config.modelName,
-      originalSelect: {
-        id: true,
-        status: true,
-        userId: true,
-        hiddenByOwnerStatus: true,
-        hiddenByModeration: true,
-        deletedAt: true,
-        serviceType: true,
-        governorateId: true,
-        priceFrom: true,
-      },
-      buildSearch: (original) => {
-        const priceWindow = buildSimilarPriceWindow('priceFrom', original.priceFrom);
-        const narrowWhere: Record<string, any> = { ...priceWindow };
-        if (original.governorateId != null) {
-          narrowWhere.governorateId = original.governorateId;
-        }
-        const hasNarrowConstraints = Object.keys(narrowWhere).length > 0;
-
-        return {
-          baseWhere: {
-            status: 'ACTIVE',
-            deletedAt: null,
-            hiddenByOwnerStatus: false,
-            hiddenByModeration: false,
-            serviceType: original.serviceType,
-          },
-          narrowWhere,
-          broaderWhere: hasNarrowConstraints ? {} : undefined,
-          referencePrice: original.priceFrom,
-          priceOf: (row) => row.priceFrom,
-          query: {
-            include: {
-              user: { select: USER_SELECT_PUBLIC },
-              ...LIST_FIRST_IMAGE_AND_COUNT_INCLUDE,
-              governorateRef: true,
-              wilayaRef: true,
-            },
-          },
-        };
-      },
-    });
   }
 
   protected buildUpdateData(dto: UpdateServiceDto): Prisma.CarServiceUncheckedUpdateInput {

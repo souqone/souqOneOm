@@ -55,18 +55,8 @@ export class UploadImageManagerService {
     try {
       await this.redis.del(`carService:detail:${serviceId}`);
       await this.redis.delPattern('carService:list:*');
-      await this.redis.delPattern('carService:similar:*');
     } catch (err) {
       this.logger.warn(`Failed to invalidate carService caches for ${serviceId}`);
-    }
-  }
-
-  private async invalidateSparePartCaches(): Promise<void> {
-    if (!this.redis) return;
-    try {
-      await this.redis.delPattern('sparePart:similar:*');
-    } catch (err) {
-      this.logger.warn('Failed to invalidate sparePart similar caches');
     }
   }
 
@@ -74,7 +64,6 @@ export class UploadImageManagerService {
     if (!this.redis) return;
     try {
       await this.redis.delPattern('busListing:list:*');
-      await this.redis.delPattern('busListing:similar:*');
       await this.redis.del(`busListing:detail:${busId}`);
       await this.redis.delPattern('busListing:slug:*');
     } catch (err) {
@@ -278,7 +267,6 @@ export class UploadImageManagerService {
         }),
       updateImageOrder: (id, order, isPrimary) =>
         this.prisma.sparePartImage.update({ where: { id }, data: { order, isPrimary } }),
-      onMutated: () => this.invalidateSparePartCaches(),
     });
   }
 
@@ -417,7 +405,6 @@ export class UploadImageManagerService {
       data: { url, order: nextOrder, isPrimary: shouldBePrimary, sparePartId: partId },
     });
     await this.queueSearchSync(ENTITY_TYPES.SPARE_PART, partId);
-    await this.invalidateSparePartCaches();
     return created;
   }
 
@@ -463,7 +450,6 @@ export class UploadImageManagerService {
     });
 
     await this.deleteStoredImageByUrl(deletedUrl);
-    await this.invalidateSparePartCaches();
 
     return { message: 'تم حذف الصورة بنجاح' };
   }

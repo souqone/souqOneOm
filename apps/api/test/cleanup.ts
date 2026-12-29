@@ -47,6 +47,9 @@ const TABLES_TO_TRUNCATE = [
   'feed_device_links',
   'feed_personalization_settings',
   'feed_seller_stats',
+  'similar_events',
+  'similar_servings',
+  'listing_view_log',
 
   // Profile tables
   'driver_profiles',

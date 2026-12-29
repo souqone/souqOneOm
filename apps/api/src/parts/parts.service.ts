@@ -36,10 +36,6 @@ import {
   stripModerationFieldsIfPublic,
   VisibilityViewer,
 } from '../common/public-visibility';
-import {
-  buildSimilarPriceWindow,
-  executeSimilarListingsQuery,
-} from '../common/utils/similar-listings.util';
 import { countsAsView } from '../common/utils/view-count.helper';
 import { PartMakesNormalizer } from './part-makes.normalizer';
 import { SearchService } from '../search/search.service';
@@ -64,11 +60,6 @@ export class PartsService {
     @Optional() private readonly contentFilter?: ContentFilterService,
     @Optional() private readonly search?: SearchService,
   ) {}
-
-  private async invalidateCache() {
-    if (!this.redis) return;
-    await this.redis.delPattern('sparePart:similar:*');
-  }
 
   private generateSlug(title: string): string {
     const base = title
@@ -188,8 +179,6 @@ export class PartsService {
       return createdPart;
     });
 
-    await this.invalidateCache();
-
     this.emitListingEvent(LISTING_EVENTS.CREATED, part, undefined, sellerId);
 
     if (filterCheck?.flagged) {
@@ -279,65 +268,6 @@ export class PartsService {
 
   private textWhere(text: string): Promise<Prisma.SparePartWhereInput> {
     return sectionTextWhere(this.search, 'parts', text, () => partsTextWhere(text, this.partMakesNormalizer));
-  }
-
-  async findSimilar(id: string, limit = 8, viewer?: VisibilityViewer | string | null) {
-    return executeSimilarListingsQuery({
-      model: 'sparePart',
-      delegate: this.prisma.sparePart,
-      id,
-      limit,
-      viewer,
-      notFoundMessage: 'قطعة الغيار غير موجودة',
-      ownerField: 'sellerId',
-      userBlocks: this.userBlocks,
-      redis: this.redis,
-      cachePrefix: 'sparePart',
-      originalSelect: {
-        id: true,
-        status: true,
-        sellerId: true,
-        hiddenByOwnerStatus: true,
-        hiddenByModeration: true,
-        deletedAt: true,
-        partCategory: true,
-        compatibleMakes: true,
-        price: true,
-      },
-      buildSearch: (original) => {
-        const priceWindow = buildSimilarPriceWindow('price', original.price);
-        const makes = Array.isArray(original.compatibleMakes)
-          ? original.compatibleMakes.filter(Boolean)
-          : [];
-        const narrowWhere: Record<string, any> = { ...priceWindow };
-        if (makes.length > 0) {
-          narrowWhere.compatibleMakes = { hasSome: makes };
-        }
-        const hasNarrowConstraints = Object.keys(narrowWhere).length > 0;
-
-        return {
-          baseWhere: {
-            status: 'ACTIVE',
-            deletedAt: null,
-            hiddenByOwnerStatus: false,
-            hiddenByModeration: false,
-            partCategory: original.partCategory,
-          },
-          narrowWhere,
-          broaderWhere: hasNarrowConstraints ? {} : undefined,
-          referencePrice: original.price,
-          priceOf: (row) => row.price,
-          query: {
-            include: {
-              seller: { select: USER_SELECT },
-              ...LIST_FIRST_IMAGE_AND_COUNT_INCLUDE,
-              governorateRef: true,
-              wilayaRef: true,
-            },
-          },
-        };
-      },
-    });
   }
 
   async findOne(id: string, viewer?: VisibilityViewer | string | null, ip?: string) {
@@ -495,8 +425,6 @@ export class PartsService {
       throw e;
     }
 
-    await this.invalidateCache();
-
     this.emitListingEvent(LISTING_EVENTS.UPDATED, updated, undefined, userId);
 
     if (filterCheck?.flagged) {
@@ -551,7 +479,6 @@ export class PartsService {
             data: { status: change.to, version: { increment: 1 } },
           }),
         afterCommit: async (part) => {
-          await this.invalidateCache();
           this.emitListingEvent(LISTING_EVENTS.STATUS_CHANGED, part, to, userId);
         },
       },
@@ -589,8 +516,6 @@ export class PartsService {
 
     // Clean up orphaned conversations & favorites
     await this.prisma.cleanupPolymorphicOrphans('SPARE_PART', id);
-
-    await this.invalidateCache();
 
     this.emitListingEvent(LISTING_EVENTS.DELETED, part, undefined, userId);
 

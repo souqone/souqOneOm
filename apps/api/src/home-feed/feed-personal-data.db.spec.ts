@@ -62,6 +62,8 @@ describe('Home feed personal data delete on real PostgreSQL', () => {
       'user_search_events',
       'user_interests',
       'feed_device_links',
+      'similar_events',
+      'listing_view_log',
       'users',
     ]) {
       await prisma.$executeRawUnsafe(`DELETE FROM "${table}"`);
@@ -114,6 +116,13 @@ describe('Home feed personal data delete on real PostgreSQL', () => {
         cardPayload: { seller: { displayName: 'Gone' } },
       },
     });
+    const viewers = ['USER:gone', 'DEVICE:dev-gone', 'USER:other', 'DEVICE:dev-x'];
+    await prisma.similarEvent.createMany({
+      data: viewers.map((viewerKey) => ({ action: 'OPEN', entityType: 'LISTING', entityId: 'l1', viewerKey, at: new Date() })),
+    });
+    await prisma.listingViewLog.createMany({
+      data: viewers.map((viewerKey) => ({ viewerKey, entityType: 'LISTING', entityId: 'l1', day: new Date() })),
+    });
   }
 
   it('deletes everything of the account and its linked device, and nothing of anyone else', async () => {
@@ -128,6 +137,8 @@ describe('Home feed personal data delete on real PostgreSQL', () => {
       deviceLinks: 1,
       sellerStats: 1,
       feedItems: 1,
+      similarEvents: 2,
+      viewLog: 2,
     });
     expect(await prisma.userInterest.count()).toBe(2);
     expect(await prisma.userSearchEvent.findMany({ select: { subjectId: true } })).toEqual([
@@ -135,6 +146,10 @@ describe('Home feed personal data delete on real PostgreSQL', () => {
     ]);
     expect(await prisma.feedPersonalizationSetting.count()).toBe(1);
     expect(await prisma.feedItem.count()).toBe(0);
+    const theirs = { viewerKey: { in: ['USER:gone', 'DEVICE:dev-gone'] } };
+    expect(await prisma.similarEvent.count({ where: theirs })).toBe(0);
+    expect(await prisma.listingViewLog.count({ where: theirs })).toBe(0);
+    expect(await prisma.similarEvent.count()).toBe(2);
   });
 
   it('keeps the setting, stats and listings when only personalisation data is cleared', async () => {
@@ -149,6 +164,8 @@ describe('Home feed personal data delete on real PostgreSQL', () => {
       deviceLinks: 1,
       sellerStats: 0,
       feedItems: 0,
+      similarEvents: 2,
+      viewLog: 2,
     });
     expect(await prisma.feedPersonalizationSetting.count({ where: { subjectId: 'gone' } })).toBe(1);
     expect(await prisma.feedItem.count()).toBe(1);

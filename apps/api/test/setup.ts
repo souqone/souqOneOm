@@ -40,6 +40,7 @@ import { OperatorsModule } from '../src/operators/operators.module';
 import { ReviewsModule } from '../src/reviews/reviews.module';
 import { PaymentsModule } from '../src/payments/payments.module';
 import { LocationsModule } from '../src/locations/locations.module';
+import { SimilarModule } from '../src/similar/similar.module';
 import { AdminAuditModule } from '../src/admin-audit/admin-audit.module';
 import { AdminUsersModule } from '../src/admin-users/admin-users.module';
 import { ModerationModule } from '../src/moderation/moderation.module';
@@ -269,6 +270,7 @@ export async function createTestApp(options?: {
       TransportModule,
       SearchModule,
       BusesModule,
+      SimilarModule,
       EquipmentModule,
       OperatorsModule,
       ReviewsModule,

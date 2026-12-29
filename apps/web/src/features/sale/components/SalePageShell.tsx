@@ -698,11 +698,7 @@ export function SalePageShell({ listing, config }: SalePageShellProps) {
         </div>
 
         {/* ══ E — SIMILAR ITEMS ══ */}
-        <SimilarItems
-          type={listing.type}
-          currentId={listing.id}
-          governorate={listing.governorate}
-        />
+        <SimilarItems type={listing.type} currentId={listing.id} />
       </main>
 
       {/* ══ MOBILE STICKY CTA BAR ══ */}

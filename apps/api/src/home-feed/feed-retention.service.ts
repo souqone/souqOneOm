@@ -16,12 +16,15 @@ export const SEARCH_EVENTS_RETENTION_DAYS = 90;
  * default (enabled). A device's "off" choice is kept so it stays honoured.
  */
 export const INTERESTS_RETENTION_DAYS = 180;
+/** For what the similar rows served and what was opened. */
+export const SIMILAR_LOG_RETENTION_DAYS = 180;
 
 export interface FeedRetentionResult {
   dailyStatsDeleted: number;
   searchEventsDeleted: number;
   interestsDeleted: number;
   deviceSettingsDeleted: number;
+  similarLogDeleted: number;
   skippedDueToLock?: boolean;
 }
 
@@ -54,6 +57,7 @@ export class FeedRetentionService {
           searchEventsDeleted: 0,
           interestsDeleted: 0,
           deviceSettingsDeleted: 0,
+          similarLogDeleted: 0,
           skippedDueToLock: true,
         };
       }
@@ -64,7 +68,7 @@ export class FeedRetentionService {
     try {
       const result = await this.purge();
       this.logger.log(
-        `FEED_RETENTION_DONE dailyStats=${result.dailyStatsDeleted} searchEvents=${result.searchEventsDeleted} interests=${result.interestsDeleted} deviceSettings=${result.deviceSettingsDeleted}`,
+        `FEED_RETENTION_DONE dailyStats=${result.dailyStatsDeleted} searchEvents=${result.searchEventsDeleted} interests=${result.interestsDeleted} deviceSettings=${result.deviceSettingsDeleted} similarLog=${result.similarLogDeleted}`,
       );
       return result;
     } catch (err) {
@@ -81,7 +85,8 @@ export class FeedRetentionService {
     );
     const searchesBefore = new Date(now.getTime() - SEARCH_EVENTS_RETENTION_DAYS * 86_400_000);
     const interestsBefore = new Date(now.getTime() - INTERESTS_RETENTION_DAYS * 86_400_000);
-    const [stats, searches, interests, deviceSettings] = await Promise.all([
+    const similarBefore = new Date(now.getTime() - SIMILAR_LOG_RETENTION_DAYS * 86_400_000);
+    const [stats, searches, interests, deviceSettings, servings, similarEvents, viewLog] = await Promise.all([
       this.prisma.listingDailyStat.deleteMany({ where: { day: { lt: statsBefore } } }),
       this.prisma.userSearchEvent.deleteMany({ where: { createdAt: { lt: searchesBefore } } }),
       this.prisma.userInterest.deleteMany({ where: { updatedAt: { lt: interestsBefore } } }),
@@ -92,12 +97,16 @@ export class FeedRetentionService {
           updatedAt: { lt: interestsBefore },
         },
       }),
+      this.prisma.similarServing.deleteMany({ where: { createdAt: { lt: similarBefore } } }),
+      this.prisma.similarEvent.deleteMany({ where: { at: { lt: similarBefore } } }),
+      this.prisma.listingViewLog.deleteMany({ where: { day: { lt: utcDateOnly(similarBefore) } } }),
     ]);
     return {
       dailyStatsDeleted: stats.count,
       searchEventsDeleted: searches.count,
       interestsDeleted: interests.count,
       deviceSettingsDeleted: deviceSettings.count,
+      similarLogDeleted: servings.count + similarEvents.count + viewLog.count,
     };
   }
 }

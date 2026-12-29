@@ -29,7 +29,7 @@ export class FeedCardsService {
    * The stored cards, by session key, of the listings the section lists would show
    * this viewer right now.
    */
-  async visible(keys: readonly string[], viewer: HomeViewer): Promise<Map<string, VisibleCard>> {
+  async visible(keys: readonly string[], viewer: Pick<HomeViewer, 'hiddenSellers'>): Promise<Map<string, VisibleCard>> {
     const refs = keys.map(parseRefKey).filter((ref): ref is EntityRef => ref !== null);
     const [stored, visibleNow] = await Promise.all([this.repo.cards(refs), this.repo.visibleNow(refs)]);
     const cards = new Map<string, VisibleCard>();
@@ -44,7 +44,7 @@ export class FeedCardsService {
   /** The same cards in the same order, with the fields that depend on the viewer and the moment. */
   async render(
     cards: readonly VisibleCard[],
-    viewer: HomeViewer,
+    viewer: Pick<HomeViewer, 'userId'>,
     knownLive?: ReadonlyMap<string, OperatorLive>,
   ): Promise<FeedCard[]> {
     const [favorites, live] = await Promise.all([
