@@ -41,10 +41,6 @@ import {
   stripModerationFieldsIfPublic,
   VisibilityViewer,
 } from '../common/public-visibility';
-import {
-  buildSimilarPriceWindow,
-  executeSimilarListingsQuery,
-} from '../common/utils/similar-listings.util';
 import { EquipmentViewCounterService } from './equipment-view-counter.service';
 import { trimEquipmentMake } from '../common/options';
 import { throwFieldValidationError } from '../common/validation/field-error.helper';
@@ -412,77 +408,6 @@ export class EquipmentListingsService {
     }).catch(() => {});
 
     return stripModerationFieldsIfPublic(item as unknown as Record<string, unknown>, item.userId, viewer);
-  }
-
-  async findSimilar(id: string, limit = 8, viewer?: VisibilityViewer | string | null) {
-    return executeSimilarListingsQuery({
-      model: 'equipmentListing',
-      delegate: this.prisma.equipmentListing,
-      id,
-      limit,
-      viewer,
-      notFoundMessage: 'الإعلان غير موجود',
-      ownerField: 'userId',
-      userBlocks: this.userBlocks,
-      originalSelect: {
-        id: true,
-        status: true,
-        userId: true,
-        hiddenByOwnerStatus: true,
-        hiddenByModeration: true,
-        deletedAt: true,
-        equipmentType: true,
-        dealType: true,
-        make: true,
-        year: true,
-        price: true,
-        dailyPrice: true,
-      },
-      buildSearch: (original) => {
-        const isWanted = original.dealType === 'WANTED';
-        const isRent = original.dealType === 'RENTAL';
-        const priceField = isRent ? 'dailyPrice' : 'price';
-        const reference = isRent ? original.dailyPrice : original.price;
-        const priceWindow = buildSimilarPriceWindow(priceField, reference, !isWanted);
-
-        const narrowWhere: Record<string, any> = {};
-        const broaderWhere: Record<string, any> = {};
-
-        if (!isWanted) {
-          if (original.make) {
-            narrowWhere.make = { equals: original.make, mode: 'insensitive' };
-            broaderWhere.make = { equals: original.make, mode: 'insensitive' };
-          }
-          if (original.year != null) {
-            narrowWhere.year = { gte: original.year - 3, lte: original.year + 3 };
-          }
-          Object.assign(narrowWhere, priceWindow);
-        }
-
-        return {
-          baseWhere: {
-            status: 'ACTIVE',
-            deletedAt: null,
-            hiddenByOwnerStatus: false,
-            hiddenByModeration: false,
-            equipmentType: original.equipmentType,
-            dealType: original.dealType,
-          },
-          narrowWhere,
-          broaderWhere: Object.keys(broaderWhere).length > 0 ? broaderWhere : undefined,
-          referencePrice: isWanted ? null : reference,
-          priceOf: (row) => (isRent ? row.dailyPrice : row.price),
-          query: {
-            include: {
-              user: { select: USER_SELECT },
-              ...LIST_FIRST_IMAGE_AND_COUNT_INCLUDE,
-              governorateRef: true,
-              wilayaRef: true,
-            },
-          },
-        };
-      },
-    });
   }
 
   async my(userId: string, page = 1, limit = 20) {

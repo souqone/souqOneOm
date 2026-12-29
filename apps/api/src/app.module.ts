@@ -26,6 +26,7 @@ import { PartsModule } from './parts/parts.module';
 import { ServicesModule } from './services/services.module';
 import { SearchModule } from './search/search.module';
 import { BusesModule } from './buses/buses.module';
+import { SimilarModule } from './similar/similar.module';
 import { EquipmentModule } from './equipment/equipment.module';
 import { OperatorsModule } from './operators/operators.module';
 import { ReviewsModule } from './reviews/reviews.module';
@@ -84,6 +85,7 @@ import { ShutdownModule } from './common/shutdown/shutdown.module';
     ServicesModule,
     SearchModule,
     BusesModule,
+    SimilarModule,
     EquipmentModule,
     OperatorsModule,
     ReviewsModule,

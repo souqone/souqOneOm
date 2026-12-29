@@ -13,6 +13,7 @@ import { actorUnits } from './feed-events.service';
 import { FeedInterestsWriter, INTEREST_WEIGHTS, listingInterests } from './feed-interests.writer';
 import { omanStatDay } from './feed-stat-day';
 import { FeedStatsBuffer, FULL_UNITS } from './feed-stats.buffer';
+import { SimilarLogWriter } from './similar-log.writer';
 
 const ONCE_PREFIX = 'home:eng';
 
@@ -31,6 +32,7 @@ export class FeedEngagementListener {
     private readonly redis: RedisService,
     private readonly stats: FeedStatsBuffer,
     private readonly interests: FeedInterestsWriter,
+    private readonly similarLog: SimilarLogWriter,
   ) {}
 
   @OnEvent(HOME_FEED_ENGAGEMENT_EVENT, { async: true })
@@ -56,6 +58,7 @@ export class FeedEngagementListener {
       const onceKey = `${ONCE_PREFIX}:${payload.kind}:${payload.actorUserId}:${payload.entityType}:${payload.entityId}`;
       const first = await this.redis.trySetNX(onceKey, '1', ENGAGEMENT_ONCE_TTL_SECONDS);
       if (first !== 'acquired') return false;
+      await this.similarLog.recordContact(payload.actorUserId, payload.entityType, payload.entityId, payload.at);
 
       const user = await this.prisma.user.findUnique({
         where: { id: payload.actorUserId },

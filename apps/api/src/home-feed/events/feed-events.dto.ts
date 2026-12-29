@@ -23,12 +23,15 @@ import {
   FEED_EVENT_TYPES,
   FeedEventType,
   MAX_EVENTS_PER_BATCH,
+  SIMILAR_SOURCE,
 } from './feed-events.constants';
 
 const ON_LISTING: readonly FeedEventType[] = ['impression', 'open_detail', 'dwell'];
 const WITH_SOURCE: readonly FeedEventType[] = ['impression', 'open_detail'];
 const WITH_SECTION: readonly FeedEventType[] = ['search', 'filter_apply'];
 const SAFE_ID = /^[A-Za-z0-9_-]{8,64}$/;
+
+const isFromSimilarRow = (o: FeedEventDto) => WITH_SOURCE.includes(o.type) && o.source === SIMILAR_SOURCE;
 
 /** One event of POST /api/v1/events. */
 export class FeedEventDto {
@@ -60,12 +63,20 @@ export class FeedEventDto {
   @IsIn(FEED_EVENT_SOURCES as unknown as string[])
   source?: string;
 
-  @ValidateIf((o: FeedEventDto) => o.type === 'impression')
+  /** The home's page session. A card in a similar row has a serving instead. */
+  @ValidateIf((o: FeedEventDto) => o.type === 'impression' && !isFromSimilarRow(o))
   @IsString()
   @Matches(/^[A-Za-z0-9_-]{1,64}$/)
   sessionId?: string;
 
-  @ValidateIf((o: FeedEventDto) => o.type === 'impression')
+  /** The serving a similar row's card came with. */
+  @ValidateIf(isFromSimilarRow)
+  @IsString()
+  @Matches(SAFE_ID)
+  servingId?: string;
+
+  /** The card's place in the home feed or in the similar row. */
+  @ValidateIf((o: FeedEventDto) => o.type === 'impression' || isFromSimilarRow(o))
   @IsInt()
   @Min(0)
   @Max(10_000)

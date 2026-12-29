@@ -33,7 +33,23 @@ describe('POST /events body', () => {
     expect(body.events).toHaveLength(5);
   });
 
+  it('takes a similar row card with its serving and place, and no page session', async () => {
+    const card = { type: 'impression', at, entityType: 'CAR', entityId: 'car-1', source: 'similar' };
+    const body = await run({
+      events: [
+        { ...card, servingId: 'serving-0001', position: 0 },
+        { ...card, type: 'open_detail', servingId: 'serving-0001', position: 4 },
+      ],
+    });
+    expect(body.events).toHaveLength(2);
+  });
+
+  const fromRow = { ...impression, source: 'similar', servingId: 'serving-0001' };
+
   it.each([
+    ['a similar card without its serving', { events: [{ ...fromRow, servingId: undefined }] }],
+    ['a similar card without its place', { events: [{ ...fromRow, position: undefined }] }],
+    ['a similar open without its place', { events: [{ ...fromRow, type: 'open_detail', position: undefined }] }],
     ['an empty batch', { events: [] }],
     ['more than 50 events', { events: Array.from({ length: 51 }, () => impression) }],
     ['an unknown type', { events: [{ ...impression, type: 'like' }] }],

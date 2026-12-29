@@ -2171,6 +2171,8 @@ model FeedItem {
   // Brand, service type or part type, depending on the section.
   subKey     String?
   modelKey   String?
+  // SALE, RENTAL or WANTED; null for the sections without deal types.
+  dealType   String?
 
   governorateId Int?
   wilayaId      Int?
@@ -2208,6 +2210,7 @@ model FeedItem {
   @@index([isVisible, baseScore(sort: Desc)])
   @@index([section, isVisible, baseScore(sort: Desc)])
   @@index([section, isVisible, publishedAt(sort: Desc)])
+  @@index([section, dealType, isVisible, subKey])
   @@index([governorateId])
   @@index([sellerId])
   @@index([dedupeKey])
@@ -2309,4 +2312,57 @@ model FeedSellerStat {
   computedAt          DateTime @default(now())
 
   @@map("feed_seller_stats")
+}
+
+// One ranking of the ads similar to an ad, as it was served. Holds no one's identity.
+model SimilarServing {
+  id         String   @id
+  // The ad the row was under.
+  entityType String
+  entityId   String
+  version    String
+  // Ranked ads: key, position, level, similarity and score.
+  items      Json
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("similar_servings")
+}
+
+enum SimilarAction {
+  IMPRESSION
+  OPEN
+  // A favourite or a chat, kept to see which opens led to one.
+  CONTACT
+}
+
+model SimilarEvent {
+  id         String        @id @default(cuid())
+  // Empty for CONTACT, which is recorded wherever it happens.
+  servingId  String?
+  entityType String
+  entityId   String
+  position   Int?
+  action     SimilarAction
+  // "USER:<id>" or "DEVICE:<id>"; empty when the viewer turned personalization off.
+  viewerKey  String?
+  at         DateTime
+
+  @@index([at])
+  @@index([viewerKey])
+  @@index([action, entityType, entityId, at])
+  @@map("similar_events")
+}
+
+// Who opened which ad on which day, for "people who saw this also saw".
+model ListingViewLog {
+  viewerKey  String
+  entityType String
+  entityId   String
+  day        DateTime @db.Date
+
+  @@id([viewerKey, entityType, entityId, day])
+  @@index([entityType, entityId, day])
+  @@index([day])
+  @@map("listing_view_log")
 }

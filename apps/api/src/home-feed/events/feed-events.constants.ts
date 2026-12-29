@@ -36,8 +36,12 @@ export const FEED_EVENT_SOURCES = [
   'section',
   'favorites',
   'profile',
+  'similar',
   'other',
 ] as const;
+
+/** The source of a card in the row under an ad. */
+export const SIMILAR_SOURCE = 'similar';
 
 export const FEED_EVENT_SECTIONS: readonly FeedSection[] = [
   'cars',

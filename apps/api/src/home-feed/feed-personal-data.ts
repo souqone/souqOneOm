@@ -23,6 +23,19 @@ export interface FeedPersonalDataDeleted {
   deviceLinks: number;
   sellerStats: number;
   feedItems: number;
+  similarEvents: number;
+  viewLog: number;
+}
+
+/** What these viewers opened and were shown in similar rows. */
+export async function deleteViewerLogs(
+  tx: Prisma.TransactionClient,
+  subjects: readonly { subjectType: FeedSubjectType; subjectId: string }[],
+): Promise<{ similarEvents: number; viewLog: number }> {
+  const where = { viewerKey: { in: subjects.map((s) => `${s.subjectType}:${s.subjectId}`) } };
+  const similarEvents = await tx.similarEvent.deleteMany({ where });
+  const viewLog = await tx.listingViewLog.deleteMany({ where });
+  return { similarEvents: similarEvents.count, viewLog: viewLog.count };
 }
 
 export interface DeleteFeedPersonalDataOptions {
@@ -39,7 +52,7 @@ export interface DeleteFeedPersonalDataOptions {
  * and the later personalisation clear can't drift apart. Pass the
  * transaction client so it commits or rolls back with the caller.
  *
- * - Interests, searches and the personalisation setting, for the account and
+ * - Interests, searches, the view logs and the personalisation setting, for the account and
  *   for every device linked to it (a linked device's history is the same person's).
  * - The device links themselves.
  * - With wholeAccount: the seller reply stats, and the feed rows of their
@@ -59,6 +72,10 @@ export async function deleteFeedPersonalData(
 
   const interests = await tx.userInterest.deleteMany({ where: { OR: subjects } });
   const searchEvents = await tx.userSearchEvent.deleteMany({ where: { OR: subjects } });
+  const viewerLogs = await deleteViewerLogs(tx, [
+    { subjectType: 'USER', subjectId: userId },
+    ...deviceIds.map((subjectId) => ({ subjectType: 'DEVICE' as const, subjectId })),
+  ]);
   const settings = options.wholeAccount
     ? await tx.feedPersonalizationSetting.deleteMany({ where: { OR: subjects } })
     : { count: 0 };
@@ -77,5 +94,6 @@ export async function deleteFeedPersonalData(
     deviceLinks: deviceLinks.count,
     sellerStats: sellerStats.count,
     feedItems: feedItems.count,
+    ...viewerLogs,
   };
 }

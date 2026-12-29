@@ -10,6 +10,7 @@ import {
 } from '../feed-events.service';
 import { FeedInterestsWriter, InterestDelta } from '../feed-interests.writer';
 import { FEED_STATS_BUFFER_KEY, FeedStatsBuffer, statField } from '../feed-stats.buffer';
+import { SimilarLogWriter } from '../similar-log.writer';
 import { FakeRedisClient, fakeRedisService } from './fake-redis';
 
 const NOW = new Date('2026-12-13T08:00:00.000Z');
@@ -33,6 +34,8 @@ function setup(
     items?: Item[];
     user?: { createdAt: Date; phoneVerifiedAt: Date | null } | null;
     setting?: { enabled: boolean };
+    /** The ads each serving held, by serving id. */
+    servings?: Record<string, string[]>;
   } = {},
 ) {
   const items: Item[] = opts.items ?? [
@@ -78,11 +81,22 @@ function setup(
   );
   const executeRaw = jest.fn();
   const createSearches = jest.fn();
+  const createSimilarEvents = jest.fn();
+  const createViews = jest.fn();
   const prisma = {
     feedItem: { findMany },
     user: { findUnique },
     feedPersonalizationSetting: { findUnique: jest.fn(async () => opts.setting ?? null) },
     userSearchEvent: { createMany: createSearches },
+    similarServing: {
+      findMany: jest.fn(async (args: { where: { id: { in: string[] } } }) =>
+        args.where.id.in
+          .filter((id) => opts.servings?.[id])
+          .map((id) => ({ id, items: opts.servings?.[id].map((key) => ({ key })) })),
+      ),
+    },
+    similarEvent: { createMany: createSimilarEvents },
+    listingViewLog: { createMany: createViews },
     $executeRaw: executeRaw,
   } as unknown as PrismaService;
   const client = new FakeRedisClient();
@@ -90,9 +104,20 @@ function setup(
   const stats = new FeedStatsBuffer(prisma, redis);
   const writer = new FeedInterestsWriter(prisma, redis);
   const apply = jest.spyOn(writer, 'apply');
-  const service = new FeedEventsService(prisma, redis, stats, writer);
+  const service = new FeedEventsService(prisma, redis, stats, writer, new SimilarLogWriter(prisma, writer));
   const counts = () => client.hgetall(FEED_STATS_BUFFER_KEY);
-  return { service, client, counts, findMany, findUnique, apply, executeRaw, createSearches };
+  return {
+    service,
+    client,
+    counts,
+    findMany,
+    findUnique,
+    apply,
+    executeRaw,
+    createSearches,
+    createSimilarEvents,
+    createViews,
+  };
 }
 
 function ev(partial: Partial<FeedEventDto>): FeedEventDto {
@@ -383,5 +408,73 @@ describe('FeedEventsService.ingest', () => {
       expect(executeRaw).toHaveBeenCalledTimes(1);
       expect(createSearches).toHaveBeenCalledTimes(1);
     });
+  });
+});
+
+describe('FeedEventsService.ingest from a similar row', () => {
+  const SERVING = 'serving-0001';
+  const inRow = (id: string, type: 'impression' | 'open_detail', entityId = 'car-1', position = 2) =>
+    ev({ id, type, entityType: 'CAR', entityId, source: 'similar', servingId: SERVING, position });
+  const at = new Date('2026-12-13T07:59:00.000Z');
+  const logged = (action: 'IMPRESSION' | 'OPEN', viewerKey: string | null) => ({
+    servingId: SERVING,
+    entityType: 'LISTING',
+    entityId: 'car-1',
+    position: 2,
+    action,
+    viewerKey,
+    at,
+  });
+  const send = (service: FeedEventsService, events: FeedEventDto[]) =>
+    service.ingest({ userId: null, deviceId: DEVICE, events, now: NOW });
+
+  it('logs what was shown and opened, and keeps the card out of the home impressions', async () => {
+    const { service, counts, createSimilarEvents, createViews } = setup({ servings: { [SERVING]: ['LISTING:car-1'] } });
+    await send(service, [inRow('evt_00000001', 'impression'), inRow('evt_00000002', 'open_detail')]);
+    expect(createSimilarEvents.mock.calls).toEqual([
+      [{ data: [logged('IMPRESSION', `DEVICE:${DEVICE}`), logged('OPEN', `DEVICE:${DEVICE}`)] }],
+    ]);
+    expect(createViews.mock.calls[0][0].data).toEqual([
+      { viewerKey: `DEVICE:${DEVICE}`, entityType: 'LISTING', entityId: 'car-1', day: new Date(DAY) },
+    ]);
+    expect(counts()).toEqual({ [field('LISTING', 'car-1', 'detailOpens')]: '2' });
+  });
+
+  it('counts a card once per serving, however many times the row reports it', async () => {
+    const { service, createSimilarEvents } = setup({ servings: { [SERVING]: ['LISTING:car-1'] } });
+    await send(service, [inRow('evt_00000001', 'impression'), inRow('evt_00000002', 'impression')]);
+    await send(service, [inRow('evt_00000003', 'impression')]);
+    expect(createSimilarEvents).toHaveBeenCalledTimes(1);
+    expect(createSimilarEvents.mock.calls[0][0].data).toHaveLength(1);
+  });
+
+  it('logs nothing for a serving that does not hold the ad', async () => {
+    const { service, createSimilarEvents } = setup({ servings: { [SERVING]: ['LISTING:car-2'] } });
+    await send(service, [inRow('evt_00000001', 'impression'), inRow('evt_00000002', 'open_detail')]);
+    expect(createSimilarEvents).not.toHaveBeenCalled();
+  });
+
+  it('keeps no identity of a viewer with personalization off', async () => {
+    const { service, createSimilarEvents, createViews } = setup({
+      servings: { [SERVING]: ['LISTING:car-1'] },
+      setting: { enabled: false },
+    });
+    await send(service, [inRow('evt_00000001', 'open_detail')]);
+    expect(createSimilarEvents.mock.calls[0][0].data).toEqual([logged('OPEN', null)]);
+    expect(createViews).not.toHaveBeenCalled();
+  });
+
+  it('logs an open from anywhere in the view log, and no similar event for it', async () => {
+    const { service, createSimilarEvents, createViews } = setup();
+    await send(service, [open('evt_00000001')]);
+    expect(createViews.mock.calls).toEqual([
+      [
+        {
+          data: [{ viewerKey: `DEVICE:${DEVICE}`, entityType: 'LISTING', entityId: 'car-1', day: new Date(DAY) }],
+          skipDuplicates: true,
+        },
+      ],
+    ]);
+    expect(createSimilarEvents).not.toHaveBeenCalled();
   });
 });

@@ -1,17 +1,13 @@
 /**
  * Similar items section with slider arrows (desktop) and swipe (mobile).
- * Shows related listings from the same category.
+ * Shows the ads the server ranks as similar to this one.
  */
 
 'use client';
 
 import { memo, useRef, useState, useCallback } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useListings } from '@/lib/api/listings';
-import { useBusListings } from '@/lib/api/buses';
-import { useEquipmentListings } from '@/lib/api/equipment';
-import { useParts } from '@/lib/api/parts';
-import { useCarServices } from '@/lib/api/services';
+import { useSimilarListings } from '@/lib/api/similar';
 import { useTranslations } from 'next-intl';
 import type { SaleEntityType } from '../types/unified.types';
 import { UnifiedCard } from '@/features/listings/components/UnifiedCard';
@@ -21,43 +17,14 @@ import type { ListingCategory } from '@/features/listings/types/category.types';
 interface SimilarItemsProps {
   type: SaleEntityType;
   currentId: string;
-  governorate: string;
-}
-
-/**
- * Fetch similar items from the same category. Prioritise same governorate.
- */
-function useSimilarListings(type: SaleEntityType, governorate: string, currentId: string) {
-  const limit = '12';
-
-  const carQuery = useListings(type === 'car' ? { limit } : {}, type === 'car');
-  const busQuery = useBusListings(type === 'bus' ? { limit } : {}, type === 'bus');
-  const equipmentQuery = useEquipmentListings(type === 'equipment' ? { limit } : {}, type === 'equipment');
-  const partQuery = useParts(type === 'part' ? { limit } : {}, type === 'part');
-  const serviceQuery = useCarServices(type === 'service' ? { limit } : {}, type === 'service');
-
-  const query = {
-    car: carQuery, bus: busQuery, equipment: equipmentQuery, part: partQuery, service: serviceQuery,
-  }[type];
-
-  const all = query.data?.items?.filter((item) => item.id !== currentId) || [];
-  const sameGov = all.filter(i => i.governorate === governorate);
-  const otherGov = all.filter(i => i.governorate !== governorate);
-  const items = [...sameGov, ...otherGov].slice(0, 8);
-
-  return { items, isLoading: query.isLoading };
 }
 
 const ENTITY_TO_CATEGORY: Record<SaleEntityType, ListingCategory> = {
   car: 'cars', bus: 'buses', equipment: 'equipment', part: 'parts', service: 'services',
 };
 
-export const SimilarItems = memo(function SimilarItems({
-  type,
-  currentId,
-  governorate,
-}: SimilarItemsProps) {
-  const { items, isLoading } = useSimilarListings(type, governorate, currentId);
+export const SimilarItems = memo(function SimilarItems({ type, currentId }: SimilarItemsProps) {
+  const { data: items = [], isLoading } = useSimilarListings(type, currentId);
   const ts = useTranslations('sale');
   const { transformByCategory } = useItemTransformers();
   const category = ENTITY_TO_CATEGORY[type];
@@ -81,11 +48,16 @@ export const SimilarItems = memo(function SimilarItems({
     el.scrollBy({ left: dir === 'left' ? -amount : amount, behavior: 'smooth' });
   }, []);
 
+  // A row made only of related ads is not offered as similar ones.
+  const title = items.length > 0 && items.every((item) => item.similarity === 'related')
+    ? ts('otherInSectionTitle')
+    : ts('similarTitle');
+
   if (isLoading) {
     return (
       <div className="mt-10 pt-6 border-t border-outline-variant/30">
         <div className="flex items-center justify-between mb-5">
-          <h2 className="text-lg font-bold text-on-surface">{ts('similarTitle')}</h2>
+          <h2 className="text-lg font-bold text-on-surface">{title}</h2>
         </div>
         <div className="flex gap-3 overflow-hidden -mx-4 px-4">
           {Array.from({ length: 4 }).map((_, i) => (
@@ -102,7 +74,7 @@ export const SimilarItems = memo(function SimilarItems({
     <div className="mt-10 pt-6 border-t border-outline-variant/30">
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-bold text-on-surface">{ts('similarTitle')}</h2>
+        <h2 className="text-lg font-bold text-on-surface">{title}</h2>
         <div className="flex items-center gap-2">
           {/* Arrows — desktop only */}
           <div className="hidden sm:flex items-center gap-1.5">

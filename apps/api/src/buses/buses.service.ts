@@ -19,7 +19,7 @@ import { BusMaker, busMakerNamed, namesOfBusMaker } from './bus-makers';
 import { CreateBusListingDto } from './dto/create-bus-listing.dto';
 import { UpdateBusListingDto } from './dto/update-bus-listing.dto';
 import { QueryBusListingsDto } from './dto/query-bus-listings.dto';
-import { generateSlug, IMAGE_COUNT_INCLUDE, LIST_FIRST_IMAGE_AND_COUNT_INCLUDE, USER_SELECT } from '../common/utils/entity.utils';
+import { generateSlug, IMAGE_COUNT_INCLUDE, USER_SELECT } from '../common/utils/entity.utils';
 import { USER_SELECT_LISTING_PUBLIC } from '../common/constants/user-select.constant';
 import { assertEntityVisible } from '../listings/listing-visibility';
 import {
@@ -30,10 +30,6 @@ import {
   viewerIdOf,
   VisibilityViewer,
 } from '../common/public-visibility';
-import {
-  buildSimilarPriceWindow,
-  executeSimilarListingsQuery,
-} from '../common/utils/similar-listings.util';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
 import { UserBlocksService } from '../moderation/user-blocks.service';
@@ -87,7 +83,7 @@ function asMemberReads<T extends Record<string, any>>(bus: T): T {
   return hideOwnerOnlyFields(stripNeverExposedFields(bus));
 }
 
-/** What visitors, lists and similar cards get: no owner-only and no contract data. */
+/** What visitors, lists and cards get: no owner-only and no contract data. */
 export function stripMembersOnlyFields<T extends Record<string, any>>(bus: T): T {
   const copy: Record<string, any> = asMemberReads(bus);
   for (const f of MEMBERS_ONLY_FIELDS) delete copy[f];
@@ -375,7 +371,6 @@ export class BusesService {
 
   private async invalidateCache(id?: string) {
     await this.redis.delPattern('busListing:list:*');
-    await this.redis.delPattern('busListing:similar:*');
     if (id) {
       await this.redis.del(this.cacheKey(`detail:${id}`));
       // RedisService.del takes ONE literal key; slug keys are keyed by slug (unknown here),
@@ -503,12 +498,6 @@ export class BusesService {
     return { make: { contains: make.trim(), mode: 'insensitive' } };
   }
 
-  /** The buses of the maker that an ad names, under either of its names. */
-  private async sameMakerWhere(make: string): Promise<Prisma.BusListingWhereInput> {
-    const maker = busMakerNamed(await this.getManufacturers(), make);
-    return maker ? madeBy(maker) : namedAs([make]);
-  }
-
   private textWhere(text: string): Promise<Prisma.BusListingWhereInput> {
     return sectionTextWhere(this.search, 'buses', text, () => columnsTextWhere('buses', text));
   }
@@ -567,63 +556,6 @@ export class BusesService {
     }
 
     return this.serveDetail(bus, ip, viewer);
-  }
-
-  async findSimilar(id: string, limit = 8, viewer?: VisibilityViewer | string | null) {
-    return executeSimilarListingsQuery({
-      model: 'busListing',
-      delegate: this.prisma.busListing,
-      id,
-      limit,
-      viewer,
-      notFoundMessage: 'إعلان الباص غير موجود',
-      ownerField: 'userId',
-      userBlocks: this.userBlocks,
-      redis: this.redis,
-      cachePrefix: 'busListing',
-      cacheTtlSeconds: LIST_CACHE_TTL,
-      originalSelect: {
-        id: true, status: true, userId: true, hiddenByOwnerStatus: true, hiddenByModeration: true, deletedAt: true,
-        dealType: true, hasContract: true, busType: true, make: true, year: true,
-        price: true, dailyPrice: true,
-      },
-      buildSearch: async (original) => {
-        const sameMaker = await this.sameMakerWhere(original.make);
-        const isRent = original.dealType === 'RENTAL';
-        const priceField = isRent ? 'dailyPrice' : 'price';
-        const reference = isRent ? original.dailyPrice : original.price;
-        const priceWindow = buildSimilarPriceWindow(priceField, reference);
-
-        return {
-          baseWhere: {
-            status: 'ACTIVE',
-            deletedAt: null,
-            hiddenByOwnerStatus: false,
-            hiddenByModeration: false,
-            dealType: original.dealType,
-            busType: original.busType,
-          },
-          narrowWhere: {
-            ...sameMaker,
-            year: { gte: original.year - 3, lte: original.year + 3 },
-            ...priceWindow,
-          },
-          broaderWhere: sameMaker,
-          referencePrice: reference,
-          priceOf: (row) => (isRent ? row.dailyPrice : row.price),
-          query: {
-            include: {
-              user: { select: USER_SELECT_LISTING_PUBLIC },
-              ...LIST_FIRST_IMAGE_AND_COUNT_INCLUDE,
-              governorateRef: true,
-              wilayaRef: true,
-            },
-          },
-        };
-      },
-      // Card data only: never expose contact/contract fields in a list
-      transformResults: (items) => items.map((b) => stripMembersOnlyFields(b)),
-    });
   }
 
   private async countView(

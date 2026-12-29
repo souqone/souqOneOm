@@ -3,7 +3,7 @@ import { FeedSubjectType } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../../redis/redis.service';
 import { FeedInterestsService, FeedSubject } from '../api/feed-interests.service';
-import { deleteFeedPersonalData } from '../feed-personal-data';
+import { deleteFeedPersonalData, deleteViewerLogs } from '../feed-personal-data';
 
 export interface PersonalizationState {
   enabled: boolean;
@@ -68,6 +68,7 @@ export class FeedPersonalizationService {
     const where = { subjectType: subject.type, subjectId: subject.id };
     await tx.userInterest.deleteMany({ where });
     await tx.userSearchEvent.deleteMany({ where });
+    await deleteViewerLogs(tx, [where]);
     return [];
   }
 

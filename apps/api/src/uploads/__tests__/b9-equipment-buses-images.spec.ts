@@ -253,7 +253,6 @@ describe('B9 (D-263): Equipment & Bus Image URL Attach and Deletion Endpoints', 
       expect(result).toMatchObject({ id: 'bus-img-1', isPrimary: true, busListingId: 'bus-1' });
       expect(mockRedis.del).toHaveBeenCalledWith('busListing:detail:bus-1');
       expect(mockRedis.delPattern).toHaveBeenCalledWith('busListing:list:*');
-      expect(mockRedis.delPattern).toHaveBeenCalledWith('busListing:similar:*');
       expect(mockRedis.delPattern).toHaveBeenCalledWith('busListing:slug:*');
     });
   });
