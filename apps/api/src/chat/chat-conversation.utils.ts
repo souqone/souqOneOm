@@ -1,3 +1,4 @@
+import { ListingStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
 
@@ -39,6 +40,7 @@ export interface ChatConversationLike {
     title: string;
     slug?: string | null;
     sellerId?: string;
+    status?: ListingStatus | string;
     images?: Array<{ url: string }>;
   } | null;
   participants: ChatParticipantLike[];

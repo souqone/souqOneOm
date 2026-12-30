@@ -193,6 +193,7 @@ export class ChatService {
       title: true,
       slug: true,
       sellerId: true,
+      status: true,
       images: { take: 1, orderBy: [{ isPrimary: 'desc' as const }, { order: 'asc' as const }] },
     };
 
@@ -317,6 +318,7 @@ export class ChatService {
             title: true,
             slug: true,
             sellerId: true,
+            status: true,
             images: { take: 1, orderBy: [{ isPrimary: 'desc' }, { order: 'asc' }] },
           },
         },
