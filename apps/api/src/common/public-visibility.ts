@@ -1,5 +1,5 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
-import { ListingStatus } from '@prisma/client';
+import { AccountStatus, ListingStatus } from '@prisma/client';
 import { VisibilityPrismaDelegateName } from './constants/owner-visibility.registry';
 
 export const PUBLIC_LISTING_STATUSES: readonly ListingStatus[] = [
@@ -84,6 +84,17 @@ export function isEntityPubliclyVisible(
 
   // 4. For remaining models (driverJob, driverProfile, employerProfile, carrierProfile, transportRequest)
   return true;
+}
+
+/**
+ * An account the public may still see: active and not waiting out its deletion. The same rule
+ * that hides the account's listings (OwnerContentVisibilityService).
+ */
+export function isAccountPubliclyVisible(account: {
+  status: AccountStatus;
+  deletionScheduledAt: Date | null;
+}): boolean {
+  return account.status === 'ACTIVE' && account.deletionScheduledAt == null;
 }
 
 /** The owner, an admin or a moderator: they see what the public does not. */

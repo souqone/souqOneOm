@@ -160,7 +160,7 @@ export class UsersController {
   @ExposeProfileContact()
   @Get(':id')
   getPublicProfile(@Param('id') id: string, @CurrentUser() viewer?: JwtPayload) {
-    return this.usersService.getPublicProfile(id, viewer?.sub);
+    return this.usersService.getPublicProfile(id, viewer);
   }
 }
 

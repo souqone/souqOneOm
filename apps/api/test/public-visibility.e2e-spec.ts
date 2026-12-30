@@ -449,9 +449,16 @@ describe('Public Visibility Lifecycle & Detail Gating (e2e)', () => {
         .set('Authorization', `Bearer ${admin.accessToken}`)
         .expect(200);
 
-      // 4. Public profile totalListings is 0
-      const bannedProfile = await request(server).get(`/api/users/${targetId}`).expect(200);
-      expect(bannedProfile.body.totalListings).toBe(0);
+      // 4. Public profile answers 404; staff still read it
+      await request(server).get(`/api/users/${targetId}`).expect(404);
+      await request(server)
+        .get(`/api/users/${targetId}`)
+        .set('Authorization', `Bearer ${observer.accessToken}`)
+        .expect(404);
+      await request(server)
+        .get(`/api/users/${targetId}`)
+        .set('Authorization', `Bearer ${admin.accessToken}`)
+        .expect(200);
 
       // 5. Observer's favorites does NOT include the hidden car
       const bannedFavs = await request(server)
@@ -489,8 +496,9 @@ describe('Public Visibility Lifecycle & Detail Gating (e2e)', () => {
       const restoredListings = await request(server).get('/api/listings').expect(200);
       expect(restoredListings.body.items.some((i: any) => i.id === car.id)).toBe(true);
 
-      // 2. Car detail returns 200 to visitor again
+      // 2. Car detail and public profile return 200 to visitor again
       await request(server).get(`/api/listings/${car.id}`).expect(200);
+      await request(server).get(`/api/users/${targetId}`).expect(200);
 
       // 3. Observer favorites contains car again
       const restoredFavs = await request(server)

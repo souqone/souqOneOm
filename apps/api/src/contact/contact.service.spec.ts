@@ -125,6 +125,20 @@ describe('ContactService & ContactController', () => {
       expect(mockRedis.incr).not.toHaveBeenCalled();
     });
 
+    it('reveals nothing and consumes no quota while the seller account waits out its deletion', async () => {
+      mockPrisma.listing.findUnique.mockResolvedValueOnce({ ...sampleListing });
+      mockPrisma.user.findUnique.mockResolvedValueOnce({
+        ...sampleSeller,
+        deletionScheduledAt: new Date('2027-01-05'),
+      });
+
+      await expect(
+        service.getContact('LISTING', 'listing-101', 'other-viewer'),
+      ).rejects.toThrow('جهة الاتصال غير موجودة');
+      expect(mockRedis.set).not.toHaveBeenCalled();
+      expect(mockRedis.incr).not.toHaveBeenCalled();
+    });
+
     it('throws NotFoundException when seller does not exist in User table', async () => {
       mockPrisma.user.findUnique.mockResolvedValueOnce(null);
 

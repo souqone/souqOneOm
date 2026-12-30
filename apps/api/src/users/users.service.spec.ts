@@ -675,6 +675,8 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
           wilayaRef: { id: 101, nameAr: 'السيب' },
           isVerified: true,
           createdAt: new Date('2026-01-01'),
+          status: 'ACTIVE',
+          deletionScheduledAt: null,
           _count: {
             listings: 0,
             busListings: 0,
@@ -1019,6 +1021,8 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
       phoneE164: '+96891234567',
       showPhoneOnProfile: false,
       showWhatsappOnProfile: false,
+      status: 'ACTIVE',
+      deletionScheduledAt: null,
       _count: {
         listings: 2,
         busListings: 0,
@@ -1103,6 +1107,35 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
 
       expect('phone' in profile).toBe(false);
       expect('whatsapp' in profile).toBe(false);
+    });
+
+    const optedInDbUser = { ...basePublicDbUser, showPhoneOnProfile: true, showWhatsappOnProfile: true };
+
+    it.each([
+      ['suspended', { status: 'SUSPENDED' }],
+      ['banned', { status: 'BANNED' }],
+      ['deleted', { status: 'DELETED' }],
+      ['scheduled for deletion', { deletionScheduledAt: new Date('2027-01-05') }],
+    ])('getPublicProfile answers 404 to others when the account is %s', async (_label, state) => {
+      mockPrisma.user.findUnique.mockResolvedValueOnce({ ...optedInDbUser, ...state });
+
+      await expect(
+        service.getPublicProfile('user-uuid-1', { sub: 'viewer-9', role: 'USER' }),
+      ).rejects.toMatchObject({ status: 404, message: 'المستخدم غير موجود' });
+    });
+
+    it.each([
+      ['the owner', { sub: 'user-uuid-1', role: 'USER' }],
+      ['an admin', { sub: 'admin-1', role: 'ADMIN' }],
+      ['a moderator', { sub: 'moderator-1', role: 'MODERATOR' }],
+    ])('getPublicProfile still answers %s for a hidden account, without its state fields', async (_label, viewer) => {
+      mockPrisma.user.findUnique.mockResolvedValueOnce({ ...optedInDbUser, status: 'BANNED' });
+
+      const profile = await service.getPublicProfile('user-uuid-1', viewer);
+
+      expect(profile.id).toBe('user-uuid-1');
+      expect('status' in profile).toBe(false);
+      expect('deletionScheduledAt' in profile).toBe(false);
     });
 
     it('updateProfile accepts showPhoneOnProfile and showWhatsappOnProfile when user has an unverified phone', async () => {

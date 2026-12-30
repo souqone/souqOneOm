@@ -31,6 +31,7 @@ import {
 import { validateTrustedImageUrl } from '../common/utils/image-url.validator';
 import { normalizePhone, normalizePhoneStrict } from '../common/utils/normalize-phone';
 import { getLoginMethods } from '../auth/login-methods.util';
+import { isAccountPubliclyVisible, isOwnerOrStaff, VisibilityViewer } from '../common/public-visibility';
 import {
   getDeletionReauthMethod,
   getAvailableDeletionReauthMethods,
@@ -145,7 +146,8 @@ export class UsersService {
     };
   }
 
-  async getPublicProfile(userId: string, viewerId?: string) {
+  async getPublicProfile(userId: string, viewer?: VisibilityViewer) {
+    const viewerId = viewer?.sub;
     const activeWhere = { where: { status: 'ACTIVE' as const, hiddenByOwnerStatus: false } };
     const listingActiveWhere = { where: { status: 'ACTIVE' as const, hiddenByOwnerStatus: false, hiddenByModeration: false } };
     const softDeleteActiveWhere = { where: { status: 'ACTIVE' as const, hiddenByOwnerStatus: false, hiddenByModeration: false, deletedAt: null } };
@@ -157,6 +159,8 @@ export class UsersService {
         phoneE164: true,
         showPhoneOnProfile: true,
         showWhatsappOnProfile: true,
+        status: true,
+        deletionScheduledAt: true,
         _count: {
           select: {
             listings: listingActiveWhere,
@@ -171,7 +175,8 @@ export class UsersService {
       },
     });
 
-    if (!user) {
+    // A hidden account answers as a missing one, so its existence is not revealed.
+    if (!user || (!isAccountPubliclyVisible(user) && !isOwnerOrStaff(userId, viewer))) {
       throw new NotFoundException('المستخدم غير موجود');
     }
 
@@ -180,6 +185,8 @@ export class UsersService {
       phoneE164,
       showPhoneOnProfile,
       showWhatsappOnProfile,
+      status: _status,
+      deletionScheduledAt: _deletionScheduledAt,
       ...publicProfile
     } = user;
 
