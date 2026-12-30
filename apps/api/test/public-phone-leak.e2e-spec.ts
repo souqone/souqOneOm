@@ -128,5 +128,31 @@ describe('Public Phone Leak Prevention & Authorized Disclosure (E2E Contract)', 
       expect(res.body.phoneE164).toBeUndefined();
       expect(res.body.passwordHash).toBeUndefined();
     });
+
+    it.each([
+      ['banned', '+96892000001', { status: 'BANNED' as const }],
+      ['waiting for deletion', '+96892000002', { deletionScheduledAt: new Date('2027-01-05') }],
+    ])('GET /api/users/:id answers 404 with no contact once an opted-in account is %s', async (_label, phone, hiddenState) => {
+      const { user } = await registerUser();
+      const prisma = getPrisma();
+      const server = getApp().getHttpServer();
+      await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          phone,
+          phoneE164: phone,
+          showPhoneOnProfile: true,
+          showWhatsappOnProfile: true,
+        },
+      });
+      await request(server).get(`/api/users/${user.id}`).expect(200);
+
+      await prisma.user.update({ where: { id: user.id }, data: hiddenState });
+      const res = await request(server).get(`/api/users/${user.id}`).expect(404);
+
+      expect(res.body.message).toBe('المستخدم غير موجود');
+      expect(res.body.phone).toBeUndefined();
+      expect(res.body.whatsapp).toBeUndefined();
+    });
   });
 });
