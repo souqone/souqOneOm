@@ -136,7 +136,7 @@ describe('NotificationsService (D-344 self-action guard)', () => {
       expect(events.emit).toHaveBeenCalledTimes(1);
       expect(prisma.user.findUnique).toHaveBeenCalledWith({
         where: { id: 'recipient-1' },
-        select: { [preference]: true },
+        select: { pushMessagesEnabled: true, pushListingsEnabled: true },
       });
       expect(pushService.sendToUser).not.toHaveBeenCalled();
       expect(expoPushService.sendToUser).not.toHaveBeenCalled();

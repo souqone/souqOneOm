@@ -73,7 +73,10 @@ export class NotificationsService {
     const preference = PUSH_PREFERENCE_BY_TYPE[type];
     if (!preference) return true;
     try {
-      const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { [preference]: true } });
+      const user = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { pushMessagesEnabled: true, pushListingsEnabled: true },
+      });
       return user?.[preference] !== false;
     } catch (err) {
       this.logger.error('Push preference read failed', err instanceof Error ? err.stack : String(err));
