@@ -8,7 +8,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { TermsAcceptedGuard } from '../moderation/terms-accepted.guard';
 import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
-import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
+import { MyListingsQueryDto } from '../common/dto/my-listings-query.dto';
 import type { JwtPayload } from '../auth/auth.types';
 import { ServicesService } from './services.service';
 import { CreateServiceDto } from './dto/create-service.dto';
@@ -40,8 +40,8 @@ export class ServicesController {
 
   @UseGuards(JwtAuthGuard)
   @Get('my')
-  myServices(@CurrentUser() user: JwtPayload, @Query() query: PaginationQueryDto) {
-    return this.servicesService.myListings(user.sub, query.page ?? 1, query.limit ?? 20);
+  myServices(@CurrentUser() user: JwtPayload, @Query() query: MyListingsQueryDto) {
+    return this.servicesService.myListings(user.sub, query.page, query.limit, query);
   }
 
   @UseGuards(OptionalJwtAuthGuard)

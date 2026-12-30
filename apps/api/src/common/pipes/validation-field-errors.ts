@@ -281,6 +281,8 @@ export const USERS_PROFILE_ALLOWED_FIELDS: ReadonlySet<string> = new Set<string>
   'avatarUrl',
   'showPhoneOnProfile',
   'showWhatsappOnProfile',
+  'pushMessagesEnabled',
+  'pushListingsEnabled',
 ]);
 
 // Fields of the signed-out screens: signup, login, email verification and password reset

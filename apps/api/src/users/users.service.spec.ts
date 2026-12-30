@@ -6,6 +6,7 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { UsersService } from './users.service';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { UserBlocksService } from '../moderation/user-blocks.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { GeoService } from '../locations/geo.service';
 import { AuthTokenService } from '../auth/auth-token.service';
@@ -18,6 +19,10 @@ import { AppleRevocationService } from '../auth/apple-revocation.service';
 import { USER_SELECT_PROFILE_PRIVATE } from '../common/constants/user-select.constant';
 import * as bcrypt from 'bcryptjs';
 import { invalidInput } from '../../test/helpers/invalid-input';
+
+const mockUserBlocks = {
+  getBlockStatus: jest.fn().mockResolvedValue({ blockedByMe: false, blockedByOther: false }),
+};
 
 describe('UsersService — Profile Update (PATCH /users/me)', () => {
   let service: UsersService;
@@ -103,6 +108,7 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
       providers: [
         UsersService,
         { provide: PrismaService, useValue: mockPrisma },
+        { provide: UserBlocksService, useValue: mockUserBlocks },
         { provide: GeoService, useValue: mockGeoService },
         { provide: AuthTokenService, useValue: mockAuthTokenService },
         { provide: AccessTokenGate, useValue: mockAccessTokenGate },
@@ -677,6 +683,7 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
           createdAt: new Date('2026-01-01'),
           status: 'ACTIVE',
           deletionScheduledAt: null,
+          operatorListings: [],
           _count: {
             listings: 0,
             busListings: 0,
@@ -1023,6 +1030,7 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
       showWhatsappOnProfile: false,
       status: 'ACTIVE',
       deletionScheduledAt: null,
+      operatorListings: [],
       _count: {
         listings: 2,
         busListings: 0,
@@ -1136,6 +1144,29 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
       expect(profile.id).toBe('user-uuid-1');
       expect('status' in profile).toBe(false);
       expect('deletionScheduledAt' in profile).toBe(false);
+    });
+
+    it('getPublicProfile names the operator card, and not the row it came from', async () => {
+      mockPrisma.user.findUnique.mockResolvedValueOnce({ ...basePublicDbUser, operatorListings: [{ id: 'op-9' }] });
+
+      const profile = await service.getPublicProfile('user-uuid-1');
+
+      expect(profile.operatorListingId).toBe('op-9');
+      expect('operatorListings' in profile).toBe(false);
+    });
+
+    it.each([
+      ['the viewer blocked them', { blockedByMe: true, blockedByOther: false }, true],
+      ['they blocked the viewer', { blockedByMe: false, blockedByOther: true }, false],
+    ])('getPublicProfile hides the phone when %s', async (_label, status, isBlockedByMe) => {
+      mockPrisma.user.findUnique.mockResolvedValueOnce({ ...optedInDbUser });
+      mockUserBlocks.getBlockStatus.mockResolvedValueOnce(status);
+
+      const profile = await service.getPublicProfile('user-uuid-1', { sub: 'viewer-9', role: 'USER' });
+
+      expect(profile.isBlockedByMe).toBe(isBlockedByMe);
+      expect('phone' in profile).toBe(false);
+      expect('whatsapp' in profile).toBe(false);
     });
 
     it('updateProfile accepts showPhoneOnProfile and showWhatsappOnProfile when user has an unverified phone', async () => {

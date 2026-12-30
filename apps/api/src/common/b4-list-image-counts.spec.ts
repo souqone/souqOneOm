@@ -12,6 +12,7 @@
 import { BusesService } from '../buses/buses.service';
 import { FavoritesService } from '../favorites/favorites.service';
 import { nobodyLive } from '../../test/helpers/operator-live';
+import { favoriteRows } from '../../test/helpers/favorite-rows';
 
 const IMAGE_COUNT = { _count: { select: { images: true } } };
 
@@ -54,19 +55,18 @@ describe('B4: my bus listings and favorites carry the total image count', () => 
         equipmentListing: { findMany: lookup() },
         sparePart: { findMany: lookup() },
         carService: { findMany: lookup() },
-        favorite: { findMany: jest.fn(), count: jest.fn() },
-        $transaction: jest.fn(),
+        favorite: { findMany: favoriteRows<{ id: string; entityType?: string; entityId?: string }>([]) },
       };
     }
 
     it('the favorited car listing counts images and keeps five images', async () => {
       const prisma = favoritesPrisma();
-      prisma.$transaction.mockResolvedValue([[], 0]);
       await new FavoritesService(prisma as never, {} as never, nobodyLive).getUserFavorites('user-1');
 
-      const include = prisma.favorite.findMany.mock.calls[0][0].include.listing.include;
+      const calls = prisma.favorite.findMany.mock.calls as unknown as Array<[{ include?: { listing: { include: Record<string, unknown> } } }]>;
+      const include = calls.map(([args]) => args.include).find(Boolean)?.listing.include;
       expect(include).toEqual(expect.objectContaining(IMAGE_COUNT));
-      expect(include.images).toEqual({ orderBy: { order: 'asc' }, take: 5 });
+      expect(include?.images).toEqual({ orderBy: { order: 'asc' }, take: 5 });
     });
 
     it.each([
@@ -76,7 +76,7 @@ describe('B4: my bus listings and favorites carry the total image count', () => 
       ['CAR_SERVICE', 'carService'],
     ] as const)('a favorited %s counts images and keeps five images', async (entityType, delegate) => {
       const prisma = favoritesPrisma();
-      prisma.$transaction.mockResolvedValue([[{ id: 'f-1', entityType, entityId: 'e-1', createdAt: new Date(0) }], 1]);
+      prisma.favorite.findMany = favoriteRows([{ id: 'f-1', entityType, entityId: 'e-1' }]);
       await new FavoritesService(prisma as never, {} as never, nobodyLive).getUserFavorites('user-1');
 
       const calls = prisma[delegate].findMany.mock.calls as unknown as Array<[{ include?: Record<string, unknown> }]>;

@@ -46,6 +46,7 @@ import { ChangePasswordDto } from '../../users/dto/change-password.dto';
 import { UpdateProfileDto } from '../../users/dto/update-profile.dto';
 import { UsersController } from '../../users/users.controller';
 import { UsersService } from '../../users/users.service';
+import { MyListingCountsService } from '../../users/my-listing-counts.service';
 import { ExpoPushService } from '../../notifications/expo-push.service';
 import { JwtAuthGuard } from '../../auth/jwt-auth.guard';
 import { LoginDto } from '../../auth/dto/login.dto';
@@ -636,6 +637,7 @@ describe('Parts Validation fieldErrors (F7)', () => {
             { provide: ServicesService, useValue: mockServicesService },
             { provide: ListingsService, useValue: mockListingsService },
             { provide: UsersService, useValue: mockUsersService },
+            { provide: MyListingCountsService, useValue: {} },
             { provide: ExpoPushService, useValue: mockExpoPushService },
           ],
         })

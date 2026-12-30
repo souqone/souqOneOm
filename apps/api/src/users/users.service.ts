@@ -89,6 +89,8 @@ export class UsersService {
         termsAcceptedAt: true,
         termsVersion: true,
         ageConfirmedAt: true,
+        pushMessagesEnabled: true,
+        pushListingsEnabled: true,
       },
     });
 
@@ -172,6 +174,7 @@ export class UsersService {
             driverJobs: activeWhere,
           },
         },
+        operatorListings: { ...listingActiveWhere, select: { id: true }, take: 1 },
       },
     });
 
@@ -187,6 +190,7 @@ export class UsersService {
       showWhatsappOnProfile,
       status: _status,
       deletionScheduledAt: _deletionScheduledAt,
+      operatorListings,
       ...publicProfile
     } = user;
 
@@ -205,14 +209,15 @@ export class UsersService {
       (typeof phone === 'string' && phone.trim()) ||
       null;
 
-    const isBlocked =
-      viewerId && viewerId !== userId
-        ? await this.userBlocks?.isBlockedEitherWay(viewerId, userId)
-        : false;
+    const block =
+      viewerId && viewerId !== userId ? await this.userBlocks?.getBlockStatus(viewerId, userId) : undefined;
+    const isBlocked = Boolean(block?.blockedByMe || block?.blockedByOther);
 
     return {
       ...publicProfile,
       totalListings,
+      operatorListingId: operatorListings[0]?.id ?? null,
+      isBlockedByMe: block?.blockedByMe ?? false,
       ...(!isBlocked && showPhoneOnProfile && accountPhone ? { phone: accountPhone } : {}),
       ...(!isBlocked && showWhatsappOnProfile && accountPhone ? { whatsapp: accountPhone } : {}),
     };
@@ -396,11 +401,15 @@ export class UsersService {
           ...(dto.showWhatsappOnProfile !== undefined && {
             showWhatsappOnProfile: dto.showWhatsappOnProfile,
           }),
+          ...(dto.pushMessagesEnabled !== undefined && { pushMessagesEnabled: dto.pushMessagesEnabled }),
+          ...(dto.pushListingsEnabled !== undefined && { pushListingsEnabled: dto.pushListingsEnabled }),
         },
         select: {
           ...USER_SELECT_PROFILE_PRIVATE,
           phoneVerifiedAt: true,
           phoneE164: true,
+          pushMessagesEnabled: true,
+          pushListingsEnabled: true,
         },
       });
       if (shownOnOperatorCard) await this.resyncOperatorCard(tx, userId);

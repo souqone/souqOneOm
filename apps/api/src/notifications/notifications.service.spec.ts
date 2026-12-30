@@ -8,7 +8,7 @@ import { NOTIFICATION_EVENTS } from './notification.events';
 
 describe('NotificationsService (D-344 self-action guard)', () => {
   let service: NotificationsService;
-  let prisma: { notification: { create: jest.Mock; count: jest.Mock } };
+  let prisma: { notification: { create: jest.Mock; count: jest.Mock }; user: { findUnique: jest.Mock } };
   let events: { emit: jest.Mock };
   let pushService: { sendToUser: jest.Mock };
   let expoPushService: { sendToUser: jest.Mock };
@@ -22,6 +22,9 @@ describe('NotificationsService (D-344 self-action guard)', () => {
           createdAt: new Date(),
         })),
         count: jest.fn().mockResolvedValue(1),
+      },
+      user: {
+        findUnique: jest.fn().mockResolvedValue({ pushMessagesEnabled: true, pushListingsEnabled: true }),
       },
     };
     events = { emit: jest.fn() };
@@ -114,5 +117,48 @@ describe('NotificationsService (D-344 self-action guard)', () => {
 
     expect(result).not.toBeNull();
     expect(prisma.notification.create).toHaveBeenCalledTimes(1);
+  });
+
+  describe('push switches', () => {
+    const notify = (type: NotificationType) =>
+      service.create({ type, title: 'إشعار', body: 'تفاصيل', userId: 'recipient-1' });
+
+    it.each<[NotificationType, string]>([
+      [NotificationType.MESSAGE, 'pushMessagesEnabled'],
+      [NotificationType.LISTING_FAVORITED, 'pushListingsEnabled'],
+      [NotificationType.LISTING_SOLD, 'pushListingsEnabled'],
+    ])('saves %s but sends no push when %s is off', async (type, preference) => {
+      prisma.user.findUnique.mockResolvedValue({ [preference]: false });
+
+      const result = await notify(type);
+
+      expect(result).not.toBeNull();
+      expect(events.emit).toHaveBeenCalledTimes(1);
+      expect(prisma.user.findUnique).toHaveBeenCalledWith({
+        where: { id: 'recipient-1' },
+        select: { pushMessagesEnabled: true, pushListingsEnabled: true },
+      });
+      expect(pushService.sendToUser).not.toHaveBeenCalled();
+      expect(expoPushService.sendToUser).not.toHaveBeenCalled();
+    });
+
+    it.each([NotificationType.SYSTEM, NotificationType.REVIEW_RECEIVED, NotificationType.OPERATOR_DELETION_APPROVED])(
+      'pushes %s even with both switches off',
+      async (type) => {
+        prisma.user.findUnique.mockResolvedValue({ pushMessagesEnabled: false, pushListingsEnabled: false });
+
+        await notify(type);
+
+        expect(expoPushService.sendToUser).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it('sends the push when the switch cannot be read', async () => {
+      prisma.user.findUnique.mockRejectedValue(new Error('database away'));
+
+      await notify(NotificationType.MESSAGE);
+
+      expect(expoPushService.sendToUser).toHaveBeenCalledTimes(1);
+    });
   });
 });

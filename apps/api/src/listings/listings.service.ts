@@ -554,6 +554,7 @@ export class ListingsService {
     const where: Prisma.ListingWhereInput = {};
     if (query.sellerId) where.sellerId = query.sellerId;
     if (query.status) where.status = query.status;
+    if (query.dealType) where.dealType = query.dealType;
     if (query.search) {
       where.OR = [
         { title: { contains: query.search, mode: 'insensitive' } },

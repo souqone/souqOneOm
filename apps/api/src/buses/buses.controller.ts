@@ -9,7 +9,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { TermsAcceptedGuard } from '../moderation/terms-accepted.guard';
 import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
-import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
+import { MyBusesQueryDto } from '../common/dto/my-listings-query.dto';
 import type { JwtPayload } from '../auth/auth.types';
 import { BusesService } from './buses.service';
 import { CreateBusListingDto } from './dto/create-bus-listing.dto';
@@ -50,8 +50,8 @@ export class BusesController {
 
   @UseGuards(JwtAuthGuard)
   @Get('my')
-  myListings(@CurrentUser() user: JwtPayload, @Query() query: PaginationQueryDto) {
-    return this.busesService.myListings(user.sub, query.page ?? 1, query.limit ?? 20);
+  myListings(@CurrentUser() user: JwtPayload, @Query() query: MyBusesQueryDto) {
+    return this.busesService.myListings(user.sub, query.page, query.limit, query);
   }
 
   @UseGuards(OptionalJwtAuthGuard)

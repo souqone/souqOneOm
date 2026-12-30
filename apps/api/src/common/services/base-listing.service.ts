@@ -8,6 +8,7 @@ import { ListingStatus, Prisma } from '@prisma/client';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../../redis/redis.service';
+import { MyListingsFilter, myListingsFilterWhere } from '../dto/my-listings-query.dto';
 
 import { generateSlug, LIST_FIRST_IMAGE_AND_COUNT_INCLUDE } from '../utils/entity.utils';
 import { countsAsView } from '../utils/view-count.helper';
@@ -310,20 +311,21 @@ export abstract class BaseListingService {
   // ══════════════════════════════════
   // MY LISTINGS (paginated)
   // ══════════════════════════════════
-  async myListings(userId: string, page = 1, limit = 20) {
+  async myListings(userId: string, page = 1, limit = 20, filter: MyListingsFilter = {}) {
     const take = Math.min(limit, 50);
     const skip = (page - 1) * take;
+    const where = { userId, deletedAt: null, ...myListingsFilterWhere(filter) };
 
     const [items, total] = await Promise.all([
       this.model.findMany({
-        where: { userId, deletedAt: null },
+        where,
         // The id keeps pages stable on ties.
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip,
         take,
         include: this.getListInclude(),
       }),
-      this.model.count({ where: { userId, deletedAt: null } }),
+      this.model.count({ where }),
     ]);
 
     return { items, meta: { total, page, limit: take, totalPages: Math.ceil(total / take) } };

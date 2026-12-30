@@ -11,6 +11,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { LISTING_EVENTS, ListingEventPayload } from '../common/events/listing.events';
 import { Prisma, EquipmentType, ItemCondition, ListingType, ReportTargetType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { MyListingsFilter, myListingsFilterWhere } from '../common/dto/my-listings-query.dto';
 import { CreateEquipmentListingDto } from './dto/create-equipment-listing.dto';
 import { UpdateEquipmentListingDto } from './dto/update-equipment-listing.dto';
 import { QueryEquipmentListingsDto } from './dto/query-equipment-listings.dto';
@@ -410,10 +411,10 @@ export class EquipmentListingsService {
     return stripModerationFieldsIfPublic(item as unknown as Record<string, unknown>, item.userId, viewer);
   }
 
-  async my(userId: string, page = 1, limit = 20) {
+  async my(userId: string, page = 1, limit = 20, filter: MyListingsFilter = {}) {
     limit = Math.min(limit, 50);
     const skip = (page - 1) * limit;
-    const where: Prisma.EquipmentListingWhereInput = { userId, deletedAt: null };
+    const where: Prisma.EquipmentListingWhereInput = { userId, deletedAt: null, ...myListingsFilterWhere(filter) };
 
     const [items, total] = await Promise.all([
       this.prisma.equipmentListing.findMany({

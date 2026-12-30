@@ -95,6 +95,7 @@ import { SearchService } from '../search/search.service';
 import { columnsTextWhere, sectionTextWhere } from '../search/search-text';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
 import { countsAsView } from '../common/utils/view-count.helper';
+import { MyListingsFilter, myListingsFilterWhere } from '../common/dto/my-listings-query.dto';
 import {
   assertOwnerCanEdit,
   assertOwnerCanSetDealType,
@@ -568,10 +569,10 @@ export class BusesService {
     }
   }
 
-  async myListings(userId: string, page = 1, limit = 20) {
+  async myListings(userId: string, page = 1, limit = 20, filter: MyListingsFilter = {}) {
     limit = Math.min(limit, 50);
     const skip = (page - 1) * limit;
-    const where = { userId, deletedAt: null };
+    const where = { userId, deletedAt: null, ...myListingsFilterWhere(filter) };
 
     const [items, total] = await Promise.all([
       this.prisma.busListing.findMany({
