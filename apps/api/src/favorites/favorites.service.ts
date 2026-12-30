@@ -17,6 +17,22 @@ const USER_INCLUDE = { user: { select: USER_SELECT } } as const;
 const SELLER_INCLUDE = { seller: { select: USER_SELECT } } as const;
 /** Same location refs the browse endpoints send, so favorites cards can show the location. */
 const LOCATION_INCLUDE = { governorateRef: true, wilayaRef: true } as const;
+const MAX_PAGE_SIZE = 50;
+const NEWEST_FIRST = [{ createdAt: 'desc' as const }, { id: 'desc' as const }];
+
+/** What isEntityPubliclyVisible reads. */
+const LISTING_VISIBILITY_SELECT = { id: true, status: true, hiddenByOwnerStatus: true, hiddenByModeration: true } as const;
+const SOFT_DELETE_VISIBILITY_SELECT = { ...LISTING_VISIBILITY_SELECT, deletedAt: true } as const;
+const OWNER_VISIBILITY_SELECT = { id: true, hiddenByOwnerStatus: true } as const;
+
+type EntityRow = { id: string } & Record<string, unknown>;
+
+interface FavoriteRef {
+  id: string;
+  entityType: string;
+  entityId: string;
+  listing: Parameters<typeof isEntityPubliclyVisible>[1];
+}
 
 const ENTITY_TYPE_TO_MODEL: Record<string, VisibilityPrismaDelegateName> = {
   [ENTITY_TYPES.LISTING]: 'listing',
@@ -105,37 +121,37 @@ export class FavoritesService {
     return { favorited: true };
   }
 
+  /**
+   * One page of the favorites the public can still see. Hidden and deleted ones are left out before
+   * paging, so a page is never short and the total matches what the pages show.
+   * `entityType` takes one type or a comma-separated list.
+   */
   async getUserFavorites(
     userId: string,
     entityType?: string,
     page = 1,
     limit = 20,
   ) {
-    const skip = (page - 1) * limit;
-    const where = {
-      userId,
-      ...(entityType ? { entityType } : {}),
-    };
+    const current = Math.max(page, 1);
+    const take = Math.min(Math.max(limit, 1), MAX_PAGE_SIZE);
+    const visibleIds = await this.visibleFavoriteIds(userId, entityType);
+    const total = visibleIds.length;
+    const pageIds = visibleIds.slice((current - 1) * take, current * take);
 
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.favorite.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy: { createdAt: 'desc' },
-        include: {
-          listing: {
-            include: {
-              images: { orderBy: { order: 'asc' }, take: 5 },
-              ...IMAGE_COUNT_INCLUDE,
-              seller: { select: USER_SELECT },
-              ...LOCATION_INCLUDE,
-            },
+    const items = await this.prisma.favorite.findMany({
+      where: { id: { in: pageIds } },
+      orderBy: NEWEST_FIRST,
+      include: {
+        listing: {
+          include: {
+            images: { orderBy: { order: 'asc' }, take: 5 },
+            ...IMAGE_COUNT_INCLUDE,
+            seller: { select: USER_SELECT },
+            ...LOCATION_INCLUDE,
           },
         },
-      }),
-      this.prisma.favorite.count({ where }),
-    ]);
+      },
+    });
 
     // Batch-load non-car entities (at most 1 query per entityType)
     const entityMap = await this.batchLoadEntities(items);
@@ -195,8 +211,55 @@ export class FavoritesService {
 
     return {
       items: enriched,
-      meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
+      meta: { total, page: current, limit: take, totalPages: Math.ceil(total / take) },
     };
+  }
+
+  /** The ids of every favorite that would be listed, newest first. */
+  private async visibleFavoriteIds(userId: string, entityType?: string): Promise<string[]> {
+    // A repeated `type` key arrives as an array, which joins to the same comma list.
+    const types = String(entityType ?? '').split(',').filter(Boolean);
+    const favorites: FavoriteRef[] = await this.prisma.favorite.findMany({
+      where: { userId, ...(types.length > 0 && { entityType: { in: types } }) },
+      orderBy: NEWEST_FIRST,
+      select: {
+        id: true,
+        entityType: true,
+        entityId: true,
+        listing: { select: LISTING_VISIBILITY_SELECT },
+      },
+    });
+    const visibility = await this.loadVisibilityRows(favorites);
+
+    return favorites
+      .filter((favorite) => {
+        if (favorite.entityType === ENTITY_TYPES.LISTING) {
+          return isEntityPubliclyVisible('listing', favorite.listing);
+        }
+        const model = ENTITY_TYPE_TO_MODEL[favorite.entityType];
+        return !!model && isEntityPubliclyVisible(model, visibility.get(`${favorite.entityType}:${favorite.entityId}`));
+      })
+      .map((favorite) => favorite.id);
+  }
+
+  /** The visibility columns of the non-car favorites, at most one query per entity type. */
+  private loadVisibilityRows(favorites: FavoriteRef[]) {
+    return this.batchByType(favorites, {
+      [ENTITY_TYPES.BUS_LISTING]: (ids) =>
+        this.prisma.busListing.findMany({ where: { id: { in: ids } }, select: SOFT_DELETE_VISIBILITY_SELECT }),
+      [ENTITY_TYPES.EQUIPMENT_LISTING]: (ids) =>
+        this.prisma.equipmentListing.findMany({ where: { id: { in: ids } }, select: SOFT_DELETE_VISIBILITY_SELECT }),
+      [ENTITY_TYPES.OPERATOR_LISTING]: (ids) =>
+        this.prisma.operatorListing.findMany({ where: { id: { in: ids } }, select: LISTING_VISIBILITY_SELECT }),
+      [ENTITY_TYPES.SPARE_PART]: (ids) =>
+        this.prisma.sparePart.findMany({ where: { id: { in: ids } }, select: SOFT_DELETE_VISIBILITY_SELECT }),
+      [ENTITY_TYPES.CAR_SERVICE]: (ids) =>
+        this.prisma.carService.findMany({ where: { id: { in: ids } }, select: SOFT_DELETE_VISIBILITY_SELECT }),
+      [ENTITY_TYPES.JOB]: (ids) =>
+        this.prisma.driverJob.findMany({ where: { id: { in: ids } }, select: OWNER_VISIBILITY_SELECT }),
+      [ENTITY_TYPES.TRANSPORT_REQUEST]: (ids) =>
+        this.prisma.transportRequest.findMany({ where: { id: { in: ids } }, select: OWNER_VISIBILITY_SELECT }),
+    });
   }
 
   async checkFavorite(entityType: string, entityId: string, userId: string) {
@@ -388,84 +451,70 @@ export class FavoritesService {
    * Batch-loads all non-car favorite entities for the current page using at most
    * one `findMany` query per entity type.
    */
-  private async batchLoadEntities(
+  private batchLoadEntities(items: Array<{ entityType: string; entityId: string }>) {
+    return this.batchByType(items, {
+      [ENTITY_TYPES.BUS_LISTING]: (ids) =>
+        this.prisma.busListing.findMany({
+          where: { id: { in: ids }, deletedAt: null },
+          include: { ...IMAGES_INCLUDE, ...USER_INCLUDE, ...LOCATION_INCLUDE },
+        }),
+      [ENTITY_TYPES.EQUIPMENT_LISTING]: (ids) =>
+        this.prisma.equipmentListing.findMany({
+          where: { id: { in: ids }, deletedAt: null },
+          include: { ...IMAGES_INCLUDE, ...USER_INCLUDE, ...LOCATION_INCLUDE },
+        }),
+      [ENTITY_TYPES.OPERATOR_LISTING]: async (ids) => {
+        const operators = await this.prisma.operatorListing.findMany({
+          where: { id: { in: ids } },
+          include: { ...USER_INCLUDE, ...LOCATION_INCLUDE },
+        });
+        const live = await this.operatorLive.read(operators.map((operator) => operator.userId));
+        return operators.map((operator) => ({ ...operator, ...live.get(operator.userId) }));
+      },
+      [ENTITY_TYPES.SPARE_PART]: (ids) =>
+        this.prisma.sparePart.findMany({
+          where: { id: { in: ids }, deletedAt: null },
+          include: { ...IMAGES_INCLUDE, ...SELLER_INCLUDE, ...LOCATION_INCLUDE },
+        }),
+      [ENTITY_TYPES.CAR_SERVICE]: (ids) =>
+        this.prisma.carService.findMany({
+          where: { id: { in: ids }, deletedAt: null },
+          include: { ...IMAGES_INCLUDE, ...USER_INCLUDE, ...LOCATION_INCLUDE },
+        }),
+      [ENTITY_TYPES.JOB]: (ids) =>
+        this.prisma.driverJob.findMany({
+          where: { id: { in: ids } },
+          include: { ...USER_INCLUDE, ...LOCATION_INCLUDE },
+        }),
+      [ENTITY_TYPES.TRANSPORT_REQUEST]: (ids) =>
+        this.prisma.transportRequest.findMany({
+          where: { id: { in: ids } },
+          include: USER_INCLUDE,
+        }),
+    });
+  }
+
+  /** Runs each type's loader once with that type's ids and keys the rows by `type:id`. */
+  private async batchByType(
     items: Array<{ entityType: string; entityId: string }>,
+    loaders: Record<string, (ids: string[]) => Promise<EntityRow[]>>,
   ): Promise<Map<string, Record<string, any>>> {
-    const idsByType = new Map<string, string[]>();
+    const idsByType = new Map<string, Set<string>>();
     for (const item of items) {
-      if (item.entityType === ENTITY_TYPES.LISTING) continue;
-      const list = idsByType.get(item.entityType);
-      if (list) {
-        if (!list.includes(item.entityId)) list.push(item.entityId);
-      } else {
-        idsByType.set(item.entityType, [item.entityId]);
-      }
+      const ids = idsByType.get(item.entityType) ?? new Set<string>();
+      idsByType.set(item.entityType, ids.add(item.entityId));
     }
 
     const resultMap = new Map<string, Record<string, any>>();
-    const tasks: Array<Promise<void>> = [];
-
-    const addBatch = (
-      entityType: string,
-      loader: (ids: string[]) => Promise<Array<Record<string, any>>>,
-    ) => {
-      const ids = idsByType.get(entityType);
-      if (!ids || ids.length === 0) return;
-      tasks.push(
-        loader(ids).then((rows) => {
-          for (const row of rows) {
+    await Promise.all(
+      [...idsByType]
+        .filter(([entityType]) => loaders[entityType])
+        .map(async ([entityType, ids]) => {
+          for (const row of await loaders[entityType]([...ids])) {
             resultMap.set(`${entityType}:${row.id}`, row);
           }
         }),
-      );
-    };
-
-    addBatch(ENTITY_TYPES.BUS_LISTING, (ids) =>
-      this.prisma.busListing.findMany({
-        where: { id: { in: ids }, deletedAt: null },
-        include: { ...IMAGES_INCLUDE, ...USER_INCLUDE, ...LOCATION_INCLUDE },
-      }),
     );
-    addBatch(ENTITY_TYPES.EQUIPMENT_LISTING, (ids) =>
-      this.prisma.equipmentListing.findMany({
-        where: { id: { in: ids }, deletedAt: null },
-        include: { ...IMAGES_INCLUDE, ...USER_INCLUDE, ...LOCATION_INCLUDE },
-      }),
-    );
-    addBatch(ENTITY_TYPES.OPERATOR_LISTING, async (ids) => {
-      const operators = await this.prisma.operatorListing.findMany({
-        where: { id: { in: ids } },
-        include: { ...USER_INCLUDE, ...LOCATION_INCLUDE },
-      });
-      const live = await this.operatorLive.read(operators.map((operator) => operator.userId));
-      return operators.map((operator) => ({ ...operator, ...live.get(operator.userId) }));
-    });
-    addBatch(ENTITY_TYPES.SPARE_PART, (ids) =>
-      this.prisma.sparePart.findMany({
-        where: { id: { in: ids }, deletedAt: null },
-        include: { ...IMAGES_INCLUDE, ...SELLER_INCLUDE, ...LOCATION_INCLUDE },
-      }),
-    );
-    addBatch(ENTITY_TYPES.CAR_SERVICE, (ids) =>
-      this.prisma.carService.findMany({
-        where: { id: { in: ids }, deletedAt: null },
-        include: { ...IMAGES_INCLUDE, ...USER_INCLUDE, ...LOCATION_INCLUDE },
-      }),
-    );
-    addBatch(ENTITY_TYPES.JOB, (ids) =>
-      this.prisma.driverJob.findMany({
-        where: { id: { in: ids } },
-        include: { ...USER_INCLUDE, ...LOCATION_INCLUDE },
-      }),
-    );
-    addBatch(ENTITY_TYPES.TRANSPORT_REQUEST, (ids) =>
-      this.prisma.transportRequest.findMany({
-        where: { id: { in: ids } },
-        include: USER_INCLUDE,
-      }),
-    );
-
-    await Promise.all(tasks);
     return resultMap;
   }
 }

@@ -32,6 +32,8 @@ model User {
   phoneVerifiedAt         DateTime?
   showPhoneOnProfile      Boolean        @default(false)
   showWhatsappOnProfile   Boolean        @default(false)
+  pushMessagesEnabled     Boolean        @default(true)
+  pushListingsEnabled     Boolean        @default(true)
   emailVerifiedAt         DateTime?
   status                  AccountStatus  @default(ACTIVE)
   suspendedUntil          DateTime?

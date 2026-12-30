@@ -10,6 +10,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { OperatorLiveService } from '../operators/operator-live.service';
 import { nobodyLive } from '../../test/helpers/operator-live';
+import { favoriteRows } from '../../test/helpers/favorite-rows';
 
 const GOVERNORATE = { id: 1, nameAr: 'مسقط', nameEn: 'Muscat', isActive: true };
 const WILAYA = { id: 11, nameAr: 'السيب', nameEn: 'Seeb', isActive: true, governorateId: 1 };
@@ -46,10 +47,8 @@ function buildPrisma() {
     driverJob: { findUnique: entityLookup(), findMany: batchLookup() },
     transportRequest: { findUnique: jest.fn(), findMany: jest.fn(async () => []) },
     favorite: {
-      findMany: jest.fn(),
-      count: jest.fn(),
+      findMany: favoriteRows<ReturnType<typeof favorite>>([]),
     },
-    $transaction: jest.fn(),
   };
 }
 
@@ -89,20 +88,19 @@ const ENTITY_CASES: Array<{ entityType: string; delegate: keyof PrismaMock; meth
 describe('B2: favorites carry governorateRef and wilayaRef', () => {
   it('loads the location refs with a favorited car listing', async () => {
     const prisma = buildPrisma();
-    prisma.$transaction.mockResolvedValue([[], 0]);
     const service = await buildService(prisma);
 
     await service.getUserFavorites('user-1');
 
-    const args = prisma.favorite.findMany.mock.calls[0][0];
-    expect(args.include.listing.include).toEqual(
+    const args = prisma.favorite.findMany.mock.calls.map(([call]) => call).find((call) => 'include' in call);
+    expect((args as unknown as { include: { listing: { include: object } } }).include.listing.include).toEqual(
       expect.objectContaining({ governorateRef: true, wilayaRef: true }),
     );
   });
 
   it('returns the car listing location refs in the response', async () => {
     const prisma = buildPrisma();
-    prisma.$transaction.mockResolvedValue([[favorite('LISTING', 'car-1', visibleEntity('car-1'))], 1]);
+    prisma.favorite.findMany = favoriteRows([favorite('LISTING', 'car-1', visibleEntity('car-1'))]);
     const service = await buildService(prisma);
 
     const result = await service.getUserFavorites('user-1');
@@ -117,7 +115,7 @@ describe('B2: favorites carry governorateRef and wilayaRef', () => {
     'loads and returns the location refs for $entityType',
     async ({ entityType, delegate, method, responseKey }) => {
       const prisma = buildPrisma();
-      prisma.$transaction.mockResolvedValue([[favorite(entityType, 'e-1')], 1]);
+      prisma.favorite.findMany = favoriteRows([favorite(entityType, 'e-1')]);
       const service = await buildService(prisma);
 
       const result = await service.getUserFavorites('user-1');

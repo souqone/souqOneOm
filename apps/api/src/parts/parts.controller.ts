@@ -8,6 +8,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { TermsAcceptedGuard } from '../moderation/terms-accepted.guard';
 import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { MyPartsQueryDto } from '../common/dto/my-listings-query.dto';
 import type { JwtPayload } from '../auth/auth.types';
 import { PartsService } from './parts.service';
 import { CreatePartDto } from './dto/create-part.dto';
@@ -39,8 +40,8 @@ export class PartsController {
 
   @UseGuards(JwtAuthGuard)
   @Get('my')
-  myParts(@CurrentUser() user: JwtPayload) {
-    return this.partsService.myParts(user.sub);
+  myParts(@CurrentUser() user: JwtPayload, @Query() query: MyPartsQueryDto) {
+    return this.partsService.myParts(user.sub, query);
   }
 
   @UseGuards(OptionalJwtAuthGuard)

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { UsersController } from './users.controller';
 import { UsersService } from './users.service';
+import { MyListingCountsService } from './my-listing-counts.service';
 import { AccountDeletionJob } from './account-deletion.job';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { LocationsModule } from '../locations/locations.module';
@@ -23,7 +24,7 @@ import { BanBlacklistModule } from '../ban-blacklist/ban-blacklist.module';
     BanBlacklistModule,
   ],
   controllers: [UsersController],
-  providers: [UsersService, AccountDeletionJob],
+  providers: [UsersService, MyListingCountsService, AccountDeletionJob],
   exports: [UsersService, AccountDeletionJob],
 })
 export class UsersModule {}

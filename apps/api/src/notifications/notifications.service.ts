@@ -3,9 +3,11 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { NotificationType, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateNotificationDto } from './dto/create-notification.dto';
+import { QueryNotificationsDto } from './dto/query-notifications.dto';
 import { PushService } from './push.service';
 import { ExpoPushService } from './expo-push.service';
 import { NOTIFICATION_EVENTS } from './notification.events';
+import { PUSH_PREFERENCE_BY_TYPE } from './push-preferences';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
 import { UserBlocksService } from '../moderation/user-blocks.service';
 
@@ -59,13 +61,34 @@ export class NotificationsService {
       unreadCount: unreadCount.count,
     });
 
+    if (await this.acceptsPush(dto.userId, dto.type)) {
+      await this.deliverPush(dto, normalizedData);
+    }
+
+    return notification;
+  }
+
+  /** Whether the user left the push of this type on. A failed read sends the push, as before. */
+  private async acceptsPush(userId: string, type: NotificationType): Promise<boolean> {
+    const preference = PUSH_PREFERENCE_BY_TYPE[type];
+    if (!preference) return true;
+    try {
+      const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { [preference]: true } });
+      return user?.[preference] !== false;
+    } catch (err) {
+      this.logger.error('Push preference read failed', err instanceof Error ? err.stack : String(err));
+      return true;
+    }
+  }
+
+  private async deliverPush(dto: CreateNotificationDto, linkData?: Record<string, any>) {
     // Send Web Push notification — deep-link to the relevant page
     try {
       await this.pushService.sendToUser(dto.userId, {
         title: dto.title,
         body: dto.body,
-        url: this.resolveNavigationUrl(dto.type, normalizedData),
-        data: normalizedData,
+        url: this.resolveNavigationUrl(dto.type, linkData),
+        data: linkData,
       });
     } catch (err) {
       this.logger.error('Push notification failed', err instanceof Error ? err.stack : String(err));
@@ -76,7 +99,7 @@ export class NotificationsService {
       await this.expoPushService.sendToUser(dto.userId, {
         title: dto.title,
         body: dto.body,
-        data: normalizedData,
+        data: linkData,
       });
     } catch (err) {
       this.logger.error(
@@ -84,11 +107,9 @@ export class NotificationsService {
         err instanceof Error ? err.stack : String(err),
       );
     }
-
-    return notification;
   }
 
-  async findAll(userId: string, page = 1, limit = 20, filter?: 'all' | 'unread') {
+  async findAll(userId: string, { page = 1, limit = 20, filter, type }: QueryNotificationsDto = {}) {
     const skip = (page - 1) * limit;
     const retentionDate = new Date(Date.now() - RETENTION_DAYS * 24 * 60 * 60 * 1000);
 
@@ -96,6 +117,7 @@ export class NotificationsService {
       userId,
       createdAt: { gt: retentionDate },
       ...(filter === 'unread' ? { isRead: false } : {}),
+      ...(type && type.length > 0 ? { type: { in: type } } : {}),
     };
 
     const [items, total] = await this.prisma.$transaction([

@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { OperatorLiveService } from '../operators/operator-live.service';
 import { operatorLiveOf } from '../../test/helpers/operator-live';
+import { favoriteRows } from '../../test/helpers/favorite-rows';
 
 const mockPrisma = {
   listing: { findUnique: jest.fn() },
@@ -18,10 +19,8 @@ const mockPrisma = {
     findMany: jest.fn(),
     create: jest.fn(),
     delete: jest.fn(),
-    count: jest.fn(),
   },
   notification: { create: jest.fn() },
-  $transaction: jest.fn(),
 };
 
 const operatorLive = operatorLiveOf({ 'owner-1': { isOnline: true, averageRating: 4.8, reviewCount: 12 } });
@@ -51,7 +50,7 @@ describe('FavoritesService', () => {
   it('gives favourite operators their presence and rating', async () => {
     const visible = { status: 'ACTIVE', hiddenByOwnerStatus: false, hiddenByModeration: false };
     const favorite = (entityId: string) => ({ id: `fav-${entityId}`, entityType: 'OPERATOR_LISTING', entityId, createdAt: new Date(0), listing: null });
-    mockPrisma.$transaction.mockResolvedValue([[favorite('op-1'), favorite('op-2')], 2]);
+    mockPrisma.favorite.findMany.mockImplementation(favoriteRows([favorite('op-1'), favorite('op-2')]));
     mockPrisma.operatorListing.findMany.mockResolvedValue([
       { id: 'op-1', userId: 'owner-1', ...visible },
       { id: 'op-2', userId: 'owner-2', ...visible },
@@ -67,7 +66,7 @@ describe('FavoritesService', () => {
 
   it('gives no plate number with a favourite bus', async () => {
     const favorite = { id: 'fav-bus', entityType: 'BUS_LISTING', entityId: 'bus-1', createdAt: new Date(0), listing: null };
-    mockPrisma.$transaction.mockResolvedValue([[favorite], 1]);
+    mockPrisma.favorite.findMany.mockImplementation(favoriteRows([favorite]));
     mockPrisma.busListing.findMany.mockResolvedValue([
       { id: 'bus-1', userId: 'owner-1', title: 'Bus', plateNumber: '123 AB', status: 'ACTIVE', hiddenByOwnerStatus: false, hiddenByModeration: false, deletedAt: null },
     ]);
@@ -139,7 +138,7 @@ describe('FavoritesService', () => {
           seller: { id: 's1', username: 'test', displayName: 'Test', avatarUrl: null },
         },
       }];
-      mockPrisma.$transaction.mockResolvedValue([mockItems, 1]);
+      mockPrisma.favorite.findMany.mockImplementation(favoriteRows(mockItems));
 
       const result = await service.getUserFavorites('user-1', undefined, 1, 10);
       expect(result.items).toHaveLength(1);
@@ -177,10 +176,52 @@ describe('FavoritesService', () => {
           },
         },
       ];
-      mockPrisma.$transaction.mockResolvedValue([mockItems, 2]);
+      mockPrisma.favorite.findMany.mockImplementation(favoriteRows(mockItems));
 
       const result = await service.getUserFavorites('user-1', undefined, 1, 10);
       expect(result.items).toHaveLength(0);
+      expect(result.meta.total).toBe(0);
+    });
+
+    const carFavorite = (id: string, status: string) => ({
+      id,
+      entityType: 'LISTING',
+      entityId: `car-${id}`,
+      createdAt: new Date(0),
+      listing: { id: `car-${id}`, title: id, status, hiddenByOwnerStatus: false, images: [] },
+    });
+
+    it('leaves hidden entries out before paging, so the second page is not short', async () => {
+      const rows = [carFavorite('a', 'ACTIVE'), carFavorite('b', 'ARCHIVED'), carFavorite('c', 'SOLD')];
+      mockPrisma.favorite.findMany.mockImplementation(favoriteRows(rows));
+
+      const result = await service.getUserFavorites('user-1', undefined, 2, 1);
+
+      expect(result.items.map((item) => item.id)).toEqual(['c']);
+      expect(result.meta).toEqual({ total: 2, page: 2, limit: 1, totalPages: 2 });
+    });
+
+    it.each([
+      [500, 50],
+      [0, 1],
+    ])('answers a page size of %i with %i', async (asked, used) => {
+      mockPrisma.favorite.findMany.mockImplementation(favoriteRows([carFavorite('a', 'ACTIVE')]));
+
+      const result = await service.getUserFavorites('user-1', undefined, 0, asked);
+
+      expect(result.meta).toMatchObject({ page: 1, limit: used });
+    });
+
+    it('reads every type in a comma-separated list', async () => {
+      mockPrisma.favorite.findMany.mockImplementation(favoriteRows([]));
+
+      await service.getUserFavorites('user-1', 'EQUIPMENT_LISTING,OPERATOR_LISTING');
+
+      expect(mockPrisma.favorite.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { userId: 'user-1', entityType: { in: ['EQUIPMENT_LISTING', 'OPERATOR_LISTING'] } },
+        }),
+      );
     });
   });
 });

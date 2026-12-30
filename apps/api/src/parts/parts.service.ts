@@ -37,6 +37,7 @@ import {
   VisibilityViewer,
 } from '../common/public-visibility';
 import { countsAsView } from '../common/utils/view-count.helper';
+import { MyPartsQueryDto, myListingsFilterWhere } from '../common/dto/my-listings-query.dto';
 import { PartMakesNormalizer } from './part-makes.normalizer';
 import { SearchService } from '../search/search.service';
 import { partsTextWhere, sectionTextWhere } from '../search/search-text';
@@ -290,16 +291,28 @@ export class PartsService {
     return stripModerationFieldsIfPublic(part as unknown as Record<string, unknown>, part.sellerId, viewer);
   }
 
-  async myParts(userId: string) {
-    return this.prisma.sparePart.findMany({
-      where: { sellerId: userId, deletedAt: null },
-      orderBy: { createdAt: 'desc' },
+  /** Every part as an array, or one page of them when the caller asks for a page or a size. */
+  async myParts(userId: string, { page, limit, ...filter }: MyPartsQueryDto = {}) {
+    const where: Prisma.SparePartWhereInput = { sellerId: userId, deletedAt: null, ...myListingsFilterWhere(filter) };
+    const query = {
+      where,
+      // The id keeps pages stable on ties.
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       include: {
         ...LIST_FIRST_IMAGE_AND_COUNT_INCLUDE,
         governorateRef: true,
         wilayaRef: true,
       },
-    });
+    } satisfies Prisma.SparePartFindManyArgs;
+    if (page === undefined && limit === undefined) return this.prisma.sparePart.findMany(query);
+
+    const current = page ?? 1;
+    const take = limit ?? 20;
+    const [items, total] = await Promise.all([
+      this.prisma.sparePart.findMany({ ...query, skip: (current - 1) * take, take }),
+      this.prisma.sparePart.count({ where }),
+    ]);
+    return { items, meta: { total, page: current, limit: take, totalPages: Math.ceil(total / take) } };
   }
 
   async update(id: string, userId: string, dto: UpdatePartDto) {

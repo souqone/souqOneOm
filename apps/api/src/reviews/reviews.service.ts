@@ -31,6 +31,20 @@ export const CONTACT_ELIGIBLE_REVIEW_ENTITY_TYPES: ReadonlySet<string> = new Set
   ENTITY_TYPES.USER,
 ]);
 
+/** The average, the number and the 1 to 5 star spread of the reviews behind a list. */
+function summarizeRatings(groups: ReadonlyArray<{ rating: number; _count: number }>) {
+  const distribution: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  let reviewCount = 0;
+  let ratingSum = 0;
+  for (const group of groups) {
+    distribution[group.rating] = group._count;
+    reviewCount += group._count;
+    ratingSum += group.rating * group._count;
+  }
+  const averageRating = reviewCount > 0 ? Math.round((ratingSum / reviewCount) * 10) / 10 : 0;
+  return { averageRating, reviewCount, distribution };
+}
+
 @Injectable()
 export class ReviewsService {
   private readonly logger = new Logger(ReviewsService.name);
@@ -153,10 +167,10 @@ export class ReviewsService {
     if (query.entityType) where.entityType = query.entityType as ReviewEntityType;
     if (query.entityId) where.entityId = query.entityId;
 
-    const [items, total] = await this.prisma.$transaction([
+    const [items, ratings] = await Promise.all([
       this.prisma.review.findMany({
         where,
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip,
         take: limit,
         include: {
@@ -164,12 +178,15 @@ export class ReviewsService {
           reply: true,
         },
       }),
-      this.prisma.review.count({ where }),
+      this.prisma.review.groupBy({ by: ['rating'], where, _count: true }),
     ]);
+    const summary = summarizeRatings(ratings);
+    const total = summary.reviewCount;
 
     return {
       items,
       meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
+      summary,
     };
   }
 
@@ -188,15 +205,10 @@ export class ReviewsService {
       _count: true,
     });
 
-    const dist: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
-    for (const d of distribution) {
-      dist[d.rating] = d._count;
-    }
-
     return {
       averageRating: user.averageRating ?? 0,
       reviewCount: user.reviewCount,
-      distribution: dist,
+      distribution: summarizeRatings(distribution).distribution,
     };
   }
 
