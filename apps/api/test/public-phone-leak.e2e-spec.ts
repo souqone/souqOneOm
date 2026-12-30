@@ -130,17 +130,17 @@ describe('Public Phone Leak Prevention & Authorized Disclosure (E2E Contract)', 
     });
 
     it.each([
-      ['banned', { status: 'BANNED' as const }],
-      ['waiting for deletion', { deletionScheduledAt: new Date('2027-01-05') }],
-    ])('GET /api/users/:id answers 404 with no contact once an opted-in account is %s', async (_label, hiddenState) => {
+      ['banned', '+96892000001', { status: 'BANNED' as const }],
+      ['waiting for deletion', '+96892000002', { deletionScheduledAt: new Date('2027-01-05') }],
+    ])('GET /api/users/:id answers 404 with no contact once an opted-in account is %s', async (_label, phone, hiddenState) => {
       const { user } = await registerUser();
       const prisma = getPrisma();
       const server = getApp().getHttpServer();
       await prisma.user.update({
         where: { id: user.id },
         data: {
-          phone: '+96891234567',
-          phoneE164: '+96891234567',
+          phone,
+          phoneE164: phone,
           showPhoneOnProfile: true,
           showWhatsappOnProfile: true,
         },
