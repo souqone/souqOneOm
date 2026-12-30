@@ -26,6 +26,13 @@ async function publish(account: Account, path: 'buses' | 'parts' | 'operators', 
   return res.body.id;
 }
 
+/** A seller may not post the same part twice within five minutes, so each gets its own title. */
+let partNumber = 0;
+function publishPart(account: Account): Promise<string> {
+  partNumber += 1;
+  return publish(account, 'parts', { ...PART, title: `${PART.title} ${partNumber}` });
+}
+
 async function setPartStatus(id: string, status: ListingStatus) {
   await getPrisma().sparePart.update({ where: { id }, data: { status } });
 }
@@ -37,8 +44,8 @@ describe('My listings (GET /users/me/listing-counts and the "my" lists)', () => 
   beforeEach(async () => {
     owner = await registerUser();
     await publish(owner, 'buses', BUS);
-    await publish(owner, 'parts', PART);
-    archivedPart = await publish(owner, 'parts', PART);
+    await publishPart(owner);
+    archivedPart = await publishPart(owner);
     await setPartStatus(archivedPart, 'ARCHIVED');
   });
 
@@ -94,7 +101,7 @@ describe('Favorites pages (GET /favorites)', () => {
     const viewer = await registerUser();
     const ids: string[] = [];
     for (let day = 1; day <= 3; day += 1) {
-      const id = await publish(seller, 'parts', PART);
+      const id = await publishPart(seller);
       await getPrisma().favorite.create({
         data: { userId: viewer.user.id, entityType: 'SPARE_PART', entityId: id, createdAt: new Date(2026, 0, day) },
       });
@@ -111,7 +118,7 @@ describe('Favorites pages (GET /favorites)', () => {
   it('takes several types and caps the page size at 50', async () => {
     const seller = await registerUser();
     const viewer = await registerUser();
-    const partId = await publish(seller, 'parts', PART);
+    const partId = await publishPart(seller);
     const busId = await publish(seller, 'buses', BUS);
     await http().post(`/api/favorites/SPARE_PART/${partId}`).set(bearer(viewer)).expect(201);
     await http().post(`/api/favorites/BUS_LISTING/${busId}`).set(bearer(viewer)).expect(201);
