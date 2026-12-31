@@ -78,6 +78,7 @@ agy/
 
 # Database dumps
 *.dump
+*.rdb
 souqone_backup.dump
 
 # Security sensitive keys

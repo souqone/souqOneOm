@@ -40,6 +40,7 @@ import { ContentFilterService } from '../moderation/content-filter.service';
 import { SearchService } from '../search/search.service';
 import { operatorsTextWhere, sectionTextWhere } from '../search/search-text';
 import { StoredFilesService } from '../stored-files/stored-files.service';
+import { addressesAmong } from '../common/utils/image-url.validator';
 import {
   operatorDeletionPendingConflict,
   operatorProfileCooldownConflict,
@@ -116,6 +117,7 @@ export class OperatorsService {
     }
 
     await this.storedFiles.assertCanAttach(userId, 'profileImageUrl', cleanDto.profileImageUrl ? [cleanDto.profileImageUrl] : []);
+    await this.storedFiles.assertCanAttach(userId, 'certifications', addressesAmong(cleanDto.certifications));
     await this.geoService.validateLocationPair(cleanDto.governorateId, cleanDto.wilayaId);
 
     let item;
@@ -345,6 +347,7 @@ export class OperatorsService {
 
     const cleanDto = stripDeprecatedContactFields(dto);
     await this.storedFiles.assertCanAttach(userId, 'profileImageUrl', dto.profileImageUrl ? [dto.profileImageUrl] : []);
+    await this.storedFiles.assertCanAttach(userId, 'certifications', addressesAmong(dto.certifications));
 
     if (cleanDto.governorateId || cleanDto.wilayaId) {
       const targetGov = cleanDto.governorateId ?? item.governorateId;

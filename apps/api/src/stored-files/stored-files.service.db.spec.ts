@@ -134,6 +134,12 @@ describe('StoredFilesService over a real PostgreSQL', () => {
         data: { ...(await adFields()), userId: 'owner', operatorType: 'OPERATOR', profileImageUrl: fileUrl },
       });
     },
+    'OperatorListing.certifications': async (fileUrl) => {
+      await prisma.operatorListing.deleteMany({ where: { userId: 'owner' } });
+      return prisma.operatorListing.create({
+        data: { ...(await adFields()), userId: 'owner', operatorType: 'OPERATOR', certifications: ['ISO', fileUrl] },
+      });
+    },
     'User.avatarUrl': (fileUrl) => prisma.user.update({ where: { id: 'owner' }, data: { avatarUrl: fileUrl } }),
     'Message.mediaUrl': async (fileUrl) =>
       prisma.conversation.create({

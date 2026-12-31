@@ -54,6 +54,13 @@ export function isTrustedImageUrl(url: unknown): boolean {
   return isCloudinary || isLocalhost;
 }
 
+/** What the app takes for an address and shows as a picture, where typed words are also allowed. */
+export const looksLikeAddress = (value: string): boolean => /^\s*(https?:|file:|content:|ph:|\/)/i.test(value);
+
+/** The pictures of a list that holds typed words beside uploaded files, as an operator's licences do. */
+export const addressesAmong = (entries: readonly string[] | null | undefined): string[] =>
+  (entries ?? []).filter(looksLikeAddress);
+
 /** Throws 400 when the URL is not one of our own uploads (isTrustedImageUrl). */
 export function validateTrustedImageUrl(url: string): void {
   if (!isTrustedImageUrl(url)) {
