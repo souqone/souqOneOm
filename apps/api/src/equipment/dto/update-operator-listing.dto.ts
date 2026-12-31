@@ -3,11 +3,19 @@ import {
   IsNumber, IsArray, Min, MinLength, MaxLength, IsPositive, ArrayMinSize, Max
 } from 'class-validator';
 import { EquipmentType, OperatorType } from '@prisma/client';
+import { Type } from 'class-transformer';
 import { IsTrustedImageUrl } from '../../common/validators/trusted-image-url.validator';
 import { MAX_INT } from '../../common/validation/column-limits';
 import { IsOmittable, MAX_PRICE } from '../../common/validation/column-rules';
 
 export class UpdateOperatorListingDto {
+  /** The version the edit was made from. */
+  @IsOptional()
+  @IsInt({ message: 'رقم النسخة يجب أن يكون رقماً صحيحاً' })
+  @Min(1)
+  @Type(() => Number)
+  version?: number;
+
   @IsOmittable()
   @IsString() 
   @MinLength(5)

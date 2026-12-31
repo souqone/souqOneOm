@@ -728,6 +728,45 @@ describe('OperatorsService', () => {
     });
   });
 
+  describe('update version', () => {
+    const row = { id: 'op-1', userId: 'user-1', version: 3 };
+
+    beforeEach(() => {
+      prisma.operatorListing.findUnique.mockResolvedValue(row);
+      prisma.operatorListing.update.mockResolvedValue({ ...row, version: 4 });
+    });
+
+    it('writes an edit made from the stored version and raises it', async () => {
+      await service.update('op-1', 'user-1', { version: 3, title: 'مشغل حفار' });
+
+      expect(prisma.operatorListing.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'op-1', version: 3 },
+          data: expect.objectContaining({ title: 'مشغل حفار', version: { increment: 1 } }),
+        }),
+      );
+    });
+
+    it('refuses an edit made from an older copy without writing', async () => {
+      await expect(service.update('op-1', 'user-1', { version: 2, title: 'مشغل حفار' })).rejects.toThrow(ConflictException);
+      expect(prisma.operatorListing.update).not.toHaveBeenCalled();
+    });
+
+    it('refuses an edit the row moved past while it was being saved', async () => {
+      prisma.operatorListing.update.mockRejectedValue({ code: 'P2025' });
+
+      await expect(service.update('op-1', 'user-1', { version: 3, title: 'مشغل حفار' })).rejects.toThrow(ConflictException);
+    });
+
+    it('takes an edit that names no version, as earlier app builds send it, and still raises it', async () => {
+      await service.update('op-1', 'user-1', { title: 'مشغل حفار' });
+
+      expect(prisma.operatorListing.update).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 'op-1' }, data: expect.objectContaining({ version: { increment: 1 } }) }),
+      );
+    });
+  });
+
   describe('findAll availableNow', () => {
     it.each([
       [true, true],

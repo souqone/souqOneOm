@@ -21,7 +21,7 @@ import { QueryOperatorListingsDto } from './dto/query-operator-listings.dto';
 import { USER_SELECT, generateSlug } from '../common/utils/entity.utils';
 import { GeoService } from '../locations/geo.service';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
-import { isPrismaUniqueError } from '../common/utils/prisma-error.util';
+import { isPrismaRecordNotFoundError, isPrismaUniqueError } from '../common/utils/prisma-error.util';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
 import { stripDeprecatedContactFields } from '../common/utils/contact.utils';
@@ -45,6 +45,7 @@ import {
   operatorProfileCooldownConflict,
   operatorProfileExistsConflict,
   slugTakenConflict,
+  staleVersionConflict,
 } from '../common/errors/listing-conflicts';
 import { assertFormRules } from '../common/form-rules/form-rules';
 import { OPERATOR_RULES } from '../common/form-rules/operator.rules';
@@ -339,6 +340,8 @@ export class OperatorsService {
     const item = await this.prisma.operatorListing.findUnique({ where: { id } });
     if (!item) throw new NotFoundException('إعلان المشغل غير موجود');
     if (item.userId !== userId) throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
+    // Fail fast on a stale copy; the guarded write below still settles a race.
+    if (dto.version != null && dto.version !== item.version) throw staleVersionConflict();
 
     const cleanDto = stripDeprecatedContactFields(dto);
     await this.storedFiles.assertCanAttach(userId, 'profileImageUrl', dto.profileImageUrl ? [dto.profileImageUrl] : []);
@@ -375,25 +378,10 @@ export class OperatorsService {
       latitude: dto.latitude,
       longitude: dto.longitude,
       whatsappEnabled: dto.whatsappEnabled,
+      version: { increment: 1 },
     };
 
-    const updated = await this.prisma.$transaction(async (tx) => {
-      const res = await tx.operatorListing.update({
-        where: { id },
-        data,
-        include: OPERATOR_INCLUDE,
-      });
-
-      await tx.outboxEvent.create({
-        data: {
-          entityType: ENTITY_TYPES.OPERATOR_LISTING,
-          entityId: res.id,
-          action: 'UPSERT',
-        },
-      });
-
-      return res;
-    });
+    const updated = await this.writeEdit(id, dto.version, data);
 
     if (filterCheck?.flagged) {
       await this.contentFilter?.reportFlaggedContent({
@@ -405,6 +393,32 @@ export class OperatorsService {
     }
 
     return updated;
+  }
+
+  /** Writes an edit, unless the row moved on from the version it was made from. */
+  private async writeEdit(id: string, version: number | undefined, data: Prisma.OperatorListingUncheckedUpdateInput) {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const res = await tx.operatorListing.update({
+          where: { id, ...(version != null && { version }) },
+          data,
+          include: OPERATOR_INCLUDE,
+        });
+
+        await tx.outboxEvent.create({
+          data: {
+            entityType: ENTITY_TYPES.OPERATOR_LISTING,
+            entityId: res.id,
+            action: 'UPSERT',
+          },
+        });
+
+        return res;
+      });
+    } catch (err) {
+      if (isPrismaRecordNotFoundError(err)) throw staleVersionConflict();
+      throw err;
+    }
   }
 
   async setAvailability(id: string, userId: string, isAvailableForWork: boolean) {
