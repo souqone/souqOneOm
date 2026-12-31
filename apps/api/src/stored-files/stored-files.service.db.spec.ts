@@ -6,6 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { UploadFileStorageService } from '../uploads/upload-file-storage.service';
 import { createTypedMock } from '../../test/helpers/mock-factory';
 import { requireLocalDb } from '../test-support/real-services';
+import { backfillStoredFiles } from './backfill-stored-files';
 import { FILE_REFERENCE_SOURCES } from './file-references';
 import { StoredFilesService } from './stored-files.service';
 
@@ -251,5 +252,86 @@ describe('StoredFilesService over a real PostgreSQL', () => {
     await expect(broken.deleteIfUnreferenced(url('unchecked'))).resolves.toBeUndefined();
 
     expect(deleteFile).not.toHaveBeenCalled();
+  });
+
+  describe('backfillStoredFiles', () => {
+    const key = (name: string) => `image:carone/listings/${name}`;
+
+    const usedBy = (userId: string, fileUrl: string) =>
+      prisma.user.update({ where: { id: userId }, data: { avatarUrl: fileUrl } });
+
+    beforeEach(async () => {
+      await prisma.$executeRawUnsafe(
+        'TRUNCATE stored_files, listing_images, bus_listing_images, equipment_listing_images, spare_part_images, car_service_images, operator_listings, messages, driver_verifications, job_applications CASCADE',
+      );
+      await prisma.user.updateMany({ data: { avatarUrl: null } });
+    });
+
+    const stored = async () =>
+      (await prisma.storedFile.findMany({ orderBy: { storageKey: 'asc' } })).map((row) => [
+        row.storageKey,
+        row.ownerId,
+      ]);
+
+    it('writes nothing without apply, then writes each file under the account that uses it', async () => {
+      await usedBy('owner', url('mine'));
+      await usedBy('other', url('theirs'));
+
+      expect(await backfillStoredFiles(prisma, { apply: false })).toMatchObject({
+        referenced: 2,
+        missing: 2,
+        written: 0,
+      });
+      expect(await stored()).toEqual([]);
+
+      expect(await backfillStoredFiles(prisma, { apply: true })).toMatchObject({ written: 2 });
+      expect(await stored()).toEqual([
+        [key('mine'), 'owner'],
+        [key('theirs'), 'other'],
+      ]);
+      expect(await backfillStoredFiles(prisma, { apply: true })).toMatchObject({
+        matching: 2,
+        missing: 0,
+        written: 0,
+      });
+    });
+
+    it('counts a file one account uses in two places once, under that account', async () => {
+      await HOLDERS['User.avatarUrl'](url('twice'));
+      await HOLDERS['OperatorListing.profileImageUrl'](url('twice', ''));
+
+      const report = await backfillStoredFiles(prisma, { apply: true });
+
+      expect(report).toMatchObject({ referenced: 1, written: 1, shared: [] });
+      expect(await stored()).toEqual([[key('twice'), 'owner']]);
+    });
+
+    it('leaves a URL outside our storage out', async () => {
+      await usedBy('owner', 'https://lh3.googleusercontent.com/a/photo.jpg');
+
+      expect(await backfillStoredFiles(prisma, { apply: true })).toMatchObject({ referenced: 0, written: 0 });
+    });
+
+    it('reports a file two accounts use and gives it to neither', async () => {
+      await usedBy('owner', url('both'));
+      await usedBy('other', url('both', ''));
+
+      const report = await backfillStoredFiles(prisma, { apply: true });
+
+      expect(report.shared).toEqual([{ storageKey: key('both'), userIds: ['other', 'owner'] }]);
+      expect(await stored()).toEqual([]);
+    });
+
+    it('reports a record whose account does not use the file', async () => {
+      await prisma.storedFile.create({ data: { storageKey: key('moved'), ownerId: 'other' } });
+      await usedBy('owner', url('moved'));
+
+      const report = await backfillStoredFiles(prisma, { apply: true });
+
+      expect(report.conflicting).toEqual([
+        { storageKey: key('moved'), recordedOwnerId: 'other', userIds: ['owner'] },
+      ]);
+      expect(await stored()).toEqual([[key('moved'), 'other']]);
+    });
   });
 });
