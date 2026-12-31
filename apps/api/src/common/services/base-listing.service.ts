@@ -33,6 +33,7 @@ import {
   OwnerStatusRowChange,
 } from '../listing-status/owner-status-write';
 import { staleVersionConflict } from '../errors/listing-conflicts';
+import type { ClaimSave } from '../save-operation/create-once';
 
 export interface ListingConfig {
   /** Prisma model accessor name, e.g. 'carService' */
@@ -147,7 +148,7 @@ export abstract class BaseListingService {
   // ══════════════════════════════════
   // CREATE
   // ══════════════════════════════════
-  async create(dto: any, userId: string) {
+  async create(dto: any, userId: string, claim?: ClaimSave) {
     await this.sellerContactGate.assertCanPublish(userId);
     const cleanDto = stripDeprecatedContactFields(dto);
     const slug = generateSlug(cleanDto.title);
@@ -167,6 +168,8 @@ export abstract class BaseListingService {
           action: 'UPSERT',
         },
       });
+
+      await claim?.(tx, createdItem.id);
 
       return createdItem;
     });

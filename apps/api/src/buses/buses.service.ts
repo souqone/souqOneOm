@@ -104,6 +104,14 @@ import { StoredFilesService } from '../stored-files/stored-files.service';
 import { duplicateListingConflict, staleVersionConflict } from '../common/errors/listing-conflicts';
 import { assertFormRules } from '../common/form-rules/form-rules';
 import { BUS_RULES } from '../common/form-rules/bus.rules';
+import { createOnce, type ClaimSave } from '../common/save-operation/create-once';
+
+const CREATE_INCLUDE = {
+  user: { select: USER_SELECT },
+  images: true,
+  governorateRef: true,
+  wilayaRef: true,
+} as const;
 
 @Injectable()
 export class BusesService {
@@ -151,6 +159,17 @@ export class BusesService {
   }
 
   async create(dto: CreateBusListingDto, userId: string) {
+    return createOnce(
+      this.prisma,
+      { userId, entityType: ENTITY_TYPES.BUS_LISTING, operationId: dto.operationId },
+      {
+        create: (claim) => this.createListing(dto, userId, claim),
+        load: (id) => this.prisma.busListing.findUniqueOrThrow({ where: { id }, include: CREATE_INCLUDE }),
+      },
+    );
+  }
+
+  private async createListing(dto: CreateBusListingDto, userId: string, claim: ClaimSave) {
     const filterCheck = await this.contentFilter?.assertFieldsAllowed({
       title: dto.title,
       description: dto.description,
@@ -255,12 +274,7 @@ export class BusesService {
             })),
           },
         },
-        include: {
-          user: { select: USER_SELECT },
-          images: true,
-          governorateRef: true,
-          wilayaRef: true,
-        },
+        include: CREATE_INCLUDE,
       });
 
       await tx.outboxEvent.create({
@@ -270,6 +284,8 @@ export class BusesService {
           action: 'UPSERT',
         },
       });
+
+      await claim(tx, createdBus.id);
 
       return createdBus;
     });

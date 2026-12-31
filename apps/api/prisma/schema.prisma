@@ -105,6 +105,7 @@ model User {
   feedDeviceLinks FeedDeviceLink[]
   feedSellerStat  FeedSellerStat?
   storedFiles     StoredFile[]
+  saveOperations SaveOperation[]
 
   @@index([email])
   @@index([username])
@@ -2380,4 +2381,17 @@ model StoredFile {
   @@index([ownerId])
   @@index([createdAt])
   @@map("stored_files")
+}
+
+/// The listing each create request made, so that a repeated request returns it.
+model SaveOperation {
+  userId      String
+  entityType  String
+  operationId String
+  entityId    String
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, entityType, operationId])
+  @@map("save_operations")
 }

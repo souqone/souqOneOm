@@ -48,12 +48,19 @@ import {
 } from '../common/errors/listing-conflicts';
 import { assertFormRules } from '../common/form-rules/form-rules';
 import { OPERATOR_RULES } from '../common/form-rules/operator.rules';
+import { createOnce, type ClaimSave } from '../common/save-operation/create-once';
 
 const SORTS_AN_OPERATOR_MAY_LACK: ReadonlySet<QueryOperatorListingsDto['sortBy']> = new Set([
   'dailyRate',
   'hourlyRate',
   'experienceYears',
 ]);
+
+const OPERATOR_INCLUDE = {
+  user: { select: USER_SELECT },
+  governorateRef: true,
+  wilayaRef: true,
+} as const;
 
 @Injectable()
 export class OperatorsService {
@@ -72,6 +79,17 @@ export class OperatorsService {
   ) {}
 
   async create(dto: CreateOperatorListingDto, userId: string) {
+    return createOnce(
+      this.prisma,
+      { userId, entityType: ENTITY_TYPES.OPERATOR_LISTING, operationId: dto.operationId },
+      {
+        create: (claim) => this.createListing(dto, userId, claim),
+        load: (id) => this.prisma.operatorListing.findUniqueOrThrow({ where: { id }, include: OPERATOR_INCLUDE }),
+      },
+    );
+  }
+
+  private async createListing(dto: CreateOperatorListingDto, userId: string, claim: ClaimSave) {
     const filterCheck = await this.contentFilter?.assertFieldsAllowed({
       title: dto.title,
       description: dto.description,
@@ -125,11 +143,7 @@ export class OperatorsService {
             whatsappEnabled: cleanDto.whatsappEnabled ?? false,
             userId,
           },
-          include: {
-            user: { select: USER_SELECT },
-            governorateRef: true,
-            wilayaRef: true,
-          },
+          include: OPERATOR_INCLUDE,
         });
 
         await tx.outboxEvent.create({
@@ -139,6 +153,8 @@ export class OperatorsService {
             action: 'UPSERT',
           },
         });
+
+        await claim(tx, createdItem.id);
 
         return createdItem;
       });
@@ -365,11 +381,7 @@ export class OperatorsService {
       const res = await tx.operatorListing.update({
         where: { id },
         data,
-        include: {
-          user: { select: USER_SELECT },
-          governorateRef: true,
-          wilayaRef: true,
-        },
+        include: OPERATOR_INCLUDE,
       });
 
       await tx.outboxEvent.create({

@@ -13,7 +13,7 @@ import { Prisma, ListingStatus, ReportTargetType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { GeoService } from '../locations/geo.service';
-import { ListingsRepository } from './listings.repository';
+import { ListingsRepository, PUBLIC_LISTING_INCLUDE } from './listings.repository';
 import { CreateListingDto } from './dto/create-listing.dto';
 import { QueryListingsDto } from './dto/query-listings.dto';
 import { UpdateListingDto } from './dto/update-listing.dto';
@@ -53,6 +53,7 @@ import { StoredFilesService } from '../stored-files/stored-files.service';
 import { duplicateListingConflict, staleVersionConflict } from '../common/errors/listing-conflicts';
 import { assertFormRules } from '../common/form-rules/form-rules';
 import { CAR_RULES } from '../common/form-rules/car.rules';
+import { createOnce, type ClaimSave } from '../common/save-operation/create-once';
 
 
 @Injectable()
@@ -167,6 +168,17 @@ export class ListingsService {
   }
 
   async create(dto: CreateListingDto, sellerId: string) {
+    return createOnce(
+      this.prisma,
+      { userId: sellerId, entityType: ENTITY_TYPES.LISTING, operationId: dto.operationId },
+      {
+        create: (claim) => this.createListing(dto, sellerId, claim),
+        load: (id) => this.prisma.listing.findUniqueOrThrow({ where: { id }, include: PUBLIC_LISTING_INCLUDE }),
+      },
+    );
+  }
+
+  private async createListing(dto: CreateListingDto, sellerId: string, claim: ClaimSave) {
     const filterCheck = await this.contentFilter?.assertFieldsAllowed({
       title: dto.title,
       description: dto.description,
@@ -269,7 +281,7 @@ export class ListingsService {
 
     const listing = await this.prisma.$transaction(async (tx) => {
       await this.activeListingsLimitService.assertWithinLimit(sellerId, tx, 'cars');
-      return this.repo.create(
+      const created = await this.repo.create(
         {
           title: cleanDto.title,
           slug,
@@ -326,6 +338,8 @@ export class ListingsService {
         },
         tx,
       );
+      await claim(tx, created.id);
+      return created;
     }, { maxWait: 15000, timeout: 20000 });
 
     // Invalidate listings cache
