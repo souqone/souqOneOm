@@ -105,7 +105,7 @@ const ROW_OF: Record<FeedEntityType, RowOf> = {
     address: 'شارع السلطان قابوس، مبنى 12', website: null, specializations: ['غسيل'],
   }),
   [ENTITY_TYPES.OPERATOR_LISTING]: (id, userId, createdAt): OperatorListing => ({
-    ...common(id, createdAt), ...OLD_LOCATION_TEXT, ...PRIVATE_CONTACT, ...NEGOTIABLE, userId, title: 'سائق معدات ثقيلة',
+    ...common(id, createdAt), ...OLD_LOCATION_TEXT, ...PRIVATE_CONTACT, ...NEGOTIABLE, version: 1, userId, title: 'سائق معدات ثقيلة',
     operatorType: 'OPERATOR', specializations: ['حفر'], experienceYears: 7, equipmentTypes: ['EXCAVATOR'],
     certifications: ['HEAVY_LICENSE'], dailyRate: dec(25), hourlyRate: null, isAvailableForWork: true,
     profileImageUrl: `https://res.cloudinary.com/demo/image/upload/v1/${id}.jpg`,
