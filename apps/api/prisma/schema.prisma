@@ -104,6 +104,7 @@ model User {
   // account deletion job; the cascade is a backup.
   feedDeviceLinks FeedDeviceLink[]
   feedSellerStat  FeedSellerStat?
+  storedFiles     StoredFile[]
 
   @@index([email])
   @@index([username])
@@ -2367,4 +2368,16 @@ model ListingViewLog {
   @@index([entityType, entityId, day])
   @@index([day])
   @@map("listing_view_log")
+}
+
+/// Who uploaded each file in our storage. A file with no row was uploaded before rows were written.
+model StoredFile {
+  storageKey String   @id
+  ownerId    String
+  createdAt  DateTime @default(now())
+  owner      User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId])
+  @@index([createdAt])
+  @@map("stored_files")
 }

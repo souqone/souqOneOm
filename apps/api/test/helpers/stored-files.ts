@@ -22,7 +22,13 @@ export function storedFilesOver(
 ): StoredFilesService {
   const prisma = new Proxy(
     {},
-    { get: (_, model: string) => ({ findMany: () => Promise.resolve(tables[model] ?? []) }) },
+    {
+      get: (_, model: string) => ({
+        findMany: () => Promise.resolve(tables[model] ?? []),
+        createMany: () => Promise.resolve({ count: 1 }),
+        deleteMany: () => Promise.resolve({ count: 0 }),
+      }),
+    },
   ) as PrismaService;
   return new StoredFilesService(prisma, storage as UploadFileStorageService);
 }

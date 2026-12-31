@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { UploadFileStorageService } from '../uploads/upload-file-storage.service';
 import { UNTRUSTED_IMAGE_URL_MESSAGE, isTrustedImageUrl } from '../common/utils/image-url.validator';
@@ -21,6 +21,25 @@ export class StoredFilesService {
     private readonly prisma: PrismaService,
     private readonly storage: UploadFileStorageService,
   ) {}
+
+  /**
+   * Writes down who uploaded a file. A file we cannot record is removed again, so every new file in
+   * storage has an owner.
+   */
+  async recordUpload<Upload extends { url: string }>(userId: string, upload: Upload): Promise<Upload> {
+    const file = parseStoredFile(upload.url);
+    if (!file) throw new InternalServerErrorException('فشل رفع الملف');
+    try {
+      await this.prisma.storedFile.createMany({
+        data: [{ storageKey: file.storageKey, ownerId: userId }],
+        skipDuplicates: true,
+      });
+    } catch (err) {
+      await this.storage.deleteFile(file.storageKey);
+      throw err;
+    }
+    return upload;
+  }
 
   /** Throws 400 unless every URL is one of our own uploads that this user may use. */
   async assertCanAttach(
@@ -63,7 +82,9 @@ export class StoredFilesService {
     if (!file) return;
     try {
       const owners = await this.findOwners([file]);
-      if (!owners.has(file.storageKey)) await this.storage.deleteFile(file.storageKey);
+      if (owners.has(file.storageKey)) return;
+      await this.storage.deleteFile(file.storageKey);
+      await this.prisma.storedFile.deleteMany({ where: { storageKey: file.storageKey } });
     } catch (err) {
       const reason = err instanceof Error ? err.message : String(err);
       this.logger.warn(`Kept stored file ${file.storageKey}: ${reason}`);

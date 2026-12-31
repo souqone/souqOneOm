@@ -39,8 +39,8 @@ export class UploadsController {
   @UseGuards(JwtAuthGuard)
   @Post()
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 10 * 1024 * 1024 } }))
-  async uploadFile(@UploadedFile() file: Express.Multer.File) {
-    return this.uploadsService.uploadFile(file);
+  async uploadFile(@UploadedFile() file: Express.Multer.File, @CurrentUser() user: JwtPayload) {
+    return this.uploadsService.uploadFile(file, user.sub);
   }
 
   /** Upload a single chat media file (images, PDF, audio) */
@@ -52,8 +52,8 @@ export class UploadsController {
   @UseInterceptors(
     FileInterceptor('file', { limits: { fileSize: CHAT_UPLOAD_MAX_BODY_BYTES } }),
   )
-  async uploadChatMedia(@UploadedFile() file: Express.Multer.File) {
-    return this.uploadsService.uploadChatMedia(file);
+  async uploadChatMedia(@UploadedFile() file: Express.Multer.File, @CurrentUser() user: JwtPayload) {
+    return this.uploadsService.uploadChatMedia(file, user.sub);
   }
 
   /** Upload multiple image files (max 10) */
@@ -61,9 +61,9 @@ export class UploadsController {
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post('multiple')
   @UseInterceptors(FilesInterceptor('files', 10, { limits: { fileSize: 10 * 1024 * 1024 } }))
-  async uploadMultiple(@UploadedFiles() files: Express.Multer.File[]) {
+  async uploadMultiple(@UploadedFiles() files: Express.Multer.File[], @CurrentUser() user: JwtPayload) {
     const results = await Promise.all(
-      files.map((file) => this.uploadsService.uploadFile(file)),
+      files.map((file) => this.uploadsService.uploadFile(file, user.sub)),
     );
     return results;
   }
@@ -91,7 +91,7 @@ export class UploadsController {
     @Body('isPrimary') isPrimary: string,
     @CurrentUser() user: JwtPayload,
   ) {
-    const { url } = await this.uploadsService.uploadFile(file);
+    const { url } = await this.uploadsService.uploadFile(file, user.sub);
     return this.uploadsService.addImageToListing(
       listingId,
       user.sub,
@@ -153,7 +153,7 @@ export class UploadsController {
     @Body('isPrimary') isPrimary: string,
     @CurrentUser() user: JwtPayload,
   ) {
-    const { url } = await this.uploadsService.uploadFile(file);
+    const { url } = await this.uploadsService.uploadFile(file, user.sub);
     return this.uploadsService.addImageToPart(partId, user.sub, url, isPrimary === 'true');
   }
 
@@ -209,7 +209,7 @@ export class UploadsController {
     @Body('isPrimary') isPrimary: string,
     @CurrentUser() user: JwtPayload,
   ) {
-    const { url } = await this.uploadsService.uploadFile(file);
+    const { url } = await this.uploadsService.uploadFile(file, user.sub);
     return this.uploadsService.addImageToService(serviceId, user.sub, url, isPrimary === 'true');
   }
 
@@ -265,7 +265,7 @@ export class UploadsController {
     @Body('isPrimary') isPrimary: string,
     @CurrentUser() user: JwtPayload,
   ) {
-    const { url } = await this.uploadsService.uploadFile(file);
+    const { url } = await this.uploadsService.uploadFile(file, user.sub);
     return this.uploadsService.addImageToBus(busId, user.sub, url, isPrimary === 'true');
   }
 
@@ -321,7 +321,7 @@ export class UploadsController {
     @Body('isPrimary') isPrimary: string,
     @CurrentUser() user: JwtPayload,
   ) {
-    const { url } = await this.uploadsService.uploadFile(file);
+    const { url } = await this.uploadsService.uploadFile(file, user.sub);
     return this.uploadsService.addImageToEquipment(equipmentId, user.sub, url, isPrimary === 'true');
   }
 

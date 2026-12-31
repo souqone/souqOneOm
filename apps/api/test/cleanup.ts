@@ -13,6 +13,7 @@ const TABLES_TO_TRUNCATE = [
   'conversation_participants',
   'messages',
   'listing_images',
+  'stored_files',
   'spare_part_images',
   'car_service_images',
   'bus_listing_images',

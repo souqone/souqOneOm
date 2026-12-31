@@ -17,8 +17,10 @@ import { JwtAuthGuard } from '../../auth/jwt-auth.guard';
 import { UploadFileStorageService } from '../upload-file-storage.service';
 import { UploadImageManagerService } from '../upload-image-manager.service';
 import { UploadsService } from '../uploads.service';
+import type { JwtPayload } from '../../auth/auth.types';
+import { StoredFilesService } from '../../stored-files/stored-files.service';
+import { storedFilesOver } from '../../../test/helpers/stored-files';
 import { UploadsController } from '../uploads.controller';
-import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../../redis/redis.service';
 import {
   CHAT_MEDIA_ERROR_CODES,
@@ -356,12 +358,13 @@ describe('D-B22 Chat Media Upload, Validation & Cloudinary Resource Types', () =
             provide: UploadImageManagerService,
             useValue: {},
           },
-          { provide: PrismaService, useValue: {} },
+          { provide: StoredFilesService, useValue: storedFilesOver(storageMock) },
           { provide: RedisService, useValue: {} },
         ],
       }).compile();
 
       const controller = module.get(UploadsController);
+      const uploader = createTypedMock<JwtPayload>({ sub: 'user-1' });
       const handler = UploadsController.prototype.uploadChatMedia;
 
       expect(Reflect.getMetadata(PATH_METADATA, handler)).toBe('chat');
@@ -373,11 +376,12 @@ describe('D-B22 Chat Media Upload, Validation & Cloudinary Resource Types', () =
       expect(Reflect.getMetadata('THROTTLER:TTLdefault', handler)).toBe(
         CHAT_UPLOAD_THROTTLE_TTL_MS,
       );
-      // Whitelist copied from controller metadata: single @UploadedFile() param only (no @Body/@Param/@Query)
-      expect(handler.length).toBe(1);
+      // The file and the signed-in user are the only inputs: nothing from the body, path or query.
+      expect(handler.length).toBe(2);
       const routeArgs = Reflect.getMetadata(ROUTE_ARGS_METADATA, UploadsController, 'uploadChatMedia');
-      expect(Object.keys(routeArgs)).toHaveLength(1);
-      expect(Object.keys(routeArgs)[0]).toContain(':0');
+      const kinds = Object.keys(routeArgs).map((key) => key.split(':')[0]);
+      expect(kinds).toHaveLength(2);
+      expect(kinds).not.toEqual(expect.arrayContaining([expect.stringMatching(/^(3|4|5)$/)]));
       const interceptors = Reflect.getMetadata(INTERCEPTORS_METADATA, handler);
       expect(interceptors).toHaveLength(1);
 
@@ -386,7 +390,7 @@ describe('D-B22 Chat Media Upload, Validation & Cloudinary Resource Types', () =
         originalname: 'voice.m4a',
         buffer: M4A_BUF,
       });
-      const response = await controller.uploadChatMedia(audioFile);
+      const response = await controller.uploadChatMedia(audioFile, uploader);
       expect(Object.keys(response).sort()).toEqual(['key', 'url']);
       expect(response).toEqual({ url: '/uploads/chat/voice.m4a', key: 'chat/voice.m4a' });
 
@@ -394,7 +398,7 @@ describe('D-B22 Chat Media Upload, Validation & Cloudinary Resource Types', () =
       expect(
         Reflect.getMetadata('THROTTLER:LIMITdefault', UploadsController.prototype.uploadFile),
       ).toBe(30);
-      await expect(controller.uploadFile(audioFile)).rejects.toThrow(BadRequestException);
+      await expect(controller.uploadFile(audioFile, uploader)).rejects.toThrow(BadRequestException);
     });
   });
 
