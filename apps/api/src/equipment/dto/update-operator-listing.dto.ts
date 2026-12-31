@@ -4,7 +4,7 @@ import {
 } from 'class-validator';
 import { EquipmentType, OperatorType } from '@prisma/client';
 import { Type } from 'class-transformer';
-import { IsTrustedImageUrl } from '../../common/validators/trusted-image-url.validator';
+import { IsTrustedImageUrl, IsWordsOrOwnUpload } from '../../common/validators/trusted-image-url.validator';
 import { MAX_INT, MaxEntryLength, MaxTypedEntryLength } from '../../common/validation/column-limits';
 import { IsOmittable, MAX_PRICE } from '../../common/validation/column-rules';
 
@@ -52,6 +52,7 @@ export class UpdateOperatorListingDto {
   @ArrayMinSize(1) 
   @IsString({ each: true })
   @MaxTypedEntryLength('الرخص والشهادات')
+  @IsWordsOrOwnUpload()
   certifications?: string[];
 
   @IsOptional()

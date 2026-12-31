@@ -22,3 +22,24 @@ export function IsTrustedImageUrl(validationOptions?: ValidationOptions) {
     });
   };
 }
+
+/** An entry a reader would take for a web address: the app shows such a licence as a picture. */
+const looksLikeAddress = (value: string) => /^\s*(https?:|\/)/i.test(value);
+
+/**
+ * For a list that holds typed words beside the addresses of uploaded pictures: each entry that is an
+ * address must be one of our own uploads, so that no other site's link is shown as a picture.
+ */
+export function IsWordsOrOwnUpload() {
+  return function (object: object, propertyName: string) {
+    registerDecorator({
+      name: 'isWordsOrOwnUpload',
+      target: object.constructor,
+      propertyName,
+      options: { each: true, message: UNTRUSTED_IMAGE_URL_MESSAGE },
+      validator: {
+        validate: (value: unknown) => typeof value !== 'string' || !looksLikeAddress(value) || isTrustedImageUrl(value),
+      },
+    });
+  };
+}

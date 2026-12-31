@@ -99,4 +99,21 @@ describe('trusted image URLs (one rule for every image the API stores)', () => {
     const cleared = await imagesError(dto, 'profileImageUrl', null);
     expect(cleared).toBeUndefined();
   });
+
+  describe('operator licences, typed or pictured', () => {
+    it.each([CreateOperatorListingDto, UpdateOperatorListingDto].map((dto) => [dto.name, dto] as const))(
+      '%s takes typed licences and our uploads, and no other address',
+      async (_name, Dto) => {
+        const refused = async (certifications: string[]) => {
+          const [error] = await validate(plainToInstance(Dto, { certifications }), { skipMissingProperties: true });
+          return error?.constraints?.isWordsOrOwnUpload;
+        };
+
+        expect(await refused(['رخصة قيادة ثقيلة', OWN, '/uploads/123-a.jpg'])).toBeUndefined();
+        for (const address of [FOREIGN, OTHER_CLOUD, '//example.com/a.jpg', ' HTTPS://example.com/a.jpg']) {
+          expect(await refused(['رخصة قيادة ثقيلة', address])).toBe(UNTRUSTED_IMAGE_URL_MESSAGE);
+        }
+      },
+    );
+  });
 });
