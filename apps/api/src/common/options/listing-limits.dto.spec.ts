@@ -79,6 +79,16 @@ describe('listing year range and description length (same rules as the app)', ()
     expect(tooLong && resolveFieldErrorCode(tooLong)).toBe('TOO_LONG');
     expect(Object.values(tooLong?.constraints ?? {})).toContain('الوصف يجب ألا يتجاوز 2000 حرف');
   });
+
+  it.each([
+    { name: 'create', dto: CreateEquipmentListingDto },
+    { name: 'update', dto: UpdateEquipmentListingDto },
+  ])('equipment $name: site details of 200 characters pass and 201 are TOO_LONG', async ({ dto }) => {
+    expect(await errorFor(dto, { siteDetails: 'و'.repeat(200) }, 'siteDetails')).toBeUndefined();
+    const tooLong = await errorFor(dto, { siteDetails: 'و'.repeat(201) }, 'siteDetails');
+    expect(tooLong && resolveFieldErrorCode(tooLong)).toBe('TOO_LONG');
+    expect(Object.values(tooLong?.constraints ?? {})).toContain('تفاصيل الموقع يجب ألا تتجاوز 200 حرف');
+  });
 });
 
 describe('a missing title or description reads as too short, never as too long', () => {

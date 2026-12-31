@@ -199,7 +199,7 @@ export default function NewEquipmentRequestPage() {
                   </div>
                   <div><label className={labelCls}>{tp('eqrLabelCity')}</label><input className={inputCls} value={city} onChange={e => setCity(e.target.value)} placeholder={tp('eqrPlaceholderCity')} /></div>
                 </div>
-                <div className="mb-4"><label className={labelCls}>{tp('eqrLabelSiteDetails')}</label><input className={inputCls} value={siteDetails} onChange={e => setSiteDetails(e.target.value)} placeholder={tp('eqrPlaceholderSite')} /></div>
+                <div className="mb-4"><label className={labelCls}>{tp('eqrLabelSiteDetails')}</label><input className={inputCls} maxLength={200} value={siteDetails} onChange={e => setSiteDetails(e.target.value)} placeholder={tp('eqrPlaceholderSite')} /></div>
                 <LocationPicker latitude={latitude} longitude={longitude} onChange={(lat, lng) => { setLatitude(lat); setLongitude(lng); }} />
               </section>
               <section className={sectionCls}>

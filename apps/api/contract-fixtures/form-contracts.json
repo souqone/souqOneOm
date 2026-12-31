@@ -903,7 +903,8 @@
         "maxLength": 50
       },
       "siteDetails": {
-        "type": "text"
+        "type": "text",
+        "maxLength": 200
       },
       "startDate": {
         "type": "date"

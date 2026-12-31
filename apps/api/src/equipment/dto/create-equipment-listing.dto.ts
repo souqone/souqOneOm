@@ -134,6 +134,7 @@ export class CreateEquipmentListingDto {
   quantity?: number;
 
   @IsOptional() @IsString()
+  @MaxLength(200, { message: 'تفاصيل الموقع يجب ألا تتجاوز 200 حرف' })
   siteDetails?: string;
 
   // ── الموقع ──
