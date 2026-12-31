@@ -8,6 +8,7 @@ import { createTypedMock } from '../../test/helpers/mock-factory';
 import { partialDto } from '../../test/helpers/dto-builders';
 import { invalidInput } from '../../test/helpers/invalid-input';
 import { requireLocalDb } from '../test-support/real-services';
+import { mockStoredFiles } from '../../test/helpers/stored-files';
 
 function getLocalDbUrls() {
   const rawUrl = process.env.DATABASE_URL || 'postgresql://postgres:postgres@127.0.0.1:5433/postgres';
@@ -99,6 +100,7 @@ describe('Operator Profile Uniqueness Real PostgreSQL Concurrency (D-222)', () =
       createTypedMock<ConstructorParameters<typeof OperatorsService>[4]>(mockLimitService),
       createTypedMock<ConstructorParameters<typeof OperatorsService>[5]>(mockViewCounter),
       createTypedMock<ConstructorParameters<typeof OperatorsService>[6]>({}),
+      mockStoredFiles(),
     );
 
     // 5. Seed test user

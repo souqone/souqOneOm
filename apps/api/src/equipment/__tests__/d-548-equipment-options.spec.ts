@@ -6,6 +6,7 @@ import { QueryEquipmentListingsDto } from '../dto/query-equipment-listings.dto';
 import { EquipmentListingsService } from '../equipment-listings.service';
 import { trimEquipmentMake } from '../../common/options';
 import { partialDto } from '../../../test/helpers/dto-builders';
+import { mockStoredFiles } from '../../../test/helpers/stored-files';
 
 describe('D-548: Equipment query validation, conditions IN, and canonical make', () => {
   describe('QueryEquipmentListingsDto enum validation', () => {
@@ -98,6 +99,7 @@ describe('D-548: Equipment query validation, conditions IN, and canonical make',
         { assertCanPublish: jest.fn().mockResolvedValue(undefined) } as never,
         { assertWithinLimit: jest.fn().mockResolvedValue(undefined) } as never,
         { recordView: jest.fn() } as never,
+        mockStoredFiles(),
       );
 
       return { service, prismaMock };

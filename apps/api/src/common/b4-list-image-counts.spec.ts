@@ -13,6 +13,7 @@ import { BusesService } from '../buses/buses.service';
 import { FavoritesService } from '../favorites/favorites.service';
 import { nobodyLive } from '../../test/helpers/operator-live';
 import { favoriteRows } from '../../test/helpers/favorite-rows';
+import { mockStoredFiles } from '../../test/helpers/stored-files';
 
 const IMAGE_COUNT = { _count: { select: { images: true } } };
 
@@ -27,7 +28,7 @@ function busesPrisma() {
 
 function busesService(prisma: ReturnType<typeof busesPrisma>): BusesService {
   const redis = { get: jest.fn().mockResolvedValue(null), set: jest.fn().mockResolvedValue(undefined) };
-  return new BusesService({} as never, prisma as never, redis as never, {} as never, {} as never, {} as never);
+  return new BusesService({} as never, prisma as never, redis as never, {} as never, {} as never, {} as never, mockStoredFiles());
 }
 
 describe('B4: my bus listings and favorites carry the total image count', () => {

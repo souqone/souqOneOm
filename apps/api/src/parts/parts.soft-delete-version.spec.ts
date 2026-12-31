@@ -16,6 +16,7 @@ import { ActiveListingsLimitService } from '../common/services/active-listings-l
 import { createTypedMock } from '../../test/helpers/mock-factory';
 import { partialDto, partialEntity } from '../../test/helpers/dto-builders';
 import { nobodyLive } from '../../test/helpers/operator-live';
+import { mockStoredFiles } from '../../test/helpers/stored-files';
 
 describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
   let partsService: PartsService;
@@ -111,6 +112,7 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
       createTypedMock<SellerContactGate>({ assertCanPublish: jest.fn().mockResolvedValue(true) }),
       createTypedMock<ActiveListingsLimitService>({ assertWithinLimit: jest.fn().mockResolvedValue(true) }),
       createTypedMock<PartMakesNormalizer>({ normalize: jest.fn().mockResolvedValue([]), resolveFilterMake: jest.fn().mockResolvedValue(null) }),
+      mockStoredFiles(),
     );
   });
 
@@ -340,7 +342,7 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
       prismaMock.sparePart.findFirst.mockResolvedValueOnce(null);
       const uploadService = new UploadImageManagerService(
         createTypedMock<PrismaService>(prismaMock),
-        createTypedMock<ConstructorParameters<typeof UploadImageManagerService>[1]>({ deleteFile: jest.fn() }),
+        mockStoredFiles(),
         createTypedMock<ConstructorParameters<typeof UploadImageManagerService>[2]>({ del: jest.fn(), delPattern: jest.fn() }),
       );
 
@@ -366,7 +368,7 @@ describe('SpareParts - Soft Delete & Versioning (Task D-105 / PB-1)', () => {
 
       const uploadService = new UploadImageManagerService(
         createTypedMock<PrismaService>(prismaMock),
-        createTypedMock<ConstructorParameters<typeof UploadImageManagerService>[1]>({ deleteFile: jest.fn() }),
+        mockStoredFiles(),
         createTypedMock<ConstructorParameters<typeof UploadImageManagerService>[2]>({ del: jest.fn(), delPattern: jest.fn() }),
       );
 

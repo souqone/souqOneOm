@@ -18,6 +18,8 @@ import { QueryPartsDto } from '../../parts/dto/query-parts.dto';
 import { QueryServicesDto } from '../../services/dto/query-services.dto';
 import { QueryBusListingsDto } from '../../buses/dto/query-bus-listings.dto';
 import { partialDto } from '../../../test/helpers/dto-builders';
+import { mockStoredFiles } from '../../../test/helpers/stored-files';
+import { StoredFilesService } from '../../stored-files/stored-files.service';
 
 describe('D-B17 Requirement 1: Shared list image count (_count.images) contract per vertical', () => {
   it('shared LIST_FIRST_IMAGE_AND_COUNT_INCLUDE defines take: 1 ordered images and _count.select.images', () => {
@@ -44,6 +46,7 @@ describe('D-B17 Requirement 1: Shared list image count (_count.images) contract 
 
     const mod = await Test.createTestingModule({
       providers: [
+        { provide: StoredFilesService, useValue: mockStoredFiles() },
         EquipmentListingsService,
         { provide: PrismaService, useValue: prismaMock },
         { provide: GeoService, useValue: {} },
@@ -87,6 +90,7 @@ describe('D-B17 Requirement 1: Shared list image count (_count.images) contract 
 
     const mod = await Test.createTestingModule({
       providers: [
+        { provide: StoredFilesService, useValue: mockStoredFiles() },
         PartsService,
         PartMakesNormalizer,
         { provide: PrismaService, useValue: prismaMock },
@@ -135,6 +139,7 @@ describe('D-B17 Requirement 1: Shared list image count (_count.images) contract 
 
     const mod = await Test.createTestingModule({
       providers: [
+        { provide: StoredFilesService, useValue: mockStoredFiles() },
         ServicesService,
         { provide: PrismaService, useValue: prismaMock },
         { provide: RedisService, useValue: redisMock },
@@ -188,6 +193,7 @@ describe('D-B17 Requirement 1: Shared list image count (_count.images) contract 
       { emit: jest.fn() } as never,
       {} as never,
       {} as never,
+      mockStoredFiles(),
     );
     await busesSvc.findAll(partialDto<QueryBusListingsDto>({ page: 1, limit: 20 }));
     const busesInclude = prismaMock.busListing.findMany.mock.calls[0][0].include;

@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { UploadFileStorageService } from './upload-file-storage.service';
+import { StoredFilesService } from '../stored-files/stored-files.service';
 import { RedisService } from '../redis/redis.service';
 import { ListingStatus, Prisma } from '@prisma/client';
 import { ENTITY_TYPES, EntityType } from '../common/constants/entity-types.constants';
@@ -23,19 +23,9 @@ export class UploadImageManagerService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly storage: UploadFileStorageService,
+    private readonly storedFiles: StoredFilesService,
     private readonly redis: RedisService,
   ) {}
-
-  private async deleteStoredImageByUrl(url: string) {
-    if (url.includes('cloudinary')) {
-      const match = url.match(/upload\/(?:v\d+\/)?(carone\/.+)\.[a-z]+$/i);
-      if (match) await this.storage.deleteFile(match[1]);
-    } else {
-      const urlParts = url.split('/uploads/');
-      if (urlParts.length > 1) await this.storage.deleteFile(urlParts[1]);
-    }
-  }
 
   /** The search card shows the first image and the image count: re-sync the document (D-452). */
   private queueSearchSync(entityType: EntityType, entityId: string, client: OutboxClient = this.prisma) {
@@ -76,6 +66,7 @@ export class UploadImageManagerService {
     if (!listing) throw new NotFoundException('الإعلان غير موجود');
     if (listing.sellerId !== userId) throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
     assertOwnerCanEdit(listing.status);
+    await this.storedFiles.assertCanAttach(userId, 'url', [url]);
 
     const result = await this.prisma.$transaction(async (tx) => {
       // 1. Acquire row lock on the listing to serialize concurrent uploads
@@ -158,7 +149,7 @@ export class UploadImageManagerService {
       return image.url;
     });
 
-    await this.deleteStoredImageByUrl(deletedUrl);
+    await this.storedFiles.deleteIfUnreferenced(deletedUrl);
     await this.invalidateListingCaches(initial.listingId);
 
     return { message: 'تم حذف الصورة بنجاح' };
@@ -383,6 +374,7 @@ export class UploadImageManagerService {
     if (!part) throw new NotFoundException('قطعة الغيار غير موجودة');
     if (part.sellerId !== userId) throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
     assertOwnerCanEdit(part.status);
+    await this.storedFiles.assertCanAttach(userId, 'url', [url]);
 
     const imageCount = await this.prisma.sparePartImage.count({ where: { sparePartId: partId } });
     if (imageCount >= MAX_IMAGES_BY_SECTION.parts) {
@@ -449,7 +441,7 @@ export class UploadImageManagerService {
       return image.url;
     });
 
-    await this.deleteStoredImageByUrl(deletedUrl);
+    await this.storedFiles.deleteIfUnreferenced(deletedUrl);
 
     return { message: 'تم حذف الصورة بنجاح' };
   }
@@ -459,6 +451,7 @@ export class UploadImageManagerService {
     if (!service) throw new NotFoundException('الخدمة غير موجودة');
     if (service.userId !== userId) throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
     assertOwnerCanEdit(service.status);
+    await this.storedFiles.assertCanAttach(userId, 'url', [url]);
 
     const imageCount = await this.prisma.carServiceImage.count({ where: { carServiceId: serviceId } });
     if (imageCount >= MAX_IMAGES_BY_SECTION.services) {
@@ -530,7 +523,7 @@ export class UploadImageManagerService {
       return image.url;
     });
 
-    await this.deleteStoredImageByUrl(deletedUrl);
+    await this.storedFiles.deleteIfUnreferenced(deletedUrl);
     await this.invalidateCarServiceCaches(initial.carServiceId);
 
     return { message: 'تم حذف الصورة بنجاح' };
@@ -540,6 +533,7 @@ export class UploadImageManagerService {
     entityId: string;
     searchEntityType: EntityType;
     userId: string;
+    url: string;
     isPrimary: boolean;
     maxImages: number;
     notFoundMessage: string;
@@ -554,6 +548,7 @@ export class UploadImageManagerService {
     if (!parent) throw new NotFoundException(params.notFoundMessage);
     if (parent.userId !== params.userId) throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
     assertOwnerCanEdit(parent.status);
+    await this.storedFiles.assertCanAttach(params.userId, 'url', [params.url]);
 
     const imageCount = await params.countImages();
     if (imageCount >= params.maxImages) {
@@ -635,7 +630,7 @@ export class UploadImageManagerService {
       return { deletedUrl: image.url, parentId: image.parent.id };
     });
 
-    await this.deleteStoredImageByUrl(deletedUrl);
+    await this.storedFiles.deleteIfUnreferenced(deletedUrl);
     if (params.onMutated) await params.onMutated(parentId);
     return { message: 'تم حذف الصورة بنجاح' };
   }
@@ -645,6 +640,7 @@ export class UploadImageManagerService {
       entityId: busId,
       searchEntityType: ENTITY_TYPES.BUS_LISTING,
       userId,
+      url,
       isPrimary,
       maxImages: MAX_IMAGES_BY_SECTION.buses,
       notFoundMessage: 'إعلان الباص غير موجود',
@@ -701,6 +697,7 @@ export class UploadImageManagerService {
       entityId: equipmentId,
       searchEntityType: ENTITY_TYPES.EQUIPMENT_LISTING,
       userId,
+      url,
       isPrimary,
       maxImages: MAX_IMAGES_BY_SECTION.equipment,
       notFoundMessage: 'إعلان المعدة غير موجود',

@@ -63,7 +63,7 @@ import {
   createAppValidationPipe,
 } from '../src/common/pipes/validation-field-errors';
 import request from 'supertest';
-import { TEST_CLOUDINARY_CLOUD_NAME, testImageUrl } from './helpers/test-images';
+import { TEST_CLOUDINARY_CLOUD_NAME, freshImageUrl } from './helpers/test-images';
 
 /** Mock RedisService so tests don't need a running Redis instance */
 class MockRedisService {
@@ -533,7 +533,7 @@ export async function getValidListingPayload(overrides?: any) {
     bodyType: 'SEDAN',
     driveType: 'FWD',
     exteriorColor: 'WHITE',
-    images: [testImageUrl('car')],
+    images: [freshImageUrl('car')],
     ...overrides,
   };
 }

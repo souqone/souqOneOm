@@ -11,7 +11,7 @@ import {
   getSeededLocation,
   relayOutboxAndWaitForSync,
 } from './chain-helpers';
-import { testImageUrl } from '../helpers/test-images';
+import { freshImageUrl } from '../helpers/test-images';
 
 describe('Chain Test — Buses (Real Meilisearch + Contract Gate)', () => {
   let app: INestApplication;
@@ -135,7 +135,7 @@ describe('Chain Test — Buses (Real Meilisearch + Contract Gate)', () => {
         contractMonthly: 500,
         contractDuration: 12,
         price: 18000,
-        images: [testImageUrl('bus')],
+        images: [freshImageUrl('bus')],
         governorateId,
         wilayaId,
       })
@@ -220,7 +220,7 @@ describe('Chain Test — Buses (Real Meilisearch + Contract Gate)', () => {
         capacity: 30,
         mileage: 15000,
         dailyPrice: 55,
-        images: [testImageUrl('bus-rent')],
+        images: [freshImageUrl('bus-rent')],
         governorateId,
         wilayaId,
       })

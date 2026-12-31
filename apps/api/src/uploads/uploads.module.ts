@@ -1,20 +1,14 @@
 import { Module } from '@nestjs/common';
 import { UploadsController } from './uploads.controller';
 import { UploadsService } from './uploads.service';
-import { UploadFileStorageService } from './upload-file-storage.service';
 import { UploadImageManagerService } from './upload-image-manager.service';
-import { UPLOADS_DIR, UPLOADS_ROOT } from './uploads-dir';
+import { StoredFilesModule } from '../stored-files/stored-files.module';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, StoredFilesModule],
   controllers: [UploadsController],
-  providers: [
-    UploadsService,
-    UploadFileStorageService,
-    UploadImageManagerService,
-    { provide: UPLOADS_ROOT, useValue: UPLOADS_DIR },
-  ],
+  providers: [UploadsService, UploadImageManagerService],
   exports: [UploadsService],
 })
 export class UploadsModule {}

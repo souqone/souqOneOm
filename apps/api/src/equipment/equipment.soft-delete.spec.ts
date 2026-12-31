@@ -12,6 +12,8 @@ import { LISTING_EVENTS } from '../common/events/listing.events';
 import { isEntityPubliclyVisible } from '../common/public-visibility';
 import { createTypedMock } from '../../test/helpers/mock-factory';
 import { nobodyLive } from '../../test/helpers/operator-live';
+import { mockStoredFiles } from '../../test/helpers/stored-files';
+import { StoredFilesService } from '../stored-files/stored-files.service';
 
 describe('EquipmentListingsService - Soft Delete (Task EB3)', () => {
   let service: EquipmentListingsService;
@@ -106,6 +108,7 @@ describe('EquipmentListingsService - Soft Delete (Task EB3)', () => {
 
     const moduleRef: TestingModule = await Test.createTestingModule({
       providers: [
+        { provide: StoredFilesService, useValue: mockStoredFiles() },
         EquipmentListingsService,
         { provide: PrismaService, useValue: prismaMock },
         { provide: EventEmitter2, useValue: eventEmitterMock },
@@ -320,7 +323,7 @@ describe('EquipmentListingsService - Soft Delete (Task EB3)', () => {
   describe('4. cross-consumer soft-delete enforcement (Uploads, Favorites, Payments Activation)', () => {
     it('UploadImageManagerService.addImageToEquipment throws 404 for soft-deleted listing', async () => {
       const { UploadImageManagerService } = await import('../uploads/upload-image-manager.service');
-      const uploadService = new UploadImageManagerService(prismaMock as never, {} as never, {} as never);
+      const uploadService = new UploadImageManagerService(prismaMock as never, mockStoredFiles(), {} as never);
 
       // findFirst returns null when deletedAt: null is queried against deleted listing
       prismaMock.equipmentListing.findFirst.mockResolvedValueOnce(null);

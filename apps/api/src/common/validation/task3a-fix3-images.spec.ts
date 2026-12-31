@@ -14,6 +14,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { partialDto } from '../../../test/helpers/dto-builders';
 import { createMockPrisma, createTypedMock } from '../../../test/helpers/mock-factory';
 import { expectFieldErrors } from '../../../test/helpers/expect-field-errors';
+import { mockStoredFiles } from '../../../test/helpers/stored-files';
 
 function urls(count: number): string[] {
   return Array.from({ length: count }, (_, i) => `/uploads/img-${i}.jpg`);
@@ -138,6 +139,7 @@ describe('TASK 3a FIX 3: Bus create images, maxImages per section, and active la
         createTypedMock<ConstructorParameters<typeof BusesService>[3]>({ emit: jest.fn() }),
         createTypedMock<ConstructorParameters<typeof BusesService>[4]>({ assertCanPublish: jest.fn() }),
         createTypedMock<ConstructorParameters<typeof BusesService>[5]>({ assertWithinLimit: jest.fn() }),
+        mockStoredFiles(),
       );
       return { service, prisma, busListingImage, txBusCreate, busRows };
     };
@@ -270,7 +272,7 @@ describe('TASK 3a FIX 3: Bus create images, maxImages per section, and active la
 
       const mgr = new UploadImageManagerService(
         createMockPrisma<PrismaService>(prisma),
-        createTypedMock<ConstructorParameters<typeof UploadImageManagerService>[1]>({ deleteFile: jest.fn() }),
+        mockStoredFiles(),
         createTypedMock<ConstructorParameters<typeof UploadImageManagerService>[2]>({
           del: jest.fn(),
           delPattern: jest.fn(),
@@ -307,6 +309,7 @@ describe('TASK 3a FIX 3: Bus create images, maxImages per section, and active la
         createTypedMock<ConstructorParameters<typeof EquipmentListingsService>[5]>({
           recordView: jest.fn(),
         }),
+        mockStoredFiles(),
       );
       try {
         await eqSvc.removeImage('i5', 'u1');
@@ -327,7 +330,7 @@ describe('TASK 3a FIX 3: Bus create images, maxImages per section, and active la
       };
       const mgr = new UploadImageManagerService(
         createMockPrisma<PrismaService>(prisma),
-        createTypedMock<ConstructorParameters<typeof UploadImageManagerService>[1]>({ deleteFile: jest.fn() }),
+        mockStoredFiles(),
         createTypedMock<ConstructorParameters<typeof UploadImageManagerService>[2]>({
           del: jest.fn(),
           delPattern: jest.fn(),

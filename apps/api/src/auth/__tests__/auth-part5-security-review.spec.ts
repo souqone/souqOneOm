@@ -23,6 +23,8 @@ import { OwnerContentVisibilityService } from '../../common/services/owner-conte
 import * as bcrypt from 'bcryptjs';
 import { readPrivateField } from '../../../test/helpers/private-access';
 import { partialEntity } from '../../../test/helpers/dto-builders';
+import { StoredFilesService } from '../../stored-files/stored-files.service';
+import { mockStoredFiles } from '../../../test/helpers/stored-files';
 
 type DecodedTvPayload = { sub: string; username: string; role: string; tv: number };
 
@@ -127,6 +129,7 @@ describe('Auth Part 5 Security Review Specification (Report 063)', () => {
         }),
       ],
       providers: [
+        { provide: StoredFilesService, useValue: mockStoredFiles() },
         AuthService,
         AuthTokenService,
         AccessTokenGate,

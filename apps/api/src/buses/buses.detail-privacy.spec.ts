@@ -8,6 +8,8 @@ import { GeoService } from '../locations/geo.service';
 import { USER_SELECT_LISTING_PUBLIC } from '../common/constants/user-select.constant';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
+import { StoredFilesService } from '../stored-files/stored-files.service';
+import { mockStoredFiles } from '../../test/helpers/stored-files';
 
 const prisma: any = {
   busListing: { findFirst: jest.fn(), findMany: jest.fn(), count: jest.fn(), update: jest.fn() },
@@ -47,6 +49,7 @@ describe('BusesService detail - visibility gate and privacy', () => {
     redis.get.mockResolvedValue(null);
     const mod = await Test.createTestingModule({
       providers: [
+        { provide: StoredFilesService, useValue: mockStoredFiles() },
         BusesService,
         { provide: PrismaService, useValue: prisma },
         { provide: RedisService, useValue: redis },

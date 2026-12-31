@@ -3,14 +3,14 @@ import { INestApplication } from '@nestjs/common';
 import { ListingStatus } from '@prisma/client';
 import { closeTestApp, createTestApp, getPrisma, getValidListingPayload, registerUser } from './setup';
 import { BUS, EQUIPMENT, LOCATION, PART, SERVICE, seedAdLocation } from './helpers/ad-payloads';
-import { testImageUrl } from './helpers/test-images';
+import { freshImageUrl } from './helpers/test-images';
 
 const LOCKED_MESSAGE = 'لا يمكن تعديل إعلان موقوف أو مباع';
 const LOCKED: ListingStatus[] = ['SOLD', 'SUSPENDED'];
 const EDITABLE = Object.values(ListingStatus).filter((status) => !LOCKED.includes(status));
 
-const RENTAL_BUS = { ...BUS, dealType: 'RENTAL', price: undefined, dailyPrice: 60 };
-const RENTAL_EQUIPMENT = { ...EQUIPMENT, dealType: 'RENTAL', price: undefined, dailyPrice: 80 };
+const rentalBus = () => ({ ...BUS, dealType: 'RENTAL', price: undefined, dailyPrice: 60 });
+const rentalEquipment = () => ({ ...EQUIPMENT, dealType: 'RENTAL', price: undefined, dailyPrice: 80 });
 
 interface StoredAd {
   status: ListingStatus;
@@ -101,7 +101,7 @@ describe('what an owner may edit (e2e)', () => {
 
       const answers = [
         await send('patch', `${name}/${id}`, { title: 'Changed after the sale', version }),
-        await send('post', `uploads/${name}/${id}/images/url`, { url: testImageUrl('late') }),
+        await send('post', `uploads/${name}/${id}/images/url`, { url: freshImageUrl('late') }),
         await send('patch', `uploads/${name}/${id}/images/reorder`, { imageIds: [image.id] }),
         await send('delete', removeImagePath(name, id, image.id)),
       ];
@@ -120,7 +120,8 @@ describe('what an owner may edit (e2e)', () => {
       const [first] = (await section.read(id)).images;
 
       const edited = await send('patch', `${name}/${id}`, { title: 'Title after the edit', version });
-      const added = await send('post', `uploads/${name}/${id}/images/url`, { url: testImageUrl('second') });
+      const second = freshImageUrl('second');
+      const added = await send('post', `uploads/${name}/${id}/images/url`, { url: second });
       const reordered = await send('patch', `uploads/${name}/${id}/images/reorder`, {
         imageIds: [added.body.id, first.id],
       });
@@ -130,7 +131,7 @@ describe('what an owner may edit (e2e)', () => {
       expect(await section.read(id)).toEqual({
         status,
         title: 'Title after the edit',
-        images: [{ id: added.body.id, url: testImageUrl('second') }],
+        images: [{ id: added.body.id, url: second }],
       });
     });
   });
@@ -145,7 +146,7 @@ describe('what an owner may edit (e2e)', () => {
       await setStatus(id, status);
       const before = await read(id);
 
-      const added = await send('post', `${section}/${id}/images`, { urls: [testImageUrl('late')] });
+      const added = await send('post', `${section}/${id}/images`, { urls: [freshImageUrl('late')] });
       const removed = await send('delete', `${section}/images/${before.images[0].id}`);
 
       expect([added, removed].map(({ status: code, body }) => [code, body.message])).toEqual([
@@ -169,11 +170,11 @@ describe('what an owner may edit (e2e)', () => {
   });
 
   describe.each([
-    { section: 'buses', ad: RENTAL_BUS },
-    { section: 'equipment', ad: RENTAL_EQUIPMENT },
+    { section: 'buses', ad: rentalBus },
+    { section: 'equipment', ad: rentalEquipment },
   ])('a rented $section ad', ({ section, ad }) => {
     async function rented() {
-      const created = await create(section, ad);
+      const created = await create(section, ad());
       await SECTIONS.find(({ name }) => name === section)!.setStatus(created.id, 'RENTED');
       return created;
     }
@@ -217,7 +218,7 @@ describe('what an owner may edit (e2e)', () => {
     it('takes no image changes', async () => {
       const { id, imageId } = await deletedBus();
 
-      const added = await send('post', `buses/${id}/images`, { urls: [testImageUrl('late')] });
+      const added = await send('post', `buses/${id}/images`, { urls: [freshImageUrl('late')] });
       const removed = await send('delete', `buses/images/${imageId}`);
 
       expect([added.status, removed.status]).toEqual([404, 404]);

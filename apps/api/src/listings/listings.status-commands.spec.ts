@@ -3,6 +3,7 @@ import { createMockPrisma, createTypedMock } from '../../test/helpers/mock-facto
 import { PrismaService } from '../prisma/prisma.service';
 import { ListingsRepository } from './listings.repository';
 import { ListingsService } from './listings.service';
+import { mockStoredFiles } from '../../test/helpers/stored-files';
 
 type Dependencies = ConstructorParameters<typeof ListingsService>;
 
@@ -34,6 +35,7 @@ describe('Car owner status commands', () => {
       createTypedMock<Dependencies[4]>({ emit: jest.fn() }),
       createTypedMock<Dependencies[5]>({ assertCanPublish: jest.fn() }),
       createTypedMock<Dependencies[6]>({ assertWithinLimit: jest.fn() }),
+      mockStoredFiles(),
     );
 
     await send(service);

@@ -9,6 +9,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { partialDto } from '../../../test/helpers/dto-builders';
 import { createMockPrisma, createTypedMock } from '../../../test/helpers/mock-factory';
 import { expectFieldErrors } from '../../../test/helpers/expect-field-errors';
+import { mockStoredFiles } from '../../../test/helpers/stored-files';
 
 function makeUrls(count: number): string[] {
   return Array.from({ length: count }, (_, i) => `/uploads/s-${i}.jpg`);
@@ -88,6 +89,7 @@ describe('TASK 3a FIX 4: Services PATCH images & Parts PATCH forbid images', () 
         createTypedMock<ConstructorParameters<typeof ServicesService>[3]>({ emit: jest.fn() }),
         createTypedMock<ConstructorParameters<typeof ServicesService>[4]>({ assertCanPublish: jest.fn() }),
         createTypedMock<ConstructorParameters<typeof ServicesService>[5]>({ assertWithinLimit: jest.fn() }),
+        mockStoredFiles(),
       );
       return { service, txMock };
     };

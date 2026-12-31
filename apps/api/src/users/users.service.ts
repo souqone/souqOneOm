@@ -28,7 +28,6 @@ import {
   USER_SELECT_PROFILE_PUBLIC,
   USER_SELECT_PROFILE_PRIVATE,
 } from '../common/constants/user-select.constant';
-import { validateTrustedImageUrl } from '../common/utils/image-url.validator';
 import { normalizePhone, normalizePhoneStrict } from '../common/utils/normalize-phone';
 import { getLoginMethods } from '../auth/login-methods.util';
 import { isAccountPubliclyVisible, isOwnerOrStaff, VisibilityViewer } from '../common/public-visibility';
@@ -49,6 +48,7 @@ import { UnlinkProviderDto } from './dto/unlink-provider.dto';
 import { UserBlocksService } from '../moderation/user-blocks.service';
 import { ContentFilterService } from '../moderation/content-filter.service';
 import { CURRENT_TERMS_VERSION } from '../config/terms.config';
+import { StoredFilesService } from '../stored-files/stored-files.service';
 
 @Injectable()
 export class UsersService {
@@ -62,6 +62,7 @@ export class UsersService {
     private readonly authService: AuthService,
     private readonly visibilityService: OwnerContentVisibilityService,
     private readonly mailService: MailService,
+    private readonly storedFiles: StoredFilesService,
     @Optional()
     private readonly appleTokenVerifier?: AppleTokenVerifierService,
     @Optional()
@@ -345,7 +346,7 @@ export class UsersService {
         nextAvatarUrl = null;
       } else {
         if (dto.avatarUrl !== user.avatarUrl) {
-          validateTrustedImageUrl(dto.avatarUrl);
+          await this.storedFiles.assertCanAttach(userId, 'avatarUrl', [dto.avatarUrl]);
         }
         nextAvatarUrl = dto.avatarUrl;
       }

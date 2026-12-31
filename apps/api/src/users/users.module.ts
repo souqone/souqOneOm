@@ -9,8 +9,8 @@ import { AuthModule } from '../auth/auth.module';
 import { VisibilityModule } from '../common/visibility.module';
 import { MailModule } from '../mail/mail.module';
 import { RedisModule } from '../redis/redis.module';
-import { CloudinaryModule } from '../cloudinary/cloudinary.module';
 import { BanBlacklistModule } from '../ban-blacklist/ban-blacklist.module';
+import { StoredFilesModule } from '../stored-files/stored-files.module';
 
 @Module({
   imports: [
@@ -20,7 +20,7 @@ import { BanBlacklistModule } from '../ban-blacklist/ban-blacklist.module';
     VisibilityModule,
     MailModule,
     RedisModule,
-    CloudinaryModule,
+    StoredFilesModule,
     BanBlacklistModule,
   ],
   controllers: [UsersController],

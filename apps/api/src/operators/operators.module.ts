@@ -7,9 +7,10 @@ import { OperatorLiveModule } from './operator-live.module';
 import { OperatorViewCounterService } from './operator-view-counter.service';
 import { OperatorsController } from './operators.controller';
 import { AdminOperatorsController } from './admin-operators.controller';
+import { StoredFilesModule } from '../stored-files/stored-files.module';
 
 @Module({
-  imports: [LocationsModule, PrismaModule, NotificationsModule, OperatorLiveModule],
+  imports: [LocationsModule, PrismaModule, NotificationsModule, OperatorLiveModule, StoredFilesModule],
   controllers: [OperatorsController, AdminOperatorsController],
   providers: [OperatorsService, OperatorViewCounterService],
   exports: [OperatorsService, OperatorViewCounterService],

@@ -3,6 +3,7 @@ import { UploadImageManagerService } from '../uploads/upload-image-manager.servi
 import { PaymentActivationService } from '../payments/payment-activation.service';
 import { FavoritesService } from '../favorites/favorites.service';
 import { nobodyLive } from '../../test/helpers/operator-live';
+import { mockStoredFiles } from '../../test/helpers/stored-files';
 
 describe('Buses Soft-Delete Gaps Enforcement (Task D-046)', () => {
   let prismaMock: any;
@@ -26,7 +27,7 @@ describe('Buses Soft-Delete Gaps Enforcement (Task D-046)', () => {
 
   describe('UploadImageManagerService.addImageToBus', () => {
     it('throws 404 when bus listing is soft-deleted (findFirst returns null for deletedAt: null)', async () => {
-      const service = new UploadImageManagerService(prismaMock as never, {} as never, {} as never);
+      const service = new UploadImageManagerService(prismaMock as never, mockStoredFiles(), {} as never);
       prismaMock.busListing.findFirst.mockResolvedValueOnce(null);
 
       await expect(

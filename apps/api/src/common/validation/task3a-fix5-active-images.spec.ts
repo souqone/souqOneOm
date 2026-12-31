@@ -6,6 +6,7 @@ import { ServicesService } from '../../services/services.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { createMockPrisma, createTypedMock } from '../../../test/helpers/mock-factory';
 import { expectFieldErrors } from '../../../test/helpers/expect-field-errors';
+import { mockStoredFiles } from '../../../test/helpers/stored-files';
 
 describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except WANTED cars & equipment)', () => {
   describe('Cars (ListingsService.submit & restore)', () => {
@@ -51,6 +52,7 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
         createTypedMock<ConstructorParameters<typeof ListingsService>[6]>({
           assertWithinLimit: jest.fn().mockResolvedValue(undefined),
         }),
+        mockStoredFiles(),
       );
       return { service, repo, txPrisma };
     };
@@ -129,6 +131,7 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
         createTypedMock<ConstructorParameters<typeof BusesService>[5]>({
           assertWithinLimit: jest.fn().mockResolvedValue(undefined),
         }),
+        mockStoredFiles(),
       );
       return { service, busUpdate };
     };
@@ -193,6 +196,7 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
         createTypedMock<ConstructorParameters<typeof EquipmentListingsService>[5]>({
           recordView: jest.fn(),
         }),
+        mockStoredFiles(),
       );
       return { service, eqUpdate };
     };
@@ -256,6 +260,7 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
         createTypedMock<ConstructorParameters<typeof ServicesService>[5]>({
           assertWithinLimit: jest.fn().mockResolvedValue(undefined),
         }),
+        mockStoredFiles(),
       );
       return { service, svcUpdate };
     };
@@ -326,6 +331,7 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
         createTypedMock<ConstructorParameters<typeof ServicesService>[5]>({
           assertWithinLimit: jest.fn().mockResolvedValue(undefined),
         }),
+        mockStoredFiles(),
       );
 
       await service.restore('srv-1', 'u1', 3);
@@ -408,6 +414,7 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
         createTypedMock<ConstructorParameters<typeof ServicesService>[5]>({
           assertWithinLimit: jest.fn().mockResolvedValue(undefined),
         }),
+        mockStoredFiles(),
       );
 
       const result = await service.update('srv-1', 'u1', {

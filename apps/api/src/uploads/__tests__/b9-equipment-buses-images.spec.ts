@@ -11,6 +11,7 @@ import { CloudinaryService } from '../../cloudinary/cloudinary.service';
 import { RedisService } from '../../redis/redis.service';
 import { JwtAuthGuard } from '../../auth/jwt-auth.guard';
 import { partialEntity } from '../../../test/helpers/dto-builders';
+import { unreferencedStoredFilesProvider } from '../../../test/helpers/stored-files';
 
 describe('B9 (D-263): Equipment & Bus Image URL Attach and Deletion Endpoints', () => {
   let controller: UploadsController;
@@ -74,6 +75,7 @@ describe('B9 (D-263): Equipment & Bus Image URL Attach and Deletion Endpoints', 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [UploadsController],
       providers: [
+        unreferencedStoredFilesProvider,
         UploadsService,
         UploadImageManagerService,
         { provide: UploadFileStorageService, useValue: mockStorage },
@@ -274,7 +276,7 @@ describe('B9 (D-263): Equipment & Bus Image URL Attach and Deletion Endpoints', 
       const result = await controller.removeEquipmentImage('eq-img-1', mockUser);
 
       expect(result).toEqual({ message: 'تم حذف الصورة بنجاح' });
-      expect(mockStorage.deleteFile).toHaveBeenCalledWith('carone/listings/eq');
+      expect(mockStorage.deleteFile).toHaveBeenCalledWith('image:carone/listings/eq');
       expect(mockPrisma.equipmentListingImage.delete).toHaveBeenCalledWith({ where: { id: 'eq-img-1' } });
       expect(mockPrisma.equipmentListingImage.update).toHaveBeenCalledWith({
         where: { id: 'eq-img-2' },

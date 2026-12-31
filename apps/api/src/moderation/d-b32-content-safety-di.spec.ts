@@ -39,6 +39,8 @@ import { ActiveListingsLimitService } from '../common/services/active-listings-l
 import { MailService } from '../mail/mail.service';
 import { ExpoPushService } from '../notifications/expo-push.service';
 import { PushService } from '../notifications/push.service';
+import { StoredFilesService } from '../stored-files/stored-files.service';
+import { mockStoredFiles } from '../../test/helpers/stored-files';
 
 describe('M-333 FIX-6: ContentFilterService & TermsAcceptedGuard real DI wiring', () => {
   it('AppModule imports @Global() ContentSafetyModule and real Nest DI injects DEFINED ContentFilterService into every consumer + PrismaService into TermsAcceptedGuard', async () => {
@@ -51,6 +53,7 @@ describe('M-333 FIX-6: ContentFilterService & TermsAcceptedGuard real DI wiring'
     const moduleRef = await Test.createTestingModule({
       imports: [EventEmitterModule.forRoot(), PrismaModule, RedisModule, UserBlocksModule, ContentSafetyModule],
       providers: [
+        { provide: StoredFilesService, useValue: mockStoredFiles() },
         ChatService,
         ReviewsService,
         ListingsService,

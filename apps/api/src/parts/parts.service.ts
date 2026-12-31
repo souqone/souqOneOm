@@ -44,6 +44,7 @@ import { partsTextWhere, sectionTextWhere } from '../search/search-text';
 import { assertSectionDealType, MAX_IMAGES_BY_SECTION } from '../common/options';
 import { assertOwnerCanEdit } from '../common/listing-status/owner-status-policy';
 import { executeOwnerStatusCommand } from '../common/listing-status/owner-status-write';
+import { StoredFilesService } from '../stored-files/stored-files.service';
 
 @Injectable()
 export class PartsService {
@@ -56,6 +57,7 @@ export class PartsService {
     private readonly sellerContactGate: SellerContactGate,
     private readonly activeListingsLimitService: ActiveListingsLimitService,
     private readonly partMakesNormalizer: PartMakesNormalizer,
+    private readonly storedFiles: StoredFilesService,
     private readonly redis?: RedisService,
     @Optional() private readonly userBlocks?: UserBlocksService,
     @Optional() private readonly contentFilter?: ContentFilterService,
@@ -101,6 +103,7 @@ export class PartsService {
         `لا يمكن تجاوز ${MAX_IMAGES_BY_SECTION.parts} صور`,
       );
     }
+    await this.storedFiles.assertCanAttach(sellerId, 'images', cleanDto.images ?? []);
     await this.geoService.validateLocationPair(cleanDto.governorateId, cleanDto.wilayaId);
 
     const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);

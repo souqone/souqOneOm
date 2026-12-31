@@ -8,6 +8,8 @@ import { RedisService } from '../../redis/redis.service';
 import { SellerContactGate } from '../../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../../common/services/active-listings-limit.service';
 import { partialDto } from '../../../test/helpers/dto-builders';
+import { StoredFilesService } from '../../stored-files/stored-files.service';
+import { mockStoredFiles } from '../../../test/helpers/stored-files';
 
 describe('D-B14: ServicesService.update Image Handling', () => {
   let service: ServicesService;
@@ -56,6 +58,7 @@ describe('D-B14: ServicesService.update Image Handling', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        { provide: StoredFilesService, useValue: mockStoredFiles() },
         ServicesService,
         { provide: PrismaService, useValue: mockPrisma },
         { provide: RedisService, useValue: mockRedis },

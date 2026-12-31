@@ -19,6 +19,7 @@ import { PaymentActivationService } from '../payments/payment-activation.service
 import { UserBlocksService } from '../moderation/user-blocks.service';
 import { OperatorLiveService } from '../operators/operator-live.service';
 import { nobodyLive } from '../../test/helpers/operator-live';
+import { mockStoredFiles } from '../../test/helpers/stored-files';
 
 const FORBIDDEN = [
   'sellerId', 'userId', 'ownerId', 'latitude', 'longitude', 'contactPhone', 'whatsapp', 'contactEmail',
@@ -267,7 +268,7 @@ describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
       return prisma as Record<string, jest.Mock & Record<string, jest.Mock>>;
     }
     const uploads = (prisma: Record<string, unknown>) =>
-      new UploadImageManagerService(prisma as never, { deleteFile: jest.fn() } as never, {
+      new UploadImageManagerService(prisma as never, mockStoredFiles(), {
         del: jest.fn(), delPattern: jest.fn(),
       } as never);
 
@@ -329,6 +330,7 @@ describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
         createTypedMock<ConstructorParameters<typeof ServicesService>[3]>({ emit: jest.fn() }),
         createTypedMock<ConstructorParameters<typeof ServicesService>[4]>({}),
         createTypedMock<ConstructorParameters<typeof ServicesService>[5]>({}),
+        mockStoredFiles(),
       );
       await svc.update('s1', 'u1', partialDto<UpdateServiceDto>({ images: ['/uploads/s.jpg'] }));
       expect(tx.outboxEvent.create).toHaveBeenCalledTimes(1);

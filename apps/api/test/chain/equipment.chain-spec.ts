@@ -11,7 +11,7 @@ import {
   getSeededLocation,
   relayOutboxAndWaitForSync,
 } from './chain-helpers';
-import { testImageUrl } from '../helpers/test-images';
+import { freshImageUrl } from '../helpers/test-images';
 
 describe('Chain Test — Equipment (Real Meilisearch + Contract Gate)', () => {
   let app: INestApplication;
@@ -50,7 +50,7 @@ describe('Chain Test — Equipment (Real Meilisearch + Contract Gate)', () => {
         year: 2022,
         condition: 'USED',
         price: 25000,
-        images: [testImageUrl('eq')],
+        images: [freshImageUrl('eq')],
         governorateId,
         wilayaId,
       })
@@ -71,7 +71,7 @@ describe('Chain Test — Equipment (Real Meilisearch + Contract Gate)', () => {
         year: 2022,
         condition: 'USED',
         price: 25000,
-        images: [testImageUrl('eq')],
+        images: [freshImageUrl('eq')],
         governorateId,
         wilayaId,
       })

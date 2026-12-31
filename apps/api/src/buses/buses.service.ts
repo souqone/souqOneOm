@@ -101,6 +101,7 @@ import {
   assertOwnerCanSetDealType,
   assertOwnerTransition,
 } from '../common/listing-status/owner-status-policy';
+import { StoredFilesService } from '../stored-files/stored-files.service';
 
 @Injectable()
 export class BusesService {
@@ -113,6 +114,7 @@ export class BusesService {
     private readonly eventEmitter: EventEmitter2,
     private readonly sellerContactGate: SellerContactGate,
     private readonly activeListingsLimitService: ActiveListingsLimitService,
+    private readonly storedFiles: StoredFilesService,
     @Optional() private readonly userBlocks?: UserBlocksService,
     @Optional() private readonly contentFilter?: ContentFilterService,
     @Optional() private readonly search?: SearchService,
@@ -263,6 +265,7 @@ export class BusesService {
         `لا يمكن تجاوز ${MAX_IMAGES_BY_SECTION.buses} صور`,
       );
     }
+    await this.storedFiles.assertCanAttach(userId, 'images', cleanDto.images);
     await this.geoService.validateLocationPair(cleanDto.governorateId, cleanDto.wilayaId);
 
     const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
@@ -820,6 +823,7 @@ export class BusesService {
         `الحد الأقصى ${MAX_IMAGES_BY_SECTION.buses} صور لكل إعلان — لديك ${existing} حالياً`,
       );
     }
+    await this.storedFiles.assertCanAttach(userId, 'urls', urls);
 
     const images = await this.prisma.$transaction(
       urls.map((url, i) =>

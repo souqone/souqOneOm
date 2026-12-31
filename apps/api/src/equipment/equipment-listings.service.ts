@@ -56,6 +56,7 @@ import { UserBlocksService } from '../moderation/user-blocks.service';
 import { ContentFilterService } from '../moderation/content-filter.service';
 import { SearchService } from '../search/search.service';
 import { columnsTextWhere, sectionTextWhere } from '../search/search-text';
+import { StoredFilesService } from '../stored-files/stored-files.service';
 
 @Injectable()
 export class EquipmentListingsService {
@@ -68,6 +69,7 @@ export class EquipmentListingsService {
     private readonly sellerContactGate: SellerContactGate,
     private readonly activeListingsLimitService: ActiveListingsLimitService,
     private readonly viewCounterService: EquipmentViewCounterService,
+    private readonly storedFiles: StoredFilesService,
     @Optional() private readonly userBlocks?: UserBlocksService,
     @Optional() private readonly contentFilter?: ContentFilterService,
     @Optional() private readonly search?: SearchService,
@@ -165,7 +167,8 @@ export class EquipmentListingsService {
       cleanDto.budgetMax = undefined;
       cleanDto.quantity = undefined;
     }
-    
+
+    await this.storedFiles.assertCanAttach(userId, 'images', cleanDto.images ?? []);
     await this.geoService.validateLocationPair(cleanDto.governorateId, cleanDto.wilayaId);
 
     const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
@@ -703,6 +706,8 @@ export class EquipmentListingsService {
         `الحد الأقصى ${MAX_IMAGES_PER_LISTING} صور لكل إعلان — لديك ${count} حالياً`,
       );
     }
+
+    await this.storedFiles.assertCanAttach(userId, 'urls', urls);
 
     const max = await this.prisma.equipmentListingImage.aggregate({ where: { equipmentListingId: id }, _max: { order: true } });
     let order = (max._max.order ?? -1) + 1;

@@ -15,6 +15,8 @@ import { AccountStatusService } from '../account-status.service';
 import { BanBlacklistService } from '../../ban-blacklist/ban-blacklist.service';
 import { OwnerContentVisibilityService } from '../../common/services/owner-content-visibility.service';
 import * as bcrypt from 'bcryptjs';
+import { StoredFilesService } from '../../stored-files/stored-files.service';
+import { mockStoredFiles } from '../../../test/helpers/stored-files';
 
 describe('B1: Session Revocation on Password Change and Reset', () => {
   let authService: AuthService;
@@ -75,6 +77,7 @@ describe('B1: Session Revocation on Password Change and Reset', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        { provide: StoredFilesService, useValue: mockStoredFiles() },
         AuthService,
         AuthTokenService,
         AuthAuditService,

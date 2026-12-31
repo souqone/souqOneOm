@@ -20,6 +20,7 @@ import { EquipmentListingsService } from '../../equipment/equipment-listings.ser
 import { PartsService } from '../../parts/parts.service';
 import { maxListingYear } from './listing-year';
 import { partialDto } from '../../../test/helpers/dto-builders';
+import { mockStoredFiles } from '../../../test/helpers/stored-files';
 
 function extractFieldsFromException(err: unknown): string[] {
   if (!(err instanceof BadRequestException)) return [];
@@ -228,6 +229,7 @@ describe('TASK 3a FIX 2: Full DTO + Service validation parity across all 6 secti
         { emit: jest.fn() } as never,
         { assertCanPublish: jest.fn() } as never,
         { assertWithinLimit: jest.fn() } as never,
+        mockStoredFiles(),
       );
       return { service, repo };
     };
@@ -346,6 +348,7 @@ describe('TASK 3a FIX 2: Full DTO + Service validation parity across all 6 secti
         { emit: jest.fn() } as never,
         { assertCanPublish: jest.fn() } as never,
         { assertWithinLimit: jest.fn() } as never,
+        mockStoredFiles(),
       );
       return { service };
     };
@@ -434,6 +437,7 @@ describe('TASK 3a FIX 2: Full DTO + Service validation parity across all 6 secti
         { assertCanPublish: jest.fn() } as never,
         { assertWithinLimit: jest.fn() } as never,
         { normalize: jest.fn().mockResolvedValue([]) } as never,
+        mockStoredFiles(),
         { delPattern: jest.fn(), del: jest.fn() } as never,
       );
 
@@ -555,6 +559,7 @@ describe('TASK 3a FIX 2: Full DTO + Service validation parity across all 6 secti
         { assertCanPublish: jest.fn() } as never,
         { assertWithinLimit: jest.fn() } as never,
         { recordView: jest.fn() } as never,
+        mockStoredFiles(),
       );
 
       await expect(

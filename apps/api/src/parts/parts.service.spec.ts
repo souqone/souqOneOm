@@ -11,6 +11,8 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
 import { partialDto } from '../../test/helpers/dto-builders';
+import { StoredFilesService } from '../stored-files/stored-files.service';
+import { mockStoredFiles } from '../../test/helpers/stored-files';
 
 describe('PartsService', () => {
   let service: PartsService;
@@ -47,6 +49,7 @@ describe('PartsService', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        { provide: StoredFilesService, useValue: mockStoredFiles() },
         PartsService,
         PartMakesNormalizer,
         { provide: PrismaService, useValue: mockPrisma },

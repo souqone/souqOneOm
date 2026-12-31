@@ -9,6 +9,7 @@ import { CHAT_EVENTS } from '../chat.events';
 import { ChatGateway } from '../chat.gateway';
 import { ChatService } from '../chat.service';
 import { GetMessagesDto } from '../dto/get-messages.dto';
+import { mockStoredFiles } from '../../../test/helpers/stored-files';
 
 describe('D-B24 Chat Conversations API P2a', () => {
   let service: ChatService;
@@ -57,7 +58,7 @@ describe('D-B24 Chat Conversations API P2a', () => {
       mockPrisma,
       mockEvents as unknown as EventEmitter2,
       mockNotifications as never,
-      { deleteFile: jest.fn() } as never,
+      mockStoredFiles(),
     );
   });
 

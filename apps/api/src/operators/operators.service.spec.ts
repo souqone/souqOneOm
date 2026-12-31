@@ -17,6 +17,8 @@ import { SellerContactGate } from '../common/services/seller-contact-gate.servic
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
 import { OperatorViewCounterService } from './operator-view-counter.service';
 import { OPERATOR_NOT_LIVE, OperatorLiveService } from './operator-live.service';
+import { StoredFilesService } from '../stored-files/stored-files.service';
+import { mockStoredFiles } from '../../test/helpers/stored-files';
 
 describe('OperatorsService', () => {
   let service: OperatorsService;
@@ -68,6 +70,7 @@ describe('OperatorsService', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        { provide: StoredFilesService, useValue: mockStoredFiles() },
         OperatorsService,
         { provide: PrismaService, useValue: prisma },
         { provide: GeoService, useValue: geoService },

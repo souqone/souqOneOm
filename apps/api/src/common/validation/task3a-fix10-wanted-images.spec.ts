@@ -13,6 +13,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { partialDto } from '../../../test/helpers/dto-builders';
 import { createMockPrisma, createTypedMock } from '../../../test/helpers/mock-factory';
 import { expectFieldErrors } from '../../../test/helpers/expect-field-errors';
+import { mockStoredFiles } from '../../../test/helpers/stored-files';
 
 describe('TASK 3a FIX 10: WANTED images optional (cars, equipment, parts) & dealType PATCH guard', () => {
   const pipe = createAppValidationPipe();
@@ -76,7 +77,8 @@ describe('TASK 3a FIX 10: WANTED images optional (cars, equipment, parts) & deal
         createTypedMock<ConstructorParameters<typeof PartsService>[5]>({
           normalize: jest.fn().mockResolvedValue([]),
         }),
-        createTypedMock<NonNullable<ConstructorParameters<typeof PartsService>[6]>>({
+        mockStoredFiles(),
+        createTypedMock<NonNullable<ConstructorParameters<typeof PartsService>[7]>>({
           delPattern: jest.fn(),
         }),
       );
@@ -233,6 +235,7 @@ describe('TASK 3a FIX 10: WANTED images optional (cars, equipment, parts) & deal
         createTypedMock<ConstructorParameters<typeof ListingsService>[6]>({
           assertWithinLimit: jest.fn().mockResolvedValue(undefined),
         }),
+        mockStoredFiles(),
       );
 
       const baseCar = {
@@ -302,6 +305,7 @@ describe('TASK 3a FIX 10: WANTED images optional (cars, equipment, parts) & deal
         createTypedMock<ConstructorParameters<typeof EquipmentListingsService>[5]>({
           recordView: jest.fn(),
         }),
+        mockStoredFiles(),
       );
 
       const baseEq = {
@@ -396,9 +400,7 @@ describe('TASK 3a FIX 10: WANTED images optional (cars, equipment, parts) & deal
         prisma.$transaction = jest.fn(async (cb: (tx: typeof prisma) => Promise<unknown>) => cb(prisma));
         const mgr = new UploadImageManagerService(
           createMockPrisma<PrismaService>(prisma),
-          createTypedMock<ConstructorParameters<typeof UploadImageManagerService>[1]>({
-            deleteFile: jest.fn().mockResolvedValue(undefined),
-          }),
+          mockStoredFiles(),
           createTypedMock<ConstructorParameters<typeof UploadImageManagerService>[2]>({
             del: jest.fn(),
             delPattern: jest.fn(),
@@ -475,6 +477,7 @@ describe('TASK 3a FIX 10: WANTED images optional (cars, equipment, parts) & deal
         createTypedMock<ConstructorParameters<typeof ListingsService>[4]>({ emit: jest.fn() }),
         createTypedMock<ConstructorParameters<typeof ListingsService>[5]>({ assertCanPublish: jest.fn() }),
         createTypedMock<ConstructorParameters<typeof ListingsService>[6]>({ assertWithinLimit: jest.fn() }),
+        mockStoredFiles(),
       );
       try {
         await carSvc.update('c1', { dealType: 'SALE', version: 1 }, 'u1');
@@ -514,6 +517,7 @@ describe('TASK 3a FIX 10: WANTED images optional (cars, equipment, parts) & deal
         createTypedMock<ConstructorParameters<typeof EquipmentListingsService>[3]>({ assertCanPublish: jest.fn() }),
         createTypedMock<ConstructorParameters<typeof EquipmentListingsService>[4]>({ assertWithinLimit: jest.fn() }),
         createTypedMock<ConstructorParameters<typeof EquipmentListingsService>[5]>({ recordView: jest.fn() }),
+        mockStoredFiles(),
       );
       try {
         await eqSvc.update('e1', 'u1', { dealType: 'SALE', version: 1 });
@@ -551,7 +555,8 @@ describe('TASK 3a FIX 10: WANTED images optional (cars, equipment, parts) & deal
         createTypedMock<ConstructorParameters<typeof PartsService>[3]>({ assertCanPublish: jest.fn() }),
         createTypedMock<ConstructorParameters<typeof PartsService>[4]>({ assertWithinLimit: jest.fn() }),
         createTypedMock<ConstructorParameters<typeof PartsService>[5]>({ normalize: jest.fn() }),
-        createTypedMock<NonNullable<ConstructorParameters<typeof PartsService>[6]>>({ delPattern: jest.fn() }),
+        mockStoredFiles(),
+        createTypedMock<NonNullable<ConstructorParameters<typeof PartsService>[7]>>({ delPattern: jest.fn() }),
       );
       try {
         await partSvc.update('p1', 'u1', { dealType: 'SALE', version: 1 });
@@ -618,6 +623,7 @@ describe('TASK 3a FIX 10: WANTED images optional (cars, equipment, parts) & deal
         createTypedMock<ConstructorParameters<typeof ListingsService>[4]>({ emit: jest.fn() }),
         createTypedMock<ConstructorParameters<typeof ListingsService>[5]>({ assertCanPublish: jest.fn() }),
         createTypedMock<ConstructorParameters<typeof ListingsService>[6]>({ assertWithinLimit: jest.fn() }),
+        mockStoredFiles(),
       );
       try {
         await carSvc.update('c1', { dealType: 'SALE', version: 1 }, 'u1');
@@ -677,6 +683,7 @@ describe('TASK 3a FIX 10: WANTED images optional (cars, equipment, parts) & deal
         createTypedMock<ConstructorParameters<typeof EquipmentListingsService>[3]>({ assertCanPublish: jest.fn() }),
         createTypedMock<ConstructorParameters<typeof EquipmentListingsService>[4]>({ assertWithinLimit: jest.fn() }),
         createTypedMock<ConstructorParameters<typeof EquipmentListingsService>[5]>({ recordView: jest.fn() }),
+        mockStoredFiles(),
       );
       await expect(eqSvc.update('e1', 'u1', { dealType: 'SALE', version: 1 })).resolves.toBeDefined();
       expect(eqOrder).toEqual(['lock', 'lockedRead', 'count', 'write']);
@@ -728,7 +735,8 @@ describe('TASK 3a FIX 10: WANTED images optional (cars, equipment, parts) & deal
         createTypedMock<ConstructorParameters<typeof PartsService>[3]>({ assertCanPublish: jest.fn() }),
         createTypedMock<ConstructorParameters<typeof PartsService>[4]>({ assertWithinLimit: jest.fn() }),
         createTypedMock<ConstructorParameters<typeof PartsService>[5]>({ normalize: jest.fn() }),
-        createTypedMock<NonNullable<ConstructorParameters<typeof PartsService>[6]>>({ delPattern: jest.fn() }),
+        mockStoredFiles(),
+        createTypedMock<NonNullable<ConstructorParameters<typeof PartsService>[7]>>({ delPattern: jest.fn() }),
       );
       await expect(partSvc.update('p1', 'u1', { dealType: 'SALE', version: 1 })).resolves.toBeDefined();
       expect(partOrder).toEqual(['lock', 'lockedRead', 'count', 'write']);

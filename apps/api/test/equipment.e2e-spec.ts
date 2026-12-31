@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { createTestApp, closeTestApp, getApp, registerUser } from './setup';
-import { testImageUrl } from './helpers/test-images';
+import { freshImageUrl } from './helpers/test-images';
 
 beforeAll(async () => { await createTestApp(); });
 afterAll(async () => { await closeTestApp(); });
@@ -19,7 +19,7 @@ const validEquipment = {
   governorateId: 1, // Muscat
   wilayaId: 1,      // مسقط (first wilaya of the location seed)
   contactPhone: '+96899223344',
-  images: [testImageUrl('excavator')],
+  get images() { return [freshImageUrl('excavator')]; },
 };
 
 describe('Equipment Listings API (e2e)', () => {

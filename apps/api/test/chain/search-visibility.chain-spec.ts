@@ -12,7 +12,7 @@ import {
   registerAdmin,
   uniqueId,
 } from '../setup';
-import { testImageUrl } from '../helpers/test-images';
+import { freshImageUrl } from '../helpers/test-images';
 import { OutboxRelayService } from '../../src/search/outbox-relay.service';
 import { MEILI_CLIENT } from '../../src/search/meili.provider';
 import { SEARCH_SYNC_JOB_OPTIONS, SEARCH_SYNC_QUEUE } from '../../src/search/search.constants';
@@ -62,7 +62,7 @@ const SECTIONS: Section[] = [
       mileage: 50000,
       condition: 'USED',
       price: 18000,
-      images: [testImageUrl('bus')],
+      images: [freshImageUrl('bus')],
       ...location,
     }),
   },
@@ -78,7 +78,7 @@ const SECTIONS: Section[] = [
       year: 2022,
       condition: 'USED',
       price: 25000,
-      images: [testImageUrl('eq')],
+      images: [freshImageUrl('eq')],
       ...location,
     }),
   },
@@ -109,7 +109,7 @@ const SECTIONS: Section[] = [
       price: 45,
       compatibleMakes: ['Toyota'],
       compatibleModels: ['كامري'],
-      images: [testImageUrl('part')],
+      images: [freshImageUrl('part')],
       ...location,
     }),
   },
@@ -123,7 +123,7 @@ const SECTIONS: Section[] = [
       providerName: 'Al Noor Garage',
       specializations: ['OIL_AND_FILTERS'],
       priceFrom: 15,
-      images: [testImageUrl('service')],
+      images: [freshImageUrl('service')],
       ...location,
     }),
   },

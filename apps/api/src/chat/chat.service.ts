@@ -38,10 +38,10 @@ import {
 } from './chat-conversation.utils';
 import { assertOpenForContact, isEntityPubliclyVisible } from '../common/public-visibility';
 import { VisibilityPrismaDelegateName } from '../common/constants/owner-visibility.registry';
-import { UploadsService } from '../uploads/uploads.service';
 import { extractOwnedChatMediaKey } from '../uploads/chat-media.validator';
 import { UserBlocksService } from '../moderation/user-blocks.service';
 import { ContentFilterService } from '../moderation/content-filter.service';
+import { StoredFilesService } from '../stored-files/stored-files.service';
 
 @Injectable()
 export class ChatService {
@@ -51,7 +51,7 @@ export class ChatService {
     private readonly prisma: PrismaService,
     private readonly events: EventEmitter2,
     private readonly notifications: NotificationsService,
-    @Optional() private readonly uploadsService?: UploadsService,
+    private readonly storedFiles: StoredFilesService,
     @Optional() private readonly userBlocks?: UserBlocksService,
     @Optional() private readonly contentFilter?: ContentFilterService,
   ) {}
@@ -526,6 +526,7 @@ export class ChatService {
     }
 
     validateSendMessagePayload(dto);
+    await this.storedFiles.assertCanAttach(userId, 'mediaUrl', dto.mediaUrl ? [dto.mediaUrl] : []);
 
     const filterCheck = await this.contentFilter?.assertFieldsAllowed({
       content: dto.content,
@@ -646,31 +647,9 @@ export class ChatService {
       data: { isDeleted: true, deletedAt: new Date(), content: '', mediaUrl: null },
     });
 
-    if (msg.mediaUrl && this.uploadsService) {
-      const storageKey = extractOwnedChatMediaKey(
-        msg.mediaUrl,
-        process.env.CLOUDINARY_CLOUD_NAME,
-      );
-      if (storageKey) {
-        try {
-          const otherRefCount = await this.prisma.message.count({
-            where: {
-              id: { not: messageId },
-              isDeleted: false,
-              mediaUrl: msg.mediaUrl,
-            },
-          });
-          if ((otherRefCount ?? 0) === 0) {
-            await this.uploadsService.deleteFile(storageKey);
-          }
-        } catch (err) {
-          this.logger.warn(
-            `Failed to delete stored chat media for message ${messageId}: ${
-              err instanceof Error ? err.message : String(err)
-            }`,
-          );
-        }
-      }
+    // Only chat uploads are deleted here: an old build may have sent a listing photo.
+    if (msg.mediaUrl && extractOwnedChatMediaKey(msg.mediaUrl, process.env.CLOUDINARY_CLOUD_NAME)) {
+      await this.storedFiles.deleteIfUnreferenced(msg.mediaUrl);
     }
 
     const result = { messageId, conversationId: msg.conversationId };
