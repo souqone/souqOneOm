@@ -2,6 +2,7 @@ import { GlobalExceptionFilter } from './http-exception.filter';
 import { ArgumentsHost, BadRequestException, ForbiddenException, HttpStatus, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { CustomThrottlerGuard } from '../guards/custom-throttler.guard';
+import { throwFieldValidationError } from '../validation/field-error.helper';
 import { readPrivateField } from '../../../test/helpers/private-access';
 
 describe('GlobalExceptionFilter', () => {
@@ -104,6 +105,20 @@ describe('GlobalExceptionFilter', () => {
       message: 'البيانات المدخلة غير صحيحة',
       timestamp: expect.any(String),
     });
+  });
+
+  it.each([
+    ['names the field a rule’s sentence is written for', 'dealType', 'لا يمكن تغيير نوع الإعلان', 'dealType'],
+    ['names no field for a sentence that is replaced', 'dealType', 'Invalid dealType', undefined],
+    ['names no field the client may not be told of', 'passwordHash', 'لا يمكن تغيير نوع الإعلان', undefined],
+  ])('%s', (_case, field, sentence, messageField) => {
+    try {
+      throwFieldValidationError(field, 'INVALID_CHOICE', sentence);
+    } catch (error) {
+      filter.catch(error, mockArgumentsHost);
+    }
+
+    expect(mockJson.mock.calls[0][0].messageField).toBe(messageField);
   });
 
   it('maps Prisma P2025 (RecordNotFound) to 404 with Arabic message', () => {
