@@ -101,7 +101,12 @@ describe('trusted image URLs (one rule for every image the API stores)', () => {
   });
 
   describe('operator licences, typed or pictured', () => {
-    it.each([CreateOperatorListingDto, UpdateOperatorListingDto].map((dto) => [dto.name, dto] as const))(
+    const dtos: [string, new () => object][] = [
+      ['CreateOperatorListingDto', CreateOperatorListingDto],
+      ['UpdateOperatorListingDto', UpdateOperatorListingDto],
+    ];
+
+    it.each(dtos)(
       '%s takes typed licences and our uploads, and no other address',
       async (_name, Dto) => {
         const refused = async (certifications: string[]) => {
