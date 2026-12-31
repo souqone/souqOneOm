@@ -3,7 +3,7 @@ import { NotFoundException, ForbiddenException, BadRequestException, ConflictExc
 import { Prisma } from '@prisma/client';
 import { ServicesService } from './services.service';
 import { UpdateServiceDto } from './dto/update-service.dto';
-import { SERVICE_PRICE_RANGE_MESSAGE } from './dto/create-service.dto';
+import { SERVICE_PRICE_RANGE_MESSAGE } from '../common/form-rules/service.rules';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../prisma/prisma.service';
 import { GeoService } from '../locations/geo.service';

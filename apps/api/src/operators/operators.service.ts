@@ -1,6 +1,5 @@
 import {
   BadRequestException,
-  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -26,7 +25,6 @@ import { isPrismaUniqueError } from '../common/utils/prisma-error.util';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
 import { stripDeprecatedContactFields } from '../common/utils/contact.utils';
-import { throwFieldValidationError } from '../common/validation/field-error.helper';
 import { toDecimal } from '../common/utils/decimal.util';
 import { emptyLast } from '../common/utils/list-price.util';
 import {
@@ -42,6 +40,14 @@ import { ContentFilterService } from '../moderation/content-filter.service';
 import { SearchService } from '../search/search.service';
 import { operatorsTextWhere, sectionTextWhere } from '../search/search-text';
 import { StoredFilesService } from '../stored-files/stored-files.service';
+import {
+  operatorDeletionPendingConflict,
+  operatorProfileCooldownConflict,
+  operatorProfileExistsConflict,
+  slugTakenConflict,
+} from '../common/errors/listing-conflicts';
+import { assertFormRules } from '../common/form-rules/form-rules';
+import { OPERATOR_RULES } from '../common/form-rules/operator.rules';
 
 const SORTS_AN_OPERATOR_MAY_LACK: ReadonlySet<QueryOperatorListingsDto['sortBy']> = new Set([
   'dailyRate',
@@ -76,7 +82,7 @@ export class OperatorsService {
     const cleanDto = stripDeprecatedContactFields(dto);
     const existing = await this.prisma.operatorListing.findFirst({ where: { userId } });
     if (existing) {
-      throw new ConflictException('لديك بروفايل مشغّل بالفعل، يمكنك تعديله أو طلب حذفه');
+      throw operatorProfileExistsConflict();
     }
 
     const recentApproved = await this.prisma.operatorDeletionRequest.findFirst({
@@ -86,9 +92,7 @@ export class OperatorsService {
     if (recentApproved?.reviewedAt) {
       const elapsed = Date.now() - recentApproved.reviewedAt.getTime();
       if (elapsed < 72 * 60 * 60 * 1000) {
-        throw new ConflictException(
-          'لا يمكنك إنشاء بروفايل جديد إلا بعد مرور 72 ساعة من حذف البروفايل السابق',
-        );
+        throw operatorProfileCooldownConflict();
       }
     }
 
@@ -140,10 +144,10 @@ export class OperatorsService {
       });
     } catch (err) {
       if (isPrismaUniqueError(err, 'userId')) {
-        throw new ConflictException('لديك بروفايل مشغّل بالفعل، يمكنك تعديله أو طلب حذفه');
+        throw operatorProfileExistsConflict();
       }
       if (isPrismaUniqueError(err, 'slug')) {
-        throw new ConflictException('تعذر إنشاء المعرف التعريفي للبروفايل بسبب تعارض، يرجى إعادة المحاولة');
+        throw slugTakenConflict();
       }
       throw err;
     }
@@ -333,8 +337,8 @@ export class OperatorsService {
 
     const dailyRate = dto.dailyRate !== undefined ? dto.dailyRate : item.dailyRate;
     const hourlyRate = dto.hourlyRate !== undefined ? dto.hourlyRate : item.hourlyRate;
-    if ((dto.dailyRate === null || dto.hourlyRate === null) && dailyRate == null && hourlyRate == null) {
-      throwFieldValidationError('dailyRate', 'REQUIRED', 'أدخل الأجر اليومي أو الأجر بالساعة');
+    if (dto.dailyRate === null || dto.hourlyRate === null) {
+      assertFormRules(OPERATOR_RULES, { dailyRate, hourlyRate });
     }
 
     const data: Prisma.OperatorListingUncheckedUpdateInput = {
@@ -425,7 +429,7 @@ export class OperatorsService {
       },
     });
     if (pending) {
-      throw new ConflictException('يوجد طلب حذف قيد المراجعة بالفعل لهذا الإعلان');
+      throw operatorDeletionPendingConflict();
     }
 
     const request = await this.prisma.operatorDeletionRequest.create({

@@ -16,11 +16,13 @@ import { UpdateEquipmentListingDto } from './dto/update-equipment-listing.dto';
 import { QueryEquipmentListingsDto } from './dto/query-equipment-listings.dto';
 import { RequireClientContract } from '../common/decorators/require-client-contract.decorator';
 import { ThrottleGuestsByDevice } from '../common/decorators/throttle-guests-by-device.decorator';
+import { LogFailedSaves } from '../common/interceptors/failed-save-log.interceptor';
 
 @Controller('equipment')
 export class EquipmentController {
   constructor(private readonly svc: EquipmentListingsService) {}
 
+  @LogFailedSaves('equipment')
   @RequireClientContract()
   @UseGuards(JwtAuthGuard, TermsAcceptedGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
@@ -67,6 +69,7 @@ export class EquipmentController {
     return this.svc.findOne(id, user, req.ip);
   }
 
+  @LogFailedSaves('equipment')
   @RequireClientContract()
   @UseGuards(JwtAuthGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })

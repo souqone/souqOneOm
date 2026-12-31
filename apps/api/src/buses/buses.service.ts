@@ -1,5 +1,4 @@
 import {
-  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -7,7 +6,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { assertBusContractAllowed, assertSectionDealType, MAX_IMAGES_BY_SECTION } from '../common/options';
+import { assertSectionDealType, MAX_IMAGES_BY_SECTION } from '../common/options';
 import { throwFieldValidationError } from '../common/validation/field-error.helper';
 import { assertListingHasImagesForActive, lockListingRow } from '../common/validation/listing-images.guard';
 import { LISTING_EVENTS, ListingEventPayload } from '../common/events/listing.events';
@@ -102,6 +101,9 @@ import {
   assertOwnerTransition,
 } from '../common/listing-status/owner-status-policy';
 import { StoredFilesService } from '../stored-files/stored-files.service';
+import { duplicateListingConflict, staleVersionConflict } from '../common/errors/listing-conflicts';
+import { assertFormRules } from '../common/form-rules/form-rules';
+import { BUS_RULES } from '../common/form-rules/bus.rules';
 
 @Injectable()
 export class BusesService {
@@ -137,88 +139,6 @@ export class BusesService {
 
 
 
-  private validateBusBusinessRules(fields: {
-    dealType: string;
-    hasContract: boolean;
-    price?: number | null;
-    dailyPrice?: number | null;
-    monthlyPrice?: number | null;
-    condition?: string | null;
-    mileage?: number | null;
-    contractType?: string | null;
-    contractClient?: string | null;
-    contractMonthly?: number | null;
-    contractDuration?: number | string | null;
-  }): void {
-    assertSectionDealType('buses', fields.dealType);
-    assertBusContractAllowed(fields.dealType, fields.hasContract);
-
-    if (fields.dealType === 'SALE') {
-      if (!fields.price || fields.price <= 0) {
-        throwFieldValidationError(
-          'price',
-          'OUT_OF_RANGE',
-          'السعر مطلوب ويجب أن يكون أكبر من صفر لإعلانات البيع',
-        );
-      }
-      if (!fields.condition) {
-        throwFieldValidationError('condition', 'REQUIRED', 'حالة الباص مطلوبة لإعلانات البيع');
-      }
-    } else if (fields.dealType === 'RENTAL') {
-      const hasDaily = Boolean(fields.dailyPrice && fields.dailyPrice > 0);
-      const hasMonthly = Boolean(fields.monthlyPrice && fields.monthlyPrice > 0);
-      if (!hasDaily && !hasMonthly) {
-        throwFieldValidationError(
-          'dailyPrice',
-          'REQUIRED',
-          'سعر الإيجار اليومي أو الشهري مطلوب لإعلانات الإيجار',
-        );
-      }
-    }
-
-    if (fields.condition !== 'NEW') {
-      if (fields.mileage === undefined || fields.mileage === null) {
-        throwFieldValidationError('mileage', 'REQUIRED', 'الممشى مطلوب للباصات غير الجديدة');
-      }
-    }
-
-    if (fields.hasContract) {
-      if (!fields.contractType) {
-        throwFieldValidationError(
-          'contractType',
-          'REQUIRED',
-          'نوع العقد مطلوب عند اختيار بيع مع عقد تشغيل',
-        );
-      }
-      if (!fields.contractClient || fields.contractClient.trim().length === 0) {
-        throwFieldValidationError(
-          'contractClient',
-          'REQUIRED',
-          'جهة العقد مطلوبة عند اختيار بيع مع عقد تشغيل',
-        );
-      }
-      if (!fields.contractMonthly || fields.contractMonthly <= 0) {
-        throwFieldValidationError(
-          'contractMonthly',
-          'REQUIRED',
-          'القيمة الشهرية للعقد مطلوبة عند اختيار بيع مع عقد تشغيل',
-        );
-      }
-      if (
-        fields.contractDuration === undefined ||
-        fields.contractDuration === null ||
-        String(fields.contractDuration).trim().length === 0 ||
-        (typeof fields.contractDuration === 'number' && fields.contractDuration <= 0)
-      ) {
-        throwFieldValidationError(
-          'contractDuration',
-          'REQUIRED',
-          'المدة المتبقية للعقد مطلوبة عند اختيار بيع مع عقد تشغيل',
-        );
-      }
-    }
-  }
-
   /** The maker and the model picked from the bus catalog must be in it. */
   private async assertCatalogIds(bus: { manufacturerId?: string | null; modelId?: string | null }): Promise<void> {
     const { manufacturerId, modelId } = bus;
@@ -242,7 +162,8 @@ export class BusesService {
     });
     await this.sellerContactGate.assertCanPublish(userId);
     const cleanDto = stripDeprecatedContactFields(dto);
-    this.validateBusBusinessRules({
+    assertSectionDealType('buses', cleanDto.dealType);
+    assertFormRules(BUS_RULES, {
       dealType: cleanDto.dealType,
       hasContract: cleanDto.hasContract ?? false,
       price: cleanDto.price,
@@ -281,7 +202,7 @@ export class BusesService {
       },
     });
     if (duplicate) {
-      throw new ConflictException('تم نشر إعلان مشابه جداً مؤخراً. يرجى الانتظار قليلاً.');
+      throw duplicateListingConflict();
     }
 
     await this.assertCatalogIds(cleanDto);
@@ -613,7 +534,7 @@ export class BusesService {
 
     // Fail fast on a stale client; the version-guarded UPDATE below still protects against races.
     if (dto.version !== bus.version) {
-      throw new ConflictException('تم تعديل الإعلان من قبل مستخدم آخر أو أن النسخة غير متطابقة.');
+      throw staleVersionConflict();
     }
 
     const nextGovId = dto.governorateId !== undefined ? dto.governorateId : bus.governorateId;
@@ -677,7 +598,8 @@ export class BusesService {
     const effectiveContractDuration =
       cleanDto.contractDuration !== undefined ? cleanDto.contractDuration : bus.contractDuration;
 
-    this.validateBusBusinessRules({
+    assertSectionDealType('buses', effectiveDealType);
+    assertFormRules(BUS_RULES, {
       dealType: effectiveDealType,
       hasContract: effectiveHasContract,
       price: effectivePrice,
@@ -735,7 +657,7 @@ export class BusesService {
       });
     } catch (e: any) {
       if (e?.code === 'P2025' || (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025')) {
-        throw new ConflictException('تم تعديل الإعلان من قبل مستخدم آخر أو أن النسخة غير متطابقة.');
+        throw staleVersionConflict();
       }
       throw e;
     }

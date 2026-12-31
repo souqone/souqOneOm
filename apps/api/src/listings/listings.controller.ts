@@ -26,6 +26,7 @@ import { QueryListingsDto } from './dto/query-listings.dto';
 import { RequireClientContract } from '../common/decorators/require-client-contract.decorator';
 import { ThrottleGuestsByDevice } from '../common/decorators/throttle-guests-by-device.decorator';
 import { OwnerStatusCommandDto } from '../common/listing-status/owner-status-command.dto';
+import { LogFailedSaves } from '../common/interceptors/failed-save-log.interceptor';
 
 @ApiTags('Listings')
 @ApiBearerAuth()
@@ -33,6 +34,7 @@ import { OwnerStatusCommandDto } from '../common/listing-status/owner-status-com
 export class ListingsController {
   constructor(private readonly listingsService: ListingsService) {}
 
+  @LogFailedSaves('cars')
   @RequireClientContract()
   @UseGuards(JwtAuthGuard, TermsAcceptedGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
@@ -83,6 +85,7 @@ export class ListingsController {
     return this.listingsService.findBySlug(slug, user, req.ip);
   }
 
+  @LogFailedSaves('cars')
   @RequireClientContract()
   @UseGuards(JwtAuthGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })

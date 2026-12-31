@@ -1,0 +1,588 @@
+{
+  "bases": {
+    "carSale": {
+      "form": "cars",
+      "values": {
+        "title": "تويوتا كامري 2020",
+        "description": "وصف كامل للإعلان المعروض",
+        "year": 2020,
+        "brandId": "brand-1",
+        "carModelId": "model-1",
+        "dealType": "SALE",
+        "price": 4500,
+        "condition": "USED",
+        "mileage": 60000,
+        "fuelType": "PETROL",
+        "bodyType": "SEDAN",
+        "driveType": "FWD",
+        "transmission": "AUTOMATIC",
+        "exteriorColor": "أبيض",
+        "images": [
+          "/uploads/example-1.jpg"
+        ],
+        "governorateId": 1,
+        "wilayaId": 2
+      }
+    },
+    "carWanted": {
+      "form": "cars",
+      "values": {
+        "title": "مطلوب سيارة عائلية",
+        "description": "وصف كامل للإعلان المعروض",
+        "year": 2018,
+        "brandId": "brand-1",
+        "carModelId": "model-1",
+        "dealType": "WANTED",
+        "isPriceNegotiable": true,
+        "governorateId": 1,
+        "wilayaId": 2
+      }
+    },
+    "busSale": {
+      "form": "buses",
+      "values": {
+        "title": "باص كوستر",
+        "description": "وصف كامل للإعلان المعروض",
+        "dealType": "SALE",
+        "busType": "COASTER",
+        "make": "تويوتا",
+        "model": "كوستر",
+        "year": 2019,
+        "capacity": 30,
+        "condition": "USED",
+        "mileage": 90000,
+        "price": 9000,
+        "images": [
+          "/uploads/example-1.jpg"
+        ],
+        "governorateId": 1,
+        "wilayaId": 2
+      }
+    },
+    "equipmentSale": {
+      "form": "equipment",
+      "values": {
+        "title": "حفار مستعمل",
+        "description": "وصف كامل للإعلان المعروض",
+        "equipmentType": "EXCAVATOR",
+        "dealType": "SALE",
+        "make": "كاتربيلر",
+        "model": "320D",
+        "year": 2015,
+        "condition": "USED",
+        "price": 15000,
+        "images": [
+          "/uploads/example-1.jpg"
+        ],
+        "governorateId": 1,
+        "wilayaId": 2
+      }
+    },
+    "equipmentWanted": {
+      "form": "equipment",
+      "values": {
+        "title": "مطلوب رافعة شوكية",
+        "description": "وصف كامل للإعلان المعروض",
+        "equipmentType": "FORKLIFT",
+        "dealType": "WANTED",
+        "budgetMax": 500,
+        "quantity": 1,
+        "governorateId": 1,
+        "wilayaId": 2
+      }
+    },
+    "operator": {
+      "form": "operators",
+      "values": {
+        "title": "مشغل حفار خبرة",
+        "description": "وصف كامل للإعلان المعروض",
+        "operatorType": "OPERATOR",
+        "experienceYears": 5,
+        "equipmentTypes": [
+          "EXCAVATOR"
+        ],
+        "certifications": [
+          "رخصة قيادة ثقيلة"
+        ],
+        "dailyRate": 25,
+        "governorateId": 1,
+        "wilayaId": 2
+      }
+    },
+    "partSale": {
+      "form": "parts",
+      "values": {
+        "title": "فلتر زيت",
+        "description": "وصف كامل للإعلان المعروض",
+        "partCategory": "OILS",
+        "dealType": "SALE",
+        "condition": "NEW",
+        "isOriginal": true,
+        "price": 5,
+        "images": [
+          "/uploads/example-1.jpg"
+        ],
+        "governorateId": 1,
+        "wilayaId": 2
+      }
+    },
+    "service": {
+      "form": "services",
+      "values": {
+        "title": "ورشة ميكانيكا",
+        "description": "وصف كامل للإعلان المعروض",
+        "serviceType": "MAINTENANCE",
+        "providerType": "WORKSHOP",
+        "providerName": "ورشة الخليج",
+        "priceFrom": 10,
+        "images": [
+          "/uploads/example-1.jpg"
+        ],
+        "governorateId": 1,
+        "wilayaId": 2
+      }
+    }
+  },
+  "examples": [
+    {
+      "name": "a complete carSale",
+      "base": "carSale",
+      "errors": []
+    },
+    {
+      "name": "a complete carWanted",
+      "base": "carWanted",
+      "errors": []
+    },
+    {
+      "name": "a complete busSale",
+      "base": "busSale",
+      "errors": []
+    },
+    {
+      "name": "a complete equipmentSale",
+      "base": "equipmentSale",
+      "errors": []
+    },
+    {
+      "name": "a complete equipmentWanted",
+      "base": "equipmentWanted",
+      "errors": []
+    },
+    {
+      "name": "a complete operator",
+      "base": "operator",
+      "errors": []
+    },
+    {
+      "name": "a complete partSale",
+      "base": "partSale",
+      "errors": []
+    },
+    {
+      "name": "a complete service",
+      "base": "service",
+      "errors": []
+    },
+    {
+      "name": "car: title too short",
+      "base": "carSale",
+      "change": {
+        "title": "سيار"
+      },
+      "errors": [
+        {
+          "field": "title",
+          "code": "TOO_SHORT"
+        }
+      ]
+    },
+    {
+      "name": "car: title of the shortest length",
+      "base": "carSale",
+      "change": {
+        "title": "سيارة"
+      },
+      "errors": []
+    },
+    {
+      "name": "car: year before the oldest accepted",
+      "base": "carSale",
+      "change": {
+        "year": 1899
+      },
+      "errors": [
+        {
+          "field": "year",
+          "code": "OUT_OF_RANGE"
+        }
+      ]
+    },
+    {
+      "name": "car: the oldest accepted year",
+      "base": "carSale",
+      "change": {
+        "year": 1900
+      },
+      "errors": []
+    },
+    {
+      "name": "car sale without a price",
+      "base": "carSale",
+      "without": [
+        "price"
+      ],
+      "errors": [
+        {
+          "field": "price",
+          "code": "OUT_OF_RANGE"
+        }
+      ]
+    },
+    {
+      "name": "car rental with neither a daily nor a monthly price",
+      "base": "carSale",
+      "change": {
+        "dealType": "RENTAL"
+      },
+      "without": [
+        "price"
+      ],
+      "errors": [
+        {
+          "field": "dailyPrice",
+          "code": "REQUIRED"
+        }
+      ]
+    },
+    {
+      "name": "car rental with a monthly price alone",
+      "base": "carSale",
+      "change": {
+        "dealType": "RENTAL",
+        "monthlyPrice": 200
+      },
+      "without": [
+        "price"
+      ],
+      "errors": []
+    },
+    {
+      "name": "car rental with a daily price alone",
+      "base": "carSale",
+      "change": {
+        "dealType": "RENTAL",
+        "dailyPrice": 20
+      },
+      "without": [
+        "price"
+      ],
+      "errors": []
+    },
+    {
+      "name": "car wanted with neither a budget nor negotiable",
+      "base": "carWanted",
+      "change": {
+        "isPriceNegotiable": false
+      },
+      "errors": [
+        {
+          "field": "price",
+          "code": "REQUIRED"
+        }
+      ]
+    },
+    {
+      "name": "car wanted with a budget and not negotiable",
+      "base": "carWanted",
+      "change": {
+        "isPriceNegotiable": false,
+        "price": 3000
+      },
+      "errors": []
+    },
+    {
+      "name": "used car without mileage",
+      "base": "carSale",
+      "without": [
+        "mileage"
+      ],
+      "errors": [
+        {
+          "field": "mileage",
+          "code": "REQUIRED"
+        }
+      ]
+    },
+    {
+      "name": "new car without mileage",
+      "base": "carSale",
+      "change": {
+        "condition": "NEW"
+      },
+      "without": [
+        "mileage"
+      ],
+      "errors": []
+    },
+    {
+      "name": "car with a blank colour",
+      "base": "carSale",
+      "change": {
+        "exteriorColor": "  "
+      },
+      "errors": [
+        {
+          "field": "exteriorColor",
+          "code": "REQUIRED"
+        }
+      ]
+    },
+    {
+      "name": "car sale without photos",
+      "base": "carSale",
+      "without": [
+        "images"
+      ],
+      "errors": [
+        {
+          "field": "images",
+          "code": "REQUIRED"
+        }
+      ]
+    },
+    {
+      "name": "bus rental with a work contract",
+      "base": "busSale",
+      "change": {
+        "dealType": "RENTAL",
+        "hasContract": true
+      },
+      "errors": [
+        {
+          "field": "hasContract",
+          "code": "INVALID_CHOICE"
+        },
+        {
+          "field": "dailyPrice",
+          "code": "REQUIRED"
+        },
+        {
+          "field": "contractType",
+          "code": "REQUIRED"
+        },
+        {
+          "field": "contractClient",
+          "code": "REQUIRED"
+        },
+        {
+          "field": "contractMonthly",
+          "code": "REQUIRED"
+        },
+        {
+          "field": "contractDuration",
+          "code": "REQUIRED"
+        }
+      ]
+    },
+    {
+      "name": "bus sale with a contract and no contract details",
+      "base": "busSale",
+      "change": {
+        "hasContract": true
+      },
+      "errors": [
+        {
+          "field": "contractType",
+          "code": "REQUIRED"
+        },
+        {
+          "field": "contractClient",
+          "code": "REQUIRED"
+        },
+        {
+          "field": "contractMonthly",
+          "code": "REQUIRED"
+        },
+        {
+          "field": "contractDuration",
+          "code": "REQUIRED"
+        }
+      ]
+    },
+    {
+      "name": "bus sale without a condition",
+      "base": "busSale",
+      "without": [
+        "condition"
+      ],
+      "errors": [
+        {
+          "field": "condition",
+          "code": "REQUIRED"
+        }
+      ]
+    },
+    {
+      "name": "bus without photos",
+      "base": "busSale",
+      "without": [
+        "images"
+      ],
+      "errors": [
+        {
+          "field": "images",
+          "code": "REQUIRED"
+        }
+      ]
+    },
+    {
+      "name": "equipment sale with a one letter maker",
+      "base": "equipmentSale",
+      "change": {
+        "make": "ك"
+      },
+      "errors": [
+        {
+          "field": "make",
+          "code": "TOO_SHORT"
+        }
+      ]
+    },
+    {
+      "name": "equipment wanted without a highest budget",
+      "base": "equipmentWanted",
+      "without": [
+        "budgetMax"
+      ],
+      "errors": [
+        {
+          "field": "budgetMax",
+          "code": "REQUIRED"
+        }
+      ]
+    },
+    {
+      "name": "equipment wanted without a quantity",
+      "base": "equipmentWanted",
+      "without": [
+        "quantity"
+      ],
+      "errors": [
+        {
+          "field": "quantity",
+          "code": "REQUIRED"
+        }
+      ]
+    },
+    {
+      "name": "operator without any rate",
+      "base": "operator",
+      "without": [
+        "dailyRate"
+      ],
+      "errors": [
+        {
+          "field": "dailyRate",
+          "code": "REQUIRED"
+        },
+        {
+          "field": "hourlyRate",
+          "code": "REQUIRED"
+        }
+      ]
+    },
+    {
+      "name": "operator with an hourly rate alone",
+      "base": "operator",
+      "change": {
+        "hourlyRate": 4
+      },
+      "without": [
+        "dailyRate"
+      ],
+      "errors": []
+    },
+    {
+      "name": "operator without equipment",
+      "base": "operator",
+      "change": {
+        "equipmentTypes": []
+      },
+      "errors": [
+        {
+          "field": "equipmentTypes",
+          "code": "TOO_SHORT"
+        }
+      ]
+    },
+    {
+      "name": "part whose last year is before its first",
+      "base": "partSale",
+      "change": {
+        "yearFrom": 2015,
+        "yearTo": 2010
+      },
+      "errors": [
+        {
+          "field": "yearTo",
+          "code": "OUT_OF_RANGE"
+        }
+      ]
+    },
+    {
+      "name": "part with one year for both ends",
+      "base": "partSale",
+      "change": {
+        "yearFrom": 2015,
+        "yearTo": 2015
+      },
+      "errors": []
+    },
+    {
+      "name": "part wanted without photos",
+      "base": "partSale",
+      "change": {
+        "dealType": "WANTED"
+      },
+      "without": [
+        "images"
+      ],
+      "errors": []
+    },
+    {
+      "name": "service whose top price is below its lowest",
+      "base": "service",
+      "change": {
+        "priceTo": 5
+      },
+      "errors": [
+        {
+          "field": "priceTo",
+          "code": "OUT_OF_RANGE"
+        }
+      ]
+    },
+    {
+      "name": "service whose top price equals its lowest",
+      "base": "service",
+      "change": {
+        "priceTo": 10
+      },
+      "errors": []
+    },
+    {
+      "name": "service without photos",
+      "base": "service",
+      "without": [
+        "images"
+      ],
+      "errors": [
+        {
+          "field": "images",
+          "code": "REQUIRED"
+        }
+      ]
+    }
+  ]
+}

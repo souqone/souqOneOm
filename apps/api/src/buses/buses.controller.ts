@@ -17,11 +17,13 @@ import { UpdateBusListingDto } from './dto/update-bus-listing.dto';
 import { QueryBusListingsDto } from './dto/query-bus-listings.dto';
 import { RequireClientContract } from '../common/decorators/require-client-contract.decorator';
 import { ThrottleGuestsByDevice } from '../common/decorators/throttle-guests-by-device.decorator';
+import { LogFailedSaves } from '../common/interceptors/failed-save-log.interceptor';
 
 @Controller('buses')
 export class BusesController {
   constructor(private readonly busesService: BusesService) {}
 
+  @LogFailedSaves('buses')
   @RequireClientContract()
   @UseGuards(JwtAuthGuard, TermsAcceptedGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
@@ -66,6 +68,7 @@ export class BusesController {
     return this.busesService.findOne(id, req.ip, user);
   }
 
+  @LogFailedSaves('buses')
   @RequireClientContract()
   @UseGuards(JwtAuthGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })

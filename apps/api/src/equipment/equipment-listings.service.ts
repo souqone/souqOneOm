@@ -1,5 +1,4 @@
 import {
-  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -57,6 +56,9 @@ import { ContentFilterService } from '../moderation/content-filter.service';
 import { SearchService } from '../search/search.service';
 import { columnsTextWhere, sectionTextWhere } from '../search/search-text';
 import { StoredFilesService } from '../stored-files/stored-files.service';
+import { duplicateListingConflict, staleVersionConflict } from '../common/errors/listing-conflicts';
+import { assertFormRules } from '../common/form-rules/form-rules';
+import { EQUIPMENT_RULES } from '../common/form-rules/equipment.rules';
 
 @Injectable()
 export class EquipmentListingsService {
@@ -75,52 +77,6 @@ export class EquipmentListingsService {
     @Optional() private readonly search?: SearchService,
   ) {}
 
-  private validateEquipmentBusinessRules(fields: {
-    dealType: string;
-    price?: number | null;
-    dailyPrice?: number | null;
-    monthlyPrice?: number | null;
-    make?: string | null;
-    model?: string | null;
-    year?: number | null;
-    condition?: string | null;
-  }): void {
-    if (fields.dealType === 'SALE') {
-      if (!fields.price || fields.price <= 0) {
-        throwFieldValidationError(
-          'price',
-          'OUT_OF_RANGE',
-          'السعر مطلوب ويجب أن يكون أكبر من صفر لإعلانات البيع',
-        );
-      }
-    } else if (fields.dealType === 'RENTAL') {
-      const hasDaily = Boolean(fields.dailyPrice && fields.dailyPrice > 0);
-      const hasMonthly = Boolean(fields.monthlyPrice && fields.monthlyPrice > 0);
-      if (!hasDaily && !hasMonthly) {
-        throwFieldValidationError(
-          'dailyPrice',
-          'REQUIRED',
-          'سعر الإيجار اليومي أو الشهري مطلوب لإعلانات الإيجار',
-        );
-      }
-    }
-
-    if (fields.dealType !== 'WANTED') {
-      if (!fields.make || fields.make.trim().length < 2) {
-        throwFieldValidationError('make', 'REQUIRED', 'الشركة المصنعة مطلوبة');
-      }
-      if (!fields.model || fields.model.trim().length < 2) {
-        throwFieldValidationError('model', 'REQUIRED', 'الموديل مطلوب');
-      }
-      if (fields.year === undefined || fields.year === null) {
-        throwFieldValidationError('year', 'REQUIRED', 'سنة الصنع مطلوبة');
-      }
-      if (!fields.condition) {
-        throwFieldValidationError('condition', 'REQUIRED', 'حالة المعدة مطلوبة');
-      }
-    }
-  }
-
   async create(dto: CreateEquipmentListingDto, userId: string) {
     const filterCheck = await this.contentFilter?.assertFieldsAllowed({
       title: dto.title,
@@ -136,7 +92,7 @@ export class EquipmentListingsService {
     });
     await this.sellerContactGate.assertCanPublish(userId);
     const cleanDto = stripDeprecatedContactFields(dto);
-    this.validateEquipmentBusinessRules({
+    assertFormRules(EQUIPMENT_RULES, {
       dealType: cleanDto.dealType,
       price: cleanDto.price,
       dailyPrice: cleanDto.dailyPrice,
@@ -185,7 +141,7 @@ export class EquipmentListingsService {
       },
     });
     if (duplicate) {
-      throw new ConflictException('تم نشر إعلان مشابه جداً مؤخراً. يرجى الانتظار قليلاً.');
+      throw duplicateListingConflict();
     }
 
     const item = await this.prisma.$transaction(async (tx) => {
@@ -457,7 +413,7 @@ export class EquipmentListingsService {
 
     // Fail fast on a stale client; the version-guarded UPDATE below still protects against races.
     if (dto.version != null && dto.version !== item.version) {
-      throw new ConflictException('تم تعديل الإعلان من قبل مستخدم آخر أو أن النسخة غير متطابقة.');
+      throw staleVersionConflict();
     }
 
     const cleanDto = stripDeprecatedContactFields(dto);
@@ -509,7 +465,7 @@ export class EquipmentListingsService {
     const effectiveYear = dto.year !== undefined ? dto.year : item.year;
     const effectiveCondition = dto.condition !== undefined ? dto.condition : item.condition;
 
-    this.validateEquipmentBusinessRules({
+    assertFormRules(EQUIPMENT_RULES, {
       dealType: effectiveDealType,
       price: effectivePrice,
       dailyPrice: effectiveDailyPrice,
@@ -643,7 +599,7 @@ export class EquipmentListingsService {
       });
     } catch (e: any) {
       if (e?.code === 'P2025' || (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025')) {
-        throw new ConflictException('تم تعديل الإعلان من قبل مستخدم آخر أو أن النسخة غير متطابقة.');
+        throw staleVersionConflict();
       }
       throw e;
     }

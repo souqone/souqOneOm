@@ -1,5 +1,4 @@
 import {
-  ConflictException,
   ForbiddenException,
   Logger,
   NotFoundException,
@@ -33,6 +32,7 @@ import {
   executeOwnerStatusCommand,
   OwnerStatusRowChange,
 } from '../listing-status/owner-status-write';
+import { staleVersionConflict } from '../errors/listing-conflicts';
 
 export interface ListingConfig {
   /** Prisma model accessor name, e.g. 'carService' */
@@ -368,7 +368,7 @@ export abstract class BaseListingService {
         }
 
         if (cleanDto.version != null && existing.version !== cleanDto.version) {
-          throw new ConflictException('تم تعديل الإعلان من قبل مستخدم آخر أو أن النسخة غير متطابقة.');
+          throw staleVersionConflict();
         }
 
         if (hooks?.beforeWrite) {
@@ -403,7 +403,7 @@ export abstract class BaseListingService {
         if (!check || check.deletedAt != null) {
           throw new NotFoundException(this.config.notFoundMsg);
         }
-        throw new ConflictException('تم تعديل الإعلان من قبل مستخدم آخر أو أن النسخة غير متطابقة.');
+        throw staleVersionConflict();
       }
       throw e;
     }
