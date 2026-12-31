@@ -599,11 +599,16 @@ export function createStructuredValidationExceptionFactory(
       return new BadRequestException(messages);
     }
 
+    // With one field at fault, every sentence here is about it, so whichever is sent is its own.
+    const [first, ...others] = validationErrors;
+    const isOneField = others.length === 0 && fieldErrors.every(({ field }) => field === first.property);
+
     return new BadRequestException({
       statusCode: HttpStatus.BAD_REQUEST,
       message: messages,
       error: 'Bad Request',
       fieldErrors,
+      ...(isOneField ? { messageField: first.property } : {}),
     });
   };
 }

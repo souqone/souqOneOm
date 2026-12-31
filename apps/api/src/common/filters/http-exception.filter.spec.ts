@@ -3,6 +3,8 @@ import { ArgumentsHost, BadRequestException, ForbiddenException, HttpStatus, Log
 import { Prisma } from '@prisma/client';
 import { CustomThrottlerGuard } from '../guards/custom-throttler.guard';
 import { throwFieldValidationError } from '../validation/field-error.helper';
+import { createAppValidationPipe } from '../pipes/validation-field-errors';
+import { IsEmail, IsOptional, IsString, MinLength } from 'class-validator';
 import { readPrivateField } from '../../../test/helpers/private-access';
 
 describe('GlobalExceptionFilter', () => {
@@ -118,6 +120,35 @@ describe('GlobalExceptionFilter', () => {
       filter.catch(error, mockArgumentsHost);
     }
 
+    expect(mockJson.mock.calls[0][0].messageField).toBe(messageField);
+  });
+
+  class SignIn {
+    @IsEmail({}, { message: 'البريد الإلكتروني غير صالح' })
+    email!: string;
+
+    @MinLength(6, { message: 'كلمة المرور قصيرة' })
+    password!: string;
+
+    @IsOptional()
+    @IsString()
+    title?: string;
+  }
+
+  it.each([
+    ['names the field when it alone is refused', { email: 'no', password: 'long enough' }, 'email'],
+    ['names no field when two are refused', { email: 'no', password: 'x' }, undefined],
+    // The field is named in fieldErrors, but the sentence sent is the general one.
+    ['names no field for a sentence with no Arabic', { email: 'a@b.co', password: 'long enough', title: 5 }, undefined],
+  ])('a request validation %s', async (_case, body, messageField) => {
+    const pipe = createAppValidationPipe([{ dto: SignIn, allowedFields: new Set(['email', 'password', 'title']) }]);
+    try {
+      await pipe.transform(body, { type: 'body', metatype: SignIn });
+    } catch (error) {
+      filter.catch(error, mockArgumentsHost);
+    }
+
+    expect(mockJson.mock.calls[0][0].fieldErrors.length).toBeGreaterThan(0);
     expect(mockJson.mock.calls[0][0].messageField).toBe(messageField);
   });
 
