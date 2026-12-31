@@ -1360,6 +1360,19 @@
         "code": "OUT_OF_RANGE"
       },
       {
+        "field": "warrantyDuration",
+        "when": [
+          {
+            "field": "hasWarranty",
+            "isOn": true
+          }
+        ],
+        "check": {
+          "kind": "filled"
+        },
+        "code": "REQUIRED"
+      },
+      {
         "field": "images",
         "when": [
           {

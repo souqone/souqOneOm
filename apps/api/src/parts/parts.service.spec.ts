@@ -91,6 +91,27 @@ describe('PartsService', () => {
     });
   });
 
+  describe('warranty length', () => {
+    const owned = { id: '1', sellerId: 'seller-1', dealType: 'SALE', status: 'ACTIVE', hasWarranty: true, warrantyDuration: null };
+    const edit = (change: object) =>
+      service.update('1', 'seller-1', partialDto<Parameters<PartsService['update']>[2]>(change));
+
+    beforeEach(() => mockPrisma.sparePart.findUnique.mockResolvedValue(owned));
+
+    it('refuses a warranty switched on with no length', async () => {
+      await expect(edit({ hasWarranty: true })).rejects.toMatchObject({
+        response: { fieldErrors: [{ field: 'warrantyDuration', code: 'REQUIRED' }] },
+      });
+      expect(mockPrisma.sparePart.update).not.toHaveBeenCalled();
+    });
+
+    it('takes an edit that leaves the warranty of an older ad alone', async () => {
+      await edit({ title: 'فلتر هواء أصلي' });
+
+      expect(mockPrisma.sparePart.update).toHaveBeenCalled();
+    });
+  });
+
   describe('5-minute duplicate guard', () => {
     it('throws ConflictException when duplicate spare part is created within 5 minutes', async () => {
       mockPrisma.sparePart.findFirst.mockResolvedValueOnce({ id: 'existing-part' });

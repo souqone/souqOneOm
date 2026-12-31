@@ -21,7 +21,7 @@ const EDITS: [string, object, object][] = [
   }],
   ['parts', PART, {
     title: 'Brake pads after the edit', partCategory: 'ENGINE', condition: 'USED', partNumber: '04465',
-    compatibleModels: ['Camry'], yearFrom: 2015, yearTo: 2020, isOriginal: false, price: 30, hasWarranty: true,
+    compatibleModels: ['Camry'], yearFrom: 2015, yearTo: 2020, isOriginal: false, price: 30, hasWarranty: true, warrantyDuration: 'SIX_MONTHS',
     compatibleVehicleTypes: ['CAR'],
   }],
   ['services', SERVICE, {

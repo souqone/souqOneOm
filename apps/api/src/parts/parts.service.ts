@@ -110,7 +110,12 @@ export class PartsService {
     await this.sellerContactGate.assertCanPublish(sellerId);
     const cleanDto = stripDeprecatedContactFields(dto);
     assertSectionDealType('parts', cleanDto.dealType);
-    assertFormRules(PART_RULES, { yearFrom: cleanDto.yearFrom, yearTo: cleanDto.yearTo });
+    assertFormRules(PART_RULES, {
+      yearFrom: cleanDto.yearFrom,
+      yearTo: cleanDto.yearTo,
+      hasWarranty: cleanDto.hasWarranty,
+      warrantyDuration: cleanDto.warrantyDuration,
+    });
     assertListingHasImagesForCreate('parts', cleanDto.images, cleanDto.dealType);
     if (cleanDto.images && cleanDto.images.length > MAX_IMAGES_BY_SECTION.parts) {
       throwFieldValidationError(
@@ -358,7 +363,16 @@ export class PartsService {
     assertSectionDealType('parts', effectiveDealType);
     const effectiveYearFrom = dto.yearFrom !== undefined ? dto.yearFrom : part.yearFrom;
     const effectiveYearTo = dto.yearTo !== undefined ? dto.yearTo : part.yearTo;
-    assertFormRules(PART_RULES, { yearFrom: effectiveYearFrom, yearTo: effectiveYearTo });
+    // An edit that leaves the warranty alone is not asked about it, so older ads stay editable.
+    const touchesWarranty = dto.hasWarranty !== undefined || dto.warrantyDuration !== undefined;
+    assertFormRules(PART_RULES, {
+      yearFrom: effectiveYearFrom,
+      yearTo: effectiveYearTo,
+      ...(touchesWarranty && {
+        hasWarranty: dto.hasWarranty ?? part.hasWarranty,
+        warrantyDuration: dto.warrantyDuration !== undefined ? dto.warrantyDuration : part.warrantyDuration,
+      }),
+    });
     const compatibleMakes = dto.compatibleMakes && (await this.partMakesNormalizer.normalize(dto.compatibleMakes));
 
     if (dto.version != null && part.version !== dto.version) {

@@ -545,6 +545,19 @@
       ]
     },
     {
+      "name": "part with a warranty of no stated length",
+      "base": "partSale",
+      "change": {
+        "hasWarranty": true
+      },
+      "errors": [
+        {
+          "field": "warrantyDuration",
+          "code": "REQUIRED"
+        }
+      ]
+    },
+    {
       "name": "part with one year for both ends",
       "base": "partSale",
       "change": {
