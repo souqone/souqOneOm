@@ -105,6 +105,29 @@ describe('PartsService', () => {
       expect(mockPrisma.sparePart.update).not.toHaveBeenCalled();
     });
 
+    it('stores no length for a new ad without a warranty', async () => {
+      const dto = partialDto<Parameters<PartsService['create']>[0]>({
+        title: 'Part', dealType: 'SALE', condition: 'NEW', isOriginal: true, price: 100,
+        governorateId: 1, wilayaId: 10, images: ['https://example.com/p.jpg'],
+        hasWarranty: false, warrantyDuration: 'ONE_YEAR',
+      });
+
+      await service.create(dto, 'seller-1');
+
+      expect(mockPrisma.sparePart.create.mock.calls[0][0].data.warrantyDuration).toBeUndefined();
+    });
+
+    it('drops the stored length when the warranty is switched off', async () => {
+      mockPrisma.sparePart.findUnique.mockResolvedValue({ ...owned, warrantyDuration: 'ONE_YEAR' });
+
+      await edit({ hasWarranty: false });
+
+      expect(mockPrisma.sparePart.update.mock.calls[0][0].data).toMatchObject({
+        hasWarranty: false,
+        warrantyDuration: null,
+      });
+    });
+
     it('takes an edit that leaves the warranty of an older ad alone', async () => {
       await edit({ title: 'فلتر هواء أصلي' });
 

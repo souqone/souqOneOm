@@ -172,7 +172,7 @@ export class PartsService {
           whatsappEnabled: dto.whatsappEnabled ?? false,
           sellerId,
           hasWarranty: dto.hasWarranty,
-          warrantyDuration: dto.warrantyDuration,
+          warrantyDuration: dto.hasWarranty ? dto.warrantyDuration : undefined,
           quantity: dto.quantity,
           compatibleVehicleTypes: dto.compatibleVehicleTypes ?? [],
           ...(dto.images && dto.images.length > 0 && {
@@ -365,11 +365,12 @@ export class PartsService {
     const effectiveYearTo = dto.yearTo !== undefined ? dto.yearTo : part.yearTo;
     // An edit that leaves the warranty alone is not asked about it, so older ads stay editable.
     const touchesWarranty = dto.hasWarranty !== undefined || dto.warrantyDuration !== undefined;
+    const hasWarranty = dto.hasWarranty ?? part.hasWarranty;
     assertFormRules(PART_RULES, {
       yearFrom: effectiveYearFrom,
       yearTo: effectiveYearTo,
       ...(touchesWarranty && {
-        hasWarranty: dto.hasWarranty ?? part.hasWarranty,
+        hasWarranty,
         warrantyDuration: dto.warrantyDuration !== undefined ? dto.warrantyDuration : part.warrantyDuration,
       }),
     });
@@ -400,7 +401,8 @@ export class PartsService {
       longitude: dto.longitude,
       whatsappEnabled: dto.whatsappEnabled,
       hasWarranty: dto.hasWarranty,
-      warrantyDuration: dto.warrantyDuration,
+      // A warranty that is off has no length: the app omits it, which would keep the stored one.
+      warrantyDuration: touchesWarranty && !hasWarranty ? null : dto.warrantyDuration,
       quantity: dto.quantity,
       compatibleVehicleTypes: dto.compatibleVehicleTypes,
       version: { increment: 1 },
