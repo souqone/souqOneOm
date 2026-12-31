@@ -3,7 +3,6 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
-  ConflictException,
   HttpStatus,
   Logger,
   Optional,
@@ -51,6 +50,9 @@ import {
   lockListingRow,
 } from '../common/validation/listing-images.guard';
 import { StoredFilesService } from '../stored-files/stored-files.service';
+import { duplicateListingConflict, staleVersionConflict } from '../common/errors/listing-conflicts';
+import { assertFormRules } from '../common/form-rules/form-rules';
+import { CAR_RULES } from '../common/form-rules/car.rules';
 
 
 @Injectable()
@@ -70,78 +72,6 @@ export class ListingsService {
     @Optional() private readonly contentFilter?: ContentFilterService,
     @Optional() private readonly search?: SearchService,
   ) {}
-
-  private validateCarBusinessRules(fields: {
-    dealType: string;
-    price?: number | null;
-    dailyPrice?: number | null;
-    monthlyPrice?: number | null;
-    isPriceNegotiable?: boolean | null;
-    condition?: string | null;
-    fuelType?: string | null;
-    bodyType?: string | null;
-    driveType?: string | null;
-    transmission?: string | null;
-    exteriorColor?: string | null;
-    mileage?: number | null;
-  }): void {
-    const { dealType } = fields;
-    if (dealType === 'SALE') {
-      if (!fields.price || fields.price <= 0) {
-        throwFieldValidationError(
-          'price',
-          'OUT_OF_RANGE',
-          'السعر مطلوب ويجب أن يكون أكبر من صفر لإعلانات البيع',
-        );
-      }
-    } else if (dealType === 'RENTAL') {
-      const hasDaily = Boolean(fields.dailyPrice && fields.dailyPrice > 0);
-      const hasMonthly = Boolean(fields.monthlyPrice && fields.monthlyPrice > 0);
-      if (!hasDaily && !hasMonthly) {
-        throwFieldValidationError(
-          'dailyPrice',
-          'REQUIRED',
-          'سعر الإيجار اليومي أو الشهري مطلوب لإعلانات الإيجار',
-        );
-      }
-    } else if (dealType === 'WANTED') {
-      const hasPrice = Boolean(fields.price && fields.price > 0);
-      if (!hasPrice && !fields.isPriceNegotiable) {
-        throwFieldValidationError(
-          'price',
-          'REQUIRED',
-          'السعر مطلوب أو يجب تحديد قابلية التفاوض لإعلانات المطلوب',
-        );
-      }
-    }
-
-    if (dealType !== 'WANTED') {
-      if (!fields.condition) {
-        throwFieldValidationError('condition', 'REQUIRED', 'حالة السيارة مطلوبة');
-      }
-      if (!fields.fuelType) {
-        throwFieldValidationError('fuelType', 'REQUIRED', 'نوع الوقود مطلوب');
-      }
-      if (!fields.bodyType) {
-        throwFieldValidationError('bodyType', 'REQUIRED', 'نوع الهيكل مطلوب');
-      }
-      if (!fields.driveType) {
-        throwFieldValidationError('driveType', 'REQUIRED', 'نظام الدفع مطلوب');
-      }
-      if (!fields.transmission) {
-        throwFieldValidationError('transmission', 'REQUIRED', 'ناقل الحركة مطلوب');
-      }
-      if (!fields.exteriorColor || fields.exteriorColor.trim().length === 0) {
-        throwFieldValidationError('exteriorColor', 'REQUIRED', 'اللون الخارجي مطلوب');
-      }
-    }
-
-    if (dealType !== 'WANTED' && fields.condition !== 'NEW') {
-      if (fields.mileage === undefined || fields.mileage === null) {
-        throwFieldValidationError('mileage', 'REQUIRED', 'الممشى مطلوب للسيارات غير الجديدة');
-      }
-    }
-  }
 
   private generateSlug(title: string): string {
     const base = title
@@ -273,7 +203,7 @@ export class ListingsService {
     });
 
     if (duplicate) {
-      throw new ConflictException('تم نشر إعلان مشابه جداً مؤخراً. يرجى الانتظار قليلاً.');
+      throw duplicateListingConflict();
     }
 
     await this.geoService.validateLocationPair(dto.governorateId, dto.wilayaId);
@@ -299,7 +229,7 @@ export class ListingsService {
     }
 
     // Business rules parity with app wizard
-    this.validateCarBusinessRules({
+    assertFormRules(CAR_RULES, {
       dealType: cleanDto.dealType,
       price: cleanDto.price,
       dailyPrice: cleanDto.dailyPrice,
@@ -673,7 +603,7 @@ export class ListingsService {
       dto.exteriorColor !== undefined ? dto.exteriorColor : listing.exteriorColor;
     const effectiveMileage = dto.mileage !== undefined ? dto.mileage : listing.mileage;
 
-    this.validateCarBusinessRules({
+    assertFormRules(CAR_RULES, {
       dealType: effectiveDealType,
       price: effectivePrice,
       dailyPrice: effectiveDailyPrice,
@@ -797,7 +727,7 @@ export class ListingsService {
       }
     } catch (e: any) {
       if (e?.code === 'P2025' || (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025')) {
-        throw new ConflictException('تم تعديل الإعلان من قبل مستخدم آخر أو أن النسخة غير متطابقة.');
+        throw staleVersionConflict();
       }
       throw e;
     }

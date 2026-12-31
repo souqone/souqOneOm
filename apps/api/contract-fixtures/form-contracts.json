@@ -1,0 +1,1540 @@
+{
+  "buses": {
+    "fields": {
+      "busType": {
+        "type": "choice",
+        "values": [
+          "MINI_BUS",
+          "MEDIUM_BUS",
+          "LARGE_BUS",
+          "COASTER",
+          "SCHOOL_BUS"
+        ],
+        "required": true
+      },
+      "capacity": {
+        "type": "integer",
+        "max": 2147483647,
+        "min": 1,
+        "required": true
+      },
+      "condition": {
+        "type": "choice",
+        "values": [
+          "NEW",
+          "USED",
+          "LIKE_NEW",
+          "GOOD",
+          "FAIR",
+          "POOR"
+        ]
+      },
+      "contractClient": {
+        "type": "text"
+      },
+      "contractDuration": {
+        "type": "integer",
+        "max": 2147483647,
+        "min": 1
+      },
+      "contractExpiry": {
+        "type": "date"
+      },
+      "contractMonthly": {
+        "type": "number",
+        "max": 9999999999.99,
+        "min": 0
+      },
+      "contractType": {
+        "type": "choice",
+        "values": [
+          "SCHOOL",
+          "COMPANY",
+          "GOVERNMENT",
+          "TOURISM",
+          "OTHER_CONTRACT"
+        ]
+      },
+      "currency": {
+        "type": "text"
+      },
+      "dailyPrice": {
+        "type": "number",
+        "max": 9999999999.99,
+        "min": 0
+      },
+      "dealType": {
+        "type": "choice",
+        "values": [
+          "SALE",
+          "RENTAL"
+        ],
+        "required": true
+      },
+      "description": {
+        "type": "text",
+        "minLength": 10,
+        "maxLength": 2000,
+        "required": true
+      },
+      "features": {
+        "type": "text",
+        "list": true
+      },
+      "fuelType": {
+        "type": "choice",
+        "values": [
+          "PETROL",
+          "DIESEL",
+          "HYBRID",
+          "ELECTRIC"
+        ]
+      },
+      "governorateId": {
+        "type": "integer",
+        "max": 2147483647,
+        "positive": true,
+        "required": true
+      },
+      "hasContract": {
+        "type": "boolean"
+      },
+      "images": {
+        "type": "text",
+        "uploaded": true,
+        "maxItems": 10,
+        "minItems": 1,
+        "list": true,
+        "required": true
+      },
+      "isPriceNegotiable": {
+        "type": "boolean"
+      },
+      "latitude": {
+        "type": "number"
+      },
+      "longitude": {
+        "type": "number"
+      },
+      "make": {
+        "type": "text",
+        "required": true
+      },
+      "manufacturerId": {
+        "type": "text"
+      },
+      "mileage": {
+        "type": "integer",
+        "max": 2147483647,
+        "min": 0
+      },
+      "model": {
+        "type": "text",
+        "required": true
+      },
+      "modelId": {
+        "type": "text"
+      },
+      "monthlyPrice": {
+        "type": "number",
+        "max": 9999999999.99,
+        "min": 0
+      },
+      "plateNumber": {
+        "type": "text"
+      },
+      "price": {
+        "type": "number",
+        "max": 9999999999.99,
+        "min": 0
+      },
+      "title": {
+        "type": "text",
+        "minLength": 3,
+        "maxLength": 200,
+        "required": true
+      },
+      "transmission": {
+        "type": "choice",
+        "values": [
+          "AUTOMATIC",
+          "MANUAL"
+        ]
+      },
+      "whatsappEnabled": {
+        "type": "boolean"
+      },
+      "wilayaId": {
+        "type": "integer",
+        "max": 2147483647,
+        "positive": true,
+        "required": true
+      },
+      "withDriver": {
+        "type": "boolean"
+      },
+      "year": {
+        "type": "number",
+        "maxNextYear": true,
+        "min": 1970,
+        "required": true
+      }
+    },
+    "rules": [
+      {
+        "field": "hasContract",
+        "when": [
+          {
+            "field": "dealType",
+            "noneOf": [
+              "SALE"
+            ]
+          }
+        ],
+        "check": {
+          "kind": "off"
+        },
+        "code": "INVALID_CHOICE"
+      },
+      {
+        "field": "price",
+        "when": [
+          {
+            "field": "dealType",
+            "oneOf": [
+              "SALE"
+            ]
+          }
+        ],
+        "check": {
+          "kind": "positive"
+        },
+        "code": "OUT_OF_RANGE"
+      },
+      {
+        "field": "condition",
+        "when": [
+          {
+            "field": "dealType",
+            "oneOf": [
+              "SALE"
+            ]
+          }
+        ],
+        "check": {
+          "kind": "filled"
+        },
+        "code": "REQUIRED"
+      },
+      {
+        "field": "dailyPrice",
+        "when": [
+          {
+            "field": "dealType",
+            "oneOf": [
+              "RENTAL"
+            ]
+          }
+        ],
+        "check": {
+          "kind": "anyPositive",
+          "fields": [
+            "dailyPrice",
+            "monthlyPrice"
+          ]
+        },
+        "code": "REQUIRED"
+      },
+      {
+        "field": "mileage",
+        "when": [
+          {
+            "field": "condition",
+            "noneOf": [
+              "NEW"
+            ]
+          }
+        ],
+        "check": {
+          "kind": "filled"
+        },
+        "code": "REQUIRED"
+      },
+      {
+        "field": "contractType",
+        "when": [
+          {
+            "field": "hasContract",
+            "isOn": true
+          }
+        ],
+        "check": {
+          "kind": "filled"
+        },
+        "code": "REQUIRED"
+      },
+      {
+        "field": "contractClient",
+        "when": [
+          {
+            "field": "hasContract",
+            "isOn": true
+          }
+        ],
+        "check": {
+          "kind": "filled"
+        },
+        "code": "REQUIRED"
+      },
+      {
+        "field": "contractMonthly",
+        "when": [
+          {
+            "field": "hasContract",
+            "isOn": true
+          }
+        ],
+        "check": {
+          "kind": "positive"
+        },
+        "code": "REQUIRED"
+      },
+      {
+        "field": "contractDuration",
+        "when": [
+          {
+            "field": "hasContract",
+            "isOn": true
+          }
+        ],
+        "check": {
+          "kind": "positive"
+        },
+        "code": "REQUIRED"
+      },
+      {
+        "field": "images",
+        "check": {
+          "kind": "filled"
+        },
+        "code": "REQUIRED"
+      }
+    ]
+  },
+  "cars": {
+    "fields": {
+      "bodyType": {
+        "type": "choice",
+        "values": [
+          "SEDAN",
+          "SUV",
+          "HATCHBACK",
+          "COUPE",
+          "TRUCK",
+          "VAN",
+          "WAGON"
+        ]
+      },
+      "brandId": {
+        "type": "text",
+        "required": true
+      },
+      "cancellationPolicy": {
+        "type": "choice",
+        "values": [
+          "FLEXIBLE",
+          "MODERATE",
+          "STRICT"
+        ]
+      },
+      "carModelId": {
+        "type": "text",
+        "required": true
+      },
+      "carTrimId": {
+        "type": "text"
+      },
+      "condition": {
+        "type": "choice",
+        "values": [
+          "NEW",
+          "USED",
+          "LIKE_NEW",
+          "GOOD",
+          "FAIR",
+          "POOR"
+        ]
+      },
+      "currency": {
+        "type": "text"
+      },
+      "dailyPrice": {
+        "type": "number",
+        "max": 9999999999.99,
+        "min": 0
+      },
+      "dealType": {
+        "type": "choice",
+        "values": [
+          "SALE",
+          "RENTAL",
+          "WANTED"
+        ],
+        "required": true
+      },
+      "deliveryAvailable": {
+        "type": "boolean"
+      },
+      "depositAmount": {
+        "type": "number",
+        "max": 9999999999.99,
+        "min": 0
+      },
+      "description": {
+        "type": "text",
+        "minLength": 10,
+        "maxLength": 2000,
+        "required": true
+      },
+      "doors": {
+        "type": "integer",
+        "max": 2147483647,
+        "min": 0
+      },
+      "driveType": {
+        "type": "choice",
+        "values": [
+          "FWD",
+          "RWD",
+          "AWD",
+          "4WD"
+        ]
+      },
+      "engineSize": {
+        "type": "text"
+      },
+      "exteriorColor": {
+        "type": "text"
+      },
+      "features": {
+        "type": "text",
+        "list": true
+      },
+      "fuelType": {
+        "type": "choice",
+        "values": [
+          "PETROL",
+          "DIESEL",
+          "HYBRID",
+          "ELECTRIC"
+        ]
+      },
+      "governorateId": {
+        "type": "integer",
+        "max": 2147483647,
+        "positive": true,
+        "required": true
+      },
+      "horsepower": {
+        "type": "integer",
+        "max": 2147483647,
+        "min": 0
+      },
+      "images": {
+        "type": "text",
+        "uploaded": true,
+        "maxItems": 20,
+        "list": true
+      },
+      "insuranceIncluded": {
+        "type": "boolean"
+      },
+      "interior": {
+        "type": "text"
+      },
+      "isPriceNegotiable": {
+        "type": "boolean"
+      },
+      "kmLimitPerDay": {
+        "type": "integer",
+        "max": 2147483647,
+        "min": 0
+      },
+      "latitude": {
+        "type": "number"
+      },
+      "longitude": {
+        "type": "number"
+      },
+      "mileage": {
+        "type": "integer",
+        "max": 2147483647,
+        "min": 0
+      },
+      "minRentalDays": {
+        "type": "integer",
+        "max": 2147483647,
+        "min": 1
+      },
+      "monthlyPrice": {
+        "type": "number",
+        "max": 9999999999.99,
+        "min": 0
+      },
+      "price": {
+        "type": "number",
+        "max": 9999999999.99,
+        "min": 0
+      },
+      "seats": {
+        "type": "integer",
+        "max": 2147483647,
+        "min": 0
+      },
+      "title": {
+        "type": "text",
+        "minLength": 5,
+        "maxLength": 200,
+        "required": true
+      },
+      "transmission": {
+        "type": "choice",
+        "values": [
+          "AUTOMATIC",
+          "MANUAL"
+        ]
+      },
+      "whatsappEnabled": {
+        "type": "boolean"
+      },
+      "wilayaId": {
+        "type": "integer",
+        "max": 2147483647,
+        "positive": true,
+        "required": true
+      },
+      "withDriver": {
+        "type": "boolean"
+      },
+      "year": {
+        "type": "integer",
+        "maxNextYear": true,
+        "min": 1900,
+        "required": true
+      }
+    },
+    "rules": [
+      {
+        "field": "price",
+        "when": [
+          {
+            "field": "dealType",
+            "oneOf": [
+              "SALE"
+            ]
+          }
+        ],
+        "check": {
+          "kind": "positive"
+        },
+        "code": "OUT_OF_RANGE"
+      },
+      {
+        "field": "dailyPrice",
+        "when": [
+          {
+            "field": "dealType",
+            "oneOf": [
+              "RENTAL"
+            ]
+          }
+        ],
+        "check": {
+          "kind": "anyPositive",
+          "fields": [
+            "dailyPrice",
+            "monthlyPrice"
+          ]
+        },
+        "code": "REQUIRED"
+      },
+      {
+        "field": "price",
+        "when": [
+          {
+            "field": "dealType",
+            "oneOf": [
+              "WANTED"
+            ]
+          }
+        ],
+        "check": {
+          "kind": "positiveUnless",
+          "flag": "isPriceNegotiable"
+        },
+        "code": "REQUIRED"
+      },
+      {
+        "field": "condition",
+        "when": [
+          {
+            "field": "dealType",
+            "noneOf": [
+              "WANTED"
+            ]
+          }
+        ],
+        "check": {
+          "kind": "filled"
+        },
+        "code": "REQUIRED"
+      },
+      {
+        "field": "fuelType",
+        "when": [
+          {
+            "field": "dealType",
+            "noneOf": [
+              "WANTED"
+            ]
+          }
+        ],
+        "check": {
+          "kind": "filled"
+        },
+        "code": "REQUIRED"
+      },
+      {
+        "field": "bodyType",
+        "when": [
+          {
+            "field": "dealType",
+            "noneOf": [
+              "WANTED"
+            ]
+          }
+        ],
+        "check": {
+          "kind": "filled"
+        },
+        "code": "REQUIRED"
+      },
+      {
+        "field": "driveType",
+        "when": [
+          {
+            "field": "dealType",
+            "noneOf": [
+              "WANTED"
+            ]
+          }
+        ],
+        "check": {
+          "kind": "filled"
+        },
+        "code": "REQUIRED"
+      },
+      {
+        "field": "transmission",
+        "when": [
+          {
+            "field": "dealType",
+            "noneOf": [
+              "WANTED"
+            ]
+          }
+        ],
+        "check": {
+          "kind": "filled"
+        },
+        "code": "REQUIRED"
+      },
+      {
+        "field": "exteriorColor",
+        "when": [
+          {
+            "field": "dealType",
+            "noneOf": [
+              "WANTED"
+            ]
+          }
+        ],
+        "check": {
+          "kind": "filled"
+        },
+        "code": "REQUIRED"
+      },
+      {
+        "field": "mileage",
+        "when": [
+          {
+            "field": "dealType",
+            "noneOf": [
+              "WANTED"
+            ]
+          },
+          {
+            "field": "condition",
+            "noneOf": [
+              "NEW"
+            ]
+          }
+        ],
+        "check": {
+          "kind": "filled"
+        },
+        "code": "REQUIRED"
+      },
+      {
+        "field": "images",
+        "when": [
+          {
+            "field": "dealType",
+            "noneOf": [
+              "WANTED"
+            ]
+          }
+        ],
+        "check": {
+          "kind": "filled"
+        },
+        "code": "REQUIRED"
+      }
+    ]
+  },
+  "equipment": {
+    "fields": {
+      "budgetMax": {
+        "type": "number",
+        "max": 9999999999.99,
+        "min": 1,
+        "when": {
+          "field": "dealType",
+          "oneOf": [
+            "WANTED"
+          ]
+        },
+        "required": true
+      },
+      "budgetMin": {
+        "type": "number",
+        "max": 9999999999.99,
+        "min": 1,
+        "when": {
+          "field": "dealType",
+          "oneOf": [
+            "WANTED"
+          ]
+        }
+      },
+      "capacity": {
+        "type": "text",
+        "maxLength": 50
+      },
+      "condition": {
+        "type": "choice",
+        "values": [
+          "NEW",
+          "USED",
+          "LIKE_NEW",
+          "GOOD",
+          "FAIR",
+          "POOR"
+        ],
+        "when": {
+          "field": "dealType",
+          "noneOf": [
+            "WANTED"
+          ]
+        },
+        "required": true
+      },
+      "currency": {
+        "type": "text"
+      },
+      "dailyPrice": {
+        "type": "number",
+        "max": 9999999999.99,
+        "min": 1,
+        "when": {
+          "field": "dealType",
+          "oneOf": [
+            "RENTAL"
+          ]
+        }
+      },
+      "dealType": {
+        "type": "choice",
+        "values": [
+          "SALE",
+          "RENTAL",
+          "WANTED"
+        ],
+        "required": true
+      },
+      "deliveryAvailable": {
+        "type": "boolean"
+      },
+      "description": {
+        "type": "text",
+        "minLength": 10,
+        "maxLength": 2000,
+        "required": true
+      },
+      "endDate": {
+        "type": "date"
+      },
+      "equipmentType": {
+        "type": "choice",
+        "values": [
+          "EXCAVATOR",
+          "CRANE",
+          "LOADER",
+          "BULLDOZER",
+          "FORKLIFT",
+          "CONCRETE_MIXER",
+          "GENERATOR",
+          "COMPRESSOR",
+          "SCAFFOLDING",
+          "WELDING_MACHINE",
+          "TRUCK",
+          "DUMP_TRUCK",
+          "WATER_TANKER",
+          "LIGHT_EQUIPMENT",
+          "OTHER_EQUIPMENT"
+        ],
+        "required": true
+      },
+      "features": {
+        "type": "text",
+        "list": true
+      },
+      "governorateId": {
+        "type": "integer",
+        "max": 2147483647,
+        "positive": true,
+        "required": true
+      },
+      "hoursUsed": {
+        "type": "integer",
+        "max": 2147483647,
+        "min": 0
+      },
+      "images": {
+        "type": "text",
+        "uploaded": true,
+        "maxItems": 10,
+        "list": true
+      },
+      "isPriceNegotiable": {
+        "type": "boolean"
+      },
+      "latitude": {
+        "type": "number"
+      },
+      "longitude": {
+        "type": "number"
+      },
+      "make": {
+        "type": "text",
+        "maxLength": 50,
+        "minLength": 2,
+        "when": {
+          "field": "dealType",
+          "noneOf": [
+            "WANTED"
+          ]
+        },
+        "required": true
+      },
+      "model": {
+        "type": "text",
+        "maxLength": 50,
+        "minLength": 2,
+        "when": {
+          "field": "dealType",
+          "noneOf": [
+            "WANTED"
+          ]
+        },
+        "required": true
+      },
+      "monthlyPrice": {
+        "type": "number",
+        "max": 9999999999.99,
+        "min": 1,
+        "when": {
+          "field": "dealType",
+          "oneOf": [
+            "RENTAL"
+          ]
+        }
+      },
+      "power": {
+        "type": "text",
+        "maxLength": 50
+      },
+      "price": {
+        "type": "number",
+        "max": 9999999999.99,
+        "min": 1,
+        "when": {
+          "field": "dealType",
+          "oneOf": [
+            "SALE"
+          ]
+        },
+        "required": true
+      },
+      "quantity": {
+        "type": "integer",
+        "max": 2147483647,
+        "min": 1,
+        "when": {
+          "field": "dealType",
+          "oneOf": [
+            "WANTED"
+          ]
+        },
+        "required": true
+      },
+      "rentalDuration": {
+        "type": "text",
+        "maxLength": 50
+      },
+      "siteDetails": {
+        "type": "text"
+      },
+      "startDate": {
+        "type": "date"
+      },
+      "title": {
+        "type": "text",
+        "minLength": 5,
+        "maxLength": 100,
+        "required": true
+      },
+      "weight": {
+        "type": "text",
+        "maxLength": 50
+      },
+      "whatsappEnabled": {
+        "type": "boolean"
+      },
+      "wilayaId": {
+        "type": "integer",
+        "max": 2147483647,
+        "positive": true,
+        "required": true
+      },
+      "withOperator": {
+        "type": "boolean"
+      },
+      "year": {
+        "type": "integer",
+        "maxNextYear": true,
+        "min": 1970,
+        "when": {
+          "field": "dealType",
+          "noneOf": [
+            "WANTED"
+          ]
+        },
+        "required": true
+      }
+    },
+    "rules": [
+      {
+        "field": "price",
+        "when": [
+          {
+            "field": "dealType",
+            "oneOf": [
+              "SALE"
+            ]
+          }
+        ],
+        "check": {
+          "kind": "positive"
+        },
+        "code": "OUT_OF_RANGE"
+      },
+      {
+        "field": "dailyPrice",
+        "when": [
+          {
+            "field": "dealType",
+            "oneOf": [
+              "RENTAL"
+            ]
+          }
+        ],
+        "check": {
+          "kind": "anyPositive",
+          "fields": [
+            "dailyPrice",
+            "monthlyPrice"
+          ]
+        },
+        "code": "REQUIRED"
+      },
+      {
+        "field": "make",
+        "when": [
+          {
+            "field": "dealType",
+            "noneOf": [
+              "WANTED"
+            ]
+          }
+        ],
+        "check": {
+          "kind": "minText",
+          "length": 2
+        },
+        "code": "REQUIRED"
+      },
+      {
+        "field": "model",
+        "when": [
+          {
+            "field": "dealType",
+            "noneOf": [
+              "WANTED"
+            ]
+          }
+        ],
+        "check": {
+          "kind": "minText",
+          "length": 2
+        },
+        "code": "REQUIRED"
+      },
+      {
+        "field": "year",
+        "when": [
+          {
+            "field": "dealType",
+            "noneOf": [
+              "WANTED"
+            ]
+          }
+        ],
+        "check": {
+          "kind": "filled"
+        },
+        "code": "REQUIRED"
+      },
+      {
+        "field": "condition",
+        "when": [
+          {
+            "field": "dealType",
+            "noneOf": [
+              "WANTED"
+            ]
+          }
+        ],
+        "check": {
+          "kind": "filled"
+        },
+        "code": "REQUIRED"
+      },
+      {
+        "field": "images",
+        "when": [
+          {
+            "field": "dealType",
+            "noneOf": [
+              "WANTED"
+            ]
+          }
+        ],
+        "check": {
+          "kind": "filled"
+        },
+        "code": "REQUIRED"
+      }
+    ]
+  },
+  "operators": {
+    "fields": {
+      "certifications": {
+        "type": "text",
+        "minItems": 1,
+        "list": true,
+        "required": true
+      },
+      "currency": {
+        "type": "text"
+      },
+      "dailyRate": {
+        "type": "number",
+        "max": 9999999999.99,
+        "min": 1
+      },
+      "description": {
+        "type": "text",
+        "maxLength": 2000,
+        "minLength": 10,
+        "required": true
+      },
+      "equipmentTypes": {
+        "type": "choice",
+        "values": [
+          "EXCAVATOR",
+          "CRANE",
+          "LOADER",
+          "BULLDOZER",
+          "FORKLIFT",
+          "CONCRETE_MIXER",
+          "GENERATOR",
+          "COMPRESSOR",
+          "SCAFFOLDING",
+          "WELDING_MACHINE",
+          "TRUCK",
+          "DUMP_TRUCK",
+          "WATER_TANKER",
+          "LIGHT_EQUIPMENT",
+          "OTHER_EQUIPMENT"
+        ],
+        "minItems": 1,
+        "list": true,
+        "required": true
+      },
+      "experienceYears": {
+        "type": "integer",
+        "max": 2147483647,
+        "min": 0,
+        "required": true
+      },
+      "governorateId": {
+        "type": "integer",
+        "max": 2147483647,
+        "positive": true,
+        "required": true
+      },
+      "hourlyRate": {
+        "type": "number",
+        "max": 9999999999.99,
+        "min": 1
+      },
+      "isPriceNegotiable": {
+        "type": "boolean"
+      },
+      "latitude": {
+        "type": "number"
+      },
+      "longitude": {
+        "type": "number"
+      },
+      "operatorType": {
+        "type": "choice",
+        "values": [
+          "DRIVER",
+          "OPERATOR",
+          "TECHNICIAN",
+          "MAINTENANCE"
+        ],
+        "required": true
+      },
+      "profileImageUrl": {
+        "type": "text",
+        "uploaded": true
+      },
+      "specializations": {
+        "type": "text",
+        "list": true
+      },
+      "title": {
+        "type": "text",
+        "maxLength": 100,
+        "minLength": 5,
+        "required": true
+      },
+      "whatsappEnabled": {
+        "type": "boolean"
+      },
+      "wilayaId": {
+        "type": "integer",
+        "max": 2147483647,
+        "positive": true,
+        "required": true
+      }
+    },
+    "rules": [
+      {
+        "field": "dailyRate",
+        "check": {
+          "kind": "anyPositive",
+          "fields": [
+            "dailyRate",
+            "hourlyRate"
+          ]
+        },
+        "code": "REQUIRED"
+      }
+    ]
+  },
+  "parts": {
+    "fields": {
+      "compatibleMakes": {
+        "type": "text",
+        "list": true
+      },
+      "compatibleModels": {
+        "type": "text",
+        "list": true
+      },
+      "compatibleVehicleTypes": {
+        "type": "choice",
+        "values": [
+          "CAR",
+          "BUS",
+          "EQUIPMENT"
+        ],
+        "list": true
+      },
+      "condition": {
+        "type": "choice",
+        "values": [
+          "NEW",
+          "USED",
+          "REFURBISHED"
+        ],
+        "required": true
+      },
+      "currency": {
+        "type": "text"
+      },
+      "dealType": {
+        "type": "choice",
+        "values": [
+          "SALE",
+          "WANTED"
+        ],
+        "required": true
+      },
+      "description": {
+        "type": "text",
+        "minLength": 10,
+        "maxLength": 2000,
+        "required": true
+      },
+      "governorateId": {
+        "type": "integer",
+        "max": 2147483647,
+        "positive": true,
+        "required": true
+      },
+      "hasWarranty": {
+        "type": "boolean"
+      },
+      "images": {
+        "type": "text",
+        "uploaded": true,
+        "maxItems": 10,
+        "list": true
+      },
+      "isOriginal": {
+        "type": "boolean",
+        "required": true
+      },
+      "isPriceNegotiable": {
+        "type": "boolean"
+      },
+      "latitude": {
+        "type": "number"
+      },
+      "longitude": {
+        "type": "number"
+      },
+      "partCategory": {
+        "type": "choice",
+        "values": [
+          "ENGINE",
+          "BODY",
+          "ELECTRICAL",
+          "SUSPENSION",
+          "BRAKES",
+          "INTERIOR",
+          "TIRES",
+          "BATTERIES",
+          "OILS",
+          "ACCESSORIES",
+          "OTHER"
+        ],
+        "required": true
+      },
+      "partNumber": {
+        "type": "text"
+      },
+      "price": {
+        "type": "number",
+        "max": 9999999999.99,
+        "positive": true,
+        "required": true
+      },
+      "quantity": {
+        "type": "choice",
+        "values": [
+          "ONE",
+          "TWO_TO_FIVE",
+          "SIX_TO_TEN",
+          "ELEVEN_TO_TWENTY",
+          "TWENTY_TO_FIFTY",
+          "FIFTY_TO_HUNDRED",
+          "OVER_HUNDRED"
+        ]
+      },
+      "title": {
+        "type": "text",
+        "minLength": 3,
+        "maxLength": 200,
+        "required": true
+      },
+      "warrantyDuration": {
+        "type": "choice",
+        "values": [
+          "ONE_MONTH",
+          "THREE_MONTHS",
+          "SIX_MONTHS",
+          "ONE_YEAR",
+          "TWO_YEARS"
+        ]
+      },
+      "whatsappEnabled": {
+        "type": "boolean"
+      },
+      "wilayaId": {
+        "type": "integer",
+        "max": 2147483647,
+        "positive": true,
+        "required": true
+      },
+      "yearFrom": {
+        "type": "integer",
+        "maxNextYear": true,
+        "min": 1900
+      },
+      "yearTo": {
+        "type": "integer",
+        "maxNextYear": true,
+        "min": 1900
+      }
+    },
+    "rules": [
+      {
+        "field": "yearTo",
+        "check": {
+          "kind": "notBelow",
+          "other": "yearFrom"
+        },
+        "code": "OUT_OF_RANGE"
+      },
+      {
+        "field": "images",
+        "when": [
+          {
+            "field": "dealType",
+            "noneOf": [
+              "WANTED"
+            ]
+          }
+        ],
+        "check": {
+          "kind": "filled"
+        },
+        "code": "REQUIRED"
+      }
+    ]
+  },
+  "services": {
+    "fields": {
+      "address": {
+        "type": "text"
+      },
+      "currency": {
+        "type": "text"
+      },
+      "description": {
+        "type": "text",
+        "minLength": 10,
+        "maxLength": 2000,
+        "required": true
+      },
+      "governorateId": {
+        "type": "integer",
+        "max": 2147483647,
+        "positive": true,
+        "required": true
+      },
+      "images": {
+        "type": "text",
+        "uploaded": true,
+        "maxItems": 10,
+        "minItems": 1,
+        "list": true,
+        "required": true
+      },
+      "isHomeService": {
+        "type": "boolean"
+      },
+      "latitude": {
+        "type": "number"
+      },
+      "longitude": {
+        "type": "number"
+      },
+      "priceFrom": {
+        "type": "number",
+        "max": 9999999999.99,
+        "positive": true,
+        "required": true
+      },
+      "priceTo": {
+        "type": "number",
+        "max": 9999999999.99,
+        "min": 0
+      },
+      "providerName": {
+        "type": "text",
+        "maxLength": 100,
+        "minLength": 3,
+        "required": true
+      },
+      "providerType": {
+        "type": "choice",
+        "values": [
+          "WORKSHOP",
+          "INDIVIDUAL",
+          "MOBILE",
+          "COMPANY"
+        ],
+        "required": true
+      },
+      "serviceType": {
+        "type": "choice",
+        "values": [
+          "MAINTENANCE",
+          "CLEANING",
+          "MODIFICATION",
+          "INSPECTION",
+          "BODYWORK",
+          "ACCESSORIES_INSTALL",
+          "KEYS_LOCKS",
+          "TOWING",
+          "OTHER_SERVICE"
+        ],
+        "required": true
+      },
+      "specializations": {
+        "type": "choice",
+        "values": [
+          "OIL_AND_FILTERS",
+          "GENERAL_MECHANICS",
+          "AC_REPAIR",
+          "WHEEL_ALIGNMENT",
+          "AUTO_ELECTRICAL",
+          "PERIODIC_MAINTENANCE",
+          "STEAM_WASH",
+          "INTERIOR_EXTERIOR_POLISH",
+          "NANO_CERAMIC",
+          "WINDOW_TINTING",
+          "PPF_PROTECTION",
+          "ENGINE_CLEANING",
+          "TUNING_AND_TURBO",
+          "EXHAUST_SYSTEMS",
+          "ENGINE_UPGRADES",
+          "LIGHTING_MODS",
+          "BODY_KIT_AND_LOWERING",
+          "FULL_COMPUTER_DIAGNOSTICS",
+          "CHASSIS_AND_BODY_CHECK",
+          "PRE_PURCHASE_INSPECTION",
+          "SENSOR_PROGRAMMING",
+          "SYSTEM_RESET",
+          "DENT_AND_COLLISION_REPAIR",
+          "OVEN_FACTORY_PAINT",
+          "CHASSIS_STRAIGHTENING",
+          "PAINTLESS_DENT_REPAIR",
+          "BODY_PANEL_REPLACEMENT",
+          "ANDROID_CARPLAY_SCREENS",
+          "DASHCAM_AND_360_CAMERAS",
+          "AUDIO_AND_SPEAKERS",
+          "AMBIENT_LIGHTING",
+          "LEATHER_SEAT_UPHOLSTERY",
+          "SMART_KEY_PROGRAMMING",
+          "LASER_KEY_CUTTING",
+          "CAR_LOCKOUT_UNLOCK",
+          "KEY_BATTERY_REPLACEMENT",
+          "IGNITION_SWITCH_REPAIR",
+          "HYDRAULIC_FLATBED",
+          "STANDARD_WINCH_TOW",
+          "INTERCITY_TRANSPORT",
+          "ROADSIDE_ASSISTANCE",
+          "BATTERY_JUMP_AND_TOW",
+          "GENERAL_SERVICES",
+          "TECHNICAL_CONSULTATION",
+          "CAR_DELIVERY_AND_PREP"
+        ],
+        "list": true
+      },
+      "title": {
+        "type": "text",
+        "minLength": 3,
+        "maxLength": 200,
+        "required": true
+      },
+      "website": {
+        "type": "text"
+      },
+      "whatsappEnabled": {
+        "type": "boolean"
+      },
+      "wilayaId": {
+        "type": "integer",
+        "max": 2147483647,
+        "positive": true,
+        "required": true
+      },
+      "workingDays": {
+        "type": "choice",
+        "values": [
+          "السبت",
+          "الأحد",
+          "الاثنين",
+          "الثلاثاء",
+          "الأربعاء",
+          "الخميس",
+          "الجمعة"
+        ],
+        "list": true
+      },
+      "workingHoursClose": {
+        "type": "text",
+        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+      },
+      "workingHoursOpen": {
+        "type": "text",
+        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+      }
+    },
+    "rules": [
+      {
+        "field": "priceTo",
+        "check": {
+          "kind": "notBelow",
+          "other": "priceFrom"
+        },
+        "code": "OUT_OF_RANGE"
+      },
+      {
+        "field": "images",
+        "check": {
+          "kind": "filled"
+        },
+        "code": "REQUIRED"
+      }
+    ]
+  }
+}

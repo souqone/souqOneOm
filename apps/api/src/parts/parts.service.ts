@@ -1,5 +1,4 @@
 import {
-  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -45,6 +44,9 @@ import { assertSectionDealType, MAX_IMAGES_BY_SECTION } from '../common/options'
 import { assertOwnerCanEdit } from '../common/listing-status/owner-status-policy';
 import { executeOwnerStatusCommand } from '../common/listing-status/owner-status-write';
 import { StoredFilesService } from '../stored-files/stored-files.service';
+import { duplicateListingConflict, staleVersionConflict } from '../common/errors/listing-conflicts';
+import { assertFormRules } from '../common/form-rules/form-rules';
+import { PART_RULES } from '../common/form-rules/part.rules';
 
 @Injectable()
 export class PartsService {
@@ -88,13 +90,7 @@ export class PartsService {
     await this.sellerContactGate.assertCanPublish(sellerId);
     const cleanDto = stripDeprecatedContactFields(dto);
     assertSectionDealType('parts', cleanDto.dealType);
-    if (cleanDto.yearFrom != null && cleanDto.yearTo != null && cleanDto.yearTo < cleanDto.yearFrom) {
-      throwFieldValidationError(
-        'yearTo',
-        'OUT_OF_RANGE',
-        'سنة النهاية يجب أن تكون أكبر من أو تساوي سنة البداية',
-      );
-    }
+    assertFormRules(PART_RULES, { yearFrom: cleanDto.yearFrom, yearTo: cleanDto.yearTo });
     assertListingHasImagesForCreate('parts', cleanDto.images, cleanDto.dealType);
     if (cleanDto.images && cleanDto.images.length > MAX_IMAGES_BY_SECTION.parts) {
       throwFieldValidationError(
@@ -119,7 +115,7 @@ export class PartsService {
       },
     });
     if (duplicate) {
-      throw new ConflictException('تم نشر إعلان مشابه جداً مؤخراً. يرجى الانتظار قليلاً.');
+      throw duplicateListingConflict();
     }
 
     const slug = this.generateSlug(cleanDto.title);
@@ -344,17 +340,11 @@ export class PartsService {
     assertSectionDealType('parts', effectiveDealType);
     const effectiveYearFrom = dto.yearFrom !== undefined ? dto.yearFrom : part.yearFrom;
     const effectiveYearTo = dto.yearTo !== undefined ? dto.yearTo : part.yearTo;
-    if (effectiveYearFrom != null && effectiveYearTo != null && effectiveYearTo < effectiveYearFrom) {
-      throwFieldValidationError(
-        'yearTo',
-        'OUT_OF_RANGE',
-        'سنة النهاية يجب أن تكون أكبر من أو تساوي سنة البداية',
-      );
-    }
+    assertFormRules(PART_RULES, { yearFrom: effectiveYearFrom, yearTo: effectiveYearTo });
     const compatibleMakes = dto.compatibleMakes && (await this.partMakesNormalizer.normalize(dto.compatibleMakes));
 
     if (dto.version != null && part.version !== dto.version) {
-      throw new ConflictException('تم تعديل الإعلان من قبل مستخدم آخر أو أن النسخة غير متطابقة.');
+      throw staleVersionConflict();
     }
 
     const data: Prisma.SparePartUncheckedUpdateInput = {
@@ -436,7 +426,7 @@ export class PartsService {
         if (!check || check.deletedAt != null) {
           throw new NotFoundException('قطعة الغيار غير موجودة');
         }
-        throw new ConflictException('تم تعديل الإعلان من قبل مستخدم آخر أو أن النسخة غير متطابقة.');
+        throw staleVersionConflict();
       }
       throw e;
     }

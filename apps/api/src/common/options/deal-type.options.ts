@@ -29,17 +29,3 @@ export function assertSectionDealType(section: DealTypeSection, value: unknown):
     });
   }
 }
-
-export function assertBusContractAllowed(
-  dealType: ListingType | string,
-  hasContract: boolean | undefined,
-): void {
-  if (hasContract === true && dealType !== 'SALE') {
-    throw new BadRequestException({
-      statusCode: HttpStatus.BAD_REQUEST,
-      message: [BUS_CONTRACT_INVALID_MESSAGE],
-      error: 'Bad Request',
-      fieldErrors: [{ field: 'hasContract', code: 'INVALID_CHOICE' }],
-    });
-  }
-}

@@ -27,7 +27,9 @@ import {
   CHAT_UPLOAD_THROTTLE_LIMIT,
   CHAT_UPLOAD_THROTTLE_TTL_MS,
 } from './chat-media.constants';
+import { LogFailedSaves } from '../common/interceptors/failed-save-log.interceptor';
 
+@LogFailedSaves('uploads')
 @Controller('uploads')
 export class UploadsController {
   constructor(private readonly uploadsService: UploadsService) {}

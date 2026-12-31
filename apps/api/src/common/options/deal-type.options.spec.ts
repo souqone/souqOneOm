@@ -5,7 +5,6 @@ import { validate } from 'class-validator';
 import {
   DEAL_TYPE_BY_SECTION,
   DealTypeSection,
-  assertBusContractAllowed,
   assertSectionDealType,
 } from './index';
 import { CreateBusListingDto } from '../../buses/dto/create-bus-listing.dto';
@@ -66,37 +65,6 @@ describe('FIX 3: dealTypeBySection & bus hasContract validation', () => {
       expect(res.message[0]).toBeTruthy();
     },
   );
-
-  describe('Bus hasContract rules', () => {
-    it.each([
-      ['SALE', true],
-      ['SALE', false],
-      ['SALE', undefined],
-      ['RENTAL', false],
-      ['RENTAL', undefined],
-    ] as const)('allows bus dealType=%s with hasContract=%s', (dealType, hasContract) => {
-      expect(() => assertBusContractAllowed(dealType, hasContract)).not.toThrow();
-    });
-
-    it.each(['RENTAL', 'WANTED'] as const)(
-      'rejects bus dealType=%s with hasContract=true (400 fieldErrors hasContract)',
-      (dealType) => {
-        let caught: unknown;
-        try {
-          assertBusContractAllowed(dealType, true);
-        } catch (err) {
-          caught = err;
-        }
-        expect(caught).toBeInstanceOf(BadRequestException);
-        const res = (caught as BadRequestException).getResponse() as {
-          statusCode: number;
-          fieldErrors: Array<{ field: string; code: string }>;
-        };
-        expect(res.statusCode).toBe(400);
-        expect(res.fieldErrors).toEqual([{ field: 'hasContract', code: 'INVALID_CHOICE' }]);
-      },
-    );
-  });
 
   describe('DTO ValidationPipe fieldErrors for buses and parts', () => {
     it('rejects bus WANTED in CreateBusListingDto, UpdateBusListingDto, and QueryBusListingsDto', async () => {

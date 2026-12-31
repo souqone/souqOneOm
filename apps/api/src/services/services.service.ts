@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, HttpStatus, Injectable, Optional } from '@nestjs/common';
+import { BadRequestException, HttpStatus, Injectable, Optional } from '@nestjs/common';
 import { Prisma, ReportTargetType, ServiceType } from '@prisma/client';
 import { isValidServiceSpecialization, MAX_IMAGES_BY_SECTION } from '../common/options';
 import { throwFieldValidationError } from '../common/validation/field-error.helper';
@@ -15,7 +15,7 @@ import {
   ListingConfig,
 } from '../common/services/base-listing.service';
 import { OwnerStatusRowChange } from '../common/listing-status/owner-status-write';
-import { CreateServiceDto, SERVICE_PRICE_RANGE_MESSAGE } from './dto/create-service.dto';
+import { CreateServiceDto } from './dto/create-service.dto';
 import { UpdateServiceDto } from './dto/update-service.dto';
 import { QueryServicesDto } from './dto/query-services.dto';
 
@@ -29,28 +29,9 @@ import { ContentFilterService } from '../moderation/content-filter.service';
 import { stripModerationFields } from '../common/public-visibility';
 import { toDecimal } from '../common/utils/decimal.util';
 import { StoredFilesService } from '../stored-files/stored-files.service';
-
-function priceNumber(value: Prisma.Decimal | number | null | undefined): number | null {
-  if (value === null || value === undefined) return null;
-  const n = typeof value === 'number' ? value : value.toNumber();
-  return Number.isFinite(n) ? n : null;
-}
-
-/** Throws the same 400 the DTO gives when the top price ends up below the lowest price. */
-function assertServicePriceRange(
-  priceFrom: Prisma.Decimal | number | null | undefined,
-  priceTo: Prisma.Decimal | number | null | undefined,
-): void {
-  const from = priceNumber(priceFrom);
-  const to = priceNumber(priceTo);
-  if (from === null || to === null || to >= from) return;
-  throw new BadRequestException({
-    statusCode: HttpStatus.BAD_REQUEST,
-    message: SERVICE_PRICE_RANGE_MESSAGE,
-    error: 'Bad Request',
-    fieldErrors: [{ field: 'priceTo', code: 'OUT_OF_RANGE' }],
-  });
-}
+import { duplicateListingConflict } from '../common/errors/listing-conflicts';
+import { assertFormRules } from '../common/form-rules/form-rules';
+import { SERVICE_RULES } from '../common/form-rules/service.rules';
 
 @Injectable()
 export class ServicesService extends BaseListingService {
@@ -189,7 +170,7 @@ export class ServicesService extends BaseListingService {
       },
     });
     if (duplicate) {
-      throw new ConflictException('تم نشر إعلان مشابه جداً مؤخراً. يرجى الانتظار قليلاً.');
+      throw duplicateListingConflict();
     }
 
     const item = await super.create(dto, userId);
@@ -232,10 +213,10 @@ export class ServicesService extends BaseListingService {
     if (existing && existing.userId === userId) {
       // The DTO compares the two prices only when both are sent; an edit that sends one is
       // checked against the stored other one. A stranger gets the 403 from super.update instead.
-      assertServicePriceRange(
-        dto.priceFrom !== undefined ? dto.priceFrom : existing.priceFrom,
-        dto.priceTo !== undefined ? dto.priceTo : existing.priceTo,
-      );
+      assertFormRules(SERVICE_RULES, {
+        priceFrom: dto.priceFrom !== undefined ? dto.priceFrom : existing.priceFrom,
+        priceTo: dto.priceTo !== undefined ? dto.priceTo : existing.priceTo,
+      });
       await this.storedFiles.assertCanAttach(userId, 'images', nextImages ?? []);
     }
     if (existing) {

@@ -26,6 +26,7 @@ import { ALL_SERVICE_SPECIALIZATION_KEYS, MAX_IMAGES_BY_SECTION, WORKING_DAYS } 
 import { IsTrustedImageUrl } from '../../common/validators/trusted-image-url.validator';
 import { MAX_INT } from '../../common/validation/column-limits';
 import { MAX_PRICE } from '../../common/validation/column-rules';
+import { SERVICE_PRICE_RANGE_MESSAGE } from '../../common/form-rules/service.rules';
 
 @ValidatorConstraint({ name: 'isGreaterThanOrEqualTo', async: false })
 class IsGreaterThanOrEqualToConstraint implements ValidatorConstraintInterface {
@@ -58,10 +59,6 @@ function IsGreaterThanOrEqualTo(property: string, validationOptions?: Validation
     });
   };
 }
-
-/** Shown when a service's top price would be below its lowest price (DTO check and partial edits). */
-export const SERVICE_PRICE_RANGE_MESSAGE =
-  'السعر الأعلى يجب أن يكون أكبر من أو يساوي السعر الأدنى (priceTo must be >= priceFrom)';
 
 export class CreateServiceDto {
   @IsString()

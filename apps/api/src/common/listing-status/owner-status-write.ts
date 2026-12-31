@@ -1,4 +1,4 @@
-import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { ListingStatus, ListingType, Prisma } from '@prisma/client';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { assertListingHasImagesForActive, lockListingRow } from '../validation/listing-images.guard';
@@ -6,8 +6,8 @@ import type { ActiveListingsLimitService } from '../services/active-listings-lim
 import type { SellerContactGate } from '../services/seller-contact-gate.service';
 import type { EntityType } from '../constants/entity-types.constants';
 import { assertOwnerTransition, OwnerStatusSection } from './owner-status-policy';
+import { staleVersionConflict } from '../errors/listing-conflicts';
 
-const STALE_VERSION_MESSAGE = 'تم تعديل الإعلان من قبل مستخدم آخر أو أن النسخة غير متطابقة.';
 
 /** Publishing waits on the per-user limit lock, so it needs more than the default timeout. */
 const OWNER_STATUS_TRANSACTION = { maxWait: 15000, timeout: 20000 };
@@ -95,7 +95,7 @@ async function writeOwnerStatusInTx<Row extends { id: string }>(
 /** A versioned write that matched no row (P2025) is a stale client: 409. */
 function rethrowStaleVersion(error: unknown): never {
   if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
-    throw new ConflictException(STALE_VERSION_MESSAGE);
+    throw staleVersionConflict();
   }
   throw error;
 }

@@ -17,11 +17,13 @@ import { RequestDeletionDto } from './dto/request-deletion.dto';
 import { UpdateOperatorAvailabilityDto } from './dto/update-operator-availability.dto';
 import { RequireClientContract } from '../common/decorators/require-client-contract.decorator';
 import { ThrottleGuestsByDevice } from '../common/decorators/throttle-guests-by-device.decorator';
+import { LogFailedSaves } from '../common/interceptors/failed-save-log.interceptor';
 
 @Controller('operators')
 export class OperatorsController {
   constructor(private readonly svc: OperatorsService) {}
 
+  @LogFailedSaves('operators')
   @RequireClientContract()
   @UseGuards(JwtAuthGuard, TermsAcceptedGuard)
   @Post()
@@ -53,6 +55,7 @@ export class OperatorsController {
     return this.svc.findOne(id, user, req.ip);
   }
 
+  @LogFailedSaves('operators')
   @RequireClientContract()
   @UseGuards(JwtAuthGuard)
   @Patch(':id')

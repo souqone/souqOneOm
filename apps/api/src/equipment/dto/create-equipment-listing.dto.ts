@@ -1,6 +1,6 @@
 import {
   IsString, IsOptional, IsEnum, IsIn, IsInt, IsBoolean,
-  IsNumber, IsArray, Min, MinLength, MaxLength, IsDateString, IsPositive, ValidateIf, ArrayMaxSize, Max
+  IsNumber, IsArray, Min, MinLength, MaxLength, IsDateString, IsPositive, ArrayMaxSize, Max
 } from 'class-validator';
 import { EquipmentType, ItemCondition, ListingType } from '@prisma/client';
 import { DEAL_TYPE_BY_SECTION, DEAL_TYPE_INVALID_MESSAGE, MAX_IMAGES_BY_SECTION, MIN_LISTING_YEAR_BY_SECTION, minListingYearMessage } from '../../common/options';
@@ -8,6 +8,8 @@ import { IsListingYear } from '../../common/validation/listing-year';
 import { IsTrustedImageUrl } from '../../common/validators/trusted-image-url.validator';
 import { MAX_INT } from '../../common/validation/column-limits';
 import { MAX_PRICE } from '../../common/validation/column-rules';
+import { ValidateWhen } from '../../common/form-rules/form-rules';
+import { forRental, forSale, forWanted, notWanted } from '../../common/form-rules/shared-rules';
 
 export class CreateEquipmentListingDto {
   @IsString() 
@@ -26,25 +28,25 @@ export class CreateEquipmentListingDto {
   @IsIn(DEAL_TYPE_BY_SECTION.equipment, { message: DEAL_TYPE_INVALID_MESSAGE })
   dealType!: ListingType;
 
-  @ValidateIf((o: CreateEquipmentListingDto) => o.dealType !== 'WANTED')
+  @ValidateWhen(notWanted)
   @IsString() 
   @MinLength(2) 
   @MaxLength(50)
   make?: string;
 
-  @ValidateIf((o: CreateEquipmentListingDto) => o.dealType !== 'WANTED')
+  @ValidateWhen(notWanted)
   @IsString() 
   @MinLength(2) 
   @MaxLength(50)
   model?: string;
 
-  @ValidateIf((o: CreateEquipmentListingDto) => o.dealType !== 'WANTED')
+  @ValidateWhen(notWanted)
   @IsInt() 
   @Min(MIN_LISTING_YEAR_BY_SECTION.equipment, { message: minListingYearMessage('equipment') })
   @IsListingYear()
   year?: number;
 
-  @ValidateIf((o: CreateEquipmentListingDto) => o.dealType !== 'WANTED')
+  @ValidateWhen(notWanted)
   @IsEnum(ItemCondition, { message: 'حالة المعدة غير صالحة' })
   condition?: ItemCondition;
 
@@ -65,21 +67,21 @@ export class CreateEquipmentListingDto {
   features?: string[];
 
   // ── سعر البيع ──
-  @ValidateIf((o: CreateEquipmentListingDto) => o.dealType === 'SALE')
+  @ValidateWhen(forSale)
   @IsNumber() 
   @Min(1)
   @Max(MAX_PRICE)
   price?: number;
 
   // ── سعر الإيجار الاسترشادي ──
-  @ValidateIf((o: CreateEquipmentListingDto) => o.dealType === 'RENTAL')
+  @ValidateWhen(forRental)
   @IsOptional()
   @IsNumber() 
   @Min(1)
   @Max(MAX_PRICE)
   dailyPrice?: number;
 
-  @ValidateIf((o: CreateEquipmentListingDto) => o.dealType === 'RENTAL')
+  @ValidateWhen(forRental)
   @IsOptional()
   @IsNumber() 
   @Min(1)
@@ -99,14 +101,14 @@ export class CreateEquipmentListingDto {
   deliveryAvailable?: boolean;
 
   // ── حقول WANTED ──
-  @ValidateIf((o: CreateEquipmentListingDto) => o.dealType === 'WANTED')
+  @ValidateWhen(forWanted)
   @IsOptional()
   @IsNumber() 
   @Min(1)
   @Max(MAX_PRICE)
   budgetMin?: number;
 
-  @ValidateIf((o: CreateEquipmentListingDto) => o.dealType === 'WANTED')
+  @ValidateWhen(forWanted)
   @IsNumber() 
   @Min(1)
   @Max(MAX_PRICE)
@@ -121,7 +123,7 @@ export class CreateEquipmentListingDto {
   @IsOptional() @IsDateString()
   endDate?: string;
 
-  @ValidateIf((o: CreateEquipmentListingDto) => o.dealType === 'WANTED')
+  @ValidateWhen(forWanted)
   @IsInt() 
   @Min(1)
   @Max(MAX_INT)
