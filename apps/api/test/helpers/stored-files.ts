@@ -19,12 +19,12 @@ export function mockStoredFiles(): StoredFilesService {
  */
 export function countFirstAttachAsUpload(files: StoredFilesService): void {
   const attach = files.assertCanAttach.bind(files);
-  files.assertCanAttach = async (userId, field, urls) => {
+  jest.spyOn(files, 'assertCanAttach').mockImplementation(async (userId, field, urls) => {
     for (const url of urls) {
       if (url && parseStoredFile(url)) await files.recordUpload(userId, { url });
     }
     return attach(userId, field, urls);
-  };
+  });
 }
 
 /**
