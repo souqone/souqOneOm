@@ -138,6 +138,7 @@ export class UpdateEquipmentListingDto extends PartialType(PickType(CreateEquipm
   quantity?: number | null;
 
   @IsOptional() @IsString()
+  @MaxLength(200, { message: 'تفاصيل الموقع يجب ألا تتجاوز 200 حرف' })
   siteDetails?: string | null;
 
   @IsOptional()
