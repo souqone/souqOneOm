@@ -8,7 +8,7 @@ const EDITS: [string, object, object][] = [
   ['buses', BUS, {
     title: 'Coaster after the edit', capacity: 28, mileage: 51000, fuelType: 'DIESEL', transmission: 'MANUAL',
     condition: 'LIKE_NEW', features: ['AC'], plateNumber: '123 AB', price: 17500, isPriceNegotiable: true,
-    withDriver: true, whatsappEnabled: true,
+    whatsappEnabled: true,
   }],
   ['equipment', EQUIPMENT, {
     title: 'Excavator after the edit', hoursUsed: 900, capacity: '20 ton', features: ['GPS'], price: 24000,
@@ -61,7 +61,7 @@ describe('editing an ad (e2e)', () => {
   /** Prices come back as decimal strings. */
   const asSent = (field: unknown, sent: unknown) => (typeof sent === 'number' ? Number(field) : field);
 
-  it.each(EDITS)('/%s keeps every field the owner changed', async (section, ad, changes) => {
+  async function expectKept(section: string, ad: object, changes: object) {
     const { id, version } = await create(section, ad);
 
     const { status, body } = await edit(section, id, section === 'operators' ? changes : { ...changes, version });
@@ -69,6 +69,14 @@ describe('editing an ad (e2e)', () => {
     expect(status).toBe(200);
     const saved = Object.fromEntries(Object.entries(changes).map(([field, sent]) => [field, asSent(body[field], sent)]));
     expect(saved).toEqual(changes);
+  }
+
+  it.each(EDITS)('/%s keeps every field the owner changed', expectKept);
+
+  it('/buses keeps the driver and rent of a rented bus', async () => {
+    const rented = { ...BUS, dealType: 'RENTAL', price: undefined, dailyPrice: 40 };
+
+    await expectKept('buses', rented, { dailyPrice: 45, monthlyPrice: 800, withDriver: true });
   });
 
   it('an operator cannot be left with no rate at all', async () => {
