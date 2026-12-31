@@ -1631,6 +1631,8 @@ model OperatorListing {
   moderatedAt         DateTime?
   moderatedById       String?
   viewCount Int           @default(0)
+  /// Raised by every edit, so an edit made from an older copy is refused.
+  version   Int           @default(1)
 
   userId String
   user   User   @relation("UserOperatorListings", fields: [userId], references: [id], onDelete: Cascade)

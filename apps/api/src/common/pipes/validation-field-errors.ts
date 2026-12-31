@@ -222,6 +222,7 @@ export const OPERATORS_ALLOWED_FIELDS: ReadonlySet<string> = new Set<string>([
   'profileImageUrl',
   'whatsappEnabled',
   'operationId',
+  'version',
 ]);
 
 // Cars / General Listings DTO allowlist (excludes deprecated contactPhone, whatsapp)
