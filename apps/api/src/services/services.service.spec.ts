@@ -14,6 +14,8 @@ import { ActiveListingsLimitService } from '../common/services/active-listings-l
 import { UserBlocksService } from '../moderation/user-blocks.service';
 import { partialDto } from '../../test/helpers/dto-builders';
 import { invalidInput } from '../../test/helpers/invalid-input';
+import { StoredFilesService } from '../stored-files/stored-files.service';
+import { mockStoredFiles } from '../../test/helpers/stored-files';
 
 // ── Mocks ──────────────────────────────────────────
 const mockPrisma = {
@@ -103,6 +105,7 @@ describe('ServicesService', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        { provide: StoredFilesService, useValue: mockStoredFiles() },
         ServicesService,
         { provide: PrismaService, useValue: mockPrisma },
         { provide: RedisService, useValue: mockRedis },

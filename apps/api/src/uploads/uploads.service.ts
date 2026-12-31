@@ -18,10 +18,6 @@ export class UploadsService {
     return this.storage.uploadChatMedia(file);
   }
 
-  async deleteFile(key: string): Promise<void> {
-    return this.storage.deleteFile(key);
-  }
-
   // ─── Listing Images ───
 
   async addImageToListing(

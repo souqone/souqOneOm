@@ -1,4 +1,5 @@
 import { ServicesService } from '../services.service';
+import { mockStoredFiles } from '../../../test/helpers/stored-files';
 
 describe('D-552: Services isOpenNow overnight support', () => {
   afterEach(() => {
@@ -30,6 +31,7 @@ describe('D-552: Services isOpenNow overnight support', () => {
       { emit: jest.fn() } as never,
       { assertCanPublish: jest.fn() } as never,
       { assertWithinLimit: jest.fn() } as never,
+      mockStoredFiles(),
     );
 
     await service.findAll({ isOpenNow: true });

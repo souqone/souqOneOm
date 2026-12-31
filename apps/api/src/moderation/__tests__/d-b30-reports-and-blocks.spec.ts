@@ -23,6 +23,7 @@ import { ListingsService } from '../../listings/listings.service';
 import { QueryListingsDto } from '../../listings/dto/query-listings.dto';
 import { AccountDeletionJob } from '../../users/account-deletion.job';
 import { partialDto, partialEntity } from '../../../test/helpers/dto-builders';
+import { mockStoredFiles } from '../../../test/helpers/stored-files';
 
 describe('D-B30 — Reports, User Blocks & Enforcement', () => {
   describe('CreateReportDto whitelist validation', () => {
@@ -285,7 +286,7 @@ describe('D-B30 — Reports, User Blocks & Enforcement', () => {
         isBlockedEitherWay: jest.fn().mockResolvedValue(true),
       };
 
-      const chatService = new ChatService(prisma, events, notifications, undefined, userBlocks);
+      const chatService = new ChatService(prisma, events, notifications, mockStoredFiles(), userBlocks);
 
       await expect(
         chatService.createOrGetConversation(partialDto<CreateConversationDto>({ entityType: 'LISTING', entityId: 'l-1' }), 'u-buyer'),
@@ -384,6 +385,7 @@ describe('D-B30 — Reports, User Blocks & Enforcement', () => {
         { emit: jest.fn() } as never,
         {} as never,
         {} as never,
+        mockStoredFiles(),
         userBlocks,
       );
 

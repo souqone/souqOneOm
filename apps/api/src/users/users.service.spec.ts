@@ -19,6 +19,8 @@ import { AppleRevocationService } from '../auth/apple-revocation.service';
 import { USER_SELECT_PROFILE_PRIVATE } from '../common/constants/user-select.constant';
 import * as bcrypt from 'bcryptjs';
 import { invalidInput } from '../../test/helpers/invalid-input';
+import { StoredFilesService } from '../stored-files/stored-files.service';
+import { storedFilesOver } from '../../test/helpers/stored-files';
 
 const mockUserBlocks = {
   getBlockStatus: jest.fn().mockResolvedValue({ blockedByMe: false, blockedByOther: false }),
@@ -106,6 +108,7 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        { provide: StoredFilesService, useValue: storedFilesOver({}) },
         UsersService,
         { provide: PrismaService, useValue: mockPrisma },
         { provide: UserBlocksService, useValue: mockUserBlocks },

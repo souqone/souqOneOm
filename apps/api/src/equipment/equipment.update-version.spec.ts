@@ -14,6 +14,8 @@ import { ActiveListingsLimitService } from '../common/services/active-listings-l
 import { EquipmentViewCounterService } from './equipment-view-counter.service';
 import { partialDto } from '../../test/helpers/dto-builders';
 import { invalidInput } from '../../test/helpers/invalid-input';
+import { StoredFilesService } from '../stored-files/stored-files.service';
+import { mockStoredFiles } from '../../test/helpers/stored-files';
 
 describe('EquipmentListingsService - Optimistic Concurrency (version)', () => {
   let service: EquipmentListingsService;
@@ -53,6 +55,7 @@ describe('EquipmentListingsService - Optimistic Concurrency (version)', () => {
 
     const moduleRef = await Test.createTestingModule({
       providers: [
+        { provide: StoredFilesService, useValue: mockStoredFiles() },
         EquipmentListingsService,
         { provide: PrismaService, useValue: prismaMock },
         { provide: GeoService, useValue: { validateLocationPair: jest.fn() } },

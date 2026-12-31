@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { createTestApp, closeTestApp, getApp, registerUser } from './setup';
-import { testImageUrl } from './helpers/test-images';
+import { testImageUrl, freshImageUrl } from './helpers/test-images';
 
 beforeAll(async () => { await createTestApp(); });
 afterAll(async () => { await closeTestApp(); });
@@ -21,7 +21,7 @@ const validBus = {
   price: 12000,
   governorateId: 1,
   wilayaId: 1,
-  images: [testImageUrl('bus')],
+  get images() { return [freshImageUrl('bus')]; },
 };
 
 describe('Buses API (e2e)', () => {

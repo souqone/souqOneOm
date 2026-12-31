@@ -3,6 +3,7 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { QueryBusListingsDto } from '../dto/query-bus-listings.dto';
 import { BusesService } from '../buses.service';
+import { mockStoredFiles } from '../../../test/helpers/stored-files';
 
 describe('D-552: Buses popular sort and DTO validation', () => {
   it('validates sort against newest, price_asc, price_desc, popular and rejects unknown values', async () => {
@@ -34,6 +35,7 @@ describe('D-552: Buses popular sort and DTO validation', () => {
       { emit: jest.fn() } as never,
       { assertCanPublish: jest.fn() } as never,
       { assertWithinLimit: jest.fn() } as never,
+      mockStoredFiles(),
     );
 
     await service.findAll({ sort: 'popular' });

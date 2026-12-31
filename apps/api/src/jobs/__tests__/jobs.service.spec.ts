@@ -10,6 +10,8 @@ import { SellerContactGate } from '../../common/services/seller-contact-gate.ser
 import { ActiveListingsLimitService } from '../../common/services/active-listings-limit.service';
 import { partialDto } from '../../../test/helpers/dto-builders';
 import { invalidInput } from '../../../test/helpers/invalid-input';
+import { StoredFilesService } from '../../stored-files/stored-files.service';
+import { mockStoredFiles } from '../../../test/helpers/stored-files';
 
 const mockGeoService = {
   validateLocationPair: jest.fn(),
@@ -80,6 +82,7 @@ describe('JobsService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         JobsService,
+        { provide: StoredFilesService, useValue: mockStoredFiles() },
         { provide: PrismaService, useValue: mockPrisma },
         { provide: RedisService, useValue: mockRedis },
         { provide: NotificationsService, useValue: mockNotifications },

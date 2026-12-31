@@ -6,6 +6,7 @@ import { ItemCondition } from '@prisma/client';
 import { QueryListingsDto } from '../dto/query-listings.dto';
 import { ListingsService } from '../listings.service';
 import { partialDto } from '../../../test/helpers/dto-builders';
+import { mockStoredFiles } from '../../../test/helpers/stored-files';
 
 describe('D-550: Cars conditions IN and canonical bodyType/driveType/cancellationPolicy', () => {
   describe('QueryListingsDto.conditions', () => {
@@ -97,6 +98,7 @@ describe('D-550: Cars conditions IN and canonical bodyType/driveType/cancellatio
         { emit: jest.fn() } as never,
         { assertCanPublish: jest.fn().mockResolvedValue(undefined) } as never,
         { assertWithinLimit: jest.fn().mockResolvedValue(undefined) } as never,
+        mockStoredFiles(),
       );
 
       return { service, prismaMock, repoMock };

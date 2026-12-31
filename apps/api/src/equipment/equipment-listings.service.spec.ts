@@ -10,6 +10,8 @@ import { ActiveListingsLimitService } from '../common/services/active-listings-l
 import { EquipmentViewCounterService } from './equipment-view-counter.service';
 import { partialDto } from '../../test/helpers/dto-builders';
 import { readPrivateField } from '../../test/helpers/private-access';
+import { StoredFilesService } from '../stored-files/stored-files.service';
+import { mockStoredFiles } from '../../test/helpers/stored-files';
 
 describe('EquipmentListingsService - Image Handling', () => {
   let service: EquipmentListingsService;
@@ -43,6 +45,7 @@ describe('EquipmentListingsService - Image Handling', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        { provide: StoredFilesService, useValue: mockStoredFiles() },
         EquipmentListingsService,
         { provide: PrismaService, useValue: prismaMock },
         { provide: EventEmitter2, useValue: { emit: jest.fn() } },

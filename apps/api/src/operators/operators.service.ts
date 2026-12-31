@@ -41,6 +41,7 @@ import { UserBlocksService } from '../moderation/user-blocks.service';
 import { ContentFilterService } from '../moderation/content-filter.service';
 import { SearchService } from '../search/search.service';
 import { operatorsTextWhere, sectionTextWhere } from '../search/search-text';
+import { StoredFilesService } from '../stored-files/stored-files.service';
 
 const SORTS_AN_OPERATOR_MAY_LACK: ReadonlySet<QueryOperatorListingsDto['sortBy']> = new Set([
   'dailyRate',
@@ -58,6 +59,7 @@ export class OperatorsService {
     private readonly activeListingsLimitService: ActiveListingsLimitService,
     private readonly viewCounterService: OperatorViewCounterService,
     private readonly operatorLive: OperatorLiveService,
+    private readonly storedFiles: StoredFilesService,
     @Optional() private readonly userBlocks?: UserBlocksService,
     @Optional() private readonly contentFilter?: ContentFilterService,
     @Optional() private readonly search?: SearchService,
@@ -90,6 +92,7 @@ export class OperatorsService {
       }
     }
 
+    await this.storedFiles.assertCanAttach(userId, 'profileImageUrl', cleanDto.profileImageUrl ? [cleanDto.profileImageUrl] : []);
     await this.geoService.validateLocationPair(cleanDto.governorateId, cleanDto.wilayaId);
 
     let item;
@@ -318,6 +321,7 @@ export class OperatorsService {
     if (item.userId !== userId) throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
 
     const cleanDto = stripDeprecatedContactFields(dto);
+    await this.storedFiles.assertCanAttach(userId, 'profileImageUrl', dto.profileImageUrl ? [dto.profileImageUrl] : []);
 
     if (cleanDto.governorateId || cleanDto.wilayaId) {
       const targetGov = cleanDto.governorateId ?? item.governorateId;

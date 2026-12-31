@@ -12,6 +12,8 @@ import { RedisService } from '../redis/redis.service';
 import { GeoService } from '../locations/geo.service';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
+import { StoredFilesService } from '../stored-files/stored-files.service';
+import { mockStoredFiles } from '../../test/helpers/stored-files';
 
 const prisma: any = {
   busListing: { findUnique: jest.fn(), update: jest.fn() },
@@ -48,6 +50,7 @@ describe('BusesService.update - optimistic concurrency (version)', () => {
     prisma.busListing.update.mockResolvedValue({ ...existing, version: 4, title: 'new' });
     const mod = await Test.createTestingModule({
       providers: [
+        { provide: StoredFilesService, useValue: mockStoredFiles() },
         BusesService,
         { provide: PrismaService, useValue: prisma },
         { provide: RedisService, useValue: redis },
@@ -125,6 +128,7 @@ describe('Slug cache invalidation', () => {
     prisma.busListing.update.mockResolvedValue({ ...existing, version: 4 });
     const mod = await Test.createTestingModule({
       providers: [
+        { provide: StoredFilesService, useValue: mockStoredFiles() },
         BusesService,
         { provide: PrismaService, useValue: prisma },
         { provide: RedisService, useValue: redis },

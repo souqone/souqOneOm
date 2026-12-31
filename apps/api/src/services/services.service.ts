@@ -28,6 +28,7 @@ import { UserBlocksService } from '../moderation/user-blocks.service';
 import { ContentFilterService } from '../moderation/content-filter.service';
 import { stripModerationFields } from '../common/public-visibility';
 import { toDecimal } from '../common/utils/decimal.util';
+import { StoredFilesService } from '../stored-files/stored-files.service';
 
 function priceNumber(value: Prisma.Decimal | number | null | undefined): number | null {
   if (value === null || value === undefined) return null;
@@ -99,6 +100,7 @@ export class ServicesService extends BaseListingService {
     eventEmitter: EventEmitter2,
     sellerContactGate: SellerContactGate,
     activeListingsLimitService: ActiveListingsLimitService,
+    private readonly storedFiles: StoredFilesService,
     @Optional() userBlocks?: UserBlocksService,
     @Optional() private readonly contentFilter?: ContentFilterService,
     @Optional() private readonly search?: SearchService,
@@ -171,6 +173,7 @@ export class ServicesService extends BaseListingService {
     if (this.sellerContactGate) {
       await this.sellerContactGate.assertCanPublish(userId);
     }
+    await this.storedFiles.assertCanAttach(userId, 'images', dto.images ?? []);
     await this.geoService.validateLocationPair(dto.governorateId, dto.wilayaId);
 
     const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
@@ -233,6 +236,7 @@ export class ServicesService extends BaseListingService {
         dto.priceFrom !== undefined ? dto.priceFrom : existing.priceFrom,
         dto.priceTo !== undefined ? dto.priceTo : existing.priceTo,
       );
+      await this.storedFiles.assertCanAttach(userId, 'images', nextImages ?? []);
     }
     if (existing) {
       const nextServiceType = dto.serviceType ?? existing.serviceType;

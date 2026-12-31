@@ -4,9 +4,10 @@ import { ServicesService } from './services.service';
 import { PrismaModule } from '../prisma/prisma.module';
 
 import { LocationsModule } from '../locations/locations.module';
+import { StoredFilesModule } from '../stored-files/stored-files.module';
 
 @Module({
-  imports: [LocationsModule, PrismaModule],
+  imports: [LocationsModule, PrismaModule, StoredFilesModule],
   controllers: [ServicesController],
   providers: [ServicesService],
   exports: [ServicesService],

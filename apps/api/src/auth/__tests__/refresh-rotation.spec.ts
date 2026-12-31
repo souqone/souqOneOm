@@ -10,6 +10,8 @@ import { AuthService } from '../auth.service';
 import { OwnerContentVisibilityService } from '../../common/services/owner-content-visibility.service';
 import { MailService } from '../../mail/mail.service';
 import { REFRESH_GRACE_SECONDS } from '../auth.constants';
+import { StoredFilesService } from '../../stored-files/stored-files.service';
+import { mockStoredFiles } from '../../../test/helpers/stored-files';
 
 describe('RefreshToken Rotation & Family Tracking Suite', () => {
   let tokenService: AuthTokenService;
@@ -120,6 +122,7 @@ describe('RefreshToken Rotation & Family Tracking Suite', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        { provide: StoredFilesService, useValue: mockStoredFiles() },
         AuthTokenService,
         UsersService,
         { provide: AuthService, useValue: {} },

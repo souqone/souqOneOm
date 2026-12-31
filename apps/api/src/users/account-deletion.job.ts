@@ -13,11 +13,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { OwnerContentVisibilityService } from '../common/services/owner-content-visibility.service';
 import { OWNER_VISIBILITY_REGISTRY } from '../common/constants/owner-visibility.registry';
-import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { MailService } from '../mail/mail.service';
 import { AccessTokenGate } from '../auth/access-token-gate.service';
 import { extractCloudinaryPublicId } from '../common/utils/cloudinary-url.util';
 import { deleteFeedPersonalData, deleteFeedRedisKeys } from '../home-feed/feed-personal-data';
+import { StoredFilesService } from '../stored-files/stored-files.service';
 
 export const ACCOUNT_DELETION_LOCK_KEY = 'lock:account-deletion';
 export const ACCOUNT_DELETION_LOCK_TTL = 600; // 10 minutes in seconds
@@ -131,7 +131,7 @@ export class AccountDeletionJob {
     private readonly prisma: PrismaService,
     private readonly redisService: RedisService,
     private readonly visibilityService: OwnerContentVisibilityService,
-    private readonly cloudinaryService: CloudinaryService,
+    private readonly storedFiles: StoredFilesService,
     private readonly mailService: MailService,
     private readonly accessTokenGate: AccessTokenGate,
   ) {}
@@ -348,13 +348,9 @@ export class AccountDeletionJob {
 
             // Note: JobApplication.resumeUrl is explicitly omitted from Cloudinary collection (free-form external URL)
 
-            const cloudinaryPublicIds = new Set<string>();
-            for (const url of collectedUrls) {
-              const publicId = extractCloudinaryPublicId(url);
-              if (publicId) {
-                cloudinaryPublicIds.add(publicId);
-              }
-            }
+            const imageUrls = new Set(
+              collectedUrls.filter((url): url is string => extractCloudinaryPublicId(url) !== null),
+            );
 
             // 4) Execute final database transaction
             const originalEmail = candidate.email;
@@ -578,32 +574,9 @@ export class AccountDeletionJob {
               }
             }
 
-            // Delete Cloudinary assets only if not referenced by any other record in DB
-            for (const publicId of cloudinaryPublicIds) {
-              let isReferenced = false;
-              try {
-                isReferenced = await this.isCloudinaryAssetReferenced(publicId);
-              } catch (refErr: any) {
-                this.logger.warn(
-                  `Reference check failed for Cloudinary asset ${publicId} of user ${candidate.id}: ${refErr.message}. Skipping deletion to prevent data loss.`,
-                );
-                continue; // fail-safe: skip deletion if check throws
-              }
-
-              if (isReferenced) {
-                this.logger.debug(
-                  `Cloudinary asset ${publicId} is still referenced by other records. Skipping deletion.`,
-                );
-                continue;
-              }
-
-              try {
-                await this.cloudinaryService.delete(publicId);
-              } catch (err: any) {
-                this.logger.warn(
-                  `Failed to delete Cloudinary asset ${publicId} for user ${candidate.id}: ${err.message}`,
-                );
-              }
+            // Images another account still uses are kept.
+            for (const url of imageUrls) {
+              await this.storedFiles.deleteIfUnreferenced(url);
             }
 
             processedCount++;
@@ -645,55 +618,4 @@ export class AccountDeletionJob {
     }
   }
 
-  /**
-   * Reference check for Cloudinary assets.
-   * Returns true if any active record in the database still references the publicId
-   * (e.g. User.avatarUrl, OperatorListing.profileImageUrl, any of the 5 listing image tables,
-   * Message.mediaUrl, or DriverVerification image fields).
-   */
-  private async isCloudinaryAssetReferenced(publicId: string): Promise<boolean> {
-    const [
-      userAvatarCount,
-      operatorImageCount,
-      listingImageCount,
-      busImageCount,
-      equipmentImageCount,
-      sparePartImageCount,
-      carServiceImageCount,
-      messageMediaCount,
-      driverVerificationCount,
-    ] = await Promise.all([
-      this.prisma.user.count({ where: { avatarUrl: { contains: publicId } } }),
-      this.prisma.operatorListing.count({ where: { profileImageUrl: { contains: publicId } } }),
-      this.prisma.listingImage.count({ where: { url: { contains: publicId } } }),
-      this.prisma.busListingImage.count({ where: { url: { contains: publicId } } }),
-      this.prisma.equipmentListingImage.count({ where: { url: { contains: publicId } } }),
-      this.prisma.sparePartImage.count({ where: { url: { contains: publicId } } }),
-      this.prisma.carServiceImage.count({ where: { url: { contains: publicId } } }),
-      this.prisma.message.count({ where: { mediaUrl: { contains: publicId } } }),
-      this.prisma.driverVerification.count({
-        where: {
-          OR: [
-            { licenseImageUrl: { contains: publicId } },
-            { licenseBackImageUrl: { contains: publicId } },
-            { idImageUrl: { contains: publicId } },
-            { idBackImageUrl: { contains: publicId } },
-          ],
-        },
-      }),
-    ]);
-
-    return (
-      userAvatarCount +
-        operatorImageCount +
-        listingImageCount +
-        busImageCount +
-        equipmentImageCount +
-        sparePartImageCount +
-        carServiceImageCount +
-        messageMediaCount +
-        driverVerificationCount >
-      0
-    );
-  }
 }

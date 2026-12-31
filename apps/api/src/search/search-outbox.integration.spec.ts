@@ -26,6 +26,8 @@ import { CreatePartDto } from '../parts/dto/create-part.dto';
 import { CreateServiceDto } from '../services/dto/create-service.dto';
 import { CreateJobDto } from '../jobs/dto/create-job.dto';
 import { partialDto } from '../../test/helpers/dto-builders';
+import { StoredFilesService } from '../stored-files/stored-files.service';
+import { mockStoredFiles } from '../../test/helpers/stored-files';
 
 describe('Outbox Integration', () => {
   let mockPrisma: any;
@@ -77,6 +79,7 @@ describe('Outbox Integration', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        { provide: StoredFilesService, useValue: mockStoredFiles() },
         BusesService,
         EquipmentListingsService,
         OperatorsService,

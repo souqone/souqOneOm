@@ -16,6 +16,7 @@ import { ActiveListingsLimitService } from '../common/services/active-listings-l
 import { createTypedMock } from '../../test/helpers/mock-factory';
 import { partialDto, partialEntity } from '../../test/helpers/dto-builders';
 import { nobodyLive } from '../../test/helpers/operator-live';
+import { mockStoredFiles } from '../../test/helpers/stored-files';
 
 describe('CarServices - Soft Delete, Versioning & Image Cache (Task D-105 / PB-1)', () => {
   let servicesService: ServicesService;
@@ -125,6 +126,7 @@ describe('CarServices - Soft Delete, Versioning & Image Cache (Task D-105 / PB-1
       createTypedMock<EventEmitter2>(eventEmitterMock),
       createTypedMock<SellerContactGate>({ assertCanPublish: jest.fn().mockResolvedValue(true) }),
       createTypedMock<ActiveListingsLimitService>({ assertWithinLimit: jest.fn().mockResolvedValue(true) }),
+      mockStoredFiles(),
     );
   });
 
@@ -376,7 +378,7 @@ describe('CarServices - Soft Delete, Versioning & Image Cache (Task D-105 / PB-1
     it('addImageToService invalidates carService:detail:<id> and carService:list:* cache', async () => {
       const uploadService = new UploadImageManagerService(
         createTypedMock<PrismaService>(prismaMock),
-        createTypedMock<ConstructorParameters<typeof UploadImageManagerService>[1]>({ deleteFile: jest.fn() }),
+        mockStoredFiles(),
         createTypedMock<RedisService>(redisMock),
       );
 
@@ -395,7 +397,7 @@ describe('CarServices - Soft Delete, Versioning & Image Cache (Task D-105 / PB-1
       prismaMock.carServiceImage.count.mockResolvedValueOnce(2);
       const uploadService = new UploadImageManagerService(
         createTypedMock<PrismaService>(prismaMock),
-        createTypedMock<ConstructorParameters<typeof UploadImageManagerService>[1]>({ deleteFile: jest.fn() }),
+        mockStoredFiles(),
         createTypedMock<RedisService>(redisMock),
       );
 
@@ -409,7 +411,7 @@ describe('CarServices - Soft Delete, Versioning & Image Cache (Task D-105 / PB-1
       prismaMock.carService.findFirst.mockResolvedValueOnce(null);
       const uploadService = new UploadImageManagerService(
         createTypedMock<PrismaService>(prismaMock),
-        createTypedMock<ConstructorParameters<typeof UploadImageManagerService>[1]>({ deleteFile: jest.fn() }),
+        mockStoredFiles(),
         createTypedMock<RedisService>(redisMock),
       );
 
@@ -435,7 +437,7 @@ describe('CarServices - Soft Delete, Versioning & Image Cache (Task D-105 / PB-1
 
       const uploadService = new UploadImageManagerService(
         createTypedMock<PrismaService>(prismaMock),
-        createTypedMock<ConstructorParameters<typeof UploadImageManagerService>[1]>({ deleteFile: jest.fn() }),
+        mockStoredFiles(),
         createTypedMock<RedisService>(redisMock),
       );
 

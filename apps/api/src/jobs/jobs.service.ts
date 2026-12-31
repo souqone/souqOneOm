@@ -51,6 +51,7 @@ const PUBLIC_USER_SELECT = {
 import { GeoService } from '../locations/geo.service';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
+import { StoredFilesService } from '../stored-files/stored-files.service';
 
 @Injectable()
 export class JobsService {
@@ -63,6 +64,7 @@ export class JobsService {
     private notifications: NotificationsService,
     private readonly sellerContactGate: SellerContactGate,
     private readonly activeListingsLimitService: ActiveListingsLimitService,
+    private readonly storedFiles: StoredFilesService,
   ) {}
 
   private cacheKey(suffix: string) { return `jobs:${suffix}`; }
@@ -472,6 +474,10 @@ export class JobsService {
     } else if (job.jobType === 'OFFERING') {
       const ep = await this.prisma.employerProfile.findUnique({ where: { userId: applicantId } });
       if (!ep) throw new ForbiddenException('يجب إنشاء ملف صاحب عمل للتقديم على هذا العرض');
+    }
+
+    if (dto.resumeUrl) {
+      await this.storedFiles.assertNotAnothersFile(applicantId, 'resumeUrl', dto.resumeUrl);
     }
 
     let application: any;

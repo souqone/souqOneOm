@@ -7,12 +7,14 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { USER_SELECT_ADMIN_VERIFICATION } from '../common/constants/user-select.constant';
+import { StoredFilesService } from '../stored-files/stored-files.service';
 
 @Injectable()
 export class DriverVerificationService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
+    private readonly storedFiles: StoredFilesService,
   ) {}
 
   /* ───── SUBMIT VERIFICATION ───── */
@@ -27,6 +29,11 @@ export class DriverVerificationService {
       where: { driverProfileId: profile.id, status: 'PENDING' },
     });
     if (pending) throw new ConflictException('لديك طلب توثيق معلّق بالفعل');
+
+    for (const field of ['licenseImageUrl', 'licenseBackImageUrl', 'idImageUrl', 'idBackImageUrl'] as const) {
+      const url = data[field];
+      if (url !== undefined) await this.storedFiles.assertCanAttach(userId, field, [url]);
+    }
 
     return this.prisma.driverVerification.create({
       data: {

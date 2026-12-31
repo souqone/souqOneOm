@@ -10,6 +10,8 @@ import { ActiveListingsLimitService } from '../common/services/active-listings-l
 import { EquipmentViewCounterService } from './equipment-view-counter.service';
 import { LISTING_EVENTS } from '../common/events/listing.events';
 import { ListingStatus } from '@prisma/client';
+import { StoredFilesService } from '../stored-files/stored-files.service';
+import { mockStoredFiles } from '../../test/helpers/stored-files';
 
 describe('EquipmentListingsService - Status Transitions', () => {
   let service: EquipmentListingsService;
@@ -69,6 +71,7 @@ describe('EquipmentListingsService - Status Transitions', () => {
 
     const moduleRef = await Test.createTestingModule({
       providers: [
+        { provide: StoredFilesService, useValue: mockStoredFiles() },
         EquipmentListingsService,
         { provide: PrismaService, useValue: prismaMock },
         { provide: GeoService, useValue: { validateLocationPair: jest.fn() } },

@@ -17,6 +17,8 @@ import { BanBlacklistService } from '../../ban-blacklist/ban-blacklist.service';
 import { AuthAuditService } from '../../auth/auth-audit.service';
 import { AuthProvider, AccountStatus } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
+import { StoredFilesService } from '../../stored-files/stored-files.service';
+import { mockStoredFiles } from '../../../test/helpers/stored-files';
 
 describe('Account Linking & Unlinking (PR 3 — UsersService)', () => {
   let service: UsersService;
@@ -108,6 +110,7 @@ describe('Account Linking & Unlinking (PR 3 — UsersService)', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        { provide: StoredFilesService, useValue: mockStoredFiles() },
         UsersService,
         { provide: PrismaService, useValue: mockPrisma },
         { provide: GeoService, useValue: mockGeoService },

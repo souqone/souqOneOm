@@ -20,6 +20,7 @@ import { RedisService } from '../src/redis/redis.service';
 import { UploadFileStorageService } from '../src/uploads/upload-file-storage.service';
 import { createTypedMock } from './helpers/mock-factory';
 import { expectFieldErrors } from './helpers/expect-field-errors';
+import { mockStoredFiles } from './helpers/stored-files';
 
 function getLocalDbUrls() {
   const rawUrl = process.env.DATABASE_URL;
@@ -112,6 +113,7 @@ describeOrSkip('Image Row-Lock Concurrency (Real PostgreSQL on localhost)', () =
       emitterMock,
       gateMock,
       limitMock,
+      mockStoredFiles(),
     );
     servicesService = new ServicesService(
       geoMock,
@@ -120,6 +122,7 @@ describeOrSkip('Image Row-Lock Concurrency (Real PostgreSQL on localhost)', () =
       emitterMock,
       gateMock,
       limitMock,
+      mockStoredFiles(),
     );
     const normalizerMock = createTypedMock<PartMakesNormalizer>({
       normalize: jest.fn().mockImplementation(async (makes: string[]) => makes),
@@ -134,6 +137,7 @@ describeOrSkip('Image Row-Lock Concurrency (Real PostgreSQL on localhost)', () =
       gateMock,
       limitMock,
       normalizerMock,
+      mockStoredFiles(),
       redisMock,
     );
     equipmentService = new EquipmentListingsService(
@@ -143,6 +147,7 @@ describeOrSkip('Image Row-Lock Concurrency (Real PostgreSQL on localhost)', () =
       gateMock,
       limitMock,
       viewCounterMock,
+      mockStoredFiles(),
     );
     const listingsRepo = new ListingsRepository(prisma);
     listingsService = new ListingsService(
@@ -153,8 +158,9 @@ describeOrSkip('Image Row-Lock Concurrency (Real PostgreSQL on localhost)', () =
       emitterMock,
       gateMock,
       limitMock,
+      mockStoredFiles(),
     );
-    uploadImageManager = new UploadImageManagerService(prisma, storageMock, redisMock);
+    uploadImageManager = new UploadImageManagerService(prisma, mockStoredFiles(), redisMock);
 
     await prisma.user.create({
       data: {

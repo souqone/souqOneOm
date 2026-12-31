@@ -50,6 +50,7 @@ import {
   assertListingHasImagesForCreate,
   lockListingRow,
 } from '../common/validation/listing-images.guard';
+import { StoredFilesService } from '../stored-files/stored-files.service';
 
 
 @Injectable()
@@ -64,6 +65,7 @@ export class ListingsService {
     private readonly eventEmitter: EventEmitter2,
     private readonly sellerContactGate: SellerContactGate,
     private readonly activeListingsLimitService: ActiveListingsLimitService,
+    private readonly storedFiles: StoredFilesService,
     @Optional() private readonly userBlocks?: UserBlocksService,
     @Optional() private readonly contentFilter?: ContentFilterService,
     @Optional() private readonly search?: SearchService,
@@ -253,6 +255,7 @@ export class ListingsService {
       );
     }
     assertListingHasImagesForCreate('cars', cleanDto.images, cleanDto.dealType);
+    await this.storedFiles.assertCanAttach(sellerId, 'images', cleanDto.images ?? []);
 
     // ── Duplicate Detection (Business Rule Judgment Call) ──
     // A 5-minute block on exact same title/description could legitimately hit a seller posting two similar parts.
