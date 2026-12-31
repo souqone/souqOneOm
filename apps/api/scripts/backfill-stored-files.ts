@@ -11,7 +11,7 @@ import { backfillStoredFiles } from '../src/stored-files/backfill-stored-files';
  *   npm run files:backfill -- --apply
  */
 async function main(): Promise<void> {
-  // Without it no stored URL reads as ours, and the report would say there is nothing to do.
+  // Without it no Cloudinary URL reads as ours, and the report would say there is nothing to do.
   if (!process.env.CLOUDINARY_CLOUD_NAME) throw new Error('CLOUDINARY_CLOUD_NAME is not set');
 
   const prisma = new PrismaClient();

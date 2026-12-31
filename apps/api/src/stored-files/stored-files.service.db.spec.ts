@@ -277,15 +277,39 @@ describe('StoredFilesService over a real PostgreSQL', () => {
       await usedBy('owner', url('mine'));
       await usedBy('other', url('theirs'));
 
-      expect(await backfillStoredFiles(prisma, { apply: false })).toMatchObject({ referenced: 2, missing: 2 });
+      expect(await backfillStoredFiles(prisma, { apply: false })).toMatchObject({
+        referenced: 2,
+        missing: 2,
+        written: 0,
+      });
       expect(await stored()).toEqual([]);
 
-      expect(await backfillStoredFiles(prisma, { apply: true })).toMatchObject({ missing: 0 });
+      expect(await backfillStoredFiles(prisma, { apply: true })).toMatchObject({ written: 2 });
       expect(await stored()).toEqual([
         [key('mine'), 'owner'],
         [key('theirs'), 'other'],
       ]);
-      expect(await backfillStoredFiles(prisma, { apply: true })).toMatchObject({ matching: 2, missing: 0 });
+      expect(await backfillStoredFiles(prisma, { apply: true })).toMatchObject({
+        matching: 2,
+        missing: 0,
+        written: 0,
+      });
+    });
+
+    it('counts a file one account uses in two places once, under that account', async () => {
+      await HOLDERS['User.avatarUrl'](url('twice'));
+      await HOLDERS['OperatorListing.profileImageUrl'](url('twice', ''));
+
+      const report = await backfillStoredFiles(prisma, { apply: true });
+
+      expect(report).toMatchObject({ referenced: 1, written: 1, shared: [] });
+      expect(await stored()).toEqual([[key('twice'), 'owner']]);
+    });
+
+    it('leaves a URL outside our storage out', async () => {
+      await usedBy('owner', 'https://lh3.googleusercontent.com/a/photo.jpg');
+
+      expect(await backfillStoredFiles(prisma, { apply: true })).toMatchObject({ referenced: 0, written: 0 });
     });
 
     it('reports a file two accounts use and gives it to neither', async () => {

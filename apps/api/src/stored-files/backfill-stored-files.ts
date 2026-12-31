@@ -11,15 +11,20 @@ export interface BackfillReport {
   referenced: number;
   /** Recorded already, under an account that uses the file. */
   matching: number;
-  /** Used by one account and not recorded; written when `apply` is on. */
+  /** Used by one account and not recorded. */
   missing: number;
+  /** Rows added by this run; stays 0 without `apply`. */
+  written: number;
   /** Used by more than one account: someone has to say whose each one is. */
   shared: { storageKey: string; userIds: string[] }[];
   /** Recorded under an account that does not use the file. */
   conflicting: { storageKey: string; recordedOwnerId: string; userIds: string[] }[];
 }
 
-type Ownership = Pick<PrismaClient, 'storedFile'>;
+interface OwnedFile {
+  storageKey: string;
+  ownerId: string;
+}
 
 /** The accounts the reference scan finds for each file of our storage. */
 async function scanOwners(prisma: PrismaClient): Promise<Map<string, Set<string>>> {
@@ -35,23 +40,22 @@ async function scanOwners(prisma: PrismaClient): Promise<Map<string, Set<string>
   return owners;
 }
 
-async function recordedOwners(prisma: Ownership): Promise<Map<string, string>> {
+async function recordedOwners(prisma: PrismaClient): Promise<Map<string, string>> {
   const rows = await prisma.storedFile.findMany({ select: { storageKey: true, ownerId: true } });
   return new Map(rows.map((row) => [row.storageKey, row.ownerId]));
 }
 
-/**
- * Compares the stored_files table with what the reference scan says, and with `apply` writes the
- * rows that are missing. A file two accounts use is reported and never given to either.
- * It is ready to replace the scan when `missing`, `shared` and `conflicting` are all empty.
- */
-export async function backfillStoredFiles(
-  prisma: PrismaClient,
-  { apply }: { apply: boolean },
-): Promise<BackfillReport> {
-  const [scanned, recorded] = await Promise.all([scanOwners(prisma), recordedOwners(prisma)]);
-  const report: BackfillReport = { referenced: scanned.size, matching: 0, missing: 0, shared: [], conflicting: [] };
-  const rows: { storageKey: string; ownerId: string }[] = [];
+/** Sorts every referenced file by how the table and the scan agree about it. */
+function compare(scanned: Map<string, Set<string>>, recorded: Map<string, string>) {
+  const report: BackfillReport = {
+    referenced: scanned.size,
+    matching: 0,
+    missing: 0,
+    written: 0,
+    shared: [],
+    conflicting: [],
+  };
+  const unrecorded: OwnedFile[] = [];
 
   for (const [storageKey, owners] of scanned) {
     const userIds = [...owners].sort();
@@ -63,15 +67,36 @@ export async function backfillStoredFiles(
     } else if (recordedOwnerId !== undefined) {
       report.matching += 1;
     } else {
-      rows.push({ storageKey, ownerId: userIds[0] });
+      unrecorded.push({ storageKey, ownerId: userIds[0] });
     }
   }
+  report.missing = unrecorded.length;
+  return { report, unrecorded };
+}
 
-  if (apply) {
-    for (let start = 0; start < rows.length; start += WRITE_BATCH) {
-      await prisma.storedFile.createMany({ data: rows.slice(start, start + WRITE_BATCH), skipDuplicates: true });
-    }
+async function record(prisma: PrismaClient, files: OwnedFile[]): Promise<number> {
+  let written = 0;
+  for (let start = 0; start < files.length; start += WRITE_BATCH) {
+    // An upload can record the same file while this runs; its own row wins.
+    const batch = await prisma.storedFile.createMany({
+      data: files.slice(start, start + WRITE_BATCH),
+      skipDuplicates: true,
+    });
+    written += batch.count;
   }
-  report.missing = apply ? 0 : rows.length;
+  return written;
+}
+
+/**
+ * Compares the stored_files table with what the reference scan says, and with `apply` writes the
+ * rows that are missing. A file two accounts use is reported and never given to either.
+ * The table can replace the scan once a run shows no `missing`, `shared` or `conflicting`.
+ */
+export async function backfillStoredFiles(
+  prisma: PrismaClient,
+  { apply }: { apply: boolean },
+): Promise<BackfillReport> {
+  const { report, unrecorded } = compare(await scanOwners(prisma), await recordedOwners(prisma));
+  if (apply) report.written = await record(prisma, unrecorded);
   return report;
 }
