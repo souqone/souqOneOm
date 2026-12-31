@@ -3,7 +3,7 @@ import { FuelType, Transmission, ItemCondition, ListingType } from '@prisma/clie
 import { BODY_TYPES, CANCELLATION_POLICIES, DEAL_TYPE_BY_SECTION, DRIVE_TYPES, MAX_IMAGES_BY_SECTION, MIN_LISTING_YEAR_BY_SECTION, minListingYearMessage } from '../../common/options';
 import { IsListingYear } from '../../common/validation/listing-year';
 import { IsTrustedImageUrl } from '../../common/validators/trusted-image-url.validator';
-import { MAX_INT } from '../../common/validation/column-limits';
+import { MAX_INT, MaxFeatureLength } from '../../common/validation/column-limits';
 import { MAX_PRICE } from '../../common/validation/column-rules';
 import { IsOperationId } from '../../common/save-operation/operation-id.decorator';
 
@@ -87,6 +87,7 @@ export class CreateListingDto {
   @IsOptional()
   @IsArray({ message: 'المميزات يجب أن تكون قائمة' })
   @IsString({ each: true, message: 'كل ميزة يجب أن تكون نصاً' })
+  @MaxFeatureLength()
   features?: string[];
 
   @IsOptional()
