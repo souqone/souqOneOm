@@ -60,6 +60,7 @@ import { duplicateListingConflict, staleVersionConflict } from '../common/errors
 import { assertFormRules } from '../common/form-rules/form-rules';
 import { EQUIPMENT_RULES } from '../common/form-rules/equipment.rules';
 import { createOnce, type ClaimSave } from '../common/save-operation/create-once';
+import { replaceListingImages } from '../common/listing-images/replace-listing-images';
 
 const CREATE_INCLUDE = {
   user: { select: USER_SELECT },
@@ -457,6 +458,7 @@ export class EquipmentListingsService {
     // After the transition check, so a refused status keeps its own answer.
     assertOwnerCanEdit(item.status);
     assertOwnerCanSetDealType(item, dto.dealType);
+    await this.storedFiles.assertCanAttach(userId, 'images', dto.images ?? []);
 
     const effectivePrice =
       dto.price !== undefined
@@ -549,9 +551,10 @@ export class EquipmentListingsService {
     data.version = { increment: 1 };
 
     let updated;
+    let droppedImages: string[] = [];
     try {
       updated = await this.prisma.$transaction(async (tx) => {
-        if (dto.dealType !== undefined || dto.status !== undefined) {
+        if (dto.dealType !== undefined || dto.status !== undefined || dto.images) {
           await lockListingRow(tx, 'equipment', id);
           const locked = await tx.equipmentListing.findUnique({
             where: { id },
@@ -559,6 +562,9 @@ export class EquipmentListingsService {
           });
           if (!locked) {
             throw new NotFoundException('إعلان المعدة غير موجود');
+          }
+          if (dto.images) {
+            droppedImages = await replaceListingImages(tx, 'equipment', id, dto.images);
           }
           const effectiveLockedStatus = dto.status ?? locked.status;
           const effectiveLockedDealType = dto.dealType ?? locked.dealType;
@@ -619,6 +625,8 @@ export class EquipmentListingsService {
       }
       throw e;
     }
+
+    await Promise.all(droppedImages.map((url) => this.storedFiles.deleteIfUnreferenced(url)));
 
     this.emitListingEvent(LISTING_EVENTS.UPDATED, updated, undefined, userId);
     if (statusChanged) {

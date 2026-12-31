@@ -312,7 +312,7 @@ describe('D-452 commit 2: card data, change propagation, per-viewer', () => {
           findUnique: jest.fn().mockResolvedValue(existingService),
           update: jest.fn().mockResolvedValue({ ...existingService, version: 2 }),
         },
-        carServiceImage: { deleteMany: jest.fn(), createMany: jest.fn() },
+        carServiceImage: { findMany: jest.fn().mockResolvedValue([]), deleteMany: jest.fn(), createMany: jest.fn() },
         outboxEvent: { create: jest.fn().mockResolvedValue({}) },
         $executeRaw: jest.fn().mockResolvedValue(1),
       };

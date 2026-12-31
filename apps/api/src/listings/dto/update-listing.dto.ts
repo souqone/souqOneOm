@@ -4,8 +4,12 @@ import { BODY_TYPES, DEAL_TYPE_BY_SECTION, DRIVE_TYPES, MIN_LISTING_YEAR_BY_SECT
 import { IsListingYear } from '../../common/validation/listing-year';
 import { MAX_INT } from '../../common/validation/column-limits';
 import { IsOmittable, MAX_PRICE } from '../../common/validation/column-rules';
+import { CreateListingDto } from './create-listing.dto';
+import { PartialType, PickType } from '@nestjs/swagger';
 
-export class UpdateListingDto {
+export class UpdateListingDto extends PartialType(PickType(CreateListingDto, ['images'] as const), {
+  skipNullProperties: false,
+}) {
   @IsInt({ message: 'رقم النسخة يجب أن يكون رقماً صحيحاً' })
   version!: number;
 

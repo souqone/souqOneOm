@@ -374,6 +374,7 @@ describe('TASK 3a FIX 5: Every transition to ACTIVE requires >= 1 image (except 
           }),
         },
         carServiceImage: {
+          findMany: jest.fn().mockResolvedValue([]),
           deleteMany: jest.fn(async () => {
             callOrder.push('txDeleteImages');
             return { count: 1 };

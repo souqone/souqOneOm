@@ -48,6 +48,7 @@ import { duplicateListingConflict, staleVersionConflict } from '../common/errors
 import { assertFormRules } from '../common/form-rules/form-rules';
 import { PART_RULES } from '../common/form-rules/part.rules';
 import { createOnce, type ClaimSave } from '../common/save-operation/create-once';
+import { replaceListingImages } from '../common/listing-images/replace-listing-images';
 
 const CREATE_INCLUDE = {
   seller: { select: { id: true, username: true, displayName: true, avatarUrl: true, phone: true } },
@@ -343,6 +344,7 @@ export class PartsService {
     if (!part || part.deletedAt) throw new NotFoundException('قطعة الغيار غير موجودة');
     if (part.sellerId !== userId) throw new ForbiddenException('غير مصرح لك بتعديل هذا الإعلان');
     assertOwnerCanEdit(part.status);
+    await this.storedFiles.assertCanAttach(userId, 'images', dto.images ?? []);
 
     const cleanDto = stripDeprecatedContactFields(dto);
 
@@ -399,9 +401,10 @@ export class PartsService {
     };
 
     let updated;
+    let droppedImages: string[] = [];
     try {
       updated = await this.prisma.$transaction(async (tx) => {
-        if (dto.dealType !== undefined) {
+        if (dto.dealType !== undefined || dto.images) {
           await lockListingRow(tx, 'parts', id);
           const locked = await tx.sparePart.findUnique({
             where: { id },
@@ -409,6 +412,9 @@ export class PartsService {
           });
           if (!locked) {
             throw new NotFoundException('قطعة الغيار غير موجودة');
+          }
+          if (dto.images) {
+            droppedImages = await replaceListingImages(tx, 'parts', id, dto.images);
           }
           const effectiveLockedDealType = dto.dealType ?? locked.dealType;
           if (locked.status === 'ACTIVE' && !areImagesOptional('parts', effectiveLockedDealType)) {
@@ -446,6 +452,8 @@ export class PartsService {
       }
       throw e;
     }
+
+    await Promise.all(droppedImages.map((url) => this.storedFiles.deleteIfUnreferenced(url)));
 
     this.emitListingEvent(LISTING_EVENTS.UPDATED, updated, undefined, userId);
 

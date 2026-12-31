@@ -16,6 +16,7 @@ describe('D-B14: ServicesService.update Image Handling', () => {
   const originalCloudName = process.env.CLOUDINARY_CLOUD_NAME;
 
   const mockCarServiceImage = {
+    findMany: jest.fn().mockResolvedValue([]),
     deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
     createMany: jest.fn().mockResolvedValue({ count: 2 }),
   };

@@ -54,6 +54,7 @@ import { duplicateListingConflict, staleVersionConflict } from '../common/errors
 import { assertFormRules } from '../common/form-rules/form-rules';
 import { CAR_RULES } from '../common/form-rules/car.rules';
 import { createOnce, type ClaimSave } from '../common/save-operation/create-once';
+import { replaceListingImages } from '../common/listing-images/replace-listing-images';
 
 
 @Injectable()
@@ -581,6 +582,7 @@ export class ListingsService {
     }
 
     assertOwnerCanEdit(listing.status);
+    await this.storedFiles.assertCanAttach(userId, 'images', dto.images ?? []);
 
     const nextGovId = cleanDto.governorateId !== undefined ? cleanDto.governorateId : listing.governorateId;
     const nextWilayaId = cleanDto.wilayaId !== undefined ? cleanDto.wilayaId : listing.wilayaId;
@@ -715,8 +717,9 @@ export class ListingsService {
     if (dto.carTrimId !== undefined)  data.carTrim  = dto.carTrimId  ? { connect: { id: dto.carTrimId  } } : { disconnect: true };
 
     let updated;
+    let droppedImages: string[] = [];
     try {
-      if (dto.dealType !== undefined) {
+      if (dto.dealType !== undefined || dto.images) {
         updated = await this.prisma.$transaction(
           async (tx) => {
             await lockListingRow(tx, 'cars', id);
@@ -726,6 +729,9 @@ export class ListingsService {
             });
             if (!locked) {
               throw new NotFoundException('الإعلان غير موجود');
+            }
+            if (dto.images) {
+              droppedImages = await replaceListingImages(tx, 'cars', id, dto.images);
             }
             const effectiveLockedDealType = dto.dealType ?? locked.dealType;
             if (locked.status === 'ACTIVE' && !areImagesOptional('cars', effectiveLockedDealType)) {
@@ -745,6 +751,8 @@ export class ListingsService {
       }
       throw e;
     }
+
+    await Promise.all(droppedImages.map((url) => this.storedFiles.deleteIfUnreferenced(url)));
 
     // Invalidate cache
     await this.redis.delPattern('listings:*');
