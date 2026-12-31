@@ -1173,6 +1173,17 @@
           ]
         },
         "code": "REQUIRED"
+      },
+      {
+        "field": "hourlyRate",
+        "check": {
+          "kind": "anyPositive",
+          "fields": [
+            "dailyRate",
+            "hourlyRate"
+          ]
+        },
+        "code": "REQUIRED"
       }
     ]
   },
