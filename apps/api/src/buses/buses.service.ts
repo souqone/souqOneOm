@@ -49,6 +49,21 @@ const DETAIL_CACHE_TTL = 600; // 10 min
 /** Asks for the buses whose maker is not in the catalog. */
 const OTHER_MAKERS = 'other';
 
+/** What a bus ad does not hold: a sale has no rent, a rental no sale price, and only a contract has terms. */
+function termsNotHeld(dealType: ListingType, hasContract: boolean) {
+  const ofTheOtherDeal =
+    dealType === 'RENTAL' ? { price: null } : { dailyPrice: null, monthlyPrice: null, withDriver: false };
+  if (hasContract) return ofTheOtherDeal;
+  return {
+    ...ofTheOtherDeal,
+    contractType: null,
+    contractClient: null,
+    contractMonthly: null,
+    contractDuration: null,
+    contractExpiry: null,
+  };
+}
+
 const namedAs = (names: string[]): Prisma.BusListingWhereInput => ({ make: { in: names, mode: 'insensitive' } });
 const madeBy = (maker: BusMaker): Prisma.BusListingWhereInput => ({
   OR: [{ manufacturerId: maker.id }, namedAs(namesOfBusMaker(maker))],
@@ -208,6 +223,8 @@ export class BusesService {
     }
     await this.storedFiles.assertCanAttach(userId, 'images', cleanDto.images);
     await this.geoService.validateLocationPair(cleanDto.governorateId, cleanDto.wilayaId);
+    // Left out before the duplicate check, which compares what is stored.
+    if (cleanDto.dealType === 'RENTAL') cleanDto.price = undefined;
 
     const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
     const duplicate = await this.prisma.busListing.findFirst({
@@ -274,6 +291,7 @@ export class BusesService {
               isPrimary: i === 0,
             })),
           },
+          ...termsNotHeld(cleanDto.dealType, cleanDto.hasContract ?? false),
         },
         include: CREATE_INCLUDE,
       });
@@ -641,6 +659,7 @@ export class BusesService {
       monthlyPrice: toDecimal(monthlyPrice),
       contractMonthly: toDecimal(contractMonthly),
       contractExpiry: contractExpiry && new Date(contractExpiry),
+      ...termsNotHeld(effectiveDealType, effectiveHasContract),
     };
 
     let updated;
@@ -701,12 +720,12 @@ export class BusesService {
     }
 
     // Price audit trail
-    if (dto.price !== undefined && String(dto.price) !== String(bus.price)) {
+    if (data.price !== undefined && String(data.price) !== String(bus.price)) {
       await this.prisma.busListingPriceHistory.create({
         data: {
           busListingId: id,
           oldPrice: bus.price,
-          newPrice: toDecimal(dto.price),
+          newPrice: data.price as Prisma.Decimal | null,
           changedBy: userId,
         },
       });
