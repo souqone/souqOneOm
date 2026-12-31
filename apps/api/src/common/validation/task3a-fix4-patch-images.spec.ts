@@ -15,17 +15,20 @@ function makeUrls(count: number): string[] {
   return Array.from({ length: count }, (_, i) => `/uploads/s-${i}.jpg`);
 }
 
-describe('TASK 3a FIX 4: Services PATCH images & Parts PATCH forbid images', () => {
+describe('TASK 3a FIX 4: Services and Parts PATCH images', () => {
   const pipe = createAppValidationPipe();
 
-  describe('H2: UpdatePartDto rejects images while allowing other fields', () => {
-    it('rejects images in UpdatePartDto (400 forbidNonWhitelisted)', async () => {
-      await expect(
-        pipe.transform(
-          { title: 'قطعة محدثة', images: ['https://example.com/p.jpg'] },
-          { type: 'body', metatype: UpdatePartDto },
-        ),
-      ).rejects.toThrow(BadRequestException);
+  describe('H2: UpdatePartDto takes the photo list of our own uploads', () => {
+    const asPartUpdate = (body: object) => pipe.transform(body, { type: 'body', metatype: UpdatePartDto });
+
+    it('accepts a list of our uploads', async () => {
+      const images = makeUrls(2);
+
+      await expect(asPartUpdate({ images })).resolves.toMatchObject({ images });
+    });
+
+    it('rejects a photo from another site', async () => {
+      await expect(asPartUpdate({ images: ['https://example.com/p.jpg'] })).rejects.toThrow(BadRequestException);
     });
 
     it('accepts valid UpdatePartDto without images', async () => {
@@ -41,6 +44,7 @@ describe('TASK 3a FIX 4: Services PATCH images & Parts PATCH forbid images', () 
     const setupService = (status: 'ACTIVE' | 'DRAFT' | 'ARCHIVED') => {
       const txMock = {
         carServiceImage: {
+          findMany: jest.fn().mockResolvedValue([]),
           deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
           createMany: jest.fn().mockResolvedValue({ count: 2 }),
         },

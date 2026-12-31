@@ -33,6 +33,7 @@ import { duplicateListingConflict } from '../common/errors/listing-conflicts';
 import { assertFormRules } from '../common/form-rules/form-rules';
 import { SERVICE_RULES } from '../common/form-rules/service.rules';
 import { createOnce, type ClaimSave } from '../common/save-operation/create-once';
+import { replaceListingImages } from '../common/listing-images/replace-listing-images';
 
 @Injectable()
 export class ServicesService extends BaseListingService {
@@ -244,6 +245,7 @@ export class ServicesService extends BaseListingService {
       }
     }
 
+    let droppedImages: string[] = [];
     const updateHooks: BaseListingUpdateHooks | undefined =
       nextImages !== undefined
         ? {
@@ -253,22 +255,13 @@ export class ServicesService extends BaseListingService {
               }
             },
             writeRelatedInTx: async (tx) => {
-              await tx.carServiceImage.deleteMany({ where: { carServiceId: id } });
-              if (nextImages.length > 0) {
-                await tx.carServiceImage.createMany({
-                  data: nextImages.map((url, index) => ({
-                    carServiceId: id,
-                    url,
-                    order: index,
-                    isPrimary: index === 0,
-                  })),
-                });
-              }
+              droppedImages = await replaceListingImages(tx, 'services', id, nextImages);
             },
           }
         : undefined;
 
     const item = await super.update(id, userId, dto, updateHooks);
+    await Promise.all(droppedImages.map((url) => this.storedFiles.deleteIfUnreferenced(url)));
 
     if (filterCheck?.flagged) {
       await this.contentFilter?.reportFlaggedContent({

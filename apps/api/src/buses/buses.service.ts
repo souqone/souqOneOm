@@ -105,6 +105,7 @@ import { duplicateListingConflict, staleVersionConflict } from '../common/errors
 import { assertFormRules } from '../common/form-rules/form-rules';
 import { BUS_RULES } from '../common/form-rules/bus.rules';
 import { createOnce, type ClaimSave } from '../common/save-operation/create-once';
+import { replaceListingImages } from '../common/listing-images/replace-listing-images';
 
 const CREATE_INCLUDE = {
   user: { select: USER_SELECT },
@@ -570,6 +571,7 @@ export class BusesService {
     // After the transition check, so a refused status keeps its own answer.
     assertOwnerCanEdit(bus.status);
     assertOwnerCanSetDealType(bus, dto.dealType);
+    await this.storedFiles.assertCanAttach(userId, 'images', dto.images ?? []);
 
     // Log status transition
     const statusChanged = dto.status && dto.status !== bus.status;
@@ -630,7 +632,8 @@ export class BusesService {
     });
 
     await this.assertCatalogIds(cleanDto);
-    const { version: _version, price, dailyPrice, monthlyPrice, contractMonthly, contractExpiry, ...fields } = cleanDto;
+    const { version: _version, images, price, dailyPrice, monthlyPrice, contractMonthly, contractExpiry, ...fields } =
+      cleanDto;
     const data: Prisma.BusListingUncheckedUpdateInput = {
       ...fields,
       price: toDecimal(price),
@@ -641,10 +644,16 @@ export class BusesService {
     };
 
     let updated;
+    let droppedImages: string[] = [];
     try {
       updated = await this.prisma.$transaction(async (tx) => {
-        if (dto.status === 'ACTIVE') {
+        if (images || dto.status === 'ACTIVE') {
           await lockListingRow(tx, 'buses', id);
+        }
+        if (images) {
+          droppedImages = await replaceListingImages(tx, 'buses', id, images);
+        }
+        if (dto.status === 'ACTIVE') {
           const imageCount = await tx.busListingImage.count({ where: { busListingId: id } });
           assertListingHasImagesForActive('buses', imageCount, effectiveDealType);
           await this.activeListingsLimitService.assertWithinLimit(userId, tx, 'buses');
@@ -677,6 +686,8 @@ export class BusesService {
       }
       throw e;
     }
+
+    await Promise.all(droppedImages.map((url) => this.storedFiles.deleteIfUnreferenced(url)));
 
     if (statusChanged) {
       await this.prisma.busListingStatusLog.create({

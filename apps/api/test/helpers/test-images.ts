@@ -19,3 +19,12 @@ export function freshImageUrl(name = 'image'): string {
   uploads += 1;
   return testImageUrl(`${name}-${Date.now()}-${uploads}`);
 }
+
+/**
+ * As `freshImageUrl`, in the folder real uploads go to: the server deletes files there only, so a
+ * test that expects a file to be deleted needs one of these.
+ */
+export function freshUploadUrl(name = 'image'): string {
+  uploads += 1;
+  return `https://res.cloudinary.com/${TEST_CLOUDINARY_CLOUD_NAME}/image/upload/v1/carone/listings/${name}-${Date.now()}-${uploads}.jpg`;
+}

@@ -10,8 +10,12 @@ import { DEAL_TYPE_BY_SECTION, DEAL_TYPE_INVALID_MESSAGE, MIN_LISTING_YEAR_BY_SE
 import { IsListingYear } from '../../common/validation/listing-year';
 import { MAX_INT } from '../../common/validation/column-limits';
 import { IsOmittable, MAX_PRICE } from '../../common/validation/column-rules';
+import { CreateBusListingDto } from './create-bus-listing.dto';
+import { PartialType, PickType } from '@nestjs/swagger';
 
-export class UpdateBusListingDto {
+export class UpdateBusListingDto extends PartialType(PickType(CreateBusListingDto, ['images'] as const), {
+  skipNullProperties: false,
+}) {
   /** Optimistic-concurrency token: the `version` the client last read. Mismatch -> 409. */
   @IsInt({ message: 'رقم النسخة يجب أن يكون رقماً صحيحاً' })
   @Min(1)

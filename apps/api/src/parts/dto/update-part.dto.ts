@@ -4,7 +4,7 @@ import { IsOptional, IsInt, Min } from 'class-validator';
 import { Type } from 'class-transformer';
 import { IsOmittable } from '../../common/validation/column-rules';
 
-export class UpdatePartDto extends PartialType(OmitType(CreatePartDto, ['images', 'operationId'] as const), {
+export class UpdatePartDto extends PartialType(OmitType(CreatePartDto, ['operationId'] as const), {
   skipNullProperties: false,
 }) {
   /** Optimistic-concurrency token: the `version` the client last read. Mismatch -> 409. Optional for backward compatibility with existing mobile clients. */
