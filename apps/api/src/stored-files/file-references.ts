@@ -1,131 +1,120 @@
 import type { Prisma } from '@prisma/client';
 
-/** One stored URL and the account it belongs to. */
-interface FileReference {
-  url: string | null;
-  ownerId: string;
-}
-
 interface FileReferenceSource {
   /** `Model.field` of the Prisma column; a test holds this list to the schema. */
   field: string;
-  find: (db: Prisma.TransactionClient, searchTexts: string[]) => Promise<FileReference[]>;
+  /**
+   * The URLs of one account that hold `text`. The search goes through that account's own rows, by
+   * an indexed owner column, so it does not grow with everyone else's data.
+   */
+  findUrls: (db: Prisma.TransactionClient, ownerId: string, text: string) => Promise<(string | null)[]>;
 }
 
-const anyOf = <F extends string>(field: F, searchTexts: string[]) =>
-  searchTexts.map((text) => ({ [field]: { contains: text } }) as Record<F, { contains: string }>);
-
 /**
- * Every column that can hold the URL of an uploaded file. A file is deleted only when none of
- * them still points at it, so a new column that stores an upload belongs here.
+ * Every column that can hold the URL of an uploaded file. A file is deleted only when none of its
+ * owner's rows in them still points at it, so a new column that stores an upload belongs here.
  */
 export const FILE_REFERENCE_SOURCES: readonly FileReferenceSource[] = [
   {
     field: 'ListingImage.url',
-    find: async (db, texts) =>
+    findUrls: async (db, ownerId, text) =>
       (
         await db.listingImage.findMany({
-          where: { OR: anyOf('url', texts) },
-          select: { url: true, listing: { select: { sellerId: true } } },
+          where: { url: { contains: text }, listing: { sellerId: ownerId } },
+          select: { url: true },
         })
-      ).map((row) => ({ url: row.url, ownerId: row.listing.sellerId })),
+      ).map((row) => row.url),
   },
   {
     field: 'BusListingImage.url',
-    find: async (db, texts) =>
+    findUrls: async (db, ownerId, text) =>
       (
         await db.busListingImage.findMany({
-          where: { OR: anyOf('url', texts) },
-          select: { url: true, busListing: { select: { userId: true } } },
+          where: { url: { contains: text }, busListing: { userId: ownerId } },
+          select: { url: true },
         })
-      ).map((row) => ({ url: row.url, ownerId: row.busListing.userId })),
+      ).map((row) => row.url),
   },
   {
     field: 'EquipmentListingImage.url',
-    find: async (db, texts) =>
+    findUrls: async (db, ownerId, text) =>
       (
         await db.equipmentListingImage.findMany({
-          where: { OR: anyOf('url', texts) },
-          select: { url: true, equipmentListing: { select: { userId: true } } },
+          where: { url: { contains: text }, equipmentListing: { userId: ownerId } },
+          select: { url: true },
         })
-      ).map((row) => ({ url: row.url, ownerId: row.equipmentListing.userId })),
+      ).map((row) => row.url),
   },
   {
     field: 'SparePartImage.url',
-    find: async (db, texts) =>
+    findUrls: async (db, ownerId, text) =>
       (
         await db.sparePartImage.findMany({
-          where: { OR: anyOf('url', texts) },
-          select: { url: true, sparePart: { select: { sellerId: true } } },
+          where: { url: { contains: text }, sparePart: { sellerId: ownerId } },
+          select: { url: true },
         })
-      ).map((row) => ({ url: row.url, ownerId: row.sparePart.sellerId })),
+      ).map((row) => row.url),
   },
   {
     field: 'CarServiceImage.url',
-    find: async (db, texts) =>
+    findUrls: async (db, ownerId, text) =>
       (
         await db.carServiceImage.findMany({
-          where: { OR: anyOf('url', texts) },
-          select: { url: true, carService: { select: { userId: true } } },
+          where: { url: { contains: text }, carService: { userId: ownerId } },
+          select: { url: true },
         })
-      ).map((row) => ({ url: row.url, ownerId: row.carService.userId })),
+      ).map((row) => row.url),
   },
   {
     field: 'OperatorListing.profileImageUrl',
-    find: async (db, texts) =>
+    findUrls: async (db, ownerId, text) =>
       (
         await db.operatorListing.findMany({
-          where: { OR: anyOf('profileImageUrl', texts) },
-          select: { profileImageUrl: true, userId: true },
+          where: { profileImageUrl: { contains: text }, userId: ownerId },
+          select: { profileImageUrl: true },
         })
-      ).map((row) => ({ url: row.profileImageUrl, ownerId: row.userId })),
+      ).map((row) => row.profileImageUrl),
   },
   {
     field: 'User.avatarUrl',
-    find: async (db, texts) =>
+    findUrls: async (db, ownerId, text) =>
       (
         await db.user.findMany({
-          where: { OR: anyOf('avatarUrl', texts) },
-          select: { avatarUrl: true, id: true },
+          where: { avatarUrl: { contains: text }, id: ownerId },
+          select: { avatarUrl: true },
         })
-      ).map((row) => ({ url: row.avatarUrl, ownerId: row.id })),
+      ).map((row) => row.avatarUrl),
   },
   {
     field: 'Message.mediaUrl',
-    find: async (db, texts) =>
+    findUrls: async (db, ownerId, text) =>
       (
         await db.message.findMany({
-          where: { OR: anyOf('mediaUrl', texts) },
-          select: { mediaUrl: true, senderId: true },
+          where: { mediaUrl: { contains: text }, senderId: ownerId },
+          select: { mediaUrl: true },
         })
-      ).map((row) => ({ url: row.mediaUrl, ownerId: row.senderId })),
+      ).map((row) => row.mediaUrl),
   },
   ...(['licenseImageUrl', 'licenseBackImageUrl', 'idImageUrl', 'idBackImageUrl'] as const).map(
     (column): FileReferenceSource => ({
       field: `DriverVerification.${column}`,
-      find: async (db, texts) =>
+      findUrls: async (db, ownerId, text) =>
         (
           await db.driverVerification.findMany({
-            where: { OR: anyOf(column, texts) },
-            select: {
-              licenseImageUrl: true,
-              licenseBackImageUrl: true,
-              idImageUrl: true,
-              idBackImageUrl: true,
-              driverProfile: { select: { userId: true } },
-            },
+            where: { [column]: { contains: text }, driverProfile: { userId: ownerId } },
+            select: { licenseImageUrl: true, licenseBackImageUrl: true, idImageUrl: true, idBackImageUrl: true },
           })
-        ).map((row) => ({ url: row[column], ownerId: row.driverProfile.userId })),
+        ).map((row) => row[column]),
     }),
   ),
   {
     field: 'JobApplication.resumeUrl',
-    find: async (db, texts) =>
+    findUrls: async (db, ownerId, text) =>
       (
         await db.jobApplication.findMany({
-          where: { OR: anyOf('resumeUrl', texts) },
-          select: { resumeUrl: true, applicantId: true },
+          where: { resumeUrl: { contains: text }, applicantId: ownerId },
+          select: { resumeUrl: true },
         })
-      ).map((row) => ({ url: row.resumeUrl, ownerId: row.applicantId })),
+      ).map((row) => row.resumeUrl),
   },
 ];

@@ -64,6 +64,8 @@ import {
 } from '../src/common/pipes/validation-field-errors';
 import request from 'supertest';
 import { TEST_CLOUDINARY_CLOUD_NAME, freshImageUrl } from './helpers/test-images';
+import { countFirstAttachAsUpload } from './helpers/stored-files';
+import { StoredFilesService } from '../src/stored-files/stored-files.service';
 
 /** Mock RedisService so tests don't need a running Redis instance */
 class MockRedisService {
@@ -351,6 +353,8 @@ export async function createTestApp(options?: {
     }
     return origTransaction(arg, options);
   }) as any;
+
+  countFirstAttachAsUpload(app.get(StoredFilesService));
 
   // Clean database before each test suite for full isolation
   await cleanDatabase(prisma);

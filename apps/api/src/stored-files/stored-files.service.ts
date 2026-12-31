@@ -9,9 +9,9 @@ import { parseStoredFile, type StoredFile } from './stored-file';
 const FILE_URL_NOT_ALLOWED_CODE = 'FILE_URL_NOT_ALLOWED';
 
 /**
- * Who may point at an uploaded file, and when it may be deleted. A file belongs to whoever
- * already uses it: another account cannot attach it, and it is deleted only when no row of
- * anyone still points at it.
+ * Who may point at an uploaded file, and when it may be deleted. A file belongs to the account that
+ * uploaded it, as `stored_files` records: only that account can attach it, so only its rows can
+ * still point at it, and the file is deleted when none of them does.
  */
 @Injectable()
 export class StoredFilesService {
@@ -41,7 +41,7 @@ export class StoredFilesService {
     return upload;
   }
 
-  /** Throws 400 unless every URL is one of our own uploads that this user may use. */
+  /** Throws 400 unless every URL is one of this user's own uploads. */
   async assertCanAttach(
     userId: string,
     field: string,
@@ -54,35 +54,34 @@ export class StoredFilesService {
 
     const ours = files.filter((file) => file !== null);
     if (ours.length !== files.length) this.rejectUrl(field);
-    await this.assertNoOtherOwner(userId, field, ours);
+    await this.assertOwns(userId, field, ours);
   }
 
-  /** For a field that also takes links to other sites: refuses only another account's upload. */
-  async assertNotAnothersFile(userId: string, field: string, url: string): Promise<void> {
+  /** For a field that also takes links to other sites: a file of our own storage must be the user's. */
+  async assertExternalOrOwnFile(userId: string, field: string, url: string): Promise<void> {
     const file = parseStoredFile(url);
-    if (file) await this.assertNoOtherOwner(userId, field, [file]);
+    if (file) await this.assertOwns(userId, field, [file]);
   }
 
-  private async assertNoOtherOwner(userId: string, field: string, files: StoredFile[]): Promise<void> {
-    const owners = await this.findOwners(files);
-    const takenByAnother = files.some((file) => {
-      const fileOwners = owners.get(file.storageKey);
-      return fileOwners !== undefined && fileOwners.size > 0 && !fileOwners.has(userId);
+  private async assertOwns(userId: string, field: string, files: StoredFile[]): Promise<void> {
+    const keys = [...new Set(files.map((file) => file.storageKey))];
+    const owned = await this.prisma.storedFile.count({
+      where: { storageKey: { in: keys }, ownerId: userId },
     });
-    if (takenByAnother) this.rejectUrl(field);
+    if (owned !== keys.length) this.rejectUrl(field);
   }
 
   /**
-   * Deletes the file behind a URL that was just removed, unless a row still points at it.
-   * Call it after the removal is committed. It never throws: a file that cannot be checked
-   * or deleted stays in storage.
+   * Deletes the file behind a URL that was just removed, unless its owner still uses it. Call it
+   * after the removal is committed. It never throws: a file that has no recorded owner, or cannot
+   * be checked or deleted, stays in storage.
    */
   async deleteIfUnreferenced(url: string): Promise<void> {
     const file = parseStoredFile(url);
     if (!file) return;
     try {
-      const owners = await this.findOwners([file]);
-      if (owners.has(file.storageKey)) return;
+      const record = await this.prisma.storedFile.findUnique({ where: { storageKey: file.storageKey } });
+      if (!record || (await this.isStillUsed(record.ownerId, file))) return;
       await this.storage.deleteFile(file.storageKey);
       await this.prisma.storedFile.deleteMany({ where: { storageKey: file.storageKey } });
     } catch (err) {
@@ -92,31 +91,18 @@ export class StoredFilesService {
   }
 
   /**
-   * The accounts whose rows point at each file; a file nobody uses has no entry. A URL we
-   * cannot read keeps the file in use but gives its account no claim to it, since anyone can
-   * write one in a free-form field.
+   * The search text is a part of the file's name, so a longer name that starts the same way also
+   * holds it: each match is read back to the file it names. A match we cannot read keeps the file.
    */
-  private async findOwners(files: StoredFile[]): Promise<Map<string, Set<string>>> {
-    const wanted = new Set(files.map((file) => file.storageKey));
-    const searchTexts = [...new Set(files.map((file) => file.searchText))];
-    const references = await Promise.all(
-      FILE_REFERENCE_SOURCES.map((source) => source.find(this.prisma, searchTexts)),
+  private async isStillUsed(ownerId: string, file: StoredFile): Promise<boolean> {
+    const matches = await Promise.all(
+      FILE_REFERENCE_SOURCES.map((source) => source.findUrls(this.prisma, ownerId, file.searchText)),
     );
-
-    const owners = new Map<string, Set<string>>();
-    for (const { url, ownerId } of references.flat()) {
-      if (url === null) continue;
+    return matches.flat().some((url) => {
+      if (url === null) return false;
       const stored = parseStoredFile(url);
-      const keys = stored
-        ? [stored.storageKey]
-        : files.filter((file) => url.includes(file.searchText)).map((file) => file.storageKey);
-      for (const key of keys.filter((candidate) => wanted.has(candidate))) {
-        const fileOwners = owners.get(key) ?? new Set<string>();
-        if (stored) fileOwners.add(ownerId);
-        owners.set(key, fileOwners);
-      }
-    }
-    return owners;
+      return !stored || stored.storageKey === file.storageKey;
+    });
   }
 
   private rejectUrl(field: string): never {
