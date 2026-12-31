@@ -11,14 +11,14 @@ export const TEXT_LIMITS = {
   partNumber: 50,
   address: 200,
   website: 200,
-  /** One entry of a features list. */
-  feature: 50,
+  /** One written entry of a list: a feature, a model, a licence, a speciality. */
+  listEntry: 50,
 } as const;
 
 /** A text no longer than `max`, refused in words that name it. */
 export const MaxTextLength = (max: number, name: string) =>
   MaxLength(max, { message: `${name} يجب ألا يتجاوز ${max} حرفاً` });
 
-/** Each entry of a features list, no longer than one may be. */
-export const MaxFeatureLength = () =>
-  MaxLength(TEXT_LIMITS.feature, { each: true, message: `كل ميزة يجب ألا تتجاوز ${TEXT_LIMITS.feature} حرفاً` });
+/** Each entry of the list called `name`, no longer than one may be. */
+export const MaxEntryLength = (name: string) =>
+  MaxLength(TEXT_LIMITS.listEntry, { each: true, message: `كل عنصر في ${name} يجب ألا يتجاوز ${TEXT_LIMITS.listEntry} حرفاً` });

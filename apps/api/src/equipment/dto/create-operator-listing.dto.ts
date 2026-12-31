@@ -4,7 +4,7 @@ import {
 } from 'class-validator';
 import { EquipmentType, OperatorType } from '@prisma/client';
 import { IsTrustedImageUrl } from '../../common/validators/trusted-image-url.validator';
-import { MAX_INT } from '../../common/validation/column-limits';
+import { MAX_INT, MaxEntryLength } from '../../common/validation/column-limits';
 import { MAX_PRICE } from '../../common/validation/column-rules';
 import { IsOperationId } from '../../common/save-operation/operation-id.decorator';
 
@@ -26,6 +26,7 @@ export class CreateOperatorListingDto {
   operatorType!: OperatorType;
 
   @IsOptional() @IsArray() @IsString({ each: true })
+  @MaxEntryLength('التخصصات')
   specializations?: string[];
 
   @IsInt() @Min(0)
@@ -40,6 +41,7 @@ export class CreateOperatorListingDto {
   @IsArray() 
   @ArrayMinSize(1) 
   @IsString({ each: true })
+  @MaxEntryLength('الرخص والشهادات')
   certifications!: string[];
 
   // One of the two rates is required, and each one sent is checked.

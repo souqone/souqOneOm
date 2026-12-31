@@ -5,6 +5,8 @@ import { CreateBusListingDto } from '../../buses/dto/create-bus-listing.dto';
 import { UpdateBusListingDto } from '../../buses/dto/update-bus-listing.dto';
 import { CreateEquipmentListingDto } from '../../equipment/dto/create-equipment-listing.dto';
 import { UpdateEquipmentListingDto } from '../../equipment/dto/update-equipment-listing.dto';
+import { CreateOperatorListingDto } from '../../equipment/dto/create-operator-listing.dto';
+import { UpdateOperatorListingDto } from '../../equipment/dto/update-operator-listing.dto';
 import { CreateListingDto } from '../../listings/dto/create-listing.dto';
 import { UpdateListingDto } from '../../listings/dto/update-listing.dto';
 import { CreatePartDto } from '../../parts/dto/create-part.dto';
@@ -34,13 +36,21 @@ const TEXTS: readonly [string, Dto, string, number][] = [
   ['UpdateServiceDto', UpdateServiceDto, 'website', TEXT_LIMITS.website],
 ];
 
-const FEATURE_LISTS: readonly Dto[] = [
-  CreateBusListingDto,
-  UpdateBusListingDto,
-  CreateEquipmentListingDto,
-  UpdateEquipmentListingDto,
-  CreateListingDto,
-  UpdateListingDto,
+const LISTS: readonly [string, Dto, string][] = [
+  ...[
+    CreateBusListingDto,
+    UpdateBusListingDto,
+    CreateEquipmentListingDto,
+    UpdateEquipmentListingDto,
+    CreateListingDto,
+    UpdateListingDto,
+  ].map((dto): [string, Dto, string] => [dto.name, dto, 'features']),
+  ...[CreatePartDto, UpdatePartDto].flatMap((dto) =>
+    ['compatibleMakes', 'compatibleModels'].map((field): [string, Dto, string] => [dto.name, dto, field]),
+  ),
+  ...[CreateOperatorListingDto, UpdateOperatorListingDto].flatMap((dto) =>
+    ['certifications', 'specializations'].map((field): [string, Dto, string] => [dto.name, dto, field]),
+  ),
 ];
 
 /** What is refused about one field of a request that carries only it. */
@@ -55,10 +65,10 @@ describe('texts whose column has no limit', () => {
     expect(await refusals(dto, field, 'ا'.repeat(max + 1))).toHaveProperty('maxLength');
   });
 
-  it.each(FEATURE_LISTS.map((dto) => [dto.name, dto] as const))('%s limits each feature', async (_name, dto) => {
-    const longest = 'ا'.repeat(TEXT_LIMITS.feature);
+  it.each(LISTS)('%s limits each entry of %s', async (_name, dto, field) => {
+    const longest = 'ا'.repeat(TEXT_LIMITS.listEntry);
 
-    expect(await refusals(dto, 'features', [longest, longest])).not.toHaveProperty('maxLength');
-    expect(await refusals(dto, 'features', ['ABS', `${longest}ا`])).toHaveProperty('maxLength');
+    expect(await refusals(dto, field, [longest, longest])).not.toHaveProperty('maxLength');
+    expect(await refusals(dto, field, ['ABS', `${longest}ا`])).toHaveProperty('maxLength');
   });
 });

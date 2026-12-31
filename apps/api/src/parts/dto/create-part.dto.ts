@@ -13,7 +13,7 @@ import {
 } from '../../common/options';
 import { IsListingYear } from '../../common/validation/listing-year';
 import { IsTrustedImageUrl } from '../../common/validators/trusted-image-url.validator';
-import { MAX_INT, MaxTextLength, TEXT_LIMITS } from '../../common/validation/column-limits';
+import { MAX_INT, MaxTextLength, TEXT_LIMITS, MaxEntryLength } from '../../common/validation/column-limits';
 import { MAX_PRICE } from '../../common/validation/column-rules';
 import { IsOperationId } from '../../common/save-operation/operation-id.decorator';
 
@@ -48,11 +48,13 @@ export class CreatePartDto {
   @IsOptional()
   @IsArray()
   @IsString({ each: true })
+  @MaxEntryLength('الماركات')
   compatibleMakes?: string[];
 
   @IsOptional()
   @IsArray()
   @IsString({ each: true })
+  @MaxEntryLength('الموديلات')
   compatibleModels?: string[];
 
   @IsOptional()

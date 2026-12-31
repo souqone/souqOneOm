@@ -3,6 +3,7 @@ import { CreatePartDto } from './create-part.dto';
 import { IsOptional, IsInt, Min } from 'class-validator';
 import { Type } from 'class-transformer';
 import { IsOmittable } from '../../common/validation/column-rules';
+import { MaxEntryLength } from '../../common/validation/column-limits';
 
 export class UpdatePartDto extends PartialType(OmitType(CreatePartDto, ['operationId'] as const), {
   skipNullProperties: false,
@@ -15,8 +16,8 @@ export class UpdatePartDto extends PartialType(OmitType(CreatePartDto, ['operati
   version?: number;
 
   // A new ad may send these as null and gets the default; an edit has no default to fall back on.
-  @IsOmittable() compatibleMakes?: string[];
-  @IsOmittable() compatibleModels?: string[];
+  @IsOmittable() @MaxEntryLength('الماركات') compatibleMakes?: string[];
+  @IsOmittable() @MaxEntryLength('الموديلات') compatibleModels?: string[];
   @IsOmittable() compatibleVehicleTypes?: string[];
   @IsOmittable() currency?: string;
   @IsOmittable() isPriceNegotiable?: boolean;

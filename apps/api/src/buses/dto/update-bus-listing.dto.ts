@@ -8,7 +8,7 @@ import {
 } from '@prisma/client';
 import { DEAL_TYPE_BY_SECTION, DEAL_TYPE_INVALID_MESSAGE, MIN_LISTING_YEAR_BY_SECTION, minListingYearMessage } from '../../common/options';
 import { IsListingYear } from '../../common/validation/listing-year';
-import { MAX_INT, MaxFeatureLength, MaxTextLength, TEXT_LIMITS } from '../../common/validation/column-limits';
+import { MAX_INT, MaxTextLength, TEXT_LIMITS, MaxEntryLength } from '../../common/validation/column-limits';
 import { IsOmittable, MAX_PRICE } from '../../common/validation/column-rules';
 import { CreateBusListingDto } from './create-bus-listing.dto';
 import { PartialType, PickType } from '@nestjs/swagger';
@@ -100,7 +100,7 @@ export class UpdateBusListingDto extends PartialType(PickType(CreateBusListingDt
   @IsOmittable()
   @IsArray()
   @IsString({ each: true })
-  @MaxFeatureLength()
+  @MaxEntryLength('المميزات')
   features?: string[];
 
   @IsOptional()

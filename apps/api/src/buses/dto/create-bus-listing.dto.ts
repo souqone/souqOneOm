@@ -9,7 +9,7 @@ import {
 import { DEAL_TYPE_BY_SECTION, DEAL_TYPE_INVALID_MESSAGE, MAX_IMAGES_BY_SECTION, MIN_LISTING_YEAR_BY_SECTION, minListingYearMessage } from '../../common/options';
 import { IsListingYear } from '../../common/validation/listing-year';
 import { IsTrustedImageUrl } from '../../common/validators/trusted-image-url.validator';
-import { MAX_INT, MaxFeatureLength, MaxTextLength, TEXT_LIMITS } from '../../common/validation/column-limits';
+import { MAX_INT, MaxTextLength, TEXT_LIMITS, MaxEntryLength } from '../../common/validation/column-limits';
 import { MAX_PRICE } from '../../common/validation/column-rules';
 import { IsOperationId } from '../../common/save-operation/operation-id.decorator';
 
@@ -87,7 +87,7 @@ export class CreateBusListingDto {
   @IsOptional()
   @IsArray()
   @IsString({ each: true })
-  @MaxFeatureLength()
+  @MaxEntryLength('المميزات')
   features?: string[];
 
   @IsOptional()

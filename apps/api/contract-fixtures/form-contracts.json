@@ -1085,6 +1085,7 @@
     "fields": {
       "certifications": {
         "type": "text",
+        "maxLength": 50,
         "minItems": 1,
         "list": true,
         "required": true
@@ -1168,6 +1169,7 @@
       },
       "specializations": {
         "type": "text",
+        "maxLength": 50,
         "list": true
       },
       "title": {
@@ -1215,10 +1217,12 @@
     "fields": {
       "compatibleMakes": {
         "type": "text",
+        "maxLength": 50,
         "list": true
       },
       "compatibleModels": {
         "type": "text",
+        "maxLength": 50,
         "list": true
       },
       "compatibleVehicleTypes": {
