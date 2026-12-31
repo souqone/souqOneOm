@@ -13,6 +13,7 @@ import { CreatePartDto } from '../../parts/dto/create-part.dto';
 import { UpdatePartDto } from '../../parts/dto/update-part.dto';
 import { CreateServiceDto } from '../../services/dto/create-service.dto';
 import { UpdateServiceDto } from '../../services/dto/update-service.dto';
+import { resolveFieldErrorCode } from '../pipes/validation-field-errors';
 import { TEXT_LIMITS } from './column-limits';
 
 type Dto = new () => object;
@@ -59,7 +60,17 @@ const refusals = async (dto: Dto, field: string, value: unknown) => {
   return errors.find((error) => error.property === field)?.constraints ?? {};
 };
 
+const CLOUD = 'souqone-test-cloud';
+
 describe('texts whose column has no limit', () => {
+  const env = { ...process.env };
+  beforeAll(() => {
+    process.env = { ...env, CLOUDINARY_CLOUD_NAME: CLOUD };
+  });
+  afterAll(() => {
+    process.env = env;
+  });
+
   it.each(TEXTS)('%s takes %s up to its limit and no further', async (_name, dto, field, max) => {
     expect(await refusals(dto, field, 'ا'.repeat(max))).not.toHaveProperty('maxLength');
     expect(await refusals(dto, field, 'ا'.repeat(max + 1))).toHaveProperty('maxLength');
@@ -67,8 +78,27 @@ describe('texts whose column has no limit', () => {
 
   it.each(LISTS)('%s limits each entry of %s', async (_name, dto, field) => {
     const longest = 'ا'.repeat(TEXT_LIMITS.listEntry);
+    const tooLong = async (value: string[]) => {
+      const [error] = await validate(plainToInstance(dto, { [field]: value }), { skipMissingProperties: true });
+      return error ? resolveFieldErrorCode(error) : null;
+    };
 
-    expect(await refusals(dto, field, [longest, longest])).not.toHaveProperty('maxLength');
-    expect(await refusals(dto, field, ['ABS', `${longest}ا`])).toHaveProperty('maxLength');
+    expect(await tooLong([longest, longest])).toBeNull();
+    expect(await tooLong(['ABS', `${longest}ا`])).toBe('TOO_LONG');
   });
+
+  it.each([CreateOperatorListingDto, UpdateOperatorListingDto].map((dto) => [dto.name, dto] as const))(
+    '%s takes uploaded licence pictures beside typed licences',
+    async (_name, dto) => {
+      const pictures = [
+        `https://res.cloudinary.com/${CLOUD}/image/upload/v1767200000/souqone/operators/licences/x7k2m9q4w1e8r5t3y6u0.jpg`,
+        `/uploads/1767200000000-${'a'.repeat(TEXT_LIMITS.listEntry)}.jpg`,
+      ];
+      const typed = 'ا'.repeat(TEXT_LIMITS.listEntry);
+
+      expect(pictures.every((address) => address.length > TEXT_LIMITS.listEntry)).toBe(true);
+      expect(await refusals(dto, 'certifications', [typed, ...pictures])).toEqual({});
+      expect(await refusals(dto, 'certifications', [...pictures, `${typed}ا`])).toHaveProperty('maxTypedEntryLength');
+    },
+  );
 });

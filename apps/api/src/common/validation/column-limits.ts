@@ -1,4 +1,5 @@
-import { MaxLength } from 'class-validator';
+import { maxLength, MaxLength, registerDecorator } from 'class-validator';
+import { isTrustedImageUrl } from '../utils/image-url.validator';
 
 /** Largest value of a PostgreSQL `integer` column. */
 export const MAX_INT = 2_147_483_647;
@@ -19,6 +20,24 @@ export const TEXT_LIMITS = {
 export const MaxTextLength = (max: number, name: string) =>
   MaxLength(max, { message: `${name} يجب ألا يتجاوز ${max} حرفاً` });
 
+const entryTooLong = (name: string) => `كل عنصر في ${name} يجب ألا يتجاوز ${TEXT_LIMITS.listEntry} حرفاً`;
+
 /** Each entry of the list called `name`, no longer than one may be. */
 export const MaxEntryLength = (name: string) =>
-  MaxLength(TEXT_LIMITS.listEntry, { each: true, message: `كل عنصر في ${name} يجب ألا يتجاوز ${TEXT_LIMITS.listEntry} حرفاً` });
+  MaxLength(TEXT_LIMITS.listEntry, { each: true, message: entryTooLong(name) });
+
+/**
+ * The same limit for a list that holds the addresses of uploaded pictures beside the words a person
+ * typed: only the words are limited. The addresses are not words, and are long.
+ */
+export const MaxTypedEntryLength = (name: string) => (target: object, propertyName: string) =>
+  registerDecorator({
+    name: 'maxTypedEntryLength',
+    target: target.constructor,
+    propertyName,
+    constraints: [TEXT_LIMITS.listEntry],
+    options: { each: true, message: entryTooLong(name) },
+    validator: {
+      validate: (entry: unknown) => isTrustedImageUrl(entry) || maxLength(entry, TEXT_LIMITS.listEntry),
+    },
+  });

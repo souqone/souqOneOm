@@ -374,7 +374,7 @@ const FORMAT_CONSTRAINT_KEYS = new Set([
 ]);
 const CHOICE_CONSTRAINT_KEYS = new Set(['isEnum', 'isIn']);
 const TOO_SHORT_CONSTRAINT_KEYS = new Set(['minLength', 'arrayMinSize']);
-const TOO_LONG_CONSTRAINT_KEYS = new Set(['maxLength', 'arrayMaxSize', 'maxBytes']);
+const TOO_LONG_CONSTRAINT_KEYS = new Set(['maxLength', 'maxTypedEntryLength', 'arrayMaxSize', 'maxBytes']);
 const RANGE_CONSTRAINT_KEYS = new Set([
   'min',
   'max',

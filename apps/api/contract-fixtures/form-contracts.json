@@ -1085,7 +1085,7 @@
     "fields": {
       "certifications": {
         "type": "text",
-        "maxLength": 50,
+        "typedMaxLength": 50,
         "minItems": 1,
         "list": true,
         "required": true
