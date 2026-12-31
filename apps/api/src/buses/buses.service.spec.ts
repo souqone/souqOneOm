@@ -299,6 +299,26 @@ describe('BusesService', () => {
       },
     );
 
+    it.each<{ change: Partial<UpdateBusListingDto>; held: Record<string, unknown> }>([
+      {
+        change: { dealType: 'RENTAL', hasContract: false, dailyPrice: 40 },
+        held: { price: null, contractType: null, contractMonthly: null, contractExpiry: null },
+      },
+      {
+        change: { dealType: 'SALE', price: 9000, dailyPrice: 40, withDriver: true },
+        held: { dailyPrice: null, monthlyPrice: null, withDriver: false, contractClient: null },
+      },
+    ])('should keep nothing the $change.dealType bus does not have', async ({ change, held }) => {
+      mockPrisma.busListing.findUnique.mockResolvedValue(mockBus);
+      mockPrisma.busListing.update.mockResolvedValue(mockBus);
+
+      await service.update('bus-1', 'user-1', partialDto<UpdateBusListingDto>({ version: 1, ...change }));
+
+      expect(mockPrisma.busListing.update).toHaveBeenLastCalledWith(
+        expect.objectContaining({ data: expect.objectContaining(held) }),
+      );
+    });
+
     it('should allow update without status change', async () => {
       mockPrisma.busListing.findUnique.mockResolvedValue(mockBus);
       mockPrisma.busListing.update.mockResolvedValue({ ...mockBus, title: 'عنوان جديد' });

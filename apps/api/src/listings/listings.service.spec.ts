@@ -54,6 +54,8 @@ const mockPrisma = {
   carModel: { findUnique: jest.fn().mockResolvedValue({ id: 'model-1', brandId: 'brand-1', name: 'Camry' }) },
   carTrim: { findUnique: jest.fn().mockResolvedValue({ id: 'trim-1', modelId: 'model-1', name: 'SE' }) },
   cleanupPolymorphicOrphans: jest.fn().mockResolvedValue(undefined),
+  listingImage: { count: jest.fn() },
+  $executeRaw: jest.fn().mockResolvedValue(1),
   $transaction: jest.fn().mockImplementation(async (args) => {
     if (typeof args === 'function') {
       return await args(mockPrisma); // Return same mock structure for `tx` callback
@@ -585,6 +587,40 @@ describe('ListingsService', () => {
 
       const updateData = mockRepo.update.mock.calls[mockRepo.update.mock.calls.length - 1][1];
       expect(updateData).not.toHaveProperty('whatsappEnabled');
+    });
+  });
+
+  describe('update — a change of deal type', () => {
+    it('keeps nothing of a rental on a sale, whether it was stored or sent', async () => {
+      mockRepo.findById.mockResolvedValueOnce({
+        ...mockListing,
+        dealType: 'RENTAL',
+        dailyPrice: 40,
+        deliveryAvailable: true,
+        insuranceIncluded: true,
+        cancellationPolicy: 'FLEXIBLE',
+      });
+      mockRepo.update.mockResolvedValueOnce(mockListing);
+      // A change of deal type reads the row again under its lock.
+      mockPrisma.listing.findUnique.mockResolvedValueOnce({ status: 'ACTIVE', dealType: 'RENTAL' });
+      mockPrisma.listingImage.count.mockResolvedValueOnce(1);
+
+      await service.update(
+        'listing-1',
+        partialDto<UpdateListingDto>({ version: 1, dealType: 'SALE', price: 5000, dailyPrice: 40, withDriver: true }),
+        'seller-1',
+      );
+
+      const updateData = mockRepo.update.mock.calls[mockRepo.update.mock.calls.length - 1][1];
+      expect(updateData).toMatchObject({
+        dailyPrice: null,
+        monthlyPrice: null,
+        withDriver: false,
+        depositAmount: null,
+        cancellationPolicy: null,
+        deliveryAvailable: false,
+        insuranceIncluded: false,
+      });
     });
   });
 
