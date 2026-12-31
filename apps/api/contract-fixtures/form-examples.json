@@ -463,6 +463,20 @@
       ]
     },
     {
+      "name": "equipment wanted with a highest budget below the lowest",
+      "base": "equipmentWanted",
+      "change": {
+        "budgetMin": 900,
+        "budgetMax": 500
+      },
+      "errors": [
+        {
+          "field": "budgetMax",
+          "code": "OUT_OF_RANGE"
+        }
+      ]
+    },
+    {
       "name": "equipment wanted without a quantity",
       "base": "equipmentWanted",
       "without": [

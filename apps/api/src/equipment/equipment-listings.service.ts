@@ -121,6 +121,8 @@ export class EquipmentListingsService {
       model: cleanDto.model,
       year: cleanDto.year,
       condition: cleanDto.condition,
+      budgetMin: cleanDto.budgetMin,
+      budgetMax: cleanDto.budgetMax,
     });
     assertListingHasImagesForCreate('equipment', cleanDto.images, cleanDto.dealType);
     if (cleanDto.dealType === 'WANTED') {
@@ -483,6 +485,9 @@ export class EquipmentListingsService {
     const effectiveYear = dto.year !== undefined ? dto.year : item.year;
     const effectiveCondition = dto.condition !== undefined ? dto.condition : item.condition;
 
+    const effectiveBudgetMin = dto.budgetMin !== undefined ? dto.budgetMin : item.budgetMin;
+    const effectiveBudgetMax = dto.budgetMax !== undefined ? dto.budgetMax : item.budgetMax;
+
     assertFormRules(EQUIPMENT_RULES, {
       dealType: effectiveDealType,
       price: effectivePrice,
@@ -492,6 +497,8 @@ export class EquipmentListingsService {
       model: effectiveModel,
       year: effectiveYear,
       condition: effectiveCondition,
+      budgetMin: effectiveBudgetMin,
+      budgetMax: effectiveBudgetMax,
     });
 
     const data: Prisma.EquipmentListingUncheckedUpdateInput = {};
