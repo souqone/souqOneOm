@@ -10,6 +10,7 @@ export function mockStoredFiles(): StoredFilesService {
     assertCanAttach: jest.fn().mockResolvedValue(undefined),
     assertExternalOrOwnFile: jest.fn().mockResolvedValue(undefined),
     deleteIfUnreferenced: jest.fn().mockResolvedValue(undefined),
+    deleteAllUnreferenced: jest.fn().mockResolvedValue(undefined),
   });
 }
 

@@ -625,7 +625,7 @@ export class EquipmentListingsService {
       throw e;
     }
 
-    await Promise.all(droppedImages.map((url) => this.storedFiles.deleteIfUnreferenced(url)));
+    await this.storedFiles.deleteAllUnreferenced(droppedImages);
 
     this.emitListingEvent(LISTING_EVENTS.UPDATED, updated, undefined, userId);
     if (statusChanged) {

@@ -261,7 +261,7 @@ export class ServicesService extends BaseListingService {
         : undefined;
 
     const item = await super.update(id, userId, dto, updateHooks);
-    await Promise.all(droppedImages.map((url) => this.storedFiles.deleteIfUnreferenced(url)));
+    await this.storedFiles.deleteAllUnreferenced(droppedImages);
 
     if (filterCheck?.flagged) {
       await this.contentFilter?.reportFlaggedContent({

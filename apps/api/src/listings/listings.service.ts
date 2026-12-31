@@ -761,7 +761,7 @@ export class ListingsService {
       throw e;
     }
 
-    await Promise.all(droppedImages.map((url) => this.storedFiles.deleteIfUnreferenced(url)));
+    await this.storedFiles.deleteAllUnreferenced(droppedImages);
 
     // Invalidate cache
     await this.redis.delPattern('listings:*');
