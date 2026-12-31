@@ -299,7 +299,7 @@ describe('BusesService', () => {
       },
     );
 
-    it.each([
+    it.each<{ change: Partial<UpdateBusListingDto>; held: Record<string, unknown> }>([
       {
         change: { dealType: 'RENTAL', hasContract: false, dailyPrice: 40 },
         held: { price: null, contractType: null, contractMonthly: null, contractExpiry: null },
