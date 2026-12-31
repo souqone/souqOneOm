@@ -101,17 +101,17 @@ describe('UploadsService', () => {
     it('should reject files with unsupported mime type', async () => {
       const file = { mimetype: 'application/pdf', size: 1000, buffer: Buffer.alloc(0), originalname: 'test.pdf' } as Express.Multer.File;
 
-      await expect(service.uploadFile(file)).rejects.toThrow(BadRequestException);
+      await expect(service.uploadFile(file, 'user-1')).rejects.toThrow(BadRequestException);
     });
 
     it('should reject files exceeding size limit', async () => {
       const file = { mimetype: 'image/jpeg', size: 11 * 1024 * 1024, buffer: Buffer.alloc(0), originalname: 'big.jpg' } as Express.Multer.File;
 
-      await expect(service.uploadFile(file)).rejects.toThrow(BadRequestException);
+      await expect(service.uploadFile(file, 'user-1')).rejects.toThrow(BadRequestException);
     });
 
     it('should reject when no file provided', async () => {
-      await expect(service.uploadFile(invalidInput<Express.Multer.File>(null, 'null file rejection test'))).rejects.toThrow(BadRequestException);
+      await expect(service.uploadFile(invalidInput<Express.Multer.File>(null, 'null file rejection test'), 'user-1')).rejects.toThrow(BadRequestException);
     });
   });
 

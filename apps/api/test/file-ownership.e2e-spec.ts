@@ -273,4 +273,56 @@ describe('whose an uploaded file is (e2e)', () => {
 
     expect(refusal(submitted)).toEqual(REFUSED);
   });
+
+  describe('the record of who uploaded it', () => {
+    const PHOTO = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
+
+    beforeAll(() => {
+      jest
+        .spyOn(app.get(CloudinaryService), 'upload')
+        .mockImplementation(async () => {
+          const publicId = unique('recorded');
+          return { secure_url: upload(publicId), public_id: `carone/listings/${publicId}` } as never;
+        });
+    });
+
+    const ownerOf = async (url: string) => {
+      const publicId = url.slice(url.lastIndexOf('/') + 1, url.lastIndexOf('.'));
+      const rows = await getPrisma().storedFile.findMany({ where: { storageKey: { contains: publicId } } });
+      return rows.map((row) => row.ownerId);
+    };
+
+    const sendPhoto = (token: string, path: string, field: string) =>
+      request(app.getHttpServer())
+        .post(`/api/${path}`)
+        .set('Authorization', `Bearer ${token}`)
+        .attach(field, PHOTO, { filename: 'photo.jpg', contentType: 'image/jpeg' });
+
+    it.each([
+      ['uploads', 'file'],
+      ['uploads/chat', 'file'],
+      ['uploads/multiple', 'files'],
+    ])('is written for a file sent to %s', async (path, field) => {
+      const { status, body } = await sendPhoto(attacker, path, field);
+
+      expect(status).toBe(201);
+      const [uploaded] = [body].flat();
+      expect(await ownerOf(uploaded.url)).toEqual([attackerId]);
+    });
+
+    it('is written for a photo uploaded straight onto an ad, and goes with the file', async () => {
+      const ad = await publish(attacker, 'listings', await getValidListingPayload({
+        ...LOCATION,
+        images: [upload(unique('kept'))],
+      }));
+      const added = await sendPhoto(attacker, `uploads/listings/${ad.id}/images`, 'file');
+      expect(added.status).toBe(201);
+      expect(await ownerOf(added.body.url)).toEqual([attackerId]);
+
+      await send(attacker, 'delete', `uploads/listings/${ad.id}/images/${added.body.id}`);
+
+      expect(destroy).toHaveBeenCalledTimes(1);
+      expect(await ownerOf(added.body.url)).toEqual([]);
+    });
+  });
 });

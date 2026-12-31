@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { UploadFileStorageService } from './upload-file-storage.service';
 import { UploadImageManagerService } from './upload-image-manager.service';
+import { StoredFilesService } from '../stored-files/stored-files.service';
 import type { VisibilityViewer } from '../common/public-visibility';
 
 @Injectable()
@@ -8,14 +9,15 @@ export class UploadsService {
   constructor(
     private readonly storage: UploadFileStorageService,
     private readonly images: UploadImageManagerService,
+    private readonly storedFiles: StoredFilesService,
   ) {}
 
-  async uploadFile(file: Express.Multer.File): Promise<{ url: string; key: string }> {
-    return this.storage.uploadFile(file);
+  async uploadFile(file: Express.Multer.File, userId: string): Promise<{ url: string; key: string }> {
+    return this.storedFiles.recordUpload(userId, await this.storage.uploadFile(file));
   }
 
-  async uploadChatMedia(file: Express.Multer.File): Promise<{ url: string; key: string }> {
-    return this.storage.uploadChatMedia(file);
+  async uploadChatMedia(file: Express.Multer.File, userId: string): Promise<{ url: string; key: string }> {
+    return this.storedFiles.recordUpload(userId, await this.storage.uploadChatMedia(file));
   }
 
   // ─── Listing Images ───
