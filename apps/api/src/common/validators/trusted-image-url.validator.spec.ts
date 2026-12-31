@@ -115,7 +115,7 @@ describe('trusted image URLs (one rule for every image the API stores)', () => {
         };
 
         expect(await refused(['رخصة قيادة ثقيلة', OWN, '/uploads/123-a.jpg'])).toBeUndefined();
-        for (const address of [FOREIGN, OTHER_CLOUD, '//example.com/a.jpg', ' HTTPS://example.com/a.jpg']) {
+        for (const address of [FOREIGN, OTHER_CLOUD, '//example.com/a.jpg', ' HTTPS://example.com/a.jpg', 'file:///a.jpg']) {
           expect(await refused(['رخصة قيادة ثقيلة', address])).toBe(UNTRUSTED_IMAGE_URL_MESSAGE);
         }
       },

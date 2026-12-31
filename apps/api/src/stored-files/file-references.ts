@@ -76,6 +76,14 @@ export const FILE_REFERENCE_SOURCES: readonly FileReferenceSource[] = [
       ).map((row) => row.profileImageUrl),
   },
   {
+    field: 'OperatorListing.certifications',
+    // A list column has no partial match, and an account has one card: its entries are filtered here.
+    findUrls: async (db, ownerId, text) =>
+      (await db.operatorListing.findMany({ where: { userId: ownerId }, select: { certifications: true } }))
+        .flatMap((row) => row.certifications)
+        .filter((entry) => entry.includes(text)),
+  },
+  {
     field: 'User.avatarUrl',
     findUrls: async (db, ownerId, text) =>
       (

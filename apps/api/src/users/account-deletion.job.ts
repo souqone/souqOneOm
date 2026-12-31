@@ -60,6 +60,7 @@ export const ENTITY_ANONYMIZATION_PAYLOADS = {
     latitude: null,
     longitude: null,
     profileImageUrl: null,
+    certifications: [],
   },
   sparePart: {
     title: '[تم حذف الإعلان]',
@@ -262,13 +263,13 @@ export class AccountDeletionJob {
             // 3) Collect Cloudinary image URLs before transaction
             const collectedUrls: (string | null | undefined)[] = [candidate.avatarUrl];
 
-            // Operator profile image
+            // Operator profile image and licence pictures
             const operatorListings = await this.prisma.operatorListing.findMany({
               where: { userId: candidate.id },
-              select: { profileImageUrl: true },
+              select: { profileImageUrl: true, certifications: true },
             });
             for (const op of operatorListings) {
-              collectedUrls.push(op.profileImageUrl);
+              collectedUrls.push(op.profileImageUrl, ...op.certifications);
             }
 
             // Listing images

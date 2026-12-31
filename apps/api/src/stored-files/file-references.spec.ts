@@ -15,6 +15,9 @@ describe('FILE_REFERENCE_SOURCES', () => {
         .map((field) => `${model.name}.${field.name}`),
     );
 
+    // Not named after a URL: an operator's licences hold typed words and the addresses of pictures.
+    columns.push('OperatorListing.certifications');
+
     expect(FILE_REFERENCE_SOURCES.map((source) => source.field).sort()).toEqual(columns.sort());
   });
 });

@@ -1,5 +1,5 @@
 import { registerDecorator, ValidationOptions } from 'class-validator';
-import { isTrustedImageUrl, UNTRUSTED_IMAGE_URL_MESSAGE } from '../utils/image-url.validator';
+import { isTrustedImageUrl, looksLikeAddress, UNTRUSTED_IMAGE_URL_MESSAGE } from '../utils/image-url.validator';
 
 /**
  * Accepts only our own uploaded image URLs (isTrustedImageUrl), so a client
@@ -22,9 +22,6 @@ export function IsTrustedImageUrl(validationOptions?: ValidationOptions) {
     });
   };
 }
-
-/** An entry a reader would take for a web address: the app shows such a licence as a picture. */
-const looksLikeAddress = (value: string) => /^\s*(https?:|\/)/i.test(value);
 
 /**
  * For a list that holds typed words beside the addresses of uploaded pictures: each entry that is an

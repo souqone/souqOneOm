@@ -200,6 +200,17 @@ describe('whose an uploaded file is (e2e)', () => {
     expect([asOperator, onEdit, asAvatar].map(refusal)).toEqual([REFUSED, REFUSED, REFUSED]);
   });
 
+  it('refuses another account’s photo as an operator licence, on a new card and on an edit', async () => {
+    const url = upload(unique('victim-licence'));
+    await publish(victim, 'operators', { ...OPERATOR, certifications: ['ISO 9001', url] });
+
+    const asOperator = await send(attacker, 'post', 'operators', { ...OPERATOR, certifications: [url] });
+    const theirs = await publish(attacker, 'operators', OPERATOR);
+    const onEdit = await send(attacker, 'patch', `operators/${theirs.id}`, { certifications: ['ISO 9001', url] });
+
+    expect([asOperator, onEdit].map(refusal)).toEqual([REFUSED, REFUSED]);
+  });
+
   describe('chat media', () => {
     /** The attacker writes to the victim about an ad, so both are in one conversation. */
     async function conversation() {

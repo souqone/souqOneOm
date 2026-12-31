@@ -623,7 +623,10 @@ describe('AccountDeletionJob (PR 2B Unit Tests)', () => {
         .mockResolvedValueOnce([]);
 
       mockPrisma.operatorListing.findMany.mockResolvedValue([
-        { profileImageUrl: 'https://res.cloudinary.com/carone/image/upload/v12345/ops/operator.png' },
+        {
+          profileImageUrl: 'https://res.cloudinary.com/carone/image/upload/v12345/ops/operator.png',
+          certifications: ['رخصة قيادة ثقيلة', 'https://res.cloudinary.com/carone/image/upload/v12345/ops/licence.jpg'],
+        },
       ]);
       mockPrisma.listingImage.findMany.mockResolvedValue([
         { url: 'https://res.cloudinary.com/carone/image/upload/v12345/listings/car1.jpg' },
@@ -652,6 +655,7 @@ describe('AccountDeletionJob (PR 2B Unit Tests)', () => {
         [
           candidate.avatarUrl,
           cloudinaryImage('ops/operator.png'),
+          cloudinaryImage('ops/licence.jpg'),
           cloudinaryImage('listings/car1.jpg'),
           cloudinaryImage('bus/bus1.webp'),
           cloudinaryImage('parts/part1.jpg'),
