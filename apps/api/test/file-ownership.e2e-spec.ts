@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { INestApplication } from '@nestjs/common';
 import { CloudinaryService } from '../src/cloudinary/cloudinary.service';
+import { parseStoredFile } from '../src/stored-files/stored-file';
 import { StoredFilesService } from '../src/stored-files/stored-files.service';
 import { closeTestApp, createTestApp, getPrisma, getValidListingPayload, registerUser } from './setup';
 import { BUS, EQUIPMENT, LOCATION, OPERATOR, PART, SERVICE, seedAdLocation } from './helpers/ad-payloads';
@@ -209,6 +210,29 @@ describe('whose an uploaded file is (e2e)', () => {
     const onEdit = await send(attacker, 'patch', `operators/${theirs.id}`, { certifications: ['ISO 9001', url] });
 
     expect([asOperator, onEdit].map(refusal)).toEqual([REFUSED, REFUSED]);
+  });
+
+  it('deletes the files an operator edit replaced, and keeps the ones the card still shows', async () => {
+    const [face, newFace, licence, keptLicence] = ['face', 'new-face', 'licence', 'kept-licence'].map((name) =>
+      upload(unique(name)),
+    );
+    const card = await publish(attacker, 'operators', {
+      ...OPERATOR,
+      profileImageUrl: face,
+      certifications: [licence, keptLicence],
+    });
+
+    const edit = await send(attacker, 'patch', `operators/${card.id}`, {
+      profileImageUrl: newFace,
+      certifications: ['ISO 9001', keptLicence],
+    });
+
+    expect(edit.status).toBe(200);
+    const recorded = await getPrisma().storedFile.findMany({ where: { ownerId: attackerId } });
+    expect(recorded.map((file) => file.storageKey).sort()).toEqual(
+      [newFace, keptLicence].map((url) => parseStoredFile(url)?.storageKey).sort(),
+    );
+    expect(destroy).toHaveBeenCalledTimes(2);
   });
 
   describe('chat media', () => {

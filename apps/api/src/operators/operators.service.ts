@@ -64,6 +64,10 @@ const OPERATOR_INCLUDE = {
   wilayaRef: true,
 } as const;
 
+/** The uploaded files an operator card shows: the portrait and the pictured licences. */
+const picturesOn = (card: { profileImageUrl: string | null; certifications: string[] }): string[] =>
+  [card.profileImageUrl, ...addressesAmong(card.certifications)].filter((url) => url !== null);
+
 @Injectable()
 export class OperatorsService {
   constructor(
@@ -385,6 +389,8 @@ export class OperatorsService {
     };
 
     const updated = await this.writeEdit(id, dto.version, data);
+    const kept = new Set(picturesOn(updated));
+    await this.storedFiles.deleteAllUnreferenced(picturesOn(item).filter((url) => !kept.has(url)));
 
     if (filterCheck?.flagged) {
       await this.contentFilter?.reportFlaggedContent({
