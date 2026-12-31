@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { INestApplication } from '@nestjs/common';
 import { CloudinaryService } from '../src/cloudinary/cloudinary.service';
+import { StoredFilesService } from '../src/stored-files/stored-files.service';
 import { closeTestApp, createTestApp, getPrisma, getValidListingPayload, registerUser } from './setup';
 import { BUS, EQUIPMENT, LOCATION, OPERATOR, PART, SERVICE, seedAdLocation } from './helpers/ad-payloads';
 import { TEST_CLOUDINARY_CLOUD_NAME } from './helpers/test-images';
@@ -274,15 +275,19 @@ describe('whose an uploaded file is (e2e)', () => {
     expect(refusal(submitted)).toEqual(REFUSED);
   });
 
+  // Every URL a client can attach comes from one of these routes. Here the check is the real one, so
+  // a route that stopped recording its uploader would have its own file refused.
   describe('the record of who uploaded it', () => {
     const PHOTO = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
 
     beforeAll(() => {
+      jest.mocked(app.get(StoredFilesService).assertCanAttach).mockRestore();
       jest
         .spyOn(app.get(CloudinaryService), 'upload')
-        .mockImplementation(async () => {
+        .mockImplementation(async (_file, folder) => {
           const publicId = unique('recorded');
-          return { secure_url: upload(publicId), public_id: `carone/listings/${publicId}` } as never;
+          const secureUrl = upload(publicId, 1, folder.replace('carone/', ''));
+          return { secure_url: secureUrl, public_id: `${folder}/${publicId}` } as never;
         });
     });
 
@@ -298,6 +303,12 @@ describe('whose an uploaded file is (e2e)', () => {
         .set('Authorization', `Bearer ${token}`)
         .attach(field, PHOTO, { filename: 'photo.jpg', contentType: 'image/jpeg' });
 
+    const uploadedUrl = async (path = 'uploads'): Promise<string> => {
+      const { status, body } = await sendPhoto(attacker, path, 'file');
+      expect(status).toBe(201);
+      return body.url;
+    };
+
     it.each([
       ['uploads', 'file'],
       ['uploads/chat', 'file'],
@@ -310,19 +321,53 @@ describe('whose an uploaded file is (e2e)', () => {
       expect(await ownerOf(uploaded.url)).toEqual([attackerId]);
     });
 
-    it('is written for a photo uploaded straight onto an ad, and goes with the file', async () => {
-      const ad = await publish(attacker, 'listings', await getValidListingPayload({
-        ...LOCATION,
-        images: [upload(unique('kept'))],
-      }));
-      const added = await sendPhoto(attacker, `uploads/listings/${ad.id}/images`, 'file');
-      expect(added.status).toBe(201);
-      expect(await ownerOf(added.body.url)).toEqual([attackerId]);
+    it.each(SECTIONS)(
+      'is written for a photo uploaded straight onto one of the $name, and goes with the file',
+      async ({ name, payload, removeImagePaths }) => {
+        const ad = await publish(attacker, name, await payload([await uploadedUrl()]));
+        const added = await sendPhoto(attacker, `uploads/${name}/${ad.id}/images`, 'file');
+        expect([added.status, added.body.message]).toEqual([201, undefined]);
+        expect(await ownerOf(added.body.url)).toEqual([attackerId]);
 
-      await send(attacker, 'delete', `uploads/listings/${ad.id}/images/${added.body.id}`);
+        await send(attacker, 'delete', removeImagePaths(ad.id, added.body.id)[0]);
 
-      expect(destroy).toHaveBeenCalledTimes(1);
-      expect(await ownerOf(added.body.url)).toEqual([]);
+        expect(destroy).toHaveBeenCalledTimes(1);
+        expect(await ownerOf(added.body.url)).toEqual([]);
+      },
+    );
+
+    it('lets the uploader use the file as an avatar, an operator picture, a document and a resume', async () => {
+      await publish(attacker, 'jobs/driver-profile', { licenseTypes: ['HEAVY'], ...LOCATION });
+      const poster = (await registerUser()).accessToken;
+      await publish(poster, 'jobs/employer-profile', { companyName: 'Employer', companySize: 'MEDIUM', ...LOCATION });
+      const job = await publish(poster, 'jobs', { ...JOB, title: `Driver wanted ${unique('job')}` });
+      const url = await uploadedUrl();
+
+      const asAvatar = await send(attacker, 'patch', 'users/me', { avatarUrl: url });
+      await publish(attacker, 'operators', { ...OPERATOR, profileImageUrl: url });
+      const asDocument = await send(attacker, 'post', 'jobs/verification/submit', {
+        licenseImageUrl: url,
+        idImageUrl: await uploadedUrl(),
+      });
+      const asResume = await send(attacker, 'post', `jobs/${job.id}/apply`, { resumeUrl: url });
+
+      expect([asAvatar.status, asDocument.status, asResume.status]).toEqual([200, 201, 201]);
+    });
+
+    it('lets the uploader send a chat upload as a message', async () => {
+      const photo = (await sendPhoto(victim, 'uploads', 'file')).body.url;
+      const ad = await publish(victim, 'services', { ...SERVICE, images: [photo] });
+      const { body: room } = await send(attacker, 'post', 'chat/conversations', {
+        entityType: 'CAR_SERVICE',
+        entityId: ad.id,
+      });
+
+      const sent = await send(attacker, 'post', `chat/conversations/${room.id}/messages`, {
+        type: 'IMAGE',
+        mediaUrl: await uploadedUrl('uploads/chat'),
+      });
+
+      expect([sent.status, sent.body.message]).toEqual([201, undefined]);
     });
   });
 });

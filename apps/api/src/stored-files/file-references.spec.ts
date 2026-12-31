@@ -3,7 +3,7 @@ import { FILE_REFERENCE_SOURCES } from './file-references';
 
 /**
  * A column that stores an uploaded file and is missing from the list would let that file be
- * deleted while it is still shown, and let another account attach it.
+ * deleted while it is still shown.
  */
 describe('FILE_REFERENCE_SOURCES', () => {
   const URL_COLUMN = /url$/i;

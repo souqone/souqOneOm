@@ -477,7 +477,7 @@ export class JobsService {
     }
 
     if (dto.resumeUrl) {
-      await this.storedFiles.assertNotAnothersFile(applicantId, 'resumeUrl', dto.resumeUrl);
+      await this.storedFiles.assertExternalOrOwnFile(applicantId, 'resumeUrl', dto.resumeUrl);
     }
 
     let application: any;
