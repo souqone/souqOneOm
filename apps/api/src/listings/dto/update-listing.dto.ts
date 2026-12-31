@@ -2,7 +2,7 @@ import { IsString, IsInt, IsNumber, IsOptional, IsEnum, IsBoolean, IsArray, IsIn
 import { FuelType, Transmission, ItemCondition, ListingType } from '@prisma/client';
 import { BODY_TYPES, DEAL_TYPE_BY_SECTION, DRIVE_TYPES, MIN_LISTING_YEAR_BY_SECTION, minListingYearMessage } from '../../common/options';
 import { IsListingYear } from '../../common/validation/listing-year';
-import { MAX_INT } from '../../common/validation/column-limits';
+import { MAX_INT, MaxEntryLength } from '../../common/validation/column-limits';
 import { IsOmittable, MAX_PRICE } from '../../common/validation/column-rules';
 import { CreateListingDto } from './create-listing.dto';
 import { PartialType, PickType } from '@nestjs/swagger';
@@ -92,6 +92,7 @@ export class UpdateListingDto extends PartialType(PickType(CreateListingDto, ['i
   @IsOmittable()
   @IsArray({ message: 'المميزات يجب أن تكون قائمة' })
   @IsString({ each: true, message: 'كل ميزة يجب أن تكون نصاً' })
+  @MaxEntryLength('المميزات')
   features?: string[];
 
   @IsOmittable()

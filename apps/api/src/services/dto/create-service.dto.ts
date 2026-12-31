@@ -24,7 +24,7 @@ import { Type } from 'class-transformer';
 import { ServiceType, ProviderType } from '@prisma/client';
 import { ALL_SERVICE_SPECIALIZATION_KEYS, MAX_IMAGES_BY_SECTION, WORKING_DAYS } from '../../common/options';
 import { IsTrustedImageUrl } from '../../common/validators/trusted-image-url.validator';
-import { MAX_INT } from '../../common/validation/column-limits';
+import { MAX_INT, MaxTextLength, TEXT_LIMITS } from '../../common/validation/column-limits';
 import { MAX_PRICE } from '../../common/validation/column-rules';
 import { SERVICE_PRICE_RANGE_MESSAGE } from '../../common/form-rules/service.rules';
 import { IsOperationId } from '../../common/save-operation/operation-id.decorator';
@@ -142,6 +142,7 @@ export class CreateServiceDto {
 
   @IsOptional()
   @IsString()
+  @MaxTextLength(TEXT_LIMITS.address, 'العنوان التفصيلي')
   address?: string;
 
   @IsOptional()
@@ -170,6 +171,7 @@ export class CreateServiceDto {
 
   @IsOptional()
   @IsString()
+  @MaxTextLength(TEXT_LIMITS.website, 'الرابط')
   website?: string;
 
   @IsArray({ message: 'الصور يجب أن تكون مصفوفة' })

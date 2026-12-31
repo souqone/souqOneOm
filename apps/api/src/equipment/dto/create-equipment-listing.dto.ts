@@ -6,7 +6,7 @@ import { EquipmentType, ItemCondition, ListingType } from '@prisma/client';
 import { DEAL_TYPE_BY_SECTION, DEAL_TYPE_INVALID_MESSAGE, MAX_IMAGES_BY_SECTION, MIN_LISTING_YEAR_BY_SECTION, minListingYearMessage } from '../../common/options';
 import { IsListingYear } from '../../common/validation/listing-year';
 import { IsTrustedImageUrl } from '../../common/validators/trusted-image-url.validator';
-import { MAX_INT } from '../../common/validation/column-limits';
+import { MAX_INT, MaxEntryLength } from '../../common/validation/column-limits';
 import { MAX_PRICE } from '../../common/validation/column-rules';
 import { ValidateWhen } from '../../common/form-rules/form-rules';
 import { forRental, forSale, forWanted, notWanted } from '../../common/form-rules/shared-rules';
@@ -68,6 +68,7 @@ export class CreateEquipmentListingDto {
   hoursUsed?: number;
 
   @IsOptional() @IsArray() @IsString({ each: true })
+  @MaxEntryLength('المميزات')
   features?: string[];
 
   // ── سعر البيع ──

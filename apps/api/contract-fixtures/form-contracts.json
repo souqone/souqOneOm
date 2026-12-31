@@ -30,7 +30,8 @@
         ]
       },
       "contractClient": {
-        "type": "text"
+        "type": "text",
+        "maxLength": 100
       },
       "contractDuration": {
         "type": "integer",
@@ -79,6 +80,7 @@
       },
       "features": {
         "type": "text",
+        "maxLength": 50,
         "list": true
       },
       "fuelType": {
@@ -118,6 +120,7 @@
       },
       "make": {
         "type": "text",
+        "maxLength": 50,
         "required": true
       },
       "manufacturerId": {
@@ -130,6 +133,7 @@
       },
       "model": {
         "type": "text",
+        "maxLength": 50,
         "required": true
       },
       "modelId": {
@@ -141,7 +145,8 @@
         "min": 0
       },
       "plateNumber": {
-        "type": "text"
+        "type": "text",
+        "maxLength": 20
       },
       "price": {
         "type": "number",
@@ -418,6 +423,7 @@
       },
       "features": {
         "type": "text",
+        "maxLength": 50,
         "list": true
       },
       "fuelType": {
@@ -807,6 +813,7 @@
       },
       "features": {
         "type": "text",
+        "maxLength": 50,
         "list": true
       },
       "governorateId": {
@@ -1078,6 +1085,7 @@
     "fields": {
       "certifications": {
         "type": "text",
+        "typedMaxLength": 50,
         "minItems": 1,
         "list": true,
         "required": true
@@ -1161,6 +1169,7 @@
       },
       "specializations": {
         "type": "text",
+        "maxLength": 50,
         "list": true
       },
       "title": {
@@ -1208,10 +1217,12 @@
     "fields": {
       "compatibleMakes": {
         "type": "text",
+        "maxLength": 50,
         "list": true
       },
       "compatibleModels": {
         "type": "text",
+        "maxLength": 50,
         "list": true
       },
       "compatibleVehicleTypes": {
@@ -1295,7 +1306,8 @@
         "required": true
       },
       "partNumber": {
-        "type": "text"
+        "type": "text",
+        "maxLength": 50
       },
       "price": {
         "type": "number",
@@ -1393,7 +1405,8 @@
   "services": {
     "fields": {
       "address": {
-        "type": "text"
+        "type": "text",
+        "maxLength": 200
       },
       "currency": {
         "type": "text"
@@ -1527,7 +1540,8 @@
         "required": true
       },
       "website": {
-        "type": "text"
+        "type": "text",
+        "maxLength": 200
       },
       "whatsappEnabled": {
         "type": "boolean"

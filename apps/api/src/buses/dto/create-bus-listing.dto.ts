@@ -9,7 +9,7 @@ import {
 import { DEAL_TYPE_BY_SECTION, DEAL_TYPE_INVALID_MESSAGE, MAX_IMAGES_BY_SECTION, MIN_LISTING_YEAR_BY_SECTION, minListingYearMessage } from '../../common/options';
 import { IsListingYear } from '../../common/validation/listing-year';
 import { IsTrustedImageUrl } from '../../common/validators/trusted-image-url.validator';
-import { MAX_INT } from '../../common/validation/column-limits';
+import { MAX_INT, MaxTextLength, TEXT_LIMITS, MaxEntryLength } from '../../common/validation/column-limits';
 import { MAX_PRICE } from '../../common/validation/column-rules';
 import { IsOperationId } from '../../common/save-operation/operation-id.decorator';
 
@@ -38,9 +38,11 @@ export class CreateBusListingDto {
   busType!: BusType;
 
   @IsString()
+  @MaxTextLength(TEXT_LIMITS.vehicleName, 'اسم الماركة')
   make!: string;
 
   @IsString()
+  @MaxTextLength(TEXT_LIMITS.vehicleName, 'اسم الموديل')
   model!: string;
 
   @IsOptional()
@@ -85,10 +87,12 @@ export class CreateBusListingDto {
   @IsOptional()
   @IsArray()
   @IsString({ each: true })
+  @MaxEntryLength('المميزات')
   features?: string[];
 
   @IsOptional()
   @IsString()
+  @MaxTextLength(TEXT_LIMITS.plateNumber, 'رقم اللوحة')
   plateNumber?: string;
 
   // ── Sale ──
@@ -114,6 +118,7 @@ export class CreateBusListingDto {
 
   @IsOptional()
   @IsString()
+  @MaxTextLength(TEXT_LIMITS.contractClient, 'اسم الجهة المتعاقد معها')
   contractClient?: string;
 
   @IsOptional()

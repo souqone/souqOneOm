@@ -8,7 +8,7 @@ import {
 } from '@prisma/client';
 import { DEAL_TYPE_BY_SECTION, DEAL_TYPE_INVALID_MESSAGE, MIN_LISTING_YEAR_BY_SECTION, minListingYearMessage } from '../../common/options';
 import { IsListingYear } from '../../common/validation/listing-year';
-import { MAX_INT } from '../../common/validation/column-limits';
+import { MAX_INT, MaxTextLength, TEXT_LIMITS, MaxEntryLength } from '../../common/validation/column-limits';
 import { IsOmittable, MAX_PRICE } from '../../common/validation/column-rules';
 import { CreateBusListingDto } from './create-bus-listing.dto';
 import { PartialType, PickType } from '@nestjs/swagger';
@@ -48,10 +48,12 @@ export class UpdateBusListingDto extends PartialType(PickType(CreateBusListingDt
 
   @IsOmittable()
   @IsString()
+  @MaxTextLength(TEXT_LIMITS.vehicleName, 'اسم الماركة')
   make?: string;
 
   @IsOmittable()
   @IsString()
+  @MaxTextLength(TEXT_LIMITS.vehicleName, 'اسم الموديل')
   model?: string;
 
   @IsOptional()
@@ -98,10 +100,12 @@ export class UpdateBusListingDto extends PartialType(PickType(CreateBusListingDt
   @IsOmittable()
   @IsArray()
   @IsString({ each: true })
+  @MaxEntryLength('المميزات')
   features?: string[];
 
   @IsOptional()
   @IsString()
+  @MaxTextLength(TEXT_LIMITS.plateNumber, 'رقم اللوحة')
   plateNumber?: string | null;
 
   // ── Sale ──
@@ -127,6 +131,7 @@ export class UpdateBusListingDto extends PartialType(PickType(CreateBusListingDt
 
   @IsOptional()
   @IsString()
+  @MaxTextLength(TEXT_LIMITS.contractClient, 'اسم الجهة المتعاقد معها')
   contractClient?: string | null;
 
   @IsOptional()

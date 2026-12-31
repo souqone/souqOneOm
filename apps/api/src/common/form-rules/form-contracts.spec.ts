@@ -47,6 +47,8 @@ interface Field {
   maxLength?: number;
   minItems?: number;
   maxItems?: number;
+  /** The longest a typed entry of a list may be, where the list also holds uploaded pictures. */
+  typedMaxLength?: number;
   pattern?: string;
   /** Only a file the user uploaded to our storage. */
   uploaded?: true;
@@ -73,13 +75,16 @@ const FLAG_BY_RULE: Record<string, Partial<Field>> = {
   isTrustedImageUrl: { uploaded: true },
 };
 
-const LIMIT_BY_RULE: Record<string, 'min' | 'max' | 'minLength' | 'maxLength' | 'minItems' | 'maxItems'> = {
+type Limit = 'min' | 'max' | 'minLength' | 'maxLength' | 'minItems' | 'maxItems' | 'typedMaxLength';
+
+const LIMIT_BY_RULE: Record<string, Limit> = {
   min: 'min',
   max: 'max',
   minLength: 'minLength',
   maxLength: 'maxLength',
   arrayMinSize: 'minItems',
   arrayMaxSize: 'maxItems',
+  maxTypedEntryLength: 'typedMaxLength',
 };
 
 /** Not typed into any form: the client's own operation id, and fields the server throws away. */
