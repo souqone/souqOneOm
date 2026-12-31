@@ -5,7 +5,7 @@ import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
 import { USER_SELECT_LISTING_PUBLIC } from '../common/constants/user-select.constant';
 import type { OwnerStatusRowChange } from '../common/listing-status/owner-status-write';
 
-const PUBLIC_LISTING_INCLUDE = {
+export const PUBLIC_LISTING_INCLUDE = {
   seller: { select: USER_SELECT_LISTING_PUBLIC },
   images: { orderBy: [{ order: 'asc' }, { createdAt: 'asc' }] as Prisma.ListingImageOrderByWithRelationInput[] },
   governorateRef: true,

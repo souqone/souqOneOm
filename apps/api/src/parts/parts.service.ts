@@ -47,6 +47,14 @@ import { StoredFilesService } from '../stored-files/stored-files.service';
 import { duplicateListingConflict, staleVersionConflict } from '../common/errors/listing-conflicts';
 import { assertFormRules } from '../common/form-rules/form-rules';
 import { PART_RULES } from '../common/form-rules/part.rules';
+import { createOnce, type ClaimSave } from '../common/save-operation/create-once';
+
+const CREATE_INCLUDE = {
+  seller: { select: { id: true, username: true, displayName: true, avatarUrl: true, phone: true } },
+  images: true,
+  governorateRef: true,
+  wilayaRef: true,
+} as const;
 
 @Injectable()
 export class PartsService {
@@ -79,6 +87,17 @@ export class PartsService {
   }
 
   async create(dto: CreatePartDto, sellerId: string) {
+    return createOnce(
+      this.prisma,
+      { userId: sellerId, entityType: ENTITY_TYPES.SPARE_PART, operationId: dto.operationId },
+      {
+        create: (claim) => this.createListing(dto, sellerId, claim),
+        load: (id) => this.prisma.sparePart.findUniqueOrThrow({ where: { id }, include: CREATE_INCLUDE }),
+      },
+    );
+  }
+
+  private async createListing(dto: CreatePartDto, sellerId: string, claim: ClaimSave) {
     const filterCheck = await this.contentFilter?.assertFieldsAllowed({
       title: dto.title,
       description: dto.description,
@@ -160,12 +179,7 @@ export class PartsService {
             },
           }),
         },
-        include: {
-          seller: { select: { id: true, username: true, displayName: true, avatarUrl: true, phone: true } },
-          images: true,
-          governorateRef: true,
-          wilayaRef: true,
-        },
+        include: CREATE_INCLUDE,
       });
 
       await tx.outboxEvent.create({
@@ -175,6 +189,8 @@ export class PartsService {
           action: 'UPSERT',
         },
       });
+
+      await claim(tx, createdPart.id);
 
       return createdPart;
     });

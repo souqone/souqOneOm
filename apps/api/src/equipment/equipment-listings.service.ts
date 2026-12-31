@@ -59,6 +59,14 @@ import { StoredFilesService } from '../stored-files/stored-files.service';
 import { duplicateListingConflict, staleVersionConflict } from '../common/errors/listing-conflicts';
 import { assertFormRules } from '../common/form-rules/form-rules';
 import { EQUIPMENT_RULES } from '../common/form-rules/equipment.rules';
+import { createOnce, type ClaimSave } from '../common/save-operation/create-once';
+
+const CREATE_INCLUDE = {
+  user: { select: USER_SELECT },
+  images: true,
+  governorateRef: true,
+  wilayaRef: true,
+} as const;
 
 @Injectable()
 export class EquipmentListingsService {
@@ -78,6 +86,17 @@ export class EquipmentListingsService {
   ) {}
 
   async create(dto: CreateEquipmentListingDto, userId: string) {
+    return createOnce(
+      this.prisma,
+      { userId, entityType: ENTITY_TYPES.EQUIPMENT_LISTING, operationId: dto.operationId },
+      {
+        create: (claim) => this.createListing(dto, userId, claim),
+        load: (id) => this.prisma.equipmentListing.findUniqueOrThrow({ where: { id }, include: CREATE_INCLUDE }),
+      },
+    );
+  }
+
+  private async createListing(dto: CreateEquipmentListingDto, userId: string, claim: ClaimSave) {
     const filterCheck = await this.contentFilter?.assertFieldsAllowed({
       title: dto.title,
       description: dto.description,
@@ -192,12 +211,7 @@ export class EquipmentListingsService {
             },
           }),
         },
-        include: {
-          user: { select: USER_SELECT },
-          images: true,
-          governorateRef: true,
-          wilayaRef: true,
-        },
+        include: CREATE_INCLUDE,
       });
 
       await tx.outboxEvent.create({
@@ -207,6 +221,8 @@ export class EquipmentListingsService {
           action: 'UPSERT',
         },
       });
+
+      await claim(tx, createdItem.id);
 
       return createdItem;
     });

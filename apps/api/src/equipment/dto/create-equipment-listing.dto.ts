@@ -10,8 +10,12 @@ import { MAX_INT } from '../../common/validation/column-limits';
 import { MAX_PRICE } from '../../common/validation/column-rules';
 import { ValidateWhen } from '../../common/form-rules/form-rules';
 import { forRental, forSale, forWanted, notWanted } from '../../common/form-rules/shared-rules';
+import { IsOperationId } from '../../common/save-operation/operation-id.decorator';
 
 export class CreateEquipmentListingDto {
+  @IsOperationId()
+  operationId?: string;
+
   @IsString() 
   @MaxLength(100, { message: 'العنوان يجب ألا يتجاوز 100 حرف' })
   @MinLength(5, { message: 'العنوان يجب أن يكون 5 أحرف على الأقل' })

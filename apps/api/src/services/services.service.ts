@@ -32,6 +32,7 @@ import { StoredFilesService } from '../stored-files/stored-files.service';
 import { duplicateListingConflict } from '../common/errors/listing-conflicts';
 import { assertFormRules } from '../common/form-rules/form-rules';
 import { SERVICE_RULES } from '../common/form-rules/service.rules';
+import { createOnce, type ClaimSave } from '../common/save-operation/create-once';
 
 @Injectable()
 export class ServicesService extends BaseListingService {
@@ -143,6 +144,17 @@ export class ServicesService extends BaseListingService {
   }
 
   async create(dto: CreateServiceDto, userId: string) {
+    return createOnce(
+      this.prisma,
+      { userId, entityType: ENTITY_TYPES.CAR_SERVICE, operationId: dto.operationId },
+      {
+        create: (claim) => this.createListing(dto, userId, claim),
+        load: (id) => this.prisma.carService.findUniqueOrThrow({ where: { id }, include: this.getCreateInclude() }),
+      },
+    );
+  }
+
+  private async createListing(dto: CreateServiceDto, userId: string, claim: ClaimSave) {
     this.assertValidSpecializations(dto.specializations, dto.serviceType);
     const filterCheck = await this.contentFilter?.assertFieldsAllowed({
       title: dto.title,
@@ -173,7 +185,7 @@ export class ServicesService extends BaseListingService {
       throw duplicateListingConflict();
     }
 
-    const item = await super.create(dto, userId);
+    const item = await super.create(dto, userId, claim);
     if (filterCheck?.flagged) {
       await this.contentFilter?.reportFlaggedContent({
         targetType: ReportTargetType.LISTING,

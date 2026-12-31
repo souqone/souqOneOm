@@ -5,8 +5,12 @@ import { IsListingYear } from '../../common/validation/listing-year';
 import { IsTrustedImageUrl } from '../../common/validators/trusted-image-url.validator';
 import { MAX_INT } from '../../common/validation/column-limits';
 import { MAX_PRICE } from '../../common/validation/column-rules';
+import { IsOperationId } from '../../common/save-operation/operation-id.decorator';
 
 export class CreateListingDto {
+  @IsOperationId()
+  operationId?: string;
+
   @IsString({ message: 'العنوان يجب أن يكون نصاً' })
   @MaxLength(200, { message: 'العنوان يجب ألا يتجاوز 200 حرف' })
   @MinLength(5, { message: 'العنوان يجب أن يكون 5 أحرف على الأقل' })

@@ -91,6 +91,7 @@ export const PARTS_ALLOWED_FIELDS: ReadonlySet<string> = new Set<string>([
   'quantity',
   'compatibleVehicleTypes',
   'version',
+  'operationId',
 ]);
 
 // Services DTO allowlist (excludes deprecated contactPhone, whatsapp)
@@ -117,6 +118,7 @@ export const SERVICES_ALLOWED_FIELDS: ReadonlySet<string> = new Set<string>([
   'website',
   'images',
   'version',
+  'operationId',
 ]);
 
 // Equipment DTO allowlist (excludes deprecated contactPhone, whatsapp)
@@ -156,6 +158,7 @@ export const EQUIPMENT_ALLOWED_FIELDS: ReadonlySet<string> = new Set<string>([
   'images',
   'status',
   'version',
+  'operationId',
 ]);
 
 // Buses DTO allowlist (excludes deprecated contactPhone, whatsapp)
@@ -196,6 +199,7 @@ export const BUSES_ALLOWED_FIELDS: ReadonlySet<string> = new Set<string>([
   'images',
   'status',
   'version',
+  'operationId',
 ]);
 
 // Operators DTO allowlist (excludes deprecated contactPhone, whatsapp)
@@ -217,6 +221,7 @@ export const OPERATORS_ALLOWED_FIELDS: ReadonlySet<string> = new Set<string>([
   'longitude',
   'profileImageUrl',
   'whatsappEnabled',
+  'operationId',
 ]);
 
 // Cars / General Listings DTO allowlist (excludes deprecated contactPhone, whatsapp)
@@ -260,6 +265,7 @@ export const LISTINGS_ALLOWED_FIELDS: ReadonlySet<string> = new Set<string>([
   'carTrimId',
   'images',
   'version',
+  'operationId',
 ]);
 
 export const CHANGE_PASSWORD_ALLOWED_FIELDS: ReadonlySet<string> = new Set<string>([

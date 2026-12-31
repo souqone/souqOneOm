@@ -82,8 +82,8 @@ const LIMIT_BY_RULE: Record<string, 'min' | 'max' | 'minLength' | 'maxLength' | 
   arrayMaxSize: 'maxItems',
 };
 
-/** Accepted and thrown away by the server, so no form has them. */
-const IGNORED_FIELDS = new Set(['contactPhone', 'whatsapp']);
+/** Not typed into any form: the client's own operation id, and fields the server throws away. */
+const IGNORED_FIELDS = new Set(['operationId', 'contactPhone', 'whatsapp']);
 
 const inOrder = <Value>(record: Record<string, Value>) =>
   Object.fromEntries(Object.entries(record).sort(([a], [b]) => a.localeCompare(b)));

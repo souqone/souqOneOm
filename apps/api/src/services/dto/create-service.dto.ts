@@ -27,6 +27,7 @@ import { IsTrustedImageUrl } from '../../common/validators/trusted-image-url.val
 import { MAX_INT } from '../../common/validation/column-limits';
 import { MAX_PRICE } from '../../common/validation/column-rules';
 import { SERVICE_PRICE_RANGE_MESSAGE } from '../../common/form-rules/service.rules';
+import { IsOperationId } from '../../common/save-operation/operation-id.decorator';
 
 @ValidatorConstraint({ name: 'isGreaterThanOrEqualTo', async: false })
 class IsGreaterThanOrEqualToConstraint implements ValidatorConstraintInterface {
@@ -61,6 +62,9 @@ function IsGreaterThanOrEqualTo(property: string, validationOptions?: Validation
 }
 
 export class CreateServiceDto {
+  @IsOperationId()
+  operationId?: string;
+
   @IsString()
   @MaxLength(200, { message: 'العنوان يجب ألا يتجاوز 200 حرف' })
   @MinLength(3, { message: 'العنوان يجب أن يكون 3 أحرف على الأقل' })
