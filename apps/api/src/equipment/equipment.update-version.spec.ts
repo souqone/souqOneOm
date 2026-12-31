@@ -143,6 +143,41 @@ describe('EquipmentListingsService - Optimistic Concurrency (version)', () => {
     const res = await service.update('eq-1', 'owner-1', partialDto<UpdateEquipmentListingDto>({ version: 3, title: 'new title' }));
     expect(res.version).toBe(4);
   });
+  it('a wanted ad keeps the maker and year it asks for', async () => {
+    prismaMock.equipmentListing.findUnique.mockResolvedValue({ ...existing, dealType: 'WANTED' });
+
+    await service.update(
+      'eq-1',
+      'owner-1',
+      partialDto<UpdateEquipmentListingDto>({
+        version: 3,
+        make: 'Komatsu',
+        year: 2019,
+        budgetMax: 500,
+        quantity: 1,
+      }),
+    );
+
+    const { data } = prismaMock.equipmentListing.update.mock.calls[0][0];
+    expect(data).toEqual(expect.objectContaining({ make: 'Komatsu', year: 2019, price: null }));
+    expect(data.model).toBeUndefined();
+    expect(data.condition).toBeUndefined();
+  });
+
+  it('refuses a highest budget below the lowest one the ad already holds', async () => {
+    prismaMock.equipmentListing.findUnique.mockResolvedValue({
+      ...existing,
+      dealType: 'WANTED',
+      budgetMin: new Prisma.Decimal(900),
+      budgetMax: new Prisma.Decimal(1500),
+    });
+
+    await expect(
+      service.update('eq-1', 'owner-1', partialDto<UpdateEquipmentListingDto>({ version: 3, budgetMax: 500 })),
+    ).rejects.toThrow('الحد الأقصى للميزانية يجب ألا يقل عن الحد الأدنى');
+
+    expect(prismaMock.equipmentListing.update).not.toHaveBeenCalled();
+  });
 });
 
 describe('UpdateEquipmentListingDto.version validation', () => {
@@ -167,4 +202,5 @@ describe('UpdateEquipmentListingDto.version validation', () => {
       expect(errors.some((e) => e.property === 'version')).toBe(true);
     }
   });
+
 });

@@ -1041,6 +1041,22 @@
         "code": "REQUIRED"
       },
       {
+        "field": "budgetMax",
+        "when": [
+          {
+            "field": "dealType",
+            "oneOf": [
+              "WANTED"
+            ]
+          }
+        ],
+        "check": {
+          "kind": "notBelow",
+          "other": "budgetMin"
+        },
+        "code": "OUT_OF_RANGE"
+      },
+      {
         "field": "images",
         "when": [
           {
