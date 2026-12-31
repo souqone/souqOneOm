@@ -90,6 +90,11 @@ export class StoredFilesService {
     }
   }
 
+  /** The same for every URL a save dropped. */
+  async deleteAllUnreferenced(urls: readonly string[]): Promise<void> {
+    await Promise.all(urls.map((url) => this.deleteIfUnreferenced(url)));
+  }
+
   /**
    * The search text is a part of the file's name, so a longer name that starts the same way also
    * holds it: each match is read back to the file it names. A match we cannot read keeps the file.

@@ -706,7 +706,7 @@ export class BusesService {
       throw e;
     }
 
-    await Promise.all(droppedImages.map((url) => this.storedFiles.deleteIfUnreferenced(url)));
+    await this.storedFiles.deleteAllUnreferenced(droppedImages);
 
     if (statusChanged) {
       await this.prisma.busListingStatusLog.create({
