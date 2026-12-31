@@ -39,7 +39,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     let extractedCode: string | undefined;
     let extractedSuspendedUntil: string | null | undefined;
     let extractedFieldErrors: FieldError[] | undefined;
-    let namedSentence: { field: string; message: unknown } | undefined;
+    let namedSentence: { field: string; sentence: string | undefined } | undefined;
 
     if (exception instanceof HttpException) {
       status = exception.getStatus();
@@ -83,7 +83,9 @@ export class GlobalExceptionFilter implements ExceptionFilter {
             res.fieldErrors,
             ALL_ALLOWED_FIELD_ERROR_FIELDS,
           );
-          if (typeof res.messageField === 'string') namedSentence = { field: res.messageField, message: res.message };
+          if (typeof res.messageField === 'string') {
+            namedSentence = { field: res.messageField, sentence: extractedMessage };
+          }
         }
       }
 
@@ -122,7 +124,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
 
     // Said only of a sentence that is sent as written, about a field that is named.
     const messageField =
-      namedSentence?.message === message && extractedFieldErrors?.some(({ field }) => field === namedSentence.field)
+      namedSentence?.sentence === message && extractedFieldErrors?.some(({ field }) => field === namedSentence.field)
         ? namedSentence.field
         : undefined;
 
