@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
-  ConflictException,
+  HttpStatus,
   Logger,
   Optional,
 } from '@nestjs/common';
@@ -13,24 +13,62 @@ import { Prisma, ListingStatus, ReportTargetType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { GeoService } from '../locations/geo.service';
-import { ListingsRepository } from './listings.repository';
+import { ListingsRepository, PUBLIC_LISTING_INCLUDE } from './listings.repository';
 import { CreateListingDto } from './dto/create-listing.dto';
 import { QueryListingsDto } from './dto/query-listings.dto';
 import { UpdateListingDto } from './dto/update-listing.dto';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
+import { assertOwnerCanEdit } from '../common/listing-status/owner-status-policy';
+import { executeOwnerStatusCommand } from '../common/listing-status/owner-status-write';
 import { assertListingVisible } from './listing-visibility';
 import {
   stripModerationFields,
   stripModerationFieldsIfPublic,
   VisibilityViewer,
 } from '../common/public-visibility';
-import { incrementViewCount } from '../common/utils/view-count.helper';
+import { countsAsView } from '../common/utils/view-count.helper';
+import { CAR_PRICES, emptyLast, priceFilter, priceSortGroups, readGroupsInTurn } from '../common/utils/list-price.util';
+import {
+  BODY_TYPES,
+  CANCELLATION_POLICIES,
+  DRIVE_TYPES,
+  MAX_IMAGES_BY_SECTION,
+  matchContractOption,
+} from '../common/options';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
 import { stripDeprecatedContactFields } from '../common/utils/contact.utils';
 import { UserBlocksService } from '../moderation/user-blocks.service';
 import { ContentFilterService } from '../moderation/content-filter.service';
+import { SearchService } from '../search/search.service';
+import { columnsTextWhere, sectionTextWhere } from '../search/search-text';
+import { throwFieldValidationError } from '../common/validation/field-error.helper';
+import {
+  areImagesOptional,
+  assertListingHasImagesForActive,
+  assertListingHasImagesForCreate,
+  lockListingRow,
+} from '../common/validation/listing-images.guard';
+import { StoredFilesService } from '../stored-files/stored-files.service';
+import { duplicateListingConflict, staleVersionConflict } from '../common/errors/listing-conflicts';
+import { assertFormRules } from '../common/form-rules/form-rules';
+import { CAR_RULES } from '../common/form-rules/car.rules';
+import { createOnce, type ClaimSave } from '../common/save-operation/create-once';
+import { replaceListingImages } from '../common/listing-images/replace-listing-images';
 
+
+/** What only a rental holds, as a sale or a wanted ad stores it. */
+const NO_RENTAL_TERMS = {
+  dailyPrice: null,
+  monthlyPrice: null,
+  withDriver: false,
+  depositAmount: null,
+  minRentalDays: null,
+  kmLimitPerDay: null,
+  cancellationPolicy: null,
+  deliveryAvailable: false,
+  insuranceIncluded: false,
+} as const;
 
 @Injectable()
 export class ListingsService {
@@ -44,8 +82,10 @@ export class ListingsService {
     private readonly eventEmitter: EventEmitter2,
     private readonly sellerContactGate: SellerContactGate,
     private readonly activeListingsLimitService: ActiveListingsLimitService,
+    private readonly storedFiles: StoredFilesService,
     @Optional() private readonly userBlocks?: UserBlocksService,
     @Optional() private readonly contentFilter?: ContentFilterService,
+    @Optional() private readonly search?: SearchService,
   ) {}
 
   private generateSlug(title: string): string {
@@ -96,7 +136,63 @@ export class ListingsService {
     return Array.from(suggestions).slice(0, 5);
   }
 
+  private normalizeBodyType(value?: string | null): string | null | undefined {
+    if (value === undefined) return undefined;
+    if (value === null || value.trim() === '') return null;
+    const matched = matchContractOption(value, BODY_TYPES);
+    if (!matched) {
+      throw new BadRequestException({
+        statusCode: HttpStatus.BAD_REQUEST,
+        message: ['Invalid bodyType'],
+        error: 'Bad Request',
+        fieldErrors: [{ field: 'bodyType', code: 'INVALID_CHOICE' }],
+      });
+    }
+    return matched;
+  }
+
+  private normalizeDriveType(value?: string | null): string | null | undefined {
+    if (value === undefined) return undefined;
+    if (value === null || value.trim() === '') return null;
+    const matched = matchContractOption(value, DRIVE_TYPES);
+    if (!matched) {
+      throw new BadRequestException({
+        statusCode: HttpStatus.BAD_REQUEST,
+        message: ['Invalid driveType'],
+        error: 'Bad Request',
+        fieldErrors: [{ field: 'driveType', code: 'INVALID_CHOICE' }],
+      });
+    }
+    return matched;
+  }
+
+  private normalizeCancellationPolicy(value?: string | null): string | null | undefined {
+    if (value === undefined) return undefined;
+    if (value === null || value.trim() === '') return null;
+    const matched = matchContractOption(value, CANCELLATION_POLICIES);
+    if (!matched) {
+      throw new BadRequestException({
+        statusCode: HttpStatus.BAD_REQUEST,
+        message: ['Invalid cancellationPolicy'],
+        error: 'Bad Request',
+        fieldErrors: [{ field: 'cancellationPolicy', code: 'INVALID_CHOICE' }],
+      });
+    }
+    return matched;
+  }
+
   async create(dto: CreateListingDto, sellerId: string) {
+    return createOnce(
+      this.prisma,
+      { userId: sellerId, entityType: ENTITY_TYPES.LISTING, operationId: dto.operationId },
+      {
+        create: (claim) => this.createListing(dto, sellerId, claim),
+        load: (id) => this.prisma.listing.findUniqueOrThrow({ where: { id }, include: PUBLIC_LISTING_INCLUDE }),
+      },
+    );
+  }
+
+  private async createListing(dto: CreateListingDto, sellerId: string, claim: ClaimSave) {
     const filterCheck = await this.contentFilter?.assertFieldsAllowed({
       title: dto.title,
       description: dto.description,
@@ -107,9 +203,15 @@ export class ListingsService {
     });
     await this.sellerContactGate.assertCanPublish(sellerId);
     const cleanDto = stripDeprecatedContactFields(dto);
-    if (cleanDto.images && cleanDto.images.length > 20) {
-      throw new BadRequestException('لا يمكن تجاوز 20 صورة');
+    if (cleanDto.images && cleanDto.images.length > MAX_IMAGES_BY_SECTION.cars) {
+      throwFieldValidationError(
+        'images',
+        'OUT_OF_RANGE',
+        `لا يمكن تجاوز ${MAX_IMAGES_BY_SECTION.cars} صورة`,
+      );
     }
+    assertListingHasImagesForCreate('cars', cleanDto.images, cleanDto.dealType);
+    await this.storedFiles.assertCanAttach(sellerId, 'images', cleanDto.images ?? []);
 
     // ── Duplicate Detection (Business Rule Judgment Call) ──
     // A 5-minute block on exact same title/description could legitimately hit a seller posting two similar parts.
@@ -127,7 +229,7 @@ export class ListingsService {
     });
 
     if (duplicate) {
-      throw new ConflictException('تم نشر إعلان مشابه جداً مؤخراً. يرجى الانتظار قليلاً.');
+      throw duplicateListingConflict();
     }
 
     await this.geoService.validateLocationPair(dto.governorateId, dto.wilayaId);
@@ -152,12 +254,23 @@ export class ListingsService {
       trimName = carTrim.name;
     }
 
-    // Rental / Sale Validation
-    if (cleanDto.listingType === 'RENTAL') {
-      if (!cleanDto.dailyPrice || cleanDto.dailyPrice <= 0) {
-        throw new BadRequestException('سعر الإيجار اليومي مطلوب لإعلانات الإيجار');
-      }
-    } else {
+    // Business rules parity with app wizard
+    assertFormRules(CAR_RULES, {
+      dealType: cleanDto.dealType,
+      price: cleanDto.price,
+      dailyPrice: cleanDto.dailyPrice,
+      monthlyPrice: cleanDto.monthlyPrice,
+      isPriceNegotiable: cleanDto.isPriceNegotiable,
+      condition: cleanDto.condition,
+      fuelType: cleanDto.fuelType,
+      bodyType: cleanDto.bodyType,
+      driveType: cleanDto.driveType,
+      transmission: cleanDto.transmission,
+      exteriorColor: cleanDto.exteriorColor,
+      mileage: cleanDto.mileage,
+    });
+
+    if (cleanDto.dealType !== 'RENTAL') {
       cleanDto.dailyPrice = undefined;
       cleanDto.monthlyPrice = undefined;
       cleanDto.withDriver = undefined;
@@ -182,7 +295,7 @@ export class ListingsService {
 
     const listing = await this.prisma.$transaction(async (tx) => {
       await this.activeListingsLimitService.assertWithinLimit(sellerId, tx, 'cars');
-      return this.repo.create(
+      const created = await this.repo.create(
         {
           title: cleanDto.title,
           slug,
@@ -191,30 +304,30 @@ export class ListingsService {
           model: carModel.name,
           trim: trimName,
           year: cleanDto.year,
-          price: new Prisma.Decimal(cleanDto.price),
+          price: new Prisma.Decimal(cleanDto.price ?? 0),
           mileage: cleanDto.mileage,
           fuelType: cleanDto.fuelType,
           transmission: cleanDto.transmission,
-          bodyType: cleanDto.bodyType,
+          bodyType: this.normalizeBodyType(cleanDto.bodyType),
           exteriorColor: cleanDto.exteriorColor,
           interior: cleanDto.interior,
           engineSize: cleanDto.engineSize,
           horsepower: cleanDto.horsepower,
           doors: cleanDto.doors,
           seats: cleanDto.seats,
-          driveType: cleanDto.driveType,
+          driveType: this.normalizeDriveType(cleanDto.driveType),
           features: cleanDto.features ?? [],
           currency: cleanDto.currency ?? 'OMR',
           isPriceNegotiable: cleanDto.isPriceNegotiable ?? false,
-          condition: cleanDto.condition ?? 'USED',
-          listingType: cleanDto.listingType ?? 'SALE',
+          ...(cleanDto.condition !== undefined && { condition: cleanDto.condition }),
+          dealType: cleanDto.dealType,
           dailyPrice: cleanDto.dailyPrice ? new Prisma.Decimal(cleanDto.dailyPrice) : undefined,
           monthlyPrice: cleanDto.monthlyPrice ? new Prisma.Decimal(cleanDto.monthlyPrice) : undefined,
           withDriver: cleanDto.withDriver ?? false,
           depositAmount: cleanDto.depositAmount !== undefined ? new Prisma.Decimal(cleanDto.depositAmount) : undefined,
           minRentalDays: cleanDto.minRentalDays,
           kmLimitPerDay: cleanDto.kmLimitPerDay,
-          cancellationPolicy: cleanDto.cancellationPolicy,
+          cancellationPolicy: this.normalizeCancellationPolicy(cleanDto.cancellationPolicy),
           deliveryAvailable: cleanDto.deliveryAvailable ?? false,
           insuranceIncluded: cleanDto.insuranceIncluded ?? false,
           whatsappEnabled: cleanDto.whatsappEnabled ?? false,
@@ -239,11 +352,9 @@ export class ListingsService {
         },
         tx,
       );
+      await claim(tx, created.id);
+      return created;
     }, { maxWait: 15000, timeout: 20000 });
-
-    if (listing.latitude && listing.longitude) {
-      await this.geoService.syncLocation('listings', listing.id, listing.latitude, listing.longitude);
-    }
 
     // Invalidate listings cache
     await this.redis.delPattern('listings:*');
@@ -268,15 +379,16 @@ export class ListingsService {
       ? query.status
       : ListingStatus.ACTIVE;
 
-    const blockedIds = viewerId
-      ? (await this.userBlocks?.getBlockedIdsByBlocker(viewerId)) ?? []
-      : [];
+    const blockedIds = await this.blockedSellerIds(viewerId);
 
     const sanitizedQuery = { ...query, status: effectiveStatus };
 
-    // Generate cache key from sanitized query (bypass shared cache when blocker filter is active)
+    const text = query.search?.trim();
+    // The cache is shared, so a viewer's blocked sellers bypass it. So does a text: the search index
+    // follows a new listing by a second or two, and a cached answer would keep it out for minutes.
+    const isCacheable = blockedIds.length === 0 && !text;
     const cacheKey = `listings:${JSON.stringify(sanitizedQuery)}`;
-    if (blockedIds.length === 0) {
+    if (isCacheable) {
       const cached = await this.redis.get(cacheKey);
       if (cached) {
         return cached;
@@ -289,53 +401,43 @@ export class ListingsService {
 
     const where: Prisma.ListingWhereInput = {};
 
-    if (query.search) {
-      where.OR = [
-        { title: { contains: query.search, mode: 'insensitive' } },
-        { description: { contains: query.search, mode: 'insensitive' } },
-        { make: { contains: query.search, mode: 'insensitive' } },
-        { model: { contains: query.search, mode: 'insensitive' } },
-      ];
-    }
+    const and: Prisma.ListingWhereInput[] = [];
+    if (blockedIds.length > 0) and.push({ sellerId: { notIn: blockedIds } });
+    if (text) and.push(await this.textWhere(text, effectiveStatus));
+    const price = priceFilter(CAR_PRICES, { dealType: query.dealType, min: query.priceMin, max: query.priceMax });
+    and.push(...price.where);
+    if (and.length > 0) where.AND = and;
 
     if (query.make) where.make = { equals: query.make, mode: 'insensitive' };
     if (query.model) where.model = { equals: query.model, mode: 'insensitive' };
     if (query.trim) where.trim = { equals: query.trim, mode: 'insensitive' };
-    if (query.fuelType) {
-      const fuels = query.fuelType.split(',').filter(Boolean);
-      if (fuels.length === 1) {
-        where.fuelType = fuels[0] as any;
-      } else if (fuels.length > 1) {
-        where.fuelType = { in: fuels as any[] };
-      }
-    }
+    if (query.fuelType?.length) where.fuelType = { in: query.fuelType };
     if (query.transmission) where.transmission = query.transmission;
-    if (query.condition) where.condition = query.condition;
-    if (query.bodyType) where.bodyType = query.bodyType;
+    if (query.conditions && query.conditions.length > 0) {
+      where.condition = { in: query.conditions };
+    } else if (query.condition) {
+      where.condition = query.condition;
+    }
+    if (query.bodyType) {
+      const normalizedBody = this.normalizeBodyType(query.bodyType);
+      if (normalizedBody) where.bodyType = normalizedBody;
+    }
+    if (query.driveType) {
+      const normalizedDrive = this.normalizeDriveType(query.driveType);
+      if (normalizedDrive) where.driveType = normalizedDrive;
+    }
     if (query.governorateId) where.governorateId = query.governorateId;
     if (query.wilayaId) where.wilayaId = query.wilayaId;
     if (query.sellerId) where.sellerId = query.sellerId;
-    if (query.listingType) where.listingType = query.listingType;
+    if (price.dealType) where.dealType = price.dealType;
     where.status = effectiveStatus;
     where.hiddenByOwnerStatus = false;
     where.hiddenByModeration = false;
-    if (blockedIds.length > 0) {
-      where.AND = [
-        ...(Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : []),
-        { sellerId: { notIn: blockedIds } },
-      ];
-    }
 
     if (query.yearMin || query.yearMax) {
       where.year = {};
       if (query.yearMin) where.year.gte = query.yearMin;
       if (query.yearMax) where.year.lte = query.yearMax;
-    }
-
-    if (query.priceMin || query.priceMax) {
-      where.price = {};
-      if (query.priceMin) where.price.gte = new Prisma.Decimal(query.priceMin);
-      if (query.priceMax) where.price.lte = new Prisma.Decimal(query.priceMax);
     }
 
     if (query.mileageMin || query.mileageMax) {
@@ -344,23 +446,65 @@ export class ListingsService {
       if (query.mileageMax) where.mileage.lte = query.mileageMax;
     }
 
-    const orderBy: Prisma.ListingOrderByWithRelationInput = {
-      [query.sortBy ?? 'createdAt']: query.sortOrder ?? 'desc',
-    };
-
-    const [items, total] = await this.repo.findMany(where, orderBy, skip, limit);
+    const sortBy = query.sortBy ?? 'createdAt';
+    const direction = query.sortOrder ?? 'desc';
+    const [items, total] =
+      sortBy === 'price'
+        ? await readGroupsInTurn(
+            priceSortGroups(CAR_PRICES, { where, dealType: price.dealType, direction }),
+            { skip, take: limit },
+            {
+              count: (group) => this.repo.count(group.where),
+              read: (group, slice) => this.repo.readSlice(group.where, group.orderBy, slice),
+            },
+          )
+        : await this.repo.findMany(where, { [sortBy]: sortBy === 'mileage' ? emptyLast(direction) : direction }, skip, limit);
 
     const result = {
       items: items.map((item) => stripModerationFields(item as Record<string, unknown>)),
       meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
     };
 
-    // Cache for 5 minutes (only when no blocker filter is active)
-    if (blockedIds.length === 0) {
+    if (isCacheable) {
       await this.redis.set(cacheKey, result, 300);
     }
 
     return result;
+  }
+
+  /** What `findAll` would count for each maker with no other filter, in one query. */
+  async countByMake(viewerId?: string) {
+    const blockedIds = await this.blockedSellerIds(viewerId);
+    const isCacheable = blockedIds.length === 0;
+    // Under `listings:`, so a change to any listing drops it with the cached lists.
+    const cacheKey = 'listings:brand-counts';
+    if (isCacheable) {
+      const cached = await this.redis.get(cacheKey);
+      if (cached) return cached;
+    }
+
+    const items = await this.repo.countByMake({
+      status: ListingStatus.ACTIVE,
+      hiddenByOwnerStatus: false,
+      hiddenByModeration: false,
+      ...(blockedIds.length > 0 && { sellerId: { notIn: blockedIds } }),
+    });
+    const result = { items };
+    if (isCacheable) await this.redis.set(cacheKey, result, 300);
+    return result;
+  }
+
+  private async blockedSellerIds(viewerId?: string): Promise<string[]> {
+    if (!viewerId) return [];
+    return (await this.userBlocks?.getBlockedIdsByBlocker(viewerId)) ?? [];
+  }
+
+  /** The search index holds active listings only: a text among sold or rented ones is matched in PostgreSQL. */
+  private async textWhere(text: string, status: ListingStatus): Promise<Prisma.ListingWhereInput> {
+    const inPostgres = () => columnsTextWhere('listings', text);
+    return status === ListingStatus.ACTIVE
+      ? sectionTextWhere(this.search, 'listings', text, inPostgres)
+      : inPostgres();
   }
 
   async findMyListings(query: QueryListingsDto) {
@@ -371,6 +515,7 @@ export class ListingsService {
     const where: Prisma.ListingWhereInput = {};
     if (query.sellerId) where.sellerId = query.sellerId;
     if (query.status) where.status = query.status;
+    if (query.dealType) where.dealType = query.dealType;
     if (query.search) {
       where.OR = [
         { title: { contains: query.search, mode: 'insensitive' } },
@@ -407,12 +552,8 @@ export class ListingsService {
 
     assertListingVisible(listing, viewer);
 
-    const viewerId = typeof viewer === 'string' ? viewer : viewer?.sub;
-    if (!viewerId || viewerId !== listing.sellerId) {
-      const shouldCount = await incrementViewCount(this.redis, 'LISTING', listing.id, ip);
-      if (shouldCount) {
-        await this.repo.incrementViewCount(listing.id);
-      }
+    if (await countsAsView(this.redis, 'LISTING', listing.id, { ownerId: listing.sellerId, viewer, ip })) {
+      await this.repo.incrementViewCount(listing.id);
     }
 
     return stripModerationFieldsIfPublic(listing, listing.sellerId, viewer);
@@ -427,106 +568,11 @@ export class ListingsService {
 
     assertListingVisible(listing, viewer);
 
-    const viewerId = typeof viewer === 'string' ? viewer : viewer?.sub;
-    if (!viewerId || viewerId !== listing.sellerId) {
-      const shouldCount = await incrementViewCount(this.redis, 'LISTING', listing.id, ip);
-      if (shouldCount) {
-        await this.repo.incrementViewCount(listing.id);
-      }
+    if (await countsAsView(this.redis, 'LISTING', listing.id, { ownerId: listing.sellerId, viewer, ip })) {
+      await this.repo.incrementViewCount(listing.id);
     }
 
     return stripModerationFieldsIfPublic(listing, listing.sellerId, viewer);
-  }
-
-  async findSimilar(id: string, limit = 8, viewer?: VisibilityViewer | string | null) {
-    const original = await this.repo.findById(id);
-    if (!original) {
-      throw new NotFoundException('الإعلان غير موجود');
-    }
-
-    assertListingVisible(original, viewer);
-
-    const cacheKey = `listings:similar:${id}:${limit}`;
-    const cached = await this.redis.get<any>(cacheKey);
-    if (cached) return cached;
-
-    const referencePrice = original.listingType === 'RENTAL' ? original.dailyPrice : original.price;
-    const toNum = (val: any): number => {
-      if (val == null) return 0;
-      if (typeof val === 'number') return val;
-      if (typeof val === 'object' && typeof val.toNumber === 'function') return val.toNumber();
-      const n = Number(val);
-      return isNaN(n) ? 0 : n;
-    };
-    const numericPrice = toNum(referencePrice);
-    const hasPrice = numericPrice > 0;
-    const priceMin = hasPrice ? numericPrice * 0.7 : undefined;
-    const priceMax = hasPrice ? numericPrice * 1.3 : undefined;
-
-    const narrowWhere: Prisma.ListingWhereInput = {
-      id: { not: id },
-      status: 'ACTIVE',
-      hiddenByOwnerStatus: false,
-      hiddenByModeration: false,
-      listingType: original.listingType,
-      make: { equals: original.make, mode: 'insensitive' },
-      model: { equals: original.model, mode: 'insensitive' },
-      year: { gte: original.year - 3, lte: original.year + 3 },
-      ...(hasPrice
-        ? original.listingType === 'RENTAL'
-          ? { dailyPrice: { gte: new Prisma.Decimal(priceMin!), lte: new Prisma.Decimal(priceMax!) } }
-          : { price: { gte: new Prisma.Decimal(priceMin!), lte: new Prisma.Decimal(priceMax!) } }
-        : {}),
-    };
-
-    const candidateLimit = limit * 3;
-    const narrowRes = await this.repo.findMany(
-      narrowWhere,
-      { createdAt: 'desc' },
-      0,
-      candidateLimit,
-    );
-    const narrowCandidates = Array.isArray(narrowRes) && Array.isArray(narrowRes[0]) ? narrowRes[0] : [];
-
-    let sortedNarrow = narrowCandidates;
-    if (hasPrice) {
-      sortedNarrow = [...narrowCandidates].sort((a, b) => {
-        const aPrice = toNum(original.listingType === 'RENTAL' ? a.dailyPrice : a.price);
-        const bPrice = toNum(original.listingType === 'RENTAL' ? b.dailyPrice : b.price);
-        const diffA = Math.abs(aPrice - numericPrice);
-        const diffB = Math.abs(bPrice - numericPrice);
-        if (diffA !== diffB) return diffA - diffB;
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-      });
-    }
-
-    let results = sortedNarrow.slice(0, limit);
-
-    if (results.length < limit) {
-      const remaining = limit - results.length;
-      const excludedIds = [id, ...results.map((r: any) => r.id)];
-      const broaderWhere: Prisma.ListingWhereInput = {
-        id: { notIn: excludedIds },
-        status: 'ACTIVE',
-        hiddenByOwnerStatus: false,
-        hiddenByModeration: false,
-        listingType: original.listingType,
-        make: { equals: original.make, mode: 'insensitive' },
-      };
-
-      const broaderRes = await this.repo.findMany(
-        broaderWhere,
-        { createdAt: 'desc' },
-        0,
-        remaining,
-      );
-      const broaderItems = Array.isArray(broaderRes) && Array.isArray(broaderRes[0]) ? broaderRes[0] : [];
-
-      results = [...results, ...broaderItems];
-    }
-
-    await this.redis.set(cacheKey, results, 300);
-    return results;
   }
 
   async update(id: string, dto: UpdateListingDto, userId: string) {
@@ -548,9 +594,8 @@ export class ListingsService {
       throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
     }
 
-    if (listing.status === 'SUSPENDED' || listing.status === 'SOLD') {
-      throw new ForbiddenException('لا يمكن تعديل إعلان موقوف أو مباع');
-    }
+    assertOwnerCanEdit(listing.status);
+    await this.storedFiles.assertCanAttach(userId, 'images', dto.images ?? []);
 
     const nextGovId = cleanDto.governorateId !== undefined ? cleanDto.governorateId : listing.governorateId;
     const nextWilayaId = cleanDto.wilayaId !== undefined ? cleanDto.wilayaId : listing.wilayaId;
@@ -560,33 +605,47 @@ export class ListingsService {
 
     const data: Prisma.ListingUpdateInput = {};
 
-    // Merged state validation
-    const hasRentalFieldChange =
-      dto.listingType !== undefined ||
-      dto.dailyPrice !== undefined ||
-      dto.monthlyPrice !== undefined ||
-      dto.withDriver !== undefined ||
-      dto.depositAmount !== undefined ||
-      dto.minRentalDays !== undefined ||
-      dto.kmLimitPerDay !== undefined;
+    // Merged state validation (effective stored + sent values)
+    const effectiveDealType = dto.dealType !== undefined ? dto.dealType : listing.dealType;
+    const effectivePrice = dto.price !== undefined ? dto.price : Number(listing.price);
+    const effectiveDailyPrice =
+      dto.dailyPrice !== undefined
+        ? dto.dailyPrice
+        : listing.dailyPrice != null
+          ? Number(listing.dailyPrice)
+          : null;
+    const effectiveMonthlyPrice =
+      dto.monthlyPrice !== undefined
+        ? dto.monthlyPrice
+        : listing.monthlyPrice != null
+          ? Number(listing.monthlyPrice)
+          : null;
+    const effectiveIsPriceNegotiable =
+      dto.isPriceNegotiable !== undefined ? dto.isPriceNegotiable : listing.isPriceNegotiable;
+    const effectiveCondition = dto.condition !== undefined ? dto.condition : listing.condition;
+    const effectiveFuelType = dto.fuelType !== undefined ? dto.fuelType : listing.fuelType;
+    const effectiveBodyType = dto.bodyType !== undefined ? dto.bodyType : listing.bodyType;
+    const effectiveDriveType = dto.driveType !== undefined ? dto.driveType : listing.driveType;
+    const effectiveTransmission =
+      dto.transmission !== undefined ? dto.transmission : listing.transmission;
+    const effectiveExteriorColor =
+      dto.exteriorColor !== undefined ? dto.exteriorColor : listing.exteriorColor;
+    const effectiveMileage = dto.mileage !== undefined ? dto.mileage : listing.mileage;
 
-    if (hasRentalFieldChange) {
-      const effectiveListingType = dto.listingType !== undefined ? dto.listingType : listing.listingType;
-      const effectiveDailyPrice = dto.dailyPrice !== undefined ? dto.dailyPrice : Number(listing.dailyPrice);
-
-      if (effectiveListingType === 'RENTAL') {
-        if (!effectiveDailyPrice || effectiveDailyPrice <= 0) {
-          throw new BadRequestException('سعر الإيجار اليومي مطلوب لإعلانات الإيجار');
-        }
-      } else {
-        data.dailyPrice = null;
-        data.monthlyPrice = null;
-        data.withDriver = false;
-        data.depositAmount = null;
-        data.minRentalDays = null;
-        data.kmLimitPerDay = null;
-      }
-    }
+    assertFormRules(CAR_RULES, {
+      dealType: effectiveDealType,
+      price: effectivePrice,
+      dailyPrice: effectiveDailyPrice,
+      monthlyPrice: effectiveMonthlyPrice,
+      isPriceNegotiable: effectiveIsPriceNegotiable,
+      condition: effectiveCondition,
+      fuelType: effectiveFuelType,
+      bodyType: effectiveBodyType,
+      driveType: effectiveDriveType,
+      transmission: effectiveTransmission,
+      exteriorColor: effectiveExteriorColor,
+      mileage: effectiveMileage,
+    });
 
     // Canonical Identity Update
     if (dto.brandId || dto.carModelId || dto.carTrimId !== undefined) {
@@ -622,14 +681,14 @@ export class ListingsService {
     if (dto.mileage !== undefined) data.mileage = dto.mileage;
     if (dto.fuelType !== undefined) data.fuelType = dto.fuelType;
     if (dto.transmission !== undefined) data.transmission = dto.transmission;
-    if (dto.bodyType !== undefined) data.bodyType = dto.bodyType;
+    if (dto.bodyType !== undefined) data.bodyType = this.normalizeBodyType(dto.bodyType);
     if (dto.exteriorColor !== undefined) data.exteriorColor = dto.exteriorColor;
     if (dto.interior !== undefined) data.interior = dto.interior;
     if (dto.engineSize !== undefined) data.engineSize = dto.engineSize;
     if (dto.horsepower !== undefined) data.horsepower = dto.horsepower;
     if (dto.doors !== undefined) data.doors = dto.doors;
     if (dto.seats !== undefined) data.seats = dto.seats;
-    if (dto.driveType !== undefined) data.driveType = dto.driveType;
+    if (dto.driveType !== undefined) data.driveType = this.normalizeDriveType(dto.driveType);
     if (dto.features !== undefined) data.features = dto.features;
     if (dto.currency !== undefined) data.currency = dto.currency;
     if (dto.isPriceNegotiable !== undefined) data.isPriceNegotiable = dto.isPriceNegotiable;
@@ -644,36 +703,65 @@ export class ListingsService {
     }
     if (dto.latitude !== undefined) data.latitude = dto.latitude;
     if (dto.longitude !== undefined) data.longitude = dto.longitude;
-    if (dto.listingType !== undefined) data.listingType = dto.listingType;
-    if (dto.dailyPrice !== undefined) data.dailyPrice = dto.dailyPrice ? new Prisma.Decimal(dto.dailyPrice) : null;
-    if (dto.monthlyPrice !== undefined) data.monthlyPrice = dto.monthlyPrice ? new Prisma.Decimal(dto.monthlyPrice) : null;
-    if (dto.withDriver !== undefined) data.withDriver = dto.withDriver;
-    if (dto.depositAmount !== undefined) data.depositAmount = dto.depositAmount ? new Prisma.Decimal(dto.depositAmount) : null;
-    if (dto.minRentalDays !== undefined) data.minRentalDays = dto.minRentalDays;
-    if (dto.kmLimitPerDay !== undefined) data.kmLimitPerDay = dto.kmLimitPerDay;
-    if (dto.cancellationPolicy !== undefined) data.cancellationPolicy = dto.cancellationPolicy;
-    if (dto.deliveryAvailable !== undefined) data.deliveryAvailable = dto.deliveryAvailable;
-    if (dto.insuranceIncluded !== undefined) data.insuranceIncluded = dto.insuranceIncluded;
+    if (dto.dealType !== undefined) data.dealType = dto.dealType;
+    // A sale or a wanted ad holds nothing of a rental, whatever was sent or stored.
+    if (effectiveDealType === 'RENTAL') {
+      if (dto.dailyPrice !== undefined) data.dailyPrice = dto.dailyPrice ? new Prisma.Decimal(dto.dailyPrice) : null;
+      if (dto.monthlyPrice !== undefined) data.monthlyPrice = dto.monthlyPrice ? new Prisma.Decimal(dto.monthlyPrice) : null;
+      if (dto.withDriver !== undefined) data.withDriver = dto.withDriver;
+      if (dto.depositAmount !== undefined) data.depositAmount = dto.depositAmount ? new Prisma.Decimal(dto.depositAmount) : null;
+      if (dto.minRentalDays !== undefined) data.minRentalDays = dto.minRentalDays;
+      if (dto.kmLimitPerDay !== undefined) data.kmLimitPerDay = dto.kmLimitPerDay;
+      if (dto.cancellationPolicy !== undefined) {
+        data.cancellationPolicy = this.normalizeCancellationPolicy(dto.cancellationPolicy);
+      }
+      if (dto.deliveryAvailable !== undefined) data.deliveryAvailable = dto.deliveryAvailable;
+      if (dto.insuranceIncluded !== undefined) data.insuranceIncluded = dto.insuranceIncluded;
+    } else {
+      Object.assign(data, NO_RENTAL_TERMS);
+    }
     if (dto.whatsappEnabled !== undefined) data.whatsappEnabled = dto.whatsappEnabled;
     if (dto.brandId !== undefined)    data.brand    = dto.brandId    ? { connect: { id: dto.brandId    } } : { disconnect: true };
     if (dto.carModelId !== undefined) data.carModel = dto.carModelId ? { connect: { id: dto.carModelId } } : { disconnect: true };
     if (dto.carTrimId !== undefined)  data.carTrim  = dto.carTrimId  ? { connect: { id: dto.carTrimId  } } : { disconnect: true };
 
     let updated;
+    let droppedImages: string[] = [];
     try {
-      updated = await this.repo.update(id, data, dto.version);
+      if (dto.dealType !== undefined || dto.images) {
+        updated = await this.prisma.$transaction(
+          async (tx) => {
+            await lockListingRow(tx, 'cars', id);
+            const locked = await tx.listing.findUnique({
+              where: { id },
+              select: { status: true, dealType: true },
+            });
+            if (!locked) {
+              throw new NotFoundException('الإعلان غير موجود');
+            }
+            if (dto.images) {
+              droppedImages = await replaceListingImages(tx, 'cars', id, dto.images);
+            }
+            const effectiveLockedDealType = dto.dealType ?? locked.dealType;
+            if (locked.status === 'ACTIVE' && !areImagesOptional('cars', effectiveLockedDealType)) {
+              const imageCount = await tx.listingImage.count({ where: { listingId: id } });
+              assertListingHasImagesForActive('cars', imageCount, effectiveLockedDealType);
+            }
+            return this.repo.update(id, data, dto.version, tx);
+          },
+          { maxWait: 15000, timeout: 20000 },
+        );
+      } else {
+        updated = await this.repo.update(id, data, dto.version);
+      }
     } catch (e: any) {
       if (e?.code === 'P2025' || (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025')) {
-        throw new ConflictException('تم تعديل الإعلان من قبل مستخدم آخر أو أن النسخة غير متطابقة.');
+        throw staleVersionConflict();
       }
       throw e;
     }
 
-    if (updated.latitude && updated.longitude) {
-      await this.geoService.syncLocation('listings', updated.id, updated.latitude, updated.longitude);
-    } else if (dto.latitude === null || dto.longitude === null) {
-      await this.geoService.clearLocation('listings', updated.id);
-    }
+    await this.storedFiles.deleteAllUnreferenced(droppedImages);
 
     // Invalidate cache
     await this.redis.delPattern('listings:*');
@@ -695,61 +783,36 @@ export class ListingsService {
 
   // ─── Status Commands & Transitions ───
 
-  private canTransition(currentStatus: string, targetStatus: string, actorRole: 'OWNER' | 'ADMIN'): boolean {
-    if (actorRole === 'ADMIN') return true;
-
-    if (currentStatus === 'SUSPENDED') return false; // Only admin can lift suspension
-
-    const validTransitions: Record<string, string[]> = {
-      'DRAFT': ['PENDING_REVIEW', 'ACTIVE'], // Depends on moderation policy
-      'ACTIVE': ['SOLD', 'ARCHIVED'],
-      'PENDING_REVIEW': [],
-      'ARCHIVED': ['ACTIVE'], // Restore
-      'SOLD': [], // Cannot unsell easily, or needs admin
-    };
-
-    return validTransitions[currentStatus]?.includes(targetStatus) ?? false;
-  }
-
-  private async executeStatusTransition(id: string, userId: string, targetStatus: any, expectedVersion: number) {
-    const listing = await this.repo.findById(id);
-    if (!listing) throw new NotFoundException('الإعلان غير موجود');
-    if (listing.sellerId !== userId) throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
-
-    if (!this.canTransition(listing.status, targetStatus, 'OWNER')) {
-      throw new ForbiddenException(`لا يمكنك تغيير حالة الإعلان من ${listing.status} إلى ${targetStatus}`);
-    }
-
-    if (targetStatus === 'ACTIVE') {
-      await this.sellerContactGate.assertCanPublish(userId);
-    }
-
-    let updated;
-    try {
-      if (targetStatus === 'ACTIVE') {
-        updated = await this.prisma.$transaction(
-          async (tx) => {
-            await this.activeListingsLimitService.assertWithinLimit(userId, tx, 'cars');
-            return this.repo.update(id, { status: targetStatus }, expectedVersion, tx);
-          },
-          { maxWait: 15000, timeout: 20000 },
-        );
-      } else {
-        updated = await this.repo.update(id, { status: targetStatus }, expectedVersion);
-      }
-    } catch (e: any) {
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025') {
-        throw new ConflictException('تم تعديل الإعلان من قبل مستخدم آخر أو أن النسخة غير متطابقة.');
-      }
-      throw e;
-    }
-    
-    // Invalidate cache
-    await this.redis.delPattern('listings:*');
-    await this.redis.del(`listing:${id}`);
-    
-    this.emitListingEvent(LISTING_EVENTS.STATUS_CHANGED, updated, updated.status, userId);
-    return updated;
+  private async executeStatusTransition(id: string, userId: string, targetStatus: ListingStatus, expectedVersion: number) {
+    return executeOwnerStatusCommand(
+      {
+        prisma: this.prisma,
+        sellerContactGate: this.sellerContactGate,
+        activeListingsLimit: this.activeListingsLimitService,
+      },
+      {
+        section: 'cars',
+        entityType: ENTITY_TYPES.LISTING,
+        id,
+        userId,
+        to: targetStatus,
+        version: expectedVersion,
+        messages: { notFound: 'الإعلان غير موجود', notOwner: 'لا يمكنك تعديل إعلان غيرك' },
+        load: async () => {
+          const listing = await this.repo.findById(id);
+          if (!listing) return null;
+          const { sellerId: ownerId, status, dealType } = listing;
+          return { ownerId, status, dealType, isDeleted: false };
+        },
+        countImages: (tx) => tx.listingImage.count({ where: { listingId: id } }),
+        write: (tx, change) => this.repo.writeOwnerStatus(tx, change),
+        afterCommit: async (listing) => {
+          await this.redis.delPattern('listings:*');
+          await this.redis.del(`listing:${id}`);
+          this.emitListingEvent(LISTING_EVENTS.STATUS_CHANGED, listing, listing.status, userId);
+        },
+      },
+    );
   }
 
   async submitListing(id: string, userId: string, expectedVersion: number) {

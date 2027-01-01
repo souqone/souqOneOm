@@ -1,12 +1,22 @@
 import { Logger } from '@nestjs/common';
 import { RedisIoAdapter } from './redis-io.adapter';
 
+const createdClients: Array<{
+  on: jest.Mock;
+  connect: jest.Mock;
+  quit: jest.Mock;
+  duplicate: jest.Mock;
+}> = [];
+
 const mockClient = () => {
-  const client: any = {
+  const client = {
     on: jest.fn().mockReturnThis(),
     connect: jest.fn().mockResolvedValue(undefined),
+    quit: jest.fn().mockResolvedValue('OK'),
+    duplicate: jest.fn(),
   };
   client.duplicate = jest.fn(() => mockClient());
+  createdClients.push(client);
   return client;
 };
 
@@ -26,6 +36,7 @@ jest.mock('@socket.io/redis-adapter', () => ({
 describe('RedisIoAdapter', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    createdClients.length = 0;
     lastCreateClientOptions = undefined;
     jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
     jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
@@ -61,15 +72,32 @@ describe('RedisIoAdapter', () => {
     process.env.REDIS_URL = prevUrl;
   });
 
-  it('reconnectStrategy backs off and eventually gives up', async () => {
+  it('gives up at boot after a while, but never on a connection lost later', async () => {
     process.env.REDIS_URL = 'redis://localhost:6379';
+    const connecting = new RedisIoAdapter({} as never).connectToRedis();
+    const { reconnectStrategy } = lastCreateClientOptions.socket;
 
-    const adapter = new RedisIoAdapter({} as never);
+    expect(reconnectStrategy(20)).toBe(2000);
+    expect(reconnectStrategy(21)).toBeInstanceOf(Error);
+
+    await connecting;
+    expect(reconnectStrategy(1000)).toBe(3000);
+  });
+
+  it('quits both pub and sub clients on dispose()', async () => {
+    const adapter = new RedisIoAdapter();
     await adapter.connectToRedis();
 
-    const strategy = lastCreateClientOptions.socket.reconnectStrategy;
-    expect(strategy(1)).toBe(100);
-    expect(strategy(20)).toBe(2000); // grows with retries, capped at 3000ms
-    expect(strategy(21)).toBeInstanceOf(Error); // gives up past the ceiling
+    expect(createdClients).toHaveLength(2);
+    const [pubClient, subClient] = createdClients;
+
+    await adapter.dispose();
+    expect(pubClient.quit).toHaveBeenCalledTimes(1);
+    expect(subClient.quit).toHaveBeenCalledTimes(1);
+
+    // Calling dispose again is a no-op
+    await adapter.dispose();
+    expect(pubClient.quit).toHaveBeenCalledTimes(1);
+    expect(subClient.quit).toHaveBeenCalledTimes(1);
   });
 });

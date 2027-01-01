@@ -2,6 +2,9 @@ import { GlobalExceptionFilter } from './http-exception.filter';
 import { ArgumentsHost, BadRequestException, ForbiddenException, HttpStatus, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { CustomThrottlerGuard } from '../guards/custom-throttler.guard';
+import { throwFieldValidationError } from '../validation/field-error.helper';
+import { createAppValidationPipe } from '../pipes/validation-field-errors';
+import { IsEmail, IsOptional, IsString, MinLength } from 'class-validator';
 import { readPrivateField } from '../../../test/helpers/private-access';
 
 describe('GlobalExceptionFilter', () => {
@@ -104,6 +107,49 @@ describe('GlobalExceptionFilter', () => {
       message: 'البيانات المدخلة غير صحيحة',
       timestamp: expect.any(String),
     });
+  });
+
+  it.each([
+    ['names the field a rule’s sentence is written for', 'dealType', 'لا يمكن تغيير نوع الإعلان', 'dealType'],
+    ['names no field for a sentence that is replaced', 'dealType', 'Invalid dealType', undefined],
+    ['names no field the client may not be told of', 'passwordHash', 'لا يمكن تغيير نوع الإعلان', undefined],
+  ])('%s', (_case, field, sentence, messageField) => {
+    try {
+      throwFieldValidationError(field, 'INVALID_CHOICE', sentence);
+    } catch (error) {
+      filter.catch(error, mockArgumentsHost);
+    }
+
+    expect(mockJson.mock.calls[0][0].messageField).toBe(messageField);
+  });
+
+  class SignIn {
+    @IsEmail({}, { message: 'البريد الإلكتروني غير صالح' })
+    email!: string;
+
+    @MinLength(6, { message: 'كلمة المرور قصيرة' })
+    password!: string;
+
+    @IsOptional()
+    @IsString()
+    title?: string;
+  }
+
+  it.each([
+    ['names the field when it alone is refused', { email: 'no', password: 'long enough' }, 'email'],
+    ['names no field when two are refused', { email: 'no', password: 'x' }, undefined],
+    // The field is named in fieldErrors, but the sentence sent is the general one.
+    ['names no field for a sentence with no Arabic', { email: 'a@b.co', password: 'long enough', title: 5 }, undefined],
+  ])('a request validation %s', async (_case, body, messageField) => {
+    const pipe = createAppValidationPipe([{ dto: SignIn, allowedFields: new Set(['email', 'password', 'title']) }]);
+    try {
+      await pipe.transform(body, { type: 'body', metatype: SignIn });
+    } catch (error) {
+      filter.catch(error, mockArgumentsHost);
+    }
+
+    expect(mockJson.mock.calls[0][0].fieldErrors.length).toBeGreaterThan(0);
+    expect(mockJson.mock.calls[0][0].messageField).toBe(messageField);
   });
 
   it('maps Prisma P2025 (RecordNotFound) to 404 with Arabic message', () => {

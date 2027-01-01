@@ -249,7 +249,7 @@ describe('Public Visibility Lifecycle & Detail Gating (e2e)', () => {
           make: 'Toyota',
           model: 'Coaster',
           busType: 'COASTER',
-          busListingType: 'BUS_SALE',
+          dealType: 'SALE',
           capacity: 30,
           year: 2020,
           price: 15000,
@@ -268,7 +268,7 @@ describe('Public Visibility Lifecycle & Detail Gating (e2e)', () => {
           make: 'Toyota',
           model: 'Coaster',
           busType: 'COASTER',
-          busListingType: 'BUS_SALE',
+          dealType: 'SALE',
           capacity: 50,
           year: 2021,
           price: 25000,
@@ -449,9 +449,16 @@ describe('Public Visibility Lifecycle & Detail Gating (e2e)', () => {
         .set('Authorization', `Bearer ${admin.accessToken}`)
         .expect(200);
 
-      // 4. Public profile totalListings is 0
-      const bannedProfile = await request(server).get(`/api/users/${targetId}`).expect(200);
-      expect(bannedProfile.body.totalListings).toBe(0);
+      // 4. Public profile answers 404; staff still read it
+      await request(server).get(`/api/users/${targetId}`).expect(404);
+      await request(server)
+        .get(`/api/users/${targetId}`)
+        .set('Authorization', `Bearer ${observer.accessToken}`)
+        .expect(404);
+      await request(server)
+        .get(`/api/users/${targetId}`)
+        .set('Authorization', `Bearer ${admin.accessToken}`)
+        .expect(200);
 
       // 5. Observer's favorites does NOT include the hidden car
       const bannedFavs = await request(server)
@@ -489,8 +496,9 @@ describe('Public Visibility Lifecycle & Detail Gating (e2e)', () => {
       const restoredListings = await request(server).get('/api/listings').expect(200);
       expect(restoredListings.body.items.some((i: any) => i.id === car.id)).toBe(true);
 
-      // 2. Car detail returns 200 to visitor again
+      // 2. Car detail and public profile return 200 to visitor again
       await request(server).get(`/api/listings/${car.id}`).expect(200);
+      await request(server).get(`/api/users/${targetId}`).expect(200);
 
       // 3. Observer favorites contains car again
       const restoredFavs = await request(server)
@@ -551,7 +559,7 @@ describe('Public Visibility Lifecycle & Detail Gating (e2e)', () => {
           make: 'Toyota',
           model: 'Coaster',
           busType: 'COASTER',
-          busListingType: 'BUS_SALE',
+          dealType: 'SALE',
           capacity: 30,
           year: 2021,
           price: 20000,
@@ -568,7 +576,7 @@ describe('Public Visibility Lifecycle & Detail Gating (e2e)', () => {
           slug: `eq-contact-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
           description: 'Desc',
           equipmentType: 'EXCAVATOR',
-          listingType: 'EQUIPMENT_SALE',
+          dealType: 'SALE',
           make: 'CAT',
           model: '320D',
           year: 2020,

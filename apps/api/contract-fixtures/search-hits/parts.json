@@ -5,6 +5,7 @@
     "slug": "slug",
     "description": "وصف الإعلان",
     "partCategory": "ENGINE",
+    "dealType": "SALE",
     "condition": "NEW",
     "partNumber": "PN-16100",
     "compatibleMakes": [
@@ -58,6 +59,7 @@
     "slug": "slug",
     "description": "وصف الإعلان",
     "partCategory": "ENGINE",
+    "dealType": "SALE",
     "condition": "NEW",
     "partNumber": "PN-16100",
     "compatibleMakes": [

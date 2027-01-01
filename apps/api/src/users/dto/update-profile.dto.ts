@@ -82,4 +82,12 @@ export class UpdateProfileDto {
   @IsOptional()
   @IsBoolean({ message: 'خيار إظهار الواتساب يجب أن يكون قيمة منطقية' })
   showWhatsappOnProfile?: boolean;
+
+  @ValidateIf((_o, v) => v !== undefined)
+  @IsBoolean({ message: 'خيار إشعارات الرسائل يجب أن يكون قيمة منطقية' })
+  pushMessagesEnabled?: boolean;
+
+  @ValidateIf((_o, v) => v !== undefined)
+  @IsBoolean({ message: 'خيار إشعارات الإعلانات يجب أن يكون قيمة منطقية' })
+  pushListingsEnabled?: boolean;
 }

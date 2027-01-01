@@ -1,0 +1,855 @@
+{
+  "cars": {
+    "bodyType": {
+      "kind": "choice",
+      "values": [
+        "SEDAN",
+        "SUV",
+        "HATCHBACK",
+        "COUPE",
+        "TRUCK",
+        "VAN",
+        "WAGON"
+      ]
+    },
+    "condition": {
+      "kind": "choice",
+      "values": [
+        "NEW",
+        "USED",
+        "LIKE_NEW",
+        "GOOD",
+        "FAIR",
+        "POOR"
+      ]
+    },
+    "conditions": {
+      "kind": "choice",
+      "values": [
+        "NEW",
+        "USED",
+        "LIKE_NEW",
+        "GOOD",
+        "FAIR",
+        "POOR"
+      ],
+      "list": true
+    },
+    "dealType": {
+      "kind": "choice",
+      "values": [
+        "SALE",
+        "RENTAL",
+        "WANTED"
+      ]
+    },
+    "driveType": {
+      "kind": "choice",
+      "values": [
+        "FWD",
+        "RWD",
+        "AWD",
+        "4WD"
+      ]
+    },
+    "fuelType": {
+      "kind": "choice",
+      "values": [
+        "PETROL",
+        "DIESEL",
+        "HYBRID",
+        "ELECTRIC"
+      ],
+      "list": true
+    },
+    "governorateId": {
+      "kind": "integer",
+      "min": 1,
+      "max": 2147483647
+    },
+    "limit": {
+      "kind": "integer",
+      "max": 50,
+      "min": 1
+    },
+    "make": {
+      "kind": "text"
+    },
+    "mileageMax": {
+      "kind": "integer",
+      "min": 0,
+      "max": 2147483647
+    },
+    "mileageMin": {
+      "kind": "integer",
+      "min": 0,
+      "max": 2147483647
+    },
+    "model": {
+      "kind": "text"
+    },
+    "page": {
+      "kind": "integer",
+      "min": 1,
+      "max": 2147483647
+    },
+    "priceMax": {
+      "kind": "number",
+      "min": 0
+    },
+    "priceMin": {
+      "kind": "number",
+      "min": 0
+    },
+    "search": {
+      "kind": "text"
+    },
+    "sellerId": {
+      "kind": "text"
+    },
+    "sortBy": {
+      "kind": "choice",
+      "values": [
+        "createdAt",
+        "price",
+        "year",
+        "mileage",
+        "viewCount"
+      ]
+    },
+    "sortOrder": {
+      "kind": "choice",
+      "values": [
+        "asc",
+        "desc"
+      ]
+    },
+    "status": {
+      "kind": "choice",
+      "values": [
+        "DRAFT",
+        "ACTIVE",
+        "SOLD",
+        "RENTED",
+        "ARCHIVED",
+        "SUSPENDED"
+      ]
+    },
+    "transmission": {
+      "kind": "choice",
+      "values": [
+        "AUTOMATIC",
+        "MANUAL"
+      ]
+    },
+    "trim": {
+      "kind": "text"
+    },
+    "wilayaId": {
+      "kind": "integer",
+      "min": 1,
+      "max": 2147483647
+    },
+    "yearMax": {
+      "kind": "integer",
+      "max": 2147483647
+    },
+    "yearMin": {
+      "kind": "integer",
+      "max": 2147483647
+    }
+  },
+  "buses": {
+    "busType": {
+      "kind": "choice",
+      "values": [
+        "MINI_BUS",
+        "MEDIUM_BUS",
+        "LARGE_BUS",
+        "COASTER",
+        "SCHOOL_BUS"
+      ]
+    },
+    "capacityMax": {
+      "kind": "integer",
+      "min": 0,
+      "max": 2147483647
+    },
+    "capacityMin": {
+      "kind": "integer",
+      "min": 0,
+      "max": 2147483647
+    },
+    "condition": {
+      "kind": "choice",
+      "values": [
+        "NEW",
+        "USED",
+        "LIKE_NEW",
+        "GOOD",
+        "FAIR",
+        "POOR"
+      ]
+    },
+    "dealType": {
+      "kind": "choice",
+      "values": [
+        "SALE",
+        "RENTAL"
+      ]
+    },
+    "fuelType": {
+      "kind": "choice",
+      "list": true,
+      "values": [
+        "PETROL",
+        "DIESEL",
+        "HYBRID",
+        "ELECTRIC"
+      ]
+    },
+    "governorateId": {
+      "kind": "integer",
+      "min": 1,
+      "max": 2147483647
+    },
+    "hasContract": {
+      "kind": "boolean"
+    },
+    "isPremium": {
+      "kind": "boolean"
+    },
+    "limit": {
+      "kind": "integer",
+      "min": 1,
+      "max": 2147483647
+    },
+    "make": {
+      "kind": "text"
+    },
+    "maxCapacity": {
+      "kind": "integer",
+      "min": 0,
+      "max": 2147483647
+    },
+    "maxPrice": {
+      "kind": "number",
+      "min": 0,
+      "max": 9007199254740991
+    },
+    "minCapacity": {
+      "kind": "integer",
+      "min": 0,
+      "max": 2147483647
+    },
+    "minPrice": {
+      "kind": "number",
+      "min": 0,
+      "max": 9007199254740991
+    },
+    "page": {
+      "kind": "integer",
+      "min": 1,
+      "max": 2147483647
+    },
+    "priceMax": {
+      "kind": "number",
+      "min": 0,
+      "max": 9007199254740991
+    },
+    "priceMin": {
+      "kind": "number",
+      "min": 0,
+      "max": 9007199254740991
+    },
+    "search": {
+      "kind": "text"
+    },
+    "sort": {
+      "kind": "choice",
+      "values": [
+        "newest",
+        "price_asc",
+        "price_desc",
+        "popular"
+      ]
+    },
+    "transmission": {
+      "kind": "choice",
+      "values": [
+        "AUTOMATIC",
+        "MANUAL"
+      ]
+    },
+    "userId": {
+      "kind": "text"
+    },
+    "wilayaId": {
+      "kind": "integer",
+      "min": 1,
+      "max": 2147483647
+    },
+    "yearMax": {
+      "kind": "integer",
+      "min": 1900,
+      "max": 2100
+    },
+    "yearMin": {
+      "kind": "integer",
+      "min": 1900,
+      "max": 2100
+    }
+  },
+  "equipment": {
+    "condition": {
+      "kind": "choice",
+      "values": [
+        "NEW",
+        "USED",
+        "LIKE_NEW",
+        "GOOD",
+        "FAIR",
+        "POOR"
+      ]
+    },
+    "conditions": {
+      "kind": "choice",
+      "list": true,
+      "values": [
+        "NEW",
+        "USED",
+        "LIKE_NEW",
+        "GOOD",
+        "FAIR",
+        "POOR"
+      ]
+    },
+    "dealType": {
+      "kind": "choice",
+      "values": [
+        "SALE",
+        "RENTAL",
+        "WANTED"
+      ]
+    },
+    "equipmentType": {
+      "kind": "choice",
+      "values": [
+        "EXCAVATOR",
+        "CRANE",
+        "LOADER",
+        "BULLDOZER",
+        "FORKLIFT",
+        "CONCRETE_MIXER",
+        "GENERATOR",
+        "COMPRESSOR",
+        "SCAFFOLDING",
+        "WELDING_MACHINE",
+        "TRUCK",
+        "DUMP_TRUCK",
+        "WATER_TANKER",
+        "LIGHT_EQUIPMENT",
+        "OTHER_EQUIPMENT"
+      ]
+    },
+    "governorateId": {
+      "kind": "integer",
+      "min": 1,
+      "max": 2147483647
+    },
+    "hoursUsedMax": {
+      "kind": "integer",
+      "min": 0,
+      "max": 2147483647
+    },
+    "hoursUsedMin": {
+      "kind": "integer",
+      "min": 0,
+      "max": 2147483647
+    },
+    "limit": {
+      "kind": "integer",
+      "min": 1,
+      "max": 2147483647
+    },
+    "make": {
+      "kind": "text"
+    },
+    "maxPrice": {
+      "kind": "number",
+      "min": 0,
+      "max": 9007199254740991
+    },
+    "minPrice": {
+      "kind": "number",
+      "min": 0,
+      "max": 9007199254740991
+    },
+    "model": {
+      "kind": "text"
+    },
+    "page": {
+      "kind": "integer",
+      "min": 1,
+      "max": 2147483647
+    },
+    "search": {
+      "kind": "text"
+    },
+    "sortBy": {
+      "kind": "choice",
+      "values": [
+        "price_asc",
+        "price_desc",
+        "year_desc",
+        "views_desc"
+      ]
+    },
+    "userId": {
+      "kind": "text"
+    },
+    "wilayaId": {
+      "kind": "integer",
+      "min": 1,
+      "max": 2147483647
+    },
+    "yearMax": {
+      "kind": "integer",
+      "min": 1900,
+      "max": 2100
+    },
+    "yearMin": {
+      "kind": "integer",
+      "min": 1900,
+      "max": 2100
+    }
+  },
+  "operators": {
+    "availableNow": {
+      "kind": "boolean"
+    },
+    "equipmentType": {
+      "kind": "choice",
+      "values": [
+        "EXCAVATOR",
+        "CRANE",
+        "LOADER",
+        "BULLDOZER",
+        "FORKLIFT",
+        "CONCRETE_MIXER",
+        "GENERATOR",
+        "COMPRESSOR",
+        "SCAFFOLDING",
+        "WELDING_MACHINE",
+        "TRUCK",
+        "DUMP_TRUCK",
+        "WATER_TANKER",
+        "LIGHT_EQUIPMENT",
+        "OTHER_EQUIPMENT"
+      ]
+    },
+    "governorateId": {
+      "kind": "integer",
+      "min": 1,
+      "max": 2147483647
+    },
+    "isPriceNegotiable": {
+      "kind": "boolean"
+    },
+    "limit": {
+      "kind": "integer",
+      "min": 1,
+      "max": 2147483647
+    },
+    "maxDailyRate": {
+      "kind": "number",
+      "min": 0,
+      "max": 9007199254740991
+    },
+    "maxExperienceYears": {
+      "kind": "integer",
+      "min": 0,
+      "max": 2147483647
+    },
+    "maxHourlyRate": {
+      "kind": "number",
+      "min": 0,
+      "max": 9007199254740991
+    },
+    "minDailyRate": {
+      "kind": "number",
+      "min": 0,
+      "max": 9007199254740991
+    },
+    "minExperienceYears": {
+      "kind": "integer",
+      "min": 0,
+      "max": 2147483647
+    },
+    "minHourlyRate": {
+      "kind": "number",
+      "min": 0,
+      "max": 9007199254740991
+    },
+    "operatorType": {
+      "kind": "choice",
+      "values": [
+        "DRIVER",
+        "OPERATOR",
+        "TECHNICIAN",
+        "MAINTENANCE"
+      ]
+    },
+    "page": {
+      "kind": "integer",
+      "min": 1,
+      "max": 2147483647
+    },
+    "search": {
+      "kind": "text"
+    },
+    "sortBy": {
+      "kind": "choice",
+      "values": [
+        "createdAt",
+        "dailyRate",
+        "hourlyRate",
+        "experienceYears",
+        "viewCount"
+      ]
+    },
+    "sortOrder": {
+      "kind": "choice",
+      "values": [
+        "asc",
+        "desc"
+      ]
+    },
+    "userId": {
+      "kind": "text"
+    },
+    "wilayaId": {
+      "kind": "integer",
+      "min": 1,
+      "max": 2147483647
+    }
+  },
+  "parts": {
+    "compatibleVehicleType": {
+      "kind": "choice",
+      "values": [
+        "CAR",
+        "BUS",
+        "EQUIPMENT"
+      ]
+    },
+    "condition": {
+      "kind": "choice",
+      "values": [
+        "NEW",
+        "USED",
+        "REFURBISHED"
+      ]
+    },
+    "dealType": {
+      "kind": "choice",
+      "values": [
+        "SALE",
+        "WANTED"
+      ]
+    },
+    "governorateId": {
+      "kind": "integer",
+      "min": 1,
+      "max": 2147483647
+    },
+    "hasWarranty": {
+      "kind": "boolean"
+    },
+    "isOriginal": {
+      "kind": "boolean"
+    },
+    "limit": {
+      "kind": "integer",
+      "min": 1,
+      "max": 2147483647
+    },
+    "make": {
+      "kind": "text"
+    },
+    "maxPrice": {
+      "kind": "number",
+      "min": 0,
+      "max": 9007199254740991
+    },
+    "minPrice": {
+      "kind": "number",
+      "min": 0,
+      "max": 9007199254740991
+    },
+    "page": {
+      "kind": "integer",
+      "min": 1,
+      "max": 2147483647
+    },
+    "partCategory": {
+      "kind": "choice",
+      "values": [
+        "ENGINE",
+        "BODY",
+        "ELECTRICAL",
+        "SUSPENSION",
+        "BRAKES",
+        "INTERIOR",
+        "TIRES",
+        "BATTERIES",
+        "OILS",
+        "ACCESSORIES",
+        "OTHER"
+      ]
+    },
+    "partNumber": {
+      "kind": "text"
+    },
+    "search": {
+      "kind": "text"
+    },
+    "sellerId": {
+      "kind": "text"
+    },
+    "sortBy": {
+      "kind": "choice",
+      "values": [
+        "createdAt",
+        "price",
+        "viewCount"
+      ]
+    },
+    "sortOrder": {
+      "kind": "choice",
+      "values": [
+        "asc",
+        "desc"
+      ]
+    },
+    "wilayaId": {
+      "kind": "integer",
+      "min": 1,
+      "max": 2147483647
+    }
+  },
+  "services": {
+    "governorateId": {
+      "kind": "integer",
+      "min": 1,
+      "max": 2147483647
+    },
+    "isHomeService": {
+      "kind": "boolean"
+    },
+    "isOpenNow": {
+      "kind": "boolean"
+    },
+    "latitude": {
+      "kind": "number",
+      "min": -90,
+      "max": 90
+    },
+    "limit": {
+      "kind": "integer",
+      "min": 1,
+      "max": 2147483647
+    },
+    "longitude": {
+      "kind": "number",
+      "min": -180,
+      "max": 180
+    },
+    "page": {
+      "kind": "integer",
+      "min": 1,
+      "max": 2147483647
+    },
+    "providerType": {
+      "kind": "choice",
+      "values": [
+        "WORKSHOP",
+        "INDIVIDUAL",
+        "MOBILE",
+        "COMPANY"
+      ]
+    },
+    "radiusKm": {
+      "kind": "number",
+      "min": 0,
+      "max": 9007199254740991
+    },
+    "search": {
+      "kind": "text"
+    },
+    "serviceType": {
+      "kind": "choice",
+      "values": [
+        "MAINTENANCE",
+        "CLEANING",
+        "MODIFICATION",
+        "INSPECTION",
+        "BODYWORK",
+        "ACCESSORIES_INSTALL",
+        "KEYS_LOCKS",
+        "TOWING",
+        "OTHER_SERVICE"
+      ]
+    },
+    "specializations": {
+      "kind": "choice",
+      "list": true,
+      "values": [
+        "OIL_AND_FILTERS",
+        "GENERAL_MECHANICS",
+        "AC_REPAIR",
+        "WHEEL_ALIGNMENT",
+        "AUTO_ELECTRICAL",
+        "PERIODIC_MAINTENANCE",
+        "STEAM_WASH",
+        "INTERIOR_EXTERIOR_POLISH",
+        "NANO_CERAMIC",
+        "WINDOW_TINTING",
+        "PPF_PROTECTION",
+        "ENGINE_CLEANING",
+        "TUNING_AND_TURBO",
+        "EXHAUST_SYSTEMS",
+        "ENGINE_UPGRADES",
+        "LIGHTING_MODS",
+        "BODY_KIT_AND_LOWERING",
+        "FULL_COMPUTER_DIAGNOSTICS",
+        "CHASSIS_AND_BODY_CHECK",
+        "PRE_PURCHASE_INSPECTION",
+        "SENSOR_PROGRAMMING",
+        "SYSTEM_RESET",
+        "DENT_AND_COLLISION_REPAIR",
+        "OVEN_FACTORY_PAINT",
+        "CHASSIS_STRAIGHTENING",
+        "PAINTLESS_DENT_REPAIR",
+        "BODY_PANEL_REPLACEMENT",
+        "ANDROID_CARPLAY_SCREENS",
+        "DASHCAM_AND_360_CAMERAS",
+        "AUDIO_AND_SPEAKERS",
+        "AMBIENT_LIGHTING",
+        "LEATHER_SEAT_UPHOLSTERY",
+        "SMART_KEY_PROGRAMMING",
+        "LASER_KEY_CUTTING",
+        "CAR_LOCKOUT_UNLOCK",
+        "KEY_BATTERY_REPLACEMENT",
+        "IGNITION_SWITCH_REPAIR",
+        "HYDRAULIC_FLATBED",
+        "STANDARD_WINCH_TOW",
+        "INTERCITY_TRANSPORT",
+        "ROADSIDE_ASSISTANCE",
+        "BATTERY_JUMP_AND_TOW",
+        "GENERAL_SERVICES",
+        "TECHNICAL_CONSULTATION",
+        "CAR_DELIVERY_AND_PREP"
+      ]
+    },
+    "userId": {
+      "kind": "text"
+    },
+    "wilayaId": {
+      "kind": "integer",
+      "min": 1,
+      "max": 2147483647
+    }
+  },
+  "search": {
+    "availableNow": {
+      "kind": "boolean"
+    },
+    "category": {
+      "kind": "text"
+    },
+    "condition": {
+      "kind": "choice",
+      "values": [
+        "NEW",
+        "USED",
+        "LIKE_NEW",
+        "GOOD",
+        "FAIR",
+        "POOR",
+        "REFURBISHED"
+      ]
+    },
+    "dealType": {
+      "kind": "choice",
+      "values": [
+        "SALE",
+        "RENTAL",
+        "WANTED"
+      ]
+    },
+    "entityType": {
+      "kind": "choice",
+      "values": [
+        "listings",
+        "parts",
+        "services",
+        "buses",
+        "equipment",
+        "operators"
+      ]
+    },
+    "governorateId": {
+      "kind": "integer",
+      "min": 1,
+      "max": 2147483647
+    },
+    "limit": {
+      "kind": "integer",
+      "min": 1,
+      "max": 50
+    },
+    "make": {
+      "kind": "text"
+    },
+    "maxPrice": {
+      "kind": "number",
+      "min": 0,
+      "max": 9007199254740991
+    },
+    "minPrice": {
+      "kind": "number",
+      "min": 0,
+      "max": 9007199254740991
+    },
+    "page": {
+      "kind": "integer",
+      "min": 1,
+      "max": 2147483647
+    },
+    "q": {
+      "kind": "text",
+      "maxLength": 200
+    },
+    "sortBy": {
+      "kind": "choice",
+      "values": [
+        "price:asc",
+        "price:desc",
+        "newest",
+        "createdAt:desc"
+      ]
+    },
+    "view": {
+      "kind": "choice",
+      "values": [
+        "sections"
+      ]
+    },
+    "wilayaId": {
+      "kind": "integer",
+      "min": 1,
+      "max": 2147483647
+    }
+  }
+}

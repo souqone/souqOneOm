@@ -19,17 +19,17 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../../redis/redis.service';
 import { OwnerContentVisibilityService } from '../../common/services/owner-content-visibility.service';
 import { OWNER_VISIBILITY_REGISTRY } from '../../common/constants/owner-visibility.registry';
-import { CloudinaryService } from '../../cloudinary/cloudinary.service';
 import { MailService } from '../../mail/mail.service';
 import { AccessTokenGate } from '../../auth/access-token-gate.service';
 import { UsersModule } from '../users.module';
+import { StoredFilesService } from '../../stored-files/stored-files.service';
 
 describe('AccountDeletionJob (PR 2B Unit Tests)', () => {
   let job: AccountDeletionJob;
   let mockPrisma: any;
   let mockRedis: any;
   let mockVisibility: any;
-  let mockCloudinary: any;
+  let mockFiles: { deleteIfUnreferenced: jest.Mock };
   let mockMail: any;
   let mockGate: any;
   let txMock: any;
@@ -76,6 +76,17 @@ describe('AccountDeletionJob (PR 2B Unit Tests)', () => {
       message: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       transportQuote: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
       subscription: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      feedDeviceLink: {
+        findMany: jest.fn().mockResolvedValue([{ deviceId: 'device-1' }]),
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      userInterest: { deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      userSearchEvent: { deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      feedPersonalizationSetting: { deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      feedSellerStat: { deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      feedItem: { deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      similarEvent: { deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      listingViewLog: { deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
     };
 
     mockPrisma = {
@@ -129,14 +140,15 @@ describe('AccountDeletionJob (PR 2B Unit Tests)', () => {
       isReady: jest.fn().mockReturnValue(true),
       setNX: jest.fn().mockResolvedValue(true),
       del: jest.fn().mockResolvedValue(undefined),
+      delPattern: jest.fn().mockResolvedValue(undefined),
     };
 
     mockVisibility = {
       hideAllForUser: jest.fn().mockResolvedValue({ totalAffected: 0 }),
     };
 
-    mockCloudinary = {
-      delete: jest.fn().mockResolvedValue(undefined),
+    mockFiles = {
+      deleteIfUnreferenced: jest.fn().mockResolvedValue(undefined),
     };
 
     mockMail = {
@@ -149,11 +161,11 @@ describe('AccountDeletionJob (PR 2B Unit Tests)', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        { provide: StoredFilesService, useValue: mockFiles },
         AccountDeletionJob,
         { provide: PrismaService, useValue: mockPrisma },
         { provide: RedisService, useValue: mockRedis },
         { provide: OwnerContentVisibilityService, useValue: mockVisibility },
-        { provide: CloudinaryService, useValue: mockCloudinary },
         { provide: MailService, useValue: mockMail },
         { provide: AccessTokenGate, useValue: mockGate },
       ],
@@ -459,6 +471,30 @@ describe('AccountDeletionJob (PR 2B Unit Tests)', () => {
       expect(txMock.notification.deleteMany).toHaveBeenCalledWith({ where: { userId: candidate.id } });
     });
 
+    it('deletes the home feed data of the account and its linked devices in the same transaction (G10)', async () => {
+      await job.runAccountDeletion();
+
+      const subjects = {
+        OR: [
+          { subjectType: 'USER', subjectId: candidate.id },
+          { subjectType: 'DEVICE', subjectId: { in: ['device-1'] } },
+        ],
+      };
+      expect(txMock.feedDeviceLink.findMany).toHaveBeenCalledWith({
+        where: { userId: candidate.id },
+        select: { deviceId: true },
+      });
+      expect(txMock.userInterest.deleteMany).toHaveBeenCalledWith({ where: subjects });
+      expect(txMock.userSearchEvent.deleteMany).toHaveBeenCalledWith({ where: subjects });
+      const viewerLogs = { viewerKey: { in: [`USER:${candidate.id}`, 'DEVICE:device-1'] } };
+      expect(txMock.similarEvent.deleteMany).toHaveBeenCalledWith({ where: viewerLogs });
+      expect(txMock.listingViewLog.deleteMany).toHaveBeenCalledWith({ where: viewerLogs });
+      expect(txMock.feedPersonalizationSetting.deleteMany).toHaveBeenCalledWith({ where: subjects });
+      expect(txMock.feedDeviceLink.deleteMany).toHaveBeenCalledWith({ where: { userId: candidate.id } });
+      expect(txMock.feedSellerStat.deleteMany).toHaveBeenCalledWith({ where: { userId: candidate.id } });
+      expect(txMock.feedItem.deleteMany).toHaveBeenCalledWith({ where: { sellerId: candidate.id } });
+    });
+
     it('wipes listing image table rows without deleting parent listings', async () => {
       await job.runAccountDeletion();
 
@@ -587,7 +623,10 @@ describe('AccountDeletionJob (PR 2B Unit Tests)', () => {
         .mockResolvedValueOnce([]);
 
       mockPrisma.operatorListing.findMany.mockResolvedValue([
-        { profileImageUrl: 'https://res.cloudinary.com/carone/image/upload/v12345/ops/operator.png' },
+        {
+          profileImageUrl: 'https://res.cloudinary.com/carone/image/upload/v12345/ops/operator.png',
+          certifications: ['رخصة قيادة ثقيلة', 'https://res.cloudinary.com/carone/image/upload/v12345/ops/licence.jpg'],
+        },
       ]);
       mockPrisma.listingImage.findMany.mockResolvedValue([
         { url: 'https://res.cloudinary.com/carone/image/upload/v12345/listings/car1.jpg' },
@@ -606,56 +645,40 @@ describe('AccountDeletionJob (PR 2B Unit Tests)', () => {
       ]);
     });
 
-    it('collects Cloudinary public IDs and deletes them via CloudinaryService.delete after commit', async () => {
+    const cloudinaryImage = (path: string) => `https://res.cloudinary.com/carone/image/upload/v12345/${path}`;
+    const deletedUrls = () => mockFiles.deleteIfUnreferenced.mock.calls.map(([url]) => url);
+
+    it('hands the images of the account to the file deletion after commit', async () => {
       await job.runAccountDeletion();
 
-      expect(mockCloudinary.delete).toHaveBeenCalledWith('users/avatar');
-      expect(mockCloudinary.delete).toHaveBeenCalledWith('ops/operator');
-      expect(mockCloudinary.delete).toHaveBeenCalledWith('listings/car1');
-      expect(mockCloudinary.delete).toHaveBeenCalledWith('bus/bus1');
-      expect(mockCloudinary.delete).toHaveBeenCalledWith('parts/part1');
-      expect(mockCloudinary.delete).not.toHaveBeenCalledWith('resumes/cv');
-      expect(mockCloudinary.delete).not.toHaveBeenCalledWith(expect.stringContaining('local-image'));
+      expect(deletedUrls().sort()).toEqual(
+        [
+          candidate.avatarUrl,
+          cloudinaryImage('ops/operator.png'),
+          cloudinaryImage('ops/licence.jpg'),
+          cloudinaryImage('listings/car1.jpg'),
+          cloudinaryImage('bus/bus1.webp'),
+          cloudinaryImage('parts/part1.jpg'),
+        ].sort(),
+      );
+      expect(mockFiles.deleteIfUnreferenced.mock.invocationCallOrder[0]).toBeGreaterThan(
+        mockPrisma.$transaction.mock.invocationCallOrder[0],
+      );
     });
 
-    it('is best-effort: failure of one Cloudinary deletion does not stop others or fail the job', async () => {
-      mockCloudinary.delete.mockRejectedValueOnce(new Error('Cloudinary timeout'));
+    it('clears home feed Redis keys that name the deleted account after commit', async () => {
+      await job.runAccountDeletion();
+
+      expect(mockRedis.delPattern).toHaveBeenCalledWith('home:*user-media-1*');
+    });
+
+    it('does not fail the job when clearing home feed Redis keys fails', async () => {
+      mockRedis.delPattern.mockRejectedValueOnce(new Error('Redis down'));
 
       const result = await job.runAccountDeletion();
 
       expect(result.processedCount).toBe(1);
-      expect(mockCloudinary.delete).toHaveBeenCalledTimes(5);
-    });
-
-    it('does not delete Cloudinary asset if still referenced by another record, and deletes unshared asset', async () => {
-      // Mock listingImage.count to return 1 for listings/car1 (shared) and 0 for others
-      mockPrisma.listingImage.count.mockImplementation(async ({ where }: any) => {
-        if (where?.url?.contains === 'listings/car1') {
-          return 1;
-        }
-        return 0;
-      });
-
-      const result = await job.runAccountDeletion();
-
-      expect(result.processedCount).toBe(1);
-      // listings/car1 is shared, so must NOT be deleted
-      expect(mockCloudinary.delete).not.toHaveBeenCalledWith('listings/car1');
-      // unshared ones ARE deleted
-      expect(mockCloudinary.delete).toHaveBeenCalledWith('users/avatar');
-      expect(mockCloudinary.delete).toHaveBeenCalledWith('ops/operator');
-      expect(mockCloudinary.delete).toHaveBeenCalledWith('bus/bus1');
-      expect(mockCloudinary.delete).toHaveBeenCalledWith('parts/part1');
-    });
-
-    it('skips deletion of Cloudinary asset if reference check throws an error (fail-safe) without failing the job', async () => {
-      mockPrisma.listingImage.count.mockRejectedValue(new Error('DB read error during reference check'));
-
-      const result = await job.runAccountDeletion();
-
-      expect(result.processedCount).toBe(1);
-      // Because reference check failed, CloudinaryService.delete was not invoked
-      expect(mockCloudinary.delete).not.toHaveBeenCalled();
+      expect(mockFiles.deleteIfUnreferenced).toHaveBeenCalled();
     });
 
     it('never deletes JobApplication.resumeUrl from Cloudinary even if it contains a Cloudinary URL', async () => {
@@ -675,7 +698,7 @@ describe('AccountDeletionJob (PR 2B Unit Tests)', () => {
       const result = await job.runAccountDeletion();
 
       expect(result.processedCount).toBe(1);
-      expect(mockCloudinary.delete).not.toHaveBeenCalled();
+      expect(mockFiles.deleteIfUnreferenced).not.toHaveBeenCalled();
     });
 
     it('invalidates accessTokenGate and sends final deletion email after successful commit', async () => {
@@ -697,41 +720,6 @@ describe('AccountDeletionJob (PR 2B Unit Tests)', () => {
       expect(mockGate.invalidate).toHaveBeenCalledWith(candidate.id);
     });
 
-    it('does not delete Cloudinary asset if referenced in Message.mediaUrl', async () => {
-      mockPrisma.message.count.mockImplementation(async ({ where }: any) => {
-        if (where?.mediaUrl?.contains === 'users/avatar') {
-          return 1;
-        }
-        return 0;
-      });
-
-      const result = await job.runAccountDeletion();
-
-      expect(result.processedCount).toBe(1);
-      expect(mockCloudinary.delete).not.toHaveBeenCalledWith('users/avatar');
-      expect(mockCloudinary.delete).toHaveBeenCalledWith('listings/car1');
-    });
-
-    it('does not delete Cloudinary asset if referenced in another user DriverVerification', async () => {
-      mockPrisma.driverVerification.count.mockImplementation(async ({ where }: any) => {
-        const orConditions = where?.OR || [];
-        const hasMatch = orConditions.some(
-          (cond: any) =>
-            cond.licenseImageUrl?.contains === 'ops/operator' ||
-            cond.licenseBackImageUrl?.contains === 'ops/operator' ||
-            cond.idImageUrl?.contains === 'ops/operator' ||
-            cond.idBackImageUrl?.contains === 'ops/operator',
-        );
-        return hasMatch ? 1 : 0;
-      });
-
-      const result = await job.runAccountDeletion();
-
-      expect(result.processedCount).toBe(1);
-      expect(mockCloudinary.delete).not.toHaveBeenCalledWith('ops/operator');
-      expect(mockCloudinary.delete).toHaveBeenCalledWith('users/avatar');
-    });
-
     it('collects all 4 DriverVerification URLs, deletes DriverVerification in tx, and deletes assets from Cloudinary', async () => {
       mockPrisma.driverVerification.findMany.mockResolvedValue([
         {
@@ -748,10 +736,10 @@ describe('AccountDeletionJob (PR 2B Unit Tests)', () => {
       expect(txMock.driverVerification.deleteMany).toHaveBeenCalledWith({
         where: { driverProfile: { userId: candidate.id } },
       });
-      expect(mockCloudinary.delete).toHaveBeenCalledWith('drivers/license_front');
-      expect(mockCloudinary.delete).toHaveBeenCalledWith('drivers/license_back');
-      expect(mockCloudinary.delete).toHaveBeenCalledWith('drivers/id_front');
-      expect(mockCloudinary.delete).toHaveBeenCalledWith('drivers/id_back');
+      expect(deletedUrls()).toContain(cloudinaryImage('drivers/license_front.jpg'));
+      expect(deletedUrls()).toContain(cloudinaryImage('drivers/license_back.jpg'));
+      expect(deletedUrls()).toContain(cloudinaryImage('drivers/id_front.jpg'));
+      expect(deletedUrls()).toContain(cloudinaryImage('drivers/id_back.jpg'));
     });
 
     it('continues email sending and Cloudinary deletion when accessTokenGate.invalidate throws an error without failing the job', async () => {
@@ -765,7 +753,7 @@ describe('AccountDeletionJob (PR 2B Unit Tests)', () => {
         candidate.email,
         candidate.displayName,
       );
-      expect(mockCloudinary.delete).toHaveBeenCalledWith('users/avatar');
+      expect(deletedUrls()).toContain(candidate.avatarUrl);
     });
 
     it('never logs originalEmail, displayName, or phone even when email sending fails', async () => {
@@ -892,7 +880,9 @@ describe('AccountDeletionJob (PR 2B Unit Tests)', () => {
           mediaUrl: null,
         },
       });
-      expect(mockCloudinary.delete).toHaveBeenCalledWith('carone/chat/msg1');
+      expect(mockFiles.deleteIfUnreferenced).toHaveBeenCalledWith(
+        'https://res.cloudinary.com/demo/image/upload/v1/carone/chat/msg1.jpg',
+      );
       for (const key of [
         'listing',
         'busListing',

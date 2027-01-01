@@ -12,6 +12,8 @@ import { RedisService } from '../redis/redis.service';
 import { GeoService } from '../locations/geo.service';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
+import { StoredFilesService } from '../stored-files/stored-files.service';
+import { mockStoredFiles } from '../../test/helpers/stored-files';
 
 const prisma: any = {
   busListing: { findUnique: jest.fn(), update: jest.fn() },
@@ -25,7 +27,19 @@ const redis: any = {
   delPattern: jest.fn().mockResolvedValue(undefined),
 };
 
-const existing = { id: 'bus-1', userId: 'owner-1', status: 'ACTIVE', version: 3, price: null, governorateId: null, wilayaId: null };
+const existing = {
+  id: 'bus-1',
+  userId: 'owner-1',
+  status: 'ACTIVE',
+  dealType: 'SALE',
+  hasContract: false,
+  price: 10000,
+  condition: 'USED',
+  mileage: 1000,
+  version: 3,
+  governorateId: null,
+  wilayaId: null,
+};
 
 describe('BusesService.update - optimistic concurrency (version)', () => {
   let service: BusesService;
@@ -36,6 +50,7 @@ describe('BusesService.update - optimistic concurrency (version)', () => {
     prisma.busListing.update.mockResolvedValue({ ...existing, version: 4, title: 'new' });
     const mod = await Test.createTestingModule({
       providers: [
+        { provide: StoredFilesService, useValue: mockStoredFiles() },
         BusesService,
         { provide: PrismaService, useValue: prisma },
         { provide: RedisService, useValue: redis },
@@ -113,6 +128,7 @@ describe('Slug cache invalidation', () => {
     prisma.busListing.update.mockResolvedValue({ ...existing, version: 4 });
     const mod = await Test.createTestingModule({
       providers: [
+        { provide: StoredFilesService, useValue: mockStoredFiles() },
         BusesService,
         { provide: PrismaService, useValue: prisma },
         { provide: RedisService, useValue: redis },
@@ -132,9 +148,8 @@ describe('Slug cache invalidation', () => {
     expect(redis.del).toHaveBeenCalledWith('busListing:detail:bus-1');
   });
 
-  it('update also drops cached similar lists and list pages', async () => {
+  it('update also drops cached list pages', async () => {
     await service.update('bus-1', 'owner-1', { version: 3, title: 'x' });
-    expect(redis.delPattern).toHaveBeenCalledWith('busListing:similar:*');
     expect(redis.delPattern).toHaveBeenCalledWith('busListing:list:*');
   });
 });

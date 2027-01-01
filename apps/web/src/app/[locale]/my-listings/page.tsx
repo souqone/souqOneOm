@@ -233,7 +233,7 @@ export default function MyListingsPage() {
   function formatCurrency(c?: string) { return !c || c === 'OMR' ? 'ر.ع' : c; }
 
   function getItemPrice(item: any): string | null {
-    if (item.listingType === 'EQUIPMENT_WANTED') {
+    if (activeSection === 'equipment' && item.dealType === 'WANTED') {
       if (item.budgetMax) return `حتى ${Number(item.budgetMax).toLocaleString('en-US')} ${formatCurrency(item.currency)}`;
       if (item.budgetMin) return `من ${Number(item.budgetMin).toLocaleString('en-US')} ${formatCurrency(item.currency)}`;
       return null;

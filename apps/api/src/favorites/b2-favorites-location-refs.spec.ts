@@ -8,6 +8,9 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { FavoritesService } from './favorites.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { OperatorLiveService } from '../operators/operator-live.service';
+import { nobodyLive } from '../../test/helpers/operator-live';
+import { favoriteRows } from '../../test/helpers/favorite-rows';
 
 const GOVERNORATE = { id: 1, nameAr: 'مسقط', nameEn: 'Muscat', isActive: true };
 const WILAYA = { id: 11, nameAr: 'السيب', nameEn: 'Seeb', isActive: true, governorateId: 1 };
@@ -30,20 +33,22 @@ function visibleEntity(id: string): Record<string, unknown> {
 
 function buildPrisma() {
   const entityLookup = () => jest.fn(async (args: { where: { id: string } }) => visibleEntity(args.where.id));
+  const batchLookup = () =>
+    jest.fn(async (args: { where: { id: { in: string[] } } }) =>
+      args.where.id.in.map((id) => visibleEntity(id)),
+    );
   return {
     listing: { findUnique: jest.fn() },
-    busListing: { findFirst: entityLookup() },
-    equipmentListing: { findFirst: entityLookup() },
-    operatorListing: { findUnique: entityLookup() },
-    sparePart: { findFirst: entityLookup() },
-    carService: { findFirst: entityLookup() },
-    driverJob: { findUnique: entityLookup() },
-    transportRequest: { findUnique: jest.fn() },
+    busListing: { findFirst: entityLookup(), findMany: batchLookup() },
+    equipmentListing: { findFirst: entityLookup(), findMany: batchLookup() },
+    operatorListing: { findUnique: entityLookup(), findMany: batchLookup() },
+    sparePart: { findFirst: entityLookup(), findMany: batchLookup() },
+    carService: { findFirst: entityLookup(), findMany: batchLookup() },
+    driverJob: { findUnique: entityLookup(), findMany: batchLookup() },
+    transportRequest: { findUnique: jest.fn(), findMany: jest.fn(async () => []) },
     favorite: {
-      findMany: jest.fn(),
-      count: jest.fn(),
+      findMany: favoriteRows<ReturnType<typeof favorite>>([]),
     },
-    $transaction: jest.fn(),
   };
 }
 
@@ -55,6 +60,7 @@ async function buildService(prisma: PrismaMock): Promise<FavoritesService> {
       FavoritesService,
       { provide: PrismaService, useValue: prisma },
       { provide: NotificationsService, useValue: { create: jest.fn() } },
+      { provide: OperatorLiveService, useValue: nobodyLive },
     ],
   }).compile();
   return module.get(FavoritesService);
@@ -71,31 +77,30 @@ function includeOf(mockFn: jest.Mock): Record<string, unknown> | undefined {
 }
 
 const ENTITY_CASES: Array<{ entityType: string; delegate: keyof PrismaMock; method: string; responseKey: string }> = [
-  { entityType: 'BUS_LISTING', delegate: 'busListing', method: 'findFirst', responseKey: 'busListing' },
-  { entityType: 'EQUIPMENT_LISTING', delegate: 'equipmentListing', method: 'findFirst', responseKey: 'equipmentListing' },
-  { entityType: 'OPERATOR_LISTING', delegate: 'operatorListing', method: 'findUnique', responseKey: 'operatorListing' },
-  { entityType: 'SPARE_PART', delegate: 'sparePart', method: 'findFirst', responseKey: 'sparePart' },
-  { entityType: 'CAR_SERVICE', delegate: 'carService', method: 'findFirst', responseKey: 'carService' },
-  { entityType: 'JOB', delegate: 'driverJob', method: 'findUnique', responseKey: 'job' },
+  { entityType: 'BUS_LISTING', delegate: 'busListing', method: 'findMany', responseKey: 'busListing' },
+  { entityType: 'EQUIPMENT_LISTING', delegate: 'equipmentListing', method: 'findMany', responseKey: 'equipmentListing' },
+  { entityType: 'OPERATOR_LISTING', delegate: 'operatorListing', method: 'findMany', responseKey: 'operatorListing' },
+  { entityType: 'SPARE_PART', delegate: 'sparePart', method: 'findMany', responseKey: 'sparePart' },
+  { entityType: 'CAR_SERVICE', delegate: 'carService', method: 'findMany', responseKey: 'carService' },
+  { entityType: 'JOB', delegate: 'driverJob', method: 'findMany', responseKey: 'job' },
 ];
 
 describe('B2: favorites carry governorateRef and wilayaRef', () => {
   it('loads the location refs with a favorited car listing', async () => {
     const prisma = buildPrisma();
-    prisma.$transaction.mockResolvedValue([[], 0]);
     const service = await buildService(prisma);
 
     await service.getUserFavorites('user-1');
 
-    const args = prisma.favorite.findMany.mock.calls[0][0];
-    expect(args.include.listing.include).toEqual(
+    const args = prisma.favorite.findMany.mock.calls.map(([call]) => call).find((call) => 'include' in call);
+    expect((args as unknown as { include: { listing: { include: object } } }).include.listing.include).toEqual(
       expect.objectContaining({ governorateRef: true, wilayaRef: true }),
     );
   });
 
   it('returns the car listing location refs in the response', async () => {
     const prisma = buildPrisma();
-    prisma.$transaction.mockResolvedValue([[favorite('LISTING', 'car-1', visibleEntity('car-1'))], 1]);
+    prisma.favorite.findMany = favoriteRows([favorite('LISTING', 'car-1', visibleEntity('car-1'))]);
     const service = await buildService(prisma);
 
     const result = await service.getUserFavorites('user-1');
@@ -110,7 +115,7 @@ describe('B2: favorites carry governorateRef and wilayaRef', () => {
     'loads and returns the location refs for $entityType',
     async ({ entityType, delegate, method, responseKey }) => {
       const prisma = buildPrisma();
-      prisma.$transaction.mockResolvedValue([[favorite(entityType, 'e-1')], 1]);
+      prisma.favorite.findMany = favoriteRows([favorite(entityType, 'e-1')]);
       const service = await buildService(prisma);
 
       const result = await service.getUserFavorites('user-1');

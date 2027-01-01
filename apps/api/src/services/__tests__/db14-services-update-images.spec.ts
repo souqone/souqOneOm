@@ -8,12 +8,15 @@ import { RedisService } from '../../redis/redis.service';
 import { SellerContactGate } from '../../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../../common/services/active-listings-limit.service';
 import { partialDto } from '../../../test/helpers/dto-builders';
+import { StoredFilesService } from '../../stored-files/stored-files.service';
+import { mockStoredFiles } from '../../../test/helpers/stored-files';
 
 describe('D-B14: ServicesService.update Image Handling', () => {
   let service: ServicesService;
   const originalCloudName = process.env.CLOUDINARY_CLOUD_NAME;
 
   const mockCarServiceImage = {
+    findMany: jest.fn().mockResolvedValue([]),
     deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
     createMany: jest.fn().mockResolvedValue({ count: 2 }),
   };
@@ -26,6 +29,7 @@ describe('D-B14: ServicesService.update Image Handling', () => {
     },
     carServiceImage: mockCarServiceImage,
     outboxEvent: { create: jest.fn() },
+    $executeRaw: jest.fn().mockResolvedValue(1),
     $transaction: jest.fn().mockImplementation(async (cb: any) => cb(mockPrisma)),
   };
 
@@ -39,8 +43,6 @@ describe('D-B14: ServicesService.update Image Handling', () => {
   const mockEventEmitter = { emit: jest.fn() };
   const mockGeoService = {
     validateLocationPair: jest.fn(),
-    syncLocation: jest.fn(),
-    clearLocation: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -57,6 +59,7 @@ describe('D-B14: ServicesService.update Image Handling', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        { provide: StoredFilesService, useValue: mockStoredFiles() },
         ServicesService,
         { provide: PrismaService, useValue: mockPrisma },
         { provide: RedisService, useValue: mockRedis },
@@ -94,13 +97,9 @@ describe('D-B14: ServicesService.update Image Handling', () => {
     expect(mockRedis.delPattern).toHaveBeenCalledWith('carService:list:*');
   });
 
-  it('rejects untrusted image URLs and >10 images before mutating', async () => {
-    await expect(
-      service.update('svc-1', 'owner-1', partialDto<Parameters<ServicesService['update']>[2]>({
-        images: ['https://evil.example.com/x.jpg'],
-      })),
-    ).rejects.toThrow(BadRequestException);
-
+  // Image URL trust is checked on UpdateServiceDto (IsTrustedImageUrl) before the
+  // service runs: see common/validators/trusted-image-url.validator.spec.ts.
+  it('rejects more than 10 images before mutating', async () => {
     const tooMany = Array.from(
       { length: 11 },
       (_, i) => `https://res.cloudinary.com/souqone/image/upload/v1/img${i}.jpg`,

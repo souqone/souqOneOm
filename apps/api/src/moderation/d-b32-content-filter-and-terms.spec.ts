@@ -38,6 +38,9 @@ import {
   ALL_ALLOWED_FIELD_ERROR_FIELDS,
   sanitizeAllowedFieldErrors,
 } from '../common/pipes/validation-field-errors';
+import { createTypedMock } from '../../test/helpers/mock-factory';
+import { GeoService } from '../locations/geo.service';
+import { mockStoredFiles } from '../../test/helpers/stored-files';
 
 /**
  * Neutral placeholder terms ONLY — zero real banned words anywhere in the repo.
@@ -244,7 +247,7 @@ describe('D-B32: ContentFilterService, Auto-Filter Reports, Terms Gate & Benchma
         prismaMock as never,
         eventsMock as never,
         notifMock as never,
-        undefined,
+        mockStoredFiles(),
         undefined,
         filterService,
       );
@@ -433,6 +436,7 @@ describe('D-B32: ContentFilterService, Auto-Filter Reports, Terms Gate & Benchma
         {} as never,
         {} as never,
         {} as never,
+        mockStoredFiles(),
       );
 
       await expect(usersService.acceptTerms('u1', '1999-01-01')).rejects.toThrow(BadRequestException);
@@ -470,6 +474,7 @@ describe('D-B32: ContentFilterService, Auto-Filter Reports, Terms Gate & Benchma
           {} as never,
           {} as never,
           {} as never,
+          createTypedMock<GeoService>({ validateLocationPair: jest.fn() }),
           undefined,
           filterService,
         );

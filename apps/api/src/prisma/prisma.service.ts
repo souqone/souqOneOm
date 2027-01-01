@@ -1,8 +1,8 @@
-import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { Prisma, PrismaClient, ReviewEntityType } from '@prisma/client';
 
 @Injectable()
-export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
+export class PrismaService extends PrismaClient implements OnModuleInit {
   private readonly logger = new Logger(PrismaService.name);
 
   constructor() {
@@ -19,10 +19,6 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
       this.logger.error(`Prisma connection error: ${err.message}`);
       throw err;
     }
-  }
-
-  async onModuleDestroy() {
-    await this.$disconnect();
   }
 
   /**

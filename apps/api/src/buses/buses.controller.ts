@@ -9,17 +9,22 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { TermsAcceptedGuard } from '../moderation/terms-accepted.guard';
 import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
-import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
+import { MyBusesQueryDto } from '../common/dto/my-listings-query.dto';
 import type { JwtPayload } from '../auth/auth.types';
 import { BusesService } from './buses.service';
 import { CreateBusListingDto } from './dto/create-bus-listing.dto';
 import { UpdateBusListingDto } from './dto/update-bus-listing.dto';
 import { QueryBusListingsDto } from './dto/query-bus-listings.dto';
+import { RequireClientContract } from '../common/decorators/require-client-contract.decorator';
+import { ThrottleGuestsByDevice } from '../common/decorators/throttle-guests-by-device.decorator';
+import { LogFailedSaves } from '../common/interceptors/failed-save-log.interceptor';
 
 @Controller('buses')
 export class BusesController {
   constructor(private readonly busesService: BusesService) {}
 
+  @LogFailedSaves('buses')
+  @RequireClientContract()
   @UseGuards(JwtAuthGuard, TermsAcceptedGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post()
@@ -27,6 +32,8 @@ export class BusesController {
     return this.busesService.create(dto, user.sub);
   }
 
+  @RequireClientContract()
+  @ThrottleGuestsByDevice()
   @UseGuards(OptionalJwtAuthGuard)
   @Get()
   findAll(@Query() query: QueryBusListingsDto, @CurrentUser() viewer?: JwtPayload) {
@@ -45,8 +52,8 @@ export class BusesController {
 
   @UseGuards(JwtAuthGuard)
   @Get('my')
-  myListings(@CurrentUser() user: JwtPayload, @Query() query: PaginationQueryDto) {
-    return this.busesService.myListings(user.sub, query.page ?? 1, query.limit ?? 20);
+  myListings(@CurrentUser() user: JwtPayload, @Query() query: MyBusesQueryDto) {
+    return this.busesService.myListings(user.sub, query.page, query.limit, query);
   }
 
   @UseGuards(OptionalJwtAuthGuard)
@@ -56,21 +63,13 @@ export class BusesController {
   }
 
   @UseGuards(OptionalJwtAuthGuard)
-  @Get(':id/similar')
-  findSimilar(
-    @Param('id') id: string,
-    @Query('limit') limit?: string,
-    @CurrentUser() user?: JwtPayload,
-  ) {
-    return this.busesService.findSimilar(id, limit ? parseInt(limit, 10) : 8, user);
-  }
-
-  @UseGuards(OptionalJwtAuthGuard)
   @Get(':id')
   findOne(@Param('id') id: string, @Req() req: Request, @CurrentUser() user?: JwtPayload) {
     return this.busesService.findOne(id, req.ip, user);
   }
 
+  @LogFailedSaves('buses')
+  @RequireClientContract()
   @UseGuards(JwtAuthGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Patch(':id')

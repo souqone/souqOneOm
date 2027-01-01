@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { createTestApp, closeTestApp, getApp, registerUser } from './setup';
+import { freshImageUrl } from './helpers/test-images';
 
 beforeAll(async () => { await createTestApp(); });
 afterAll(async () => { await closeTestApp(); });
@@ -11,8 +12,8 @@ const validDriverProfile = {
 };
 
 const submitData = {
-  licenseImageUrl: 'https://res.cloudinary.com/test/license.jpg',
-  idImageUrl: 'https://res.cloudinary.com/test/id.jpg',
+  get licenseImageUrl() { return freshImageUrl('license'); },
+  get idImageUrl() { return freshImageUrl('id'); },
   notes: 'رخصة سارية',
 };
 

@@ -15,7 +15,7 @@ const validOperator = {
   dailyRate: 45,
   hourlyRate: 8,
   governorateId: 1, // Muscat
-  wilayaId: 1,      // Seeb
+  wilayaId: 1,      // مسقط (first wilaya of the location seed)
   contactPhone: '+96899445566',
 };
 
@@ -221,5 +221,112 @@ describe('Operators API (e2e)', () => {
         .delete('/api/operators/some-id')
         .expect(401);
     });
+  });
+});
+
+describe('Operator availability (e2e)', () => {
+  const createOperator = async (title: string) => {
+    const { accessToken } = await registerUser();
+    const res = await request(getApp().getHttpServer())
+      .post('/api/operators')
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({ ...validOperator, title })
+      .expect(201);
+    expect(res.body.isAvailableForWork).toBe(true);
+    const id: string = res.body.id;
+    return { accessToken, id };
+  };
+
+  const setAvailability = (token: string, id: string, isAvailableForWork: boolean) =>
+    request(getApp().getHttpServer())
+      .patch(`/api/operators/${id}/availability`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ isAvailableForWork });
+
+  const listedIds = async (query: string) => {
+    const res = await request(getApp().getHttpServer()).get(`/api/operators?${query}`).expect(200);
+    const items: { id: string }[] = res.body.items;
+    return items.map((item) => item.id);
+  };
+
+  it('sets the given value, and repeating it changes nothing', async () => {
+    const { accessToken, id } = await createOperator('Availability toggle operator');
+
+    for (const value of [false, false, true]) {
+      const res = await setAvailability(accessToken, id, value).expect(200);
+      expect(res.body.isAvailableForWork).toBe(value);
+    }
+  });
+
+  it('lists unavailable operators last and leaves them out of availableNow', async () => {
+    const token = `avail${Date.now()}`;
+    const available = await createOperator(`${token} still working`);
+    const unavailable = await createOperator(`${token} on holiday`);
+    await setAvailability(unavailable.accessToken, unavailable.id, false).expect(200);
+
+    // The unavailable one is newer, so the default newest-first order alone would put it first.
+    await expect(listedIds(`search=${token}`)).resolves.toEqual([available.id, unavailable.id]);
+    await expect(listedIds(`search=${token}&availableNow=true`)).resolves.toEqual([available.id]);
+    await expect(listedIds(`search=${token}&availableNow=false`)).resolves.toEqual([
+      available.id,
+      unavailable.id,
+    ]);
+  });
+
+  it('returns the field in detail, my listings and favorites', async () => {
+    const owner = await createOperator('Availability carried operator');
+    const viewer = await registerUser();
+    await setAvailability(owner.accessToken, owner.id, false).expect(200);
+
+    const detail = await request(getApp().getHttpServer()).get(`/api/operators/${owner.id}`).expect(200);
+    expect(detail.body.isAvailableForWork).toBe(false);
+
+    const mine = await request(getApp().getHttpServer())
+      .get('/api/operators/my')
+      .set('Authorization', `Bearer ${owner.accessToken}`)
+      .expect(200);
+    expect(mine.body).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: owner.id, isAvailableForWork: false })]),
+    );
+
+    await request(getApp().getHttpServer())
+      .post(`/api/favorites/OPERATOR_LISTING/${owner.id}`)
+      .set('Authorization', `Bearer ${viewer.accessToken}`)
+      .expect(201);
+    const favorites = await request(getApp().getHttpServer())
+      .get('/api/favorites')
+      .set('Authorization', `Bearer ${viewer.accessToken}`)
+      .expect(200);
+    expect(favorites.body.items).toEqual([
+      expect.objectContaining({
+        operatorListing: expect.objectContaining({ id: owner.id, isAvailableForWork: false }),
+      }),
+    ]);
+  });
+
+  it('refuses another user, an anonymous caller and a body without the flag', async () => {
+    const owner = await createOperator('Availability guarded operator');
+    const stranger = await registerUser();
+
+    await setAvailability(stranger.accessToken, owner.id, false).expect(403);
+    await request(getApp().getHttpServer())
+      .patch(`/api/operators/${owner.id}/availability`)
+      .send({ isAvailableForWork: false })
+      .expect(401);
+    await request(getApp().getHttpServer())
+      .patch(`/api/operators/${owner.id}/availability`)
+      .set('Authorization', `Bearer ${owner.accessToken}`)
+      .send({})
+      .expect(400);
+  });
+
+  it('refuses the flag on the general update', async () => {
+    const owner = await createOperator('Availability update operator');
+
+    await request(getApp().getHttpServer())
+      .patch(`/api/operators/${owner.id}`)
+      .set('Authorization', `Bearer ${owner.accessToken}`)
+      .send({ isAvailableForWork: false })
+      .expect(400);
   });
 });

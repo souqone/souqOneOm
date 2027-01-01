@@ -1,4 +1,25 @@
 /**
+ * The publicId part of what follows `/upload/`: after the version segment when there is one,
+ * otherwise after the leading transformation segments. The extension stays on the last one.
+ */
+export function cloudinaryPublicIdSegments(afterDelivery: string[]): string[] {
+  const versionIndex = afterDelivery.findIndex((segment) => /^v\d+$/.test(segment));
+  if (versionIndex !== -1) {
+    return afterDelivery.slice(versionIndex + 1);
+  }
+
+  // Transformation segments contain commas or start with a parameter key (c_scale, w_100, q_auto).
+  let first = 0;
+  while (
+    first < afterDelivery.length - 1 &&
+    (afterDelivery[first].includes(',') || /^(?:[a-z]{1,3}_[a-zA-Z0-9_-]+)/.test(afterDelivery[first]))
+  ) {
+    first++;
+  }
+  return afterDelivery.slice(first);
+}
+
+/**
  * Extracts Cloudinary publicId from a given URL.
  *
  * Supports:
@@ -40,32 +61,7 @@ export function extractCloudinaryPublicId(url: string | null | undefined): strin
     return null;
   }
 
-  const afterDelivery = pathParts.slice(3);
-  if (afterDelivery.length === 0) {
-    return null;
-  }
-
-  // Check if there is a version segment (e.g. v123456789 or v1)
-  const versionIndex = afterDelivery.findIndex((segment) => /^v\d+$/.test(segment));
-
-  let publicIdSegments: string[];
-  if (versionIndex !== -1) {
-    // Everything after the version segment is part of the public_id path
-    publicIdSegments = afterDelivery.slice(versionIndex + 1);
-  } else {
-    // No version segment. Skip any transformation segments.
-    // Cloudinary transformation segments typically contain commas or start with parameter keys (e.g. c_scale, w_100, f_auto, q_auto)
-    let firstNonTransformIndex = 0;
-    while (
-      firstNonTransformIndex < afterDelivery.length - 1 &&
-      (afterDelivery[firstNonTransformIndex].includes(',') ||
-        /^(?:[a-z]{1,3}_[a-zA-Z0-9_-]+)/.test(afterDelivery[firstNonTransformIndex]))
-    ) {
-      firstNonTransformIndex++;
-    }
-    publicIdSegments = afterDelivery.slice(firstNonTransformIndex);
-  }
-
+  const publicIdSegments = cloudinaryPublicIdSegments(pathParts.slice(3));
   if (publicIdSegments.length === 0) {
     return null;
   }

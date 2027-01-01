@@ -15,13 +15,18 @@ import { NormalizeImagesInterceptor } from './common/interceptors/normalize-imag
 import { RedisIoAdapter } from './common/adapters/redis-io.adapter';
 import { validateProductionEnv } from './config/env.validator';
 import { createCorsOptions } from './config/cors.config';
+import { homeCompression } from './common/http/home-compression';
 import { setupSwagger } from './config/swagger.config';
-import * as path from 'path';
+import { UPLOADS_DIR } from './uploads/uploads-dir';
+import { setupGracefulShutdown } from './common/shutdown/graceful-shutdown';
 
 async function bootstrap() {
   validateProductionEnv();
   const logger = new Logger('Bootstrap');
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
+
+  // Express 5 defaults to 'simple'; keep 'extended' so key[]=a&key[]=b, repeated keys, and CSV all work
+  app.set('query parser', 'extended');
 
   // Redis Socket.IO Adapter for horizontal scaling
   const redisIoAdapter = new RedisIoAdapter(app);
@@ -30,6 +35,9 @@ async function bootstrap() {
 
   // M-8: trust the first proxy hop so req.ip / X-Forwarded-For reflects the real client IP
   app.set('trust proxy', 1);
+
+  // gzip for the home feed routes only (see home-compression.ts)
+  app.use(homeCompression());
 
   // Set JSON & URL-encoded payload limits (2MB) while preserving rawBody for Webhooks
   applyBodyParsers(app);
@@ -48,7 +56,7 @@ async function bootstrap() {
   app.useGlobalInterceptors(new SanitizeInterceptor(reflector), new NormalizeImagesInterceptor());
 
   // Serve uploaded files statically at /uploads/*
-  app.useStaticAssets(path.join(__dirname, '..', 'uploads'), {
+  app.useStaticAssets(UPLOADS_DIR, {
     prefix: '/uploads/',
   });
 
@@ -56,6 +64,8 @@ async function bootstrap() {
   app.setGlobalPrefix('api/v1');
 
   setupSwagger(app);
+
+  setupGracefulShutdown(app, logger);
 
   const port = process.env.PORT || process.env.API_PORT || 4000;
   await app.listen(port);

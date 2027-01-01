@@ -17,6 +17,10 @@ import {
   getOwnerRelationForDelegate,
   isVisibleForSearch,
 } from './search-visibility';
+import { createMockPrisma } from '../../test/helpers/mock-factory';
+import { noKnownMake, sectionsPrisma } from '../../test/helpers/search-mocks';
+import { PrismaService } from '../prisma/prisma.service';
+import { nobodyLive } from '../../test/helpers/operator-live';
 
 type Query = { indexUid: string; filter?: string; limit?: number };
 
@@ -54,6 +58,8 @@ const validateQuery = (metatype: new () => object, value: Record<string, unknown
 const queriedIndexes = (meili: ReturnType<typeof meiliMock>) =>
   (meili.multiSearch.mock.calls[0][0].queries as Query[]).map((q) => q.indexUid);
 
+/** Nobody is connected. */
+
 describe('D-452 commit 1: search safety and correctness', () => {
   beforeEach(() => {
     jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
@@ -69,32 +75,32 @@ describe('D-452 commit 1: search safety and correctness', () => {
 
     it('legacy "all" does not query jobs', async () => {
       const meili = meiliMock();
-      await new SearchService(meili, prismaMock() as never).search({ q: 'x' });
+      await new SearchService(meili, prismaMock() as never, {} as never, nobodyLive).search({ q: 'x' });
       expect(queriedIndexes(meili)).not.toContain(INDEXES.JOBS);
       expect(queriedIndexes(meili)).toHaveLength(6);
     });
 
     it('category mode queries only parts and services', async () => {
       const meili = meiliMock();
-      await new SearchService(meili, prismaMock() as never).search({ q: 'x', category: 'ENGINE' });
+      await new SearchService(meili, prismaMock() as never, {} as never, nobodyLive).search({ q: 'x', category: 'ENGINE' });
       expect(queriedIndexes(meili)).toEqual(['parts', 'services']);
     });
 
     it('view=sections does not query jobs', async () => {
-      const meili = meiliMock();
-      await new SearchService(meili, prismaMock() as never).search({ q: 'x', view: 'sections' });
-      expect(queriedIndexes(meili)).not.toContain(INDEXES.JOBS);
+      const service = new SearchService(null, sectionsPrisma().prisma, noKnownMake, nobodyLive);
+      const { sections } = (await service.search({ view: 'sections' })) as { sections: { entityType: string }[] };
+      expect(sections.map((s) => s.entityType)).toEqual([...SEARCHABLE_INDEXES]);
     });
 
     it('autocomplete (Meili) does not query jobs', async () => {
       const meili = meiliMock();
-      await new SearchService(meili, prismaMock() as never).autocomplete('x', 8);
+      await new SearchService(meili, prismaMock() as never, {} as never, nobodyLive).autocomplete('x', 8);
       expect(queriedIndexes(meili)).not.toContain(INDEXES.JOBS);
     });
 
     it('autocomplete fallback (Meili down) does not read driverJob', async () => {
       const prisma = prismaMock();
-      await new SearchService(null, prisma as never).autocomplete('x', 8);
+      await new SearchService(null, prisma as never, {} as never, nobodyLive).autocomplete('x', 8);
       expect(prisma.driverJob.findMany).not.toHaveBeenCalled();
       expect(prisma.listing.findMany).toHaveBeenCalled();
     });
@@ -108,7 +114,7 @@ describe('D-452 commit 1: search safety and correctness', () => {
   describe('(b) autocomplete carries ACTIVE_FILTER', () => {
     it('every autocomplete query has filter status = "ACTIVE"', async () => {
       const meili = meiliMock();
-      await new SearchService(meili, prismaMock() as never).autocomplete('x', 8);
+      await new SearchService(meili, prismaMock() as never, {} as never, nobodyLive).autocomplete('x', 8);
       const queries = meili.multiSearch.mock.calls[0][0].queries as Query[];
       expect(queries.every((q) => q.filter === ACTIVE_FILTER)).toBe(true);
       expect(ACTIVE_FILTER).toBe('status = "ACTIVE"');
@@ -116,9 +122,18 @@ describe('D-452 commit 1: search safety and correctness', () => {
 
     it('every search query ends with ACTIVE_FILTER', async () => {
       const meili = meiliMock();
-      await new SearchService(meili, prismaMock() as never).search({ q: 'x', minPrice: 5 });
+      await new SearchService(meili, prismaMock() as never, {} as never, nobodyLive).search({ q: 'x', minPrice: 5 });
       const queries = meili.multiSearch.mock.calls[0][0].queries as Query[];
       expect(queries.every((q) => q.filter?.endsWith(ACTIVE_FILTER))).toBe(true);
+    });
+  });
+
+  describe('autocomplete inside one section', () => {
+    it('asks that index alone, for as many suggestions as were asked for', async () => {
+      const meili = meiliMock();
+      await new SearchService(meili, prismaMock() as never, {} as never, nobodyLive).autocomplete('x', 8, undefined, 'parts');
+      expect(queriedIndexes(meili)).toEqual(['parts']);
+      expect((meili.multiSearch.mock.calls[0][0].queries as Query[])[0].limit).toBe(9);
     });
   });
 
@@ -167,7 +182,8 @@ describe('D-452 commit 1: search safety and correctness', () => {
     it.each([...SEARCHABLE_INDEXES])('%s fallback hit has only whitelisted fields', async (index) => {
       const row: Record<string, unknown> = {
         id: 'r1', title: 'T', description: 'D', status: 'ACTIVE', createdAt: new Date(1000),
-        images: [{ url: 'https://img/1.jpg' }],
+        images: [{ url: 'https://img/1.jpg' }], specializations: [], equipmentTypes: [], operatorType: 'DRIVER',
+        user: { displayName: 'سالم' },
       };
       for (const f of FORBIDDEN) row[f] = `secret-${f}`;
       const prisma = prismaMock();
@@ -175,7 +191,7 @@ describe('D-452 commit 1: search safety and correctness', () => {
       delegate.findMany.mockResolvedValue([row]);
       delegate.count.mockResolvedValue(1);
       const meili = { index: () => ({ search: jest.fn().mockRejectedValue(new Error('down')) }) };
-      const result = await new SearchService(meili, prisma as never).search({ q: 'T', entityType: index });
+      const result = await new SearchService(meili, createMockPrisma<PrismaService>(prisma), noKnownMake, nobodyLive).search({ q: 'T', entityType: index });
       const items = (result as { items: Record<string, unknown>[] }).items;
       expect(items).toHaveLength(1);
       for (const f of FORBIDDEN) expect(items[0]).not.toHaveProperty(f);
@@ -186,27 +202,24 @@ describe('D-452 commit 1: search safety and correctness', () => {
   });
 
   describe('(e) filters an index does not support drop it from "all"', () => {
-    it('condition drops services, operators and buses', async () => {
+    it('condition drops services and operators', async () => {
       const meili = meiliMock();
-      await new SearchService(meili, prismaMock() as never).search({ q: 'x', condition: 'USED' });
-      const indexes = queriedIndexes(meili);
-      expect(indexes).not.toEqual(expect.arrayContaining(['services']));
-      expect(indexes).not.toContain('operators');
-      expect(indexes).not.toContain('buses');
-      expect(indexes.sort()).toEqual(['equipment', 'listings', 'parts']);
+      await new SearchService(meili, prismaMock() as never, {} as never, nobodyLive).search({ q: 'x', condition: 'USED' });
+      expect(queriedIndexes(meili).sort()).toEqual(['buses', 'equipment', 'listings', 'parts']);
     });
 
     it('the table is derived from the index configs', () => {
       expect(FILTER_SUPPORT.services.priceField).toBe('priceFrom');
       expect(FILTER_SUPPORT.operators.priceField).toBe('dailyRate');
-      expect(FILTER_SUPPORT.buses.condition).toBe(false);
+      expect(FILTER_SUPPORT.buses.condition).toBe(true);
+      expect(FILTER_SUPPORT.operators.condition).toBe(false);
       expect(FILTER_SUPPORT.parts.category).toBe('partCategory');
     });
 
     it('single index with an unsupported filter: filter ignored, index still searched (as before)', async () => {
       const search = jest.fn(async () => ({ hits: [], estimatedTotalHits: 0, processingTimeMs: 1 }));
       const meili = { index: jest.fn(() => ({ search })) };
-      await new SearchService(meili, prismaMock() as never).search({ entityType: 'services', condition: 'USED' });
+      await new SearchService(meili, prismaMock() as never, {} as never, nobodyLive).search({ entityType: 'services', condition: 'USED' });
       expect(meili.index).toHaveBeenCalledWith('services');
       const firstCall = search.mock.calls[0] as unknown as [string, { filter: string }];
       expect(firstCall[1].filter).toBe(ACTIVE_FILTER);
@@ -215,30 +228,45 @@ describe('D-452 commit 1: search safety and correctness', () => {
 
   describe('(f) view=sections', () => {
     it('returns one section per index with its own total, default limit 6', async () => {
-      const meili = meiliMock(42);
-      const result = await new SearchService(meili, prismaMock() as never).search({ q: 'x', view: 'sections' });
+      const { prisma, asked } = sectionsPrisma([], 42);
+      const result = await new SearchService(null, prisma, noKnownMake, nobodyLive).search({ view: 'sections' });
       expect(Object.keys(result).sort()).toEqual(['meta', 'sections']);
-      const { sections, meta } = result as {
-        sections: { entityType: string; items: unknown[]; total: number }[];
-        meta: { processingTimeMs: number };
-      };
+      const { sections } = result as { sections: { entityType: string; total: number }[] };
       expect(sections.map((s) => s.entityType)).toEqual([...SEARCHABLE_INDEXES]);
-      expect(sections.every((s) => s.total === 42 && s.items.length === 1)).toBe(true);
-      expect(meta).toEqual({ processingTimeMs: 3 });
-      const queries = meili.multiSearch.mock.calls[0][0].queries as Query[];
-      expect(queries.every((q) => q.limit === SECTION_LIMIT_DEFAULT)).toBe(true);
+      expect(sections.every((s) => s.total === 42)).toBe(true);
+      expect(SEARCHABLE_INDEXES.map((index) => asked(index).take)).toEqual(SEARCHABLE_INDEXES.map(() => SECTION_LIMIT_DEFAULT));
     });
 
     it('per-section limit is capped at 20', async () => {
-      const meili = meiliMock();
-      await new SearchService(meili, prismaMock() as never).search({ view: 'sections', limit: 50 });
-      const queries = meili.multiSearch.mock.calls[0][0].queries as Query[];
-      expect(queries.every((q) => q.limit === SECTION_LIMIT_MAX)).toBe(true);
+      const { prisma, asked } = sectionsPrisma();
+      await new SearchService(null, prisma, noKnownMake, nobodyLive).search({ view: 'sections', limit: 50 });
+      expect(SEARCHABLE_INDEXES.map((index) => asked(index).take)).toEqual(SEARCHABLE_INDEXES.map(() => SECTION_LIMIT_MAX));
+    });
+
+    it('a condition or a category of another section matches none of its ads, instead of failing', async () => {
+      const { prisma, asked } = sectionsPrisma();
+      const service = new SearchService(null, prisma, noKnownMake, nobodyLive);
+      await service.search({ view: 'sections', condition: 'REFURBISHED' });
+      expect(asked('listings').where.condition).toEqual({ in: [] });
+      expect(asked('parts').where.condition).toEqual({ in: ['REFURBISHED'] });
+
+      const byCategory = sectionsPrisma();
+      await new SearchService(null, byCategory.prisma, noKnownMake, nobodyLive).search({ view: 'sections', category: 'ENGINE' });
+      expect(byCategory.asked('parts').where.partCategory).toEqual({ in: ['ENGINE'] });
+      expect(byCategory.asked('services').where.serviceType).toEqual({ in: [] });
+    });
+
+    it('«used» in «all» is every condition but new for the cars, and the word itself elsewhere', async () => {
+      const { prisma, asked } = sectionsPrisma();
+      await new SearchService(null, prisma, noKnownMake, nobodyLive).search({ view: 'sections', condition: 'USED' });
+      expect(asked('listings').where.condition).toEqual({ in: ['USED', 'LIKE_NEW', 'GOOD', 'FAIR', 'POOR'] });
+      expect(asked('buses').where.condition).toEqual({ in: ['USED'] });
+      expect(asked('equipment').where.condition).toEqual({ in: ['USED'] });
     });
 
     it('without view the legacy { items, meta } shape is kept (limit default 20)', async () => {
       const meili = meiliMock();
-      const result = await new SearchService(meili, prismaMock() as never).search({ q: 'x' });
+      const result = await new SearchService(meili, prismaMock() as never, {} as never, nobodyLive).search({ q: 'x' });
       expect(Object.keys(result).sort()).toEqual(['items', 'meta']);
       expect((result as { meta: { limit: number } }).meta.limit).toBe(20);
     });

@@ -55,7 +55,9 @@ export function buildQueryParams(
     } else if (field.type === 'toggle') {
       if (value === 'true') params[key] = 'true'
     } else {
-      params[key] = value as string
+      const choice = field.options?.find((option) => option.value === value)
+      if (choice?.params) Object.assign(params, choice.params)
+      else params[key] = value as string
     }
   }
 

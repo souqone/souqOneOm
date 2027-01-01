@@ -11,6 +11,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { normalizePhone } from '../common/utils/normalize-phone';
 import { CONTACT_REGISTRY } from './contact.registry';
+import { isAccountPubliclyVisible } from '../common/public-visibility';
 import { UserBlocksService } from '../moderation/user-blocks.service';
 
 @Injectable()
@@ -43,13 +44,13 @@ export class ContactService {
       });
     }
 
-    // 3b. Verify owner exists and is ACTIVE before any reveal recording or counter increment
+    // 3b. Verify owner exists and is publicly visible before any reveal recording or counter increment
     const seller = await this.prisma.user.findUnique({
       where: { id: target.ownerId },
-      select: { phone: true, status: true },
+      select: { phone: true, status: true, deletionScheduledAt: true },
     });
 
-    if (!seller || seller.status !== 'ACTIVE') {
+    if (!seller || !isAccountPubliclyVisible(seller)) {
       throw new NotFoundException('جهة الاتصال غير موجودة');
     }
 

@@ -1,78 +1,98 @@
 import {
   IsString, IsOptional, IsEnum, IsInt, IsBoolean,
-  IsNumber, IsArray, Min, MinLength, MaxLength, IsPositive, ArrayMinSize
+  IsNumber, IsArray, Min, MinLength, MaxLength, IsPositive, ArrayMinSize, Max
 } from 'class-validator';
-import { EquipmentType } from '@prisma/client';
+import { EquipmentType, OperatorType } from '@prisma/client';
+import { Type } from 'class-transformer';
+import { IsTrustedImageUrl, IsWordsOrOwnUpload } from '../../common/validators/trusted-image-url.validator';
+import { MAX_INT, MaxEntryLength, MaxTypedEntryLength } from '../../common/validation/column-limits';
+import { IsOmittable, MAX_PRICE } from '../../common/validation/column-rules';
 
 export class UpdateOperatorListingDto {
+  /** The version the edit was made from. */
   @IsOptional()
+  @IsInt({ message: 'رقم النسخة يجب أن يكون رقماً صحيحاً' })
+  @Min(1)
+  @Type(() => Number)
+  version?: number;
+
+  @IsOmittable()
   @IsString() 
   @MinLength(5)
   @MaxLength(100)
   title?: string;
 
-  @IsOptional()
+  @IsOmittable()
   @IsString() 
   @MinLength(10)
   @MaxLength(2000)
   description?: string;
 
-  @IsOptional()
-  @IsEnum(['DRIVER', 'OPERATOR', 'TECHNICIAN', 'MAINTENANCE'])
-  operatorType?: string;
+  @IsOmittable()
+  @IsEnum(OperatorType, { message: 'نوع الخدمة غير صالح' })
+  operatorType?: OperatorType;
 
-  @IsOptional() @IsArray() @IsString({ each: true })
+  @IsOmittable() @IsArray() @IsString({ each: true })
+  @MaxEntryLength('التخصصات')
   specializations?: string[];
 
   @IsOptional()
   @IsInt() @Min(0)
-  experienceYears?: number;
+  @Max(MAX_INT)
+  experienceYears?: number | null;
 
-  @IsOptional()
+  @IsOmittable()
   @IsArray()
   @ArrayMinSize(1)
   @IsEnum(EquipmentType, { each: true, message: 'نوع المعدة غير صالح' })
   equipmentTypes?: EquipmentType[];
 
-  @IsOptional()
+  @IsOmittable()
   @IsArray() 
   @ArrayMinSize(1) 
   @IsString({ each: true })
+  @MaxTypedEntryLength('الرخص والشهادات')
+  @IsWordsOrOwnUpload()
   certifications?: string[];
 
   @IsOptional()
   @IsNumber() @Min(1)
-  dailyRate?: number;
+  @Max(MAX_PRICE)
+  dailyRate?: number | null;
 
   @IsOptional()
   @IsNumber() @Min(1)
-  hourlyRate?: number;
+  @Max(MAX_PRICE)
+  hourlyRate?: number | null;
 
-  @IsOptional() @IsString()
+  @IsOmittable() @IsString()
   currency?: string;
 
-  @IsOptional() @IsBoolean()
+  @IsOmittable() @IsBoolean()
   isPriceNegotiable?: boolean;
 
   @IsOptional()
   @IsInt()
   @IsPositive()
-  governorateId?: number;
+  @Max(MAX_INT)
+  governorateId?: number | null;
 
-  @IsOptional()
+  @IsOmittable()
   @IsInt()
   @IsPositive()
+  @Max(MAX_INT)
   wilayaId?: number;
 
   @IsOptional() @IsNumber()
-  latitude?: number;
+  latitude?: number | null;
 
   @IsOptional() @IsNumber()
-  longitude?: number;
+  longitude?: number | null;
 
   @IsOptional()
   @IsString()
-  profileImageUrl?: string;
+  @IsTrustedImageUrl()
+  profileImageUrl?: string | null;
 
   /** @deprecated Read from user profile phone instead */
   @IsOptional()
@@ -84,7 +104,7 @@ export class UpdateOperatorListingDto {
   @IsString() @MinLength(8)
   whatsapp?: string;
 
-  @IsOptional()
+  @IsOmittable()
   @IsBoolean()
   whatsappEnabled?: boolean;
 }

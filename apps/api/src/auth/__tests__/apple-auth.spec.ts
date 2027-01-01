@@ -18,6 +18,7 @@ import { AccessTokenGate } from '../access-token-gate.service';
 import { AccountStatusService } from '../account-status.service';
 import { BanBlacklistService } from '../../ban-blacklist/ban-blacklist.service';
 import { AccountStatus, AuthProvider } from '@prisma/client';
+import { GeoService } from '../../locations/geo.service';
 
 describe('Apple Auth Endpoint & Flow (AuthService.appleAuth)', () => {
   let authService: AuthService;
@@ -99,6 +100,7 @@ describe('Apple Auth Endpoint & Flow (AuthService.appleAuth)', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,
+        { provide: GeoService, useValue: { validateLocationPair: jest.fn() } },
         AuthTokenService,
         AuthAuditService,
         { provide: AppleTokenVerifierService, useValue: mockAppleVerifier },

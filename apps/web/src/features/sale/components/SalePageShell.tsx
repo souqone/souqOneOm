@@ -394,7 +394,7 @@ export function SalePageShell({ listing, config }: SalePageShellProps) {
             )}
           </div>
           <div className="flex items-center gap-3 flex-wrap">
-            <ListingBadge type={listing.listingType} />
+            <ListingBadge type={listing.badgeType} />
             
             {(listing.city || listing.governorate) && (
               <>
@@ -698,11 +698,7 @@ export function SalePageShell({ listing, config }: SalePageShellProps) {
         </div>
 
         {/* ══ E — SIMILAR ITEMS ══ */}
-        <SimilarItems
-          type={listing.type}
-          currentId={listing.id}
-          governorate={listing.governorate}
-        />
+        <SimilarItems type={listing.type} currentId={listing.id} />
       </main>
 
       {/* ══ MOBILE STICKY CTA BAR ══ */}

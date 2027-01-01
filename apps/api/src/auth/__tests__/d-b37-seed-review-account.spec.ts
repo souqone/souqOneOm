@@ -5,6 +5,8 @@ import {
 } from '../../../scripts/seed-review-account';
 import { AuthService } from '../auth.service';
 import { CURRENT_TERMS_VERSION } from '../../config/terms.config';
+import { createTypedMock } from '../../../test/helpers/mock-factory';
+import { GeoService } from '../../locations/geo.service';
 
 describe('D-B37: seed-review-account script', () => {
   const TEST_EMAIL = 'AppReview.Demo@Example.Test';
@@ -156,6 +158,7 @@ describe('D-B37: seed-review-account script', () => {
       {} as never,
       { assertCanAuthenticate: jest.fn().mockResolvedValue(undefined) } as never,
       {} as never,
+      createTypedMock<GeoService>({ validateLocationPair: jest.fn() }),
       {} as never,
     );
 

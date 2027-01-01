@@ -31,6 +31,8 @@ import { createTypedMock } from '../../../test/helpers/mock-factory';
 import { partialDto } from '../../../test/helpers/dto-builders';
 import { readPrivateField } from '../../../test/helpers/private-access';
 import { invalidInput } from '../../../test/helpers/invalid-input';
+import { StoredFilesService } from '../../stored-files/stored-files.service';
+import { mockStoredFiles } from '../../../test/helpers/stored-files';
 
 describe('Account Deletion (PR 2A & PR 2B) — Comprehensive Test Suite', () => {
   let usersService: UsersService;
@@ -65,8 +67,6 @@ describe('Account Deletion (PR 2A & PR 2B) — Comprehensive Test Suite', () => 
 
     mockGeoService = {
       validateLocationPair: jest.fn().mockResolvedValue(true),
-      syncLocation: jest.fn().mockResolvedValue(undefined),
-      clearLocation: jest.fn().mockResolvedValue(undefined),
     };
 
     mockAuthTokenService = {
@@ -168,6 +168,7 @@ describe('Account Deletion (PR 2A & PR 2B) — Comprehensive Test Suite', () => 
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        { provide: StoredFilesService, useValue: mockStoredFiles() },
         UsersService,
         PaymentsService,
         TransportRequestService,

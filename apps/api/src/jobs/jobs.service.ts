@@ -51,6 +51,7 @@ const PUBLIC_USER_SELECT = {
 import { GeoService } from '../locations/geo.service';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
+import { StoredFilesService } from '../stored-files/stored-files.service';
 
 @Injectable()
 export class JobsService {
@@ -63,6 +64,7 @@ export class JobsService {
     private notifications: NotificationsService,
     private readonly sellerContactGate: SellerContactGate,
     private readonly activeListingsLimitService: ActiveListingsLimitService,
+    private readonly storedFiles: StoredFilesService,
   ) {}
 
   private cacheKey(suffix: string) { return `jobs:${suffix}`; }
@@ -139,11 +141,6 @@ export class JobsService {
 
           return createdJob;
         });
-
-        if (dto.latitude && dto.longitude) {
-          await this.geoService.syncLocation('driver_jobs', job.id, dto.latitude, dto.longitude);
-        }
-
 
         await this.redis.delPattern(this.cacheKey('list:*'));
 
@@ -331,14 +328,6 @@ export class JobsService {
       return res;
     });
 
-    if (dto.latitude !== undefined && dto.longitude !== undefined) {
-      if (dto.latitude && dto.longitude) {
-        await this.geoService.syncLocation('driver_jobs', updated.id, dto.latitude, dto.longitude);
-      } else if (dto.latitude === null || dto.longitude === null) {
-        await this.geoService.clearLocation('driver_jobs', updated.id);
-      }
-    }
-
     // M-1 + NOTIF-2: on close, reject all PENDING applications and notify applicants
     if (dto.status === 'CLOSED') {
       const pendingApps = await this.prisma.jobApplication.findMany({
@@ -485,6 +474,10 @@ export class JobsService {
     } else if (job.jobType === 'OFFERING') {
       const ep = await this.prisma.employerProfile.findUnique({ where: { userId: applicantId } });
       if (!ep) throw new ForbiddenException('يجب إنشاء ملف صاحب عمل للتقديم على هذا العرض');
+    }
+
+    if (dto.resumeUrl) {
+      await this.storedFiles.assertExternalOrOwnFile(applicantId, 'resumeUrl', dto.resumeUrl);
     }
 
     let application: any;

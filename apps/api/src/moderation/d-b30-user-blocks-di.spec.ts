@@ -17,8 +17,10 @@ import { BusesService } from '../buses/buses.service';
 import { EquipmentListingsService } from '../equipment/equipment-listings.service';
 import { EquipmentViewCounterService } from '../equipment/equipment-view-counter.service';
 import { OperatorsService } from '../operators/operators.service';
+import { OperatorLiveService } from '../operators/operator-live.service';
 import { OperatorViewCounterService } from '../operators/operator-view-counter.service';
 import { PartsService } from '../parts/parts.service';
+import { PartMakesNormalizer } from '../parts/part-makes.normalizer';
 import { ServicesService } from '../services/services.service';
 import { UsersService } from '../users/users.service';
 import { GeoService } from '../locations/geo.service';
@@ -33,6 +35,8 @@ import { OwnerContentVisibilityService } from '../common/services/owner-content-
 import { MailService } from '../mail/mail.service';
 import { ReportsService, REPORT_REASON_AR, REPORT_TARGET_TYPE_AR } from './reports.service';
 import { ReportReason, ReportTargetType } from '@prisma/client';
+import { StoredFilesService } from '../stored-files/stored-files.service';
+import { mockStoredFiles } from '../../test/helpers/stored-files';
 
 describe('M-331 FIX-4, FIX-5 & NOTE-1: UserBlocksService real DI wiring, Arabic labels & digest dedup', () => {
   it('FIX-4: AppModule imports @Global() UserBlocksModule and real Nest DI injects a DEFINED UserBlocksService into every consumer service', async () => {
@@ -44,6 +48,7 @@ describe('M-331 FIX-4, FIX-5 & NOTE-1: UserBlocksService real DI wiring, Arabic 
     const moduleRef = await Test.createTestingModule({
       imports: [PrismaModule, UserBlocksModule],
       providers: [
+        { provide: StoredFilesService, useValue: mockStoredFiles() },
         ChatService,
         ContactService,
         NotificationsService,
@@ -52,7 +57,9 @@ describe('M-331 FIX-4, FIX-5 & NOTE-1: UserBlocksService real DI wiring, Arabic 
         BusesService,
         EquipmentListingsService,
         OperatorsService,
+        OperatorLiveService,
         PartsService,
+        PartMakesNormalizer,
         ServicesService,
         UsersService,
         // Infrastructure stubs only (UserBlocksService itself is the REAL provider from UserBlocksModule)

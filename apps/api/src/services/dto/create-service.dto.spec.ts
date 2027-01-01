@@ -15,7 +15,7 @@ describe('CreateServiceDto Validation', () => {
     priceTo: 25,
     governorateId: 1,
     wilayaId: 101,
-    images: ['https://example.com/img1.jpg'],
+    images: ['/uploads/img1.jpg'],
   };
 
   it('should validate a valid DTO successfully', async () => {

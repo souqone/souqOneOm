@@ -1,4 +1,4 @@
-import { IsInt, Min, Max, IsString, IsOptional, IsIn } from 'class-validator';
+import { IsInt, Min, Max, MaxLength, IsString, IsOptional, IsIn } from 'class-validator';
 import { ENTITY_TYPES } from '../../common/constants/entity-types.constants';
 
 export const REVIEW_ENTITY_TYPES = [
@@ -22,6 +22,7 @@ export class CreateReviewDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(500, { message: 'التعليق لا يجب أن يتجاوز 500 حرف' })
   comment?: string;
 
   @IsIn(REVIEW_ENTITY_TYPES)

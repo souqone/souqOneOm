@@ -9,6 +9,7 @@ import {
   FORGOT_PASSWORD_DAILY_CAP,
   FORGOT_PASSWORD_GLOBAL_DAILY_CAP,
   RESEND_VERIFICATION_DAILY_CAP,
+  CHANGE_EMAIL_ADDRESS_DAILY_CAP,
   SIGNUP_DAILY_IP_CAP,
 } from '../auth-audit.service';
 import { OtpService } from '../otp.service';
@@ -20,6 +21,7 @@ import { AccountStatusService } from '../account-status.service';
 import { BanBlacklistService } from '../../ban-blacklist/ban-blacklist.service';
 import { OtpPurpose } from '@prisma/client';
 import { createTypedMock } from '../../../test/helpers/mock-factory';
+import { GeoService } from '../../locations/geo.service';
 
 describe('Rate Limit Fix Part 1: AuthAuditService & AuthService', () => {
   let moduleRef: TestingModule;
@@ -117,6 +119,7 @@ describe('Rate Limit Fix Part 1: AuthAuditService & AuthService', () => {
     moduleRef = await Test.createTestingModule({
       providers: [
         AuthService,
+        { provide: GeoService, useValue: { validateLocationPair: jest.fn() } },
         AuthAuditService,
         { provide: PrismaService, useValue: mockPrisma },
         { provide: RedisService, useValue: fakeRedis },
@@ -367,6 +370,30 @@ describe('Rate Limit Fix Part 1: AuthAuditService & AuthService', () => {
     });
   });
 
+  describe('change-email sends to one address', () => {
+    const address = 'stranger@example.com';
+    const sendTo = async (times: number) => {
+      for (let i = 0; i < times; i++) await auditService.assertChangeEmailAddressLimit(address);
+    };
+
+    it('refuses the send after the daily cap, whichever account asks', async () => {
+      await sendTo(CHANGE_EMAIL_ADDRESS_DAILY_CAP);
+
+      const refused = auditService.assertChangeEmailAddressLimit(address);
+
+      await expect(refused).rejects.toMatchObject({
+        status: HttpStatus.TOO_MANY_REQUESTS,
+        response: { code: 'EMAIL_SEND_LIMIT_EXCEEDED' },
+      });
+    });
+
+    it('allows the send when Redis fails', async () => {
+      fakeRedis.incr.mockRejectedValueOnce(new Error('Redis connection down'));
+
+      await expect(auditService.assertChangeEmailAddressLimit(address)).resolves.toBeUndefined();
+    });
+  });
+
   describe('Spec 3: signup IP rate limit (20 accounts / 24h)', () => {
     const ip = '198.51.100.42';
 
@@ -508,6 +535,7 @@ describe('Rate Limit Fix Part 1: AuthAuditService & AuthService', () => {
         createTypedMock<AccessTokenGate>({ validate: jest.fn() }),
         createTypedMock<AccountStatusService>({ assertCanAuthenticate: jest.fn() }),
         createTypedMock<BanBlacklistService>({ isPhoneBlocked: jest.fn() }),
+        createTypedMock<GeoService>({ validateLocationPair: jest.fn() }),
       );
     });
 

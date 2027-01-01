@@ -5,7 +5,7 @@ import { LISTING_EVENTS, ListingEventPayload } from '../events/listing.events';
 
 const ENTITY_LABELS: Record<string, string> = {
   LISTING:            'سيارة',
-  BUS_LISTING:        'حافلة',
+  BUS_LISTING:        'باص',
   EQUIPMENT_LISTING:  'معدات',
   OPERATOR_LISTING:   'مشغّل',
   SPARE_PART:         'قطعة غيار',

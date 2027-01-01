@@ -10,6 +10,7 @@ import { AppleAuthDto } from './dto/apple-auth.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
+import { ChangeEmailDto } from './dto/change-email.dto';
 import { VerificationGuard } from './verification.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { ExposePhone } from '../common/decorators/expose-phone.decorator';
@@ -73,6 +74,14 @@ export class AuthController {
   @Post('resend-verification')
   resendVerification(@CurrentUser() user: JwtPayload) {
     return this.authService.resendVerification(user.sub);
+  }
+
+  @Throttle({ default: { ttl: 60000, limit: 3 } })
+  @UseGuards(VerificationGuard)
+  @HttpCode(HttpStatus.OK)
+  @Post('change-email')
+  changeEmail(@Body() dto: ChangeEmailDto, @CurrentUser() user: JwtPayload) {
+    return this.authService.changeVerificationEmail(user.sub, dto.email);
   }
 
   @Throttle({ default: { ttl: 60000, limit: 3 } })

@@ -23,6 +23,7 @@ import { ListingsService } from '../../listings/listings.service';
 import { QueryListingsDto } from '../../listings/dto/query-listings.dto';
 import { AccountDeletionJob } from '../../users/account-deletion.job';
 import { partialDto, partialEntity } from '../../../test/helpers/dto-builders';
+import { mockStoredFiles } from '../../../test/helpers/stored-files';
 
 describe('D-B30 — Reports, User Blocks & Enforcement', () => {
   describe('CreateReportDto whitelist validation', () => {
@@ -285,7 +286,7 @@ describe('D-B30 — Reports, User Blocks & Enforcement', () => {
         isBlockedEitherWay: jest.fn().mockResolvedValue(true),
       };
 
-      const chatService = new ChatService(prisma, events, notifications, undefined, userBlocks);
+      const chatService = new ChatService(prisma, events, notifications, mockStoredFiles(), userBlocks);
 
       await expect(
         chatService.createOrGetConversation(partialDto<CreateConversationDto>({ entityType: 'LISTING', entityId: 'l-1' }), 'u-buyer'),
@@ -384,6 +385,7 @@ describe('D-B30 — Reports, User Blocks & Enforcement', () => {
         { emit: jest.fn() } as never,
         {} as never,
         {} as never,
+        mockStoredFiles(),
         userBlocks,
       );
 
@@ -443,6 +445,12 @@ describe('D-B30 — Reports, User Blocks & Enforcement', () => {
         payment: { updateMany: jest.fn().mockResolvedValue({}) },
         driverVerification: { deleteMany: jest.fn().mockResolvedValue({}) },
         adminAuditLog: { create: jest.fn().mockResolvedValue({}) },
+        feedDeviceLink: { findMany: jest.fn().mockResolvedValue([]), deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
+        userInterest: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
+        userSearchEvent: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
+        feedPersonalizationSetting: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
+        feedSellerStat: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
+        feedItem: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
       };
       const prisma: any = {
         user: {
@@ -471,7 +479,6 @@ describe('D-B30 — Reports, User Blocks & Enforcement', () => {
         employerProfile: { findMany: jest.fn().mockResolvedValue([]) },
         carrierProfile: { findMany: jest.fn().mockResolvedValue([]) },
         driverVerification: { findMany: jest.fn().mockResolvedValue([]) },
-        equipmentRequestImage: { findMany: jest.fn().mockResolvedValue([]) },
         $transaction: jest.fn((cb: any) => cb(tx)),
       };
       const job = new AccountDeletionJob(

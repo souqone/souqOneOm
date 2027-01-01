@@ -216,7 +216,7 @@ m/
 | `slug` | `String` | unique, auto-generated |
 | `title` | `String` | |
 | `description` | `String` | |
-| `listingType` | `ListingType` | SALE, RENTAL, WANTED |
+| `dealType` | `ListingType` | SALE, RENTAL, WANTED; stored in the column `listingType` via `@map` |
 | `make` | `String?` | |
 | `model` | `String?` | |
 | `year` | `Int?` | |
@@ -254,7 +254,8 @@ m/
 #### `BusListing`
 | Field | Type | Notable |
 |---|---|---|
-| `busListingType` | `BusListingType` | BUS_SALE, BUS_SALE_WITH_CONTRACT, BUS_RENT, BUS_CONTRACT |
+| `dealType` | `ListingType` | SALE, RENTAL |
+| `hasContract` | `Boolean` | default false; allowed only when `dealType` is SALE |
 | `make` / `model` / `year` | various | |
 | `capacity` | `Int?` | passenger seats |
 | `busType` | `BusType?` | MINI, MIDI, FULL, DOUBLE_DECKER, SCHOOL, VIP, OTHER |
@@ -268,7 +269,7 @@ m/
 #### `EquipmentListing`
 | Field | Type | Notable |
 |---|---|---|
-| `listingType` | `EquipmentListingType` | EQUIPMENT_SALE, EQUIPMENT_RENT |
+| `dealType` | `ListingType` | SALE, RENTAL, WANTED |
 | `equipmentType` | `EquipmentType` | EXCAVATOR, CRANE, LOADER, BULLDOZER, FORKLIFT, CONCRETE_MIXER, GENERATOR, COMPRESSOR, SCAFFOLDING, WELDING_MACHINE, TRUCK, DUMP_TRUCK, WATER_TANKER, LIGHT_EQUIPMENT, OTHER_EQUIPMENT |
 | `hoursUsed` | `Int?` | |
 | `withOperator` | `Boolean` | |
@@ -304,6 +305,7 @@ m/
 | `dailyRate` / `hourlyRate` | `Decimal?` | |
 | `equipmentTypes` | `String[]` | |
 | `certifications` | `String[]` | |
+| `isAvailableForWork` | `Boolean` | default true; unavailable operators are listed last and hidden from the home feed |
 
 ### 2.3 Equipment Marketplace Tables
 
@@ -413,9 +415,7 @@ m/
 |---|---|
 | `UserRole` | USER, ADMIN, MODERATOR |
 | `ListingType` | SALE, RENTAL, WANTED |
-| `ListingStatus` | DRAFT, ACTIVE, SOLD, ARCHIVED, SUSPENDED |
-| `BusListingType` | BUS_SALE, BUS_SALE_WITH_CONTRACT, BUS_RENT, BUS_CONTRACT |
-| `EquipmentListingType` | EQUIPMENT_SALE, EQUIPMENT_RENT |
+| `ListingStatus` | DRAFT, ACTIVE, SOLD, RENTED, ARCHIVED, SUSPENDED |
 | `EquipmentType` | EXCAVATOR, CRANE, LOADER, BULLDOZER, FORKLIFT, CONCRETE_MIXER, GENERATOR, COMPRESSOR, SCAFFOLDING, WELDING_MACHINE, TRUCK, DUMP_TRUCK, WATER_TANKER, LIGHT_EQUIPMENT, OTHER_EQUIPMENT |
 | `JobType` | OFFERING, HIRING |
 | `EmploymentType` | FULL_TIME, PART_TIME, CONTRACT, FREELANCE |
@@ -489,7 +489,7 @@ m/
 | DELETE | `/:id` | JWT | Delete listing |
 | GET | `/search/suggestions` | — | Quick autocomplete (min 2 chars) |
 
-**QueryListingsDto fields:** `listingType`, `make`, `model`, `year`, `minPrice`, `maxPrice`, `condition`, `fuelType`, `transmission`, `governorate`, `city`, `status`, `page`, `limit`, `sortBy`
+**QueryListingsDto fields:** `page`, `limit`, `search`, `make`, `model`, `trim`, `yearMin`, `yearMax`, `priceMin`, `priceMax`, `mileageMin`, `mileageMax`, `fuelType`, `transmission`, `condition`, `conditions`, `bodyType`, `driveType`, `governorateId`, `wilayaId`, `status`, `dealType`, `sortBy`, `sortOrder`, `sellerId`
 
 ---
 
@@ -543,7 +543,7 @@ m/
 | PATCH | `/:id/bids/:bidId/accept` | JWT | Accept bid |
 | PATCH | `/:id/bids/:bidId/reject` | JWT | Reject bid |
 
-**Also `OperatorsController` — `/api/v1/operators`** (separate OperatorListing CRUD)
+**Also `OperatorsController` — `/api/v1/operators`** (separate OperatorListing CRUD, plus `PATCH /:id/availability` for the owner's "available for work" flag; `GET /` takes `availableNow`)
 
 ---
 
@@ -557,6 +557,9 @@ m/
 | GET | `/:id` | — | Single part |
 | PATCH | `/:id` | JWT | Update |
 | DELETE | `/:id` | JWT | Delete |
+| POST | `/:id/archive` | JWT | Owner: ACTIVE to ARCHIVED (body `{ version }`) |
+| POST | `/:id/restore` | JWT | Owner: ARCHIVED to ACTIVE (body `{ version }`) |
+| POST | `/:id/mark-sold` | JWT | Owner: ACTIVE to SOLD, SALE only (body `{ version }`) |
 
 ---
 
@@ -569,7 +572,8 @@ m/
 | GET | `/my` | JWT | Own services |
 | GET | `/slug/:slug` | — | By slug |
 | GET | `/:id` | — | By ID |
-| PATCH | `/:id/status` | JWT | Toggle active status |
+| POST | `/:id/archive` | JWT | Owner: ACTIVE to ARCHIVED (body `{ version }`) |
+| POST | `/:id/restore` | JWT | Owner: ARCHIVED to ACTIVE (body `{ version }`) |
 | PATCH | `/:id` | JWT | Update |
 | DELETE | `/:id` | JWT | Delete |
 
@@ -756,8 +760,8 @@ MeiliSearch-backed unified search.
 | GET | `/autocomplete` | — | Fast autocomplete (q, limit) |
 | POST | `/reindex` | JWT | Full re-sync from PostgreSQL (admin) |
 
-**SearchQueryDto fields:** `q`, `entityType`, `governorate`, `minPrice`, `maxPrice`, `make`, `model`, `condition`, `listingType`, `sortBy` (newest/price:asc/price:desc), `page`, `limit`  
-**MeiliSearch indexes:** `listings`, `buses`, `parts`, `services`, `jobs`
+**SearchQueryDto fields:** `q`, `entityType`, `view`, `minPrice`, `maxPrice`, `category`, `governorateId`, `wilayaId`, `make`, `condition`, `dealType`, `availableNow` (operators), `sortBy` (newest/createdAt:desc/price:asc/price:desc), `page`, `limit`  
+**MeiliSearch indexes:** `listings`, `buses`, `equipment`, `operators`, `parts`, `services`, `jobs`
 
 ---
 
@@ -1223,7 +1227,7 @@ export interface IUpdateUser
 export const OMAN_GOVERNORATES  // 11 governorates array
 
 // listing.ts
-export enum ListingStatus     // DRAFT, ACTIVE, SOLD, ARCHIVED, SUSPENDED
+export enum ListingStatus     // DRAFT, ACTIVE, SOLD, RENTED, ARCHIVED, SUSPENDED
 export enum ItemCondition     // NEW, USED, LIKE_NEW, GOOD, FAIR, POOR
 export enum FuelType          // PETROL, DIESEL, HYBRID, ELECTRIC
 export enum Transmission      // AUTOMATIC, MANUAL
@@ -1440,9 +1444,7 @@ feature branch → PR → CI ✓ → merge to main → Railway auto-deploy
 
 | Feature | Status |
 |---|---|
-| Equipment browse MeiliSearch | Not indexed — uses ILIKE fallback |
 | Equipment requests MeiliSearch | Not indexed |
-| Operator listings MeiliSearch | Not indexed |
 | Transport requests MeiliSearch | Not indexed |
 | Bid submission UI | Needs verification (bookings phase ~95%) |
 | End-to-end filter testing | Pending |
@@ -1463,9 +1465,9 @@ feature branch → PR → CI ✓ → merge to main → Railway auto-deploy
 | `parts` | `parts` | `SPARE_PART` |
 | `services` | `services` | `CAR_SERVICE` |
 | `jobs` | `jobs` | `JOB` |
-| `equipment` | ❌ Not indexed | `EQUIPMENT_LISTING` |
+| `equipment` | `equipment` | `EQUIPMENT_LISTING` |
 | `equipment-requests` | ❌ Not indexed | `EQUIPMENT_REQUEST` |
-| `operators` | ❌ Not indexed | `OPERATOR_LISTING` |
+| `operators` | `operators` | `OPERATOR_LISTING` |
 
 ### 13.2 Main Category → Add-Listing Routes
 
@@ -1508,6 +1510,8 @@ Each category has a `normalize*()` function that converts raw API data to the `U
 | `services` | `normalizeService` | serviceType → badge, isHomeService → secondary badge, providerName/hours → details |
 | `equipment-requests` | `normalizeEquipmentRequest` | budgetMax/Min → price, 'طلب معدة' badge |
 | `operators` | `normalizeOperator` | dailyRate/hourlyRate → price, operatorType/experienceYears → badges |
+
+The `apps/web` normalizers still read deal-type fields the API stopped sending in 3a; the web app is out of scope for the filter plan.
 
 ### 13.4 Oman Governorates (11)
 
@@ -1586,7 +1590,7 @@ Each category has a `normalize*()` function that converts raw API data to the `U
 - **Redis for Socket.IO** — horizontal scaling via `@socket.io/redis-adapter`
 - **Bull queues** — async payment webhook processing with retry/DLQ
 - **EventEmitter2** — in-process event bus for cross-module notifications (e.g. listing booked → notify seller)
-- **MeiliSearch** — full-text search for 5 entity types; equipment/operators still use Prisma ILIKE
+- **MeiliSearch** — full-text search over 7 indexes (`listings`, `parts`, `services`, `jobs`, `buses`, `equipment`, `operators`); the `search` of every section list goes through it too, with Prisma ILIKE when it cannot answer
 - **JWT sliding window** — 15m access + 7d refresh, refresh stored hashed in DB
 - **Idempotency keys** — payment endpoints accept `idempotency-key` header to prevent double-charges
 - **RTL-first design** — all layouts use `dir="rtl"` by default, `dir="ltr"` only for `en` locale
@@ -1612,7 +1616,7 @@ Each category has a `normalize*()` function that converts raw API data to the `U
 
 1. **`viewCount` not deduplicated** — every GET increments count; easily manipulated
 2. **Reviews require no booking** — unique constraint only prevents duplicate reviews between same pair, not fake ones from strangers
-3. **Equipment/Operators not in MeiliSearch** — browse uses Prisma ILIKE (slow at scale)
+3. **Equipment/Operators browse text filter** — `GET /search` uses MeiliSearch for both, but `GET /equipment` and `GET /operators` filter with Prisma ILIKE (slow at scale)
 4. **`AUTH_LAYOUT` dead code** — `components/auth/auth-layout.tsx` has no imports; safe to delete
 5. **Windows ENOENT** — web build on Windows may fail generating `500.html` (pre-existing, unrelated to code changes)
 6. **Branch protection** — not yet enforced on `main`; direct pushes technically possible until configured

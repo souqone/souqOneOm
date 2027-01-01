@@ -1,6 +1,7 @@
 import { Test } from '@nestjs/testing';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PartsService } from '../parts.service';
+import { PartMakesNormalizer } from '../part-makes.normalizer';
 import { PartsController } from '../parts.controller';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../../redis/redis.service';
@@ -8,6 +9,8 @@ import { GeoService } from '../../locations/geo.service';
 import { SellerContactGate } from '../../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../../common/services/active-listings-limit.service';
 import { partialEntity } from '../../../test/helpers/dto-builders';
+import { StoredFilesService } from '../../stored-files/stored-files.service';
+import { mockStoredFiles } from '../../../test/helpers/stored-files';
 
 describe('D-B17 Requirement 3: PartsService.findOne IP-rate-limited view counting', () => {
   let service: PartsService;
@@ -42,7 +45,9 @@ describe('D-B17 Requirement 3: PartsService.findOne IP-rate-limited view countin
     const mod = await Test.createTestingModule({
       controllers: [PartsController],
       providers: [
+        { provide: StoredFilesService, useValue: mockStoredFiles() },
         PartsService,
+        PartMakesNormalizer,
         { provide: PrismaService, useValue: prismaMock },
         { provide: RedisService, useValue: redisMock },
         { provide: GeoService, useValue: {} },

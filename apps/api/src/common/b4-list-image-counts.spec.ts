@@ -11,6 +11,9 @@
  */
 import { BusesService } from '../buses/buses.service';
 import { FavoritesService } from '../favorites/favorites.service';
+import { nobodyLive } from '../../test/helpers/operator-live';
+import { favoriteRows } from '../../test/helpers/favorite-rows';
+import { mockStoredFiles } from '../../test/helpers/stored-files';
 
 const IMAGE_COUNT = { _count: { select: { images: true } } };
 
@@ -25,7 +28,7 @@ function busesPrisma() {
 
 function busesService(prisma: ReturnType<typeof busesPrisma>): BusesService {
   const redis = { get: jest.fn().mockResolvedValue(null), set: jest.fn().mockResolvedValue(undefined) };
-  return new BusesService({} as never, prisma as never, redis as never, {} as never, {} as never, {} as never);
+  return new BusesService({} as never, prisma as never, redis as never, {} as never, {} as never, {} as never, mockStoredFiles());
 }
 
 describe('B4: my bus listings and favorites carry the total image count', () => {
@@ -42,27 +45,29 @@ describe('B4: my bus listings and favorites carry the total image count', () => 
     const visible = (id: string) => ({
       id, status: 'ACTIVE', hiddenByOwnerStatus: false, hiddenByModeration: false, deletedAt: null, images: [],
     });
-    const lookup = () => jest.fn(async (args: { where: { id: string } }) => visible(args.where.id));
+    const lookup = () =>
+      jest.fn(async (args: { where: { id: { in: string[] } } }) =>
+        args.where.id.in.map((id) => visible(id)),
+      );
 
     function favoritesPrisma() {
       return {
-        busListing: { findFirst: lookup() },
-        equipmentListing: { findFirst: lookup() },
-        sparePart: { findFirst: lookup() },
-        carService: { findFirst: lookup() },
-        favorite: { findMany: jest.fn(), count: jest.fn() },
-        $transaction: jest.fn(),
+        busListing: { findMany: lookup() },
+        equipmentListing: { findMany: lookup() },
+        sparePart: { findMany: lookup() },
+        carService: { findMany: lookup() },
+        favorite: { findMany: favoriteRows<{ id: string; entityType?: string; entityId?: string }>([]) },
       };
     }
 
     it('the favorited car listing counts images and keeps five images', async () => {
       const prisma = favoritesPrisma();
-      prisma.$transaction.mockResolvedValue([[], 0]);
-      await new FavoritesService(prisma as never, {} as never).getUserFavorites('user-1');
+      await new FavoritesService(prisma as never, {} as never, nobodyLive).getUserFavorites('user-1');
 
-      const include = prisma.favorite.findMany.mock.calls[0][0].include.listing.include;
+      const calls = prisma.favorite.findMany.mock.calls as unknown as Array<[{ include?: { listing: { include: Record<string, unknown> } } }]>;
+      const include = calls.map(([args]) => args.include).find(Boolean)?.listing.include;
       expect(include).toEqual(expect.objectContaining(IMAGE_COUNT));
-      expect(include.images).toEqual({ orderBy: { order: 'asc' }, take: 5 });
+      expect(include?.images).toEqual({ orderBy: { order: 'asc' }, take: 5 });
     });
 
     it.each([
@@ -72,10 +77,10 @@ describe('B4: my bus listings and favorites carry the total image count', () => 
       ['CAR_SERVICE', 'carService'],
     ] as const)('a favorited %s counts images and keeps five images', async (entityType, delegate) => {
       const prisma = favoritesPrisma();
-      prisma.$transaction.mockResolvedValue([[{ id: 'f-1', entityType, entityId: 'e-1', createdAt: new Date(0) }], 1]);
-      await new FavoritesService(prisma as never, {} as never).getUserFavorites('user-1');
+      prisma.favorite.findMany = favoriteRows([{ id: 'f-1', entityType, entityId: 'e-1' }]);
+      await new FavoritesService(prisma as never, {} as never, nobodyLive).getUserFavorites('user-1');
 
-      const calls = prisma[delegate].findFirst.mock.calls as unknown as Array<[{ include?: Record<string, unknown> }]>;
+      const calls = prisma[delegate].findMany.mock.calls as unknown as Array<[{ include?: Record<string, unknown> }]>;
       const include = calls.map(([args]) => args.include).find(Boolean);
       expect(include).toEqual(expect.objectContaining(IMAGE_COUNT));
       expect(include?.images).toEqual({ orderBy: { order: 'asc' }, take: 5 });

@@ -12,6 +12,7 @@ import { OtpService } from './otp.service';
 import { AccessTokenGate } from './access-token-gate.service';
 import { AccountStatusService } from './account-status.service';
 import { BanBlacklistService } from '../ban-blacklist/ban-blacklist.service';
+import { GeoService } from '../locations/geo.service';
 
 const mockBanBlacklistService = {
   isPhoneBlocked: jest.fn().mockResolvedValue(false),
@@ -129,6 +130,7 @@ describe('AuthService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,
+        { provide: GeoService, useValue: { validateLocationPair: jest.fn() } },
         AuthTokenService,
         AuthAuditService,
         { provide: OtpService, useValue: mockOtp },
@@ -923,7 +925,8 @@ describe('AuthService', () => {
           expect(err).toBeInstanceOf(UnauthorizedException);
           expect(err.getStatus()).toBe(401);
           expect(err.message).toBe('بيانات الدخول غير صحيحة');
-          expect(err.getResponse()).not.toHaveProperty('code');
+          // The same answer an unknown address gets, so nothing tells the account apart
+          expect(err.getResponse()).toEqual({ statusCode: 401, code: 'INVALID_CREDENTIALS', message: 'بيانات الدخول غير صحيحة' });
 
           // Log reason must be WRONG_PASSWORD, not ACCOUNT_BANNED
           expect(mockPrisma.loginAudit.create).toHaveBeenCalledWith({

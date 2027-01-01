@@ -8,6 +8,7 @@ import { PhoneOtpService } from './phone-otp.service';
 import { PhoneVerificationService } from './phone-verification.service';
 import { MockWhatsappOtpSender } from './senders/mock-whatsapp-sender.service';
 import { BanBlacklistService } from '../ban-blacklist/ban-blacklist.service';
+import { requireLocalDb } from '../test-support/real-services';
 
 function getLocalDbUrls() {
   const rawUrl = process.env.DATABASE_URL;
@@ -40,11 +41,9 @@ function getLocalDbUrls() {
   };
 }
 
-const dbConfig = getLocalDbUrls();
-const shouldRun = process.env.RUN_DB_CONCURRENCY_TESTS === '1' && dbConfig !== null;
-const describeOrSkip = shouldRun ? describe : describe.skip;
+const dbConfig = requireLocalDb(getLocalDbUrls(), 'phone-verification.concurrency.db.spec.ts');
 
-describeOrSkip('PhoneVerificationService Real PostgreSQL Concurrency (127.0.0.1)', () => {
+describe('PhoneVerificationService Real PostgreSQL Concurrency (127.0.0.1)', () => {
   const { testDbName: TEST_DB_NAME, baseUrl: BASE_URL, testDbUrl: TEST_DB_URL } = dbConfig || {
     testDbName: 'concurrency_phone_verify_test_db',
     baseUrl: '',

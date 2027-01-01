@@ -1,17 +1,16 @@
 import {
-  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
-  BadRequestException,
   InternalServerErrorException,
   Logger,
   Optional,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { LISTING_EVENTS, ListingEventPayload } from '../common/events/listing.events';
-import { Prisma, EquipmentType, EquipmentListingType, ItemCondition, ListingStatus, ReportTargetType } from '@prisma/client';
+import { Prisma, EquipmentType, ListingType, ReportTargetType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { MyListingsFilter, myListingsFilterWhere } from '../common/dto/my-listings-query.dto';
 import { CreateEquipmentListingDto } from './dto/create-equipment-listing.dto';
 import { UpdateEquipmentListingDto } from './dto/update-equipment-listing.dto';
 import { QueryEquipmentListingsDto } from './dto/query-equipment-listings.dto';
@@ -19,31 +18,56 @@ import { USER_SELECT, LIST_FIRST_IMAGE_AND_COUNT_INCLUDE, MAX_IMAGES_PER_LISTING
 
 import { GeoService } from '../locations/geo.service';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
+import {
+  assertOwnerCanEdit,
+  assertOwnerCanSetDealType,
+  assertOwnerTransition,
+} from '../common/listing-status/owner-status-policy';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
 import { stripDeprecatedContactFields } from '../common/utils/contact.utils';
+import { toDecimal } from '../common/utils/decimal.util';
+import {
+  emptyLast,
+  EQUIPMENT_PRICES,
+  priceFilter,
+  priceSortGroups,
+  readGroupsInTurn,
+  SortedGroup,
+} from '../common/utils/list-price.util';
 import {
   assertPublicOrOwner,
   stripModerationFields,
   stripModerationFieldsIfPublic,
   VisibilityViewer,
 } from '../common/public-visibility';
-import {
-  buildSimilarPriceWindow,
-  executeSimilarListingsQuery,
-} from '../common/utils/similar-listings.util';
 import { EquipmentViewCounterService } from './equipment-view-counter.service';
+import { trimEquipmentMake } from '../common/options';
+import { throwFieldValidationError } from '../common/validation/field-error.helper';
+import {
+  areImagesOptional,
+  assertCanDeleteActiveImage,
+  assertListingHasImagesForActive,
+  assertListingHasImagesForCreate,
+  lockListingRow,
+} from '../common/validation/listing-images.guard';
 import { UserBlocksService } from '../moderation/user-blocks.service';
 import { ContentFilterService } from '../moderation/content-filter.service';
+import { SearchService } from '../search/search.service';
+import { columnsTextWhere, sectionTextWhere } from '../search/search-text';
+import { StoredFilesService } from '../stored-files/stored-files.service';
+import { duplicateListingConflict, staleVersionConflict } from '../common/errors/listing-conflicts';
+import { assertFormRules } from '../common/form-rules/form-rules';
+import { EQUIPMENT_RULES } from '../common/form-rules/equipment.rules';
+import { createOnce, type ClaimSave } from '../common/save-operation/create-once';
+import { replaceListingImages } from '../common/listing-images/replace-listing-images';
 
-const ALLOWED_TRANSITIONS: Record<string, ListingStatus[]> = {
-  DRAFT:     ['ACTIVE'],
-  ACTIVE:    ['SOLD', 'RENTED', 'ARCHIVED', 'SUSPENDED'],
-  ARCHIVED:  ['ACTIVE'],
-  RENTED:    ['ACTIVE'],
-  SOLD:      [],
-  SUSPENDED: [],
-};
+const CREATE_INCLUDE = {
+  user: { select: USER_SELECT },
+  images: true,
+  governorateRef: true,
+  wilayaRef: true,
+} as const;
 
 @Injectable()
 export class EquipmentListingsService {
@@ -56,11 +80,24 @@ export class EquipmentListingsService {
     private readonly sellerContactGate: SellerContactGate,
     private readonly activeListingsLimitService: ActiveListingsLimitService,
     private readonly viewCounterService: EquipmentViewCounterService,
+    private readonly storedFiles: StoredFilesService,
     @Optional() private readonly userBlocks?: UserBlocksService,
     @Optional() private readonly contentFilter?: ContentFilterService,
+    @Optional() private readonly search?: SearchService,
   ) {}
 
   async create(dto: CreateEquipmentListingDto, userId: string) {
+    return createOnce(
+      this.prisma,
+      { userId, entityType: ENTITY_TYPES.EQUIPMENT_LISTING, operationId: dto.operationId },
+      {
+        create: (claim) => this.createListing(dto, userId, claim),
+        load: (id) => this.prisma.equipmentListing.findUniqueOrThrow({ where: { id }, include: CREATE_INCLUDE }),
+      },
+    );
+  }
+
+  private async createListing(dto: CreateEquipmentListingDto, userId: string, claim: ClaimSave) {
     const filterCheck = await this.contentFilter?.assertFieldsAllowed({
       title: dto.title,
       description: dto.description,
@@ -75,27 +112,37 @@ export class EquipmentListingsService {
     });
     await this.sellerContactGate.assertCanPublish(userId);
     const cleanDto = stripDeprecatedContactFields(dto);
-    if (cleanDto.listingType === 'EQUIPMENT_WANTED') {
+    assertFormRules(EQUIPMENT_RULES, {
+      dealType: cleanDto.dealType,
+      price: cleanDto.price,
+      dailyPrice: cleanDto.dailyPrice,
+      monthlyPrice: cleanDto.monthlyPrice,
+      make: cleanDto.make,
+      model: cleanDto.model,
+      year: cleanDto.year,
+      condition: cleanDto.condition,
+      budgetMin: cleanDto.budgetMin,
+      budgetMax: cleanDto.budgetMax,
+    });
+    assertListingHasImagesForCreate('equipment', cleanDto.images, cleanDto.dealType);
+    if (cleanDto.dealType === 'WANTED') {
       cleanDto.price = undefined;
       cleanDto.dailyPrice = undefined;
       cleanDto.monthlyPrice = undefined;
-      cleanDto.make = undefined;
-      cleanDto.model = undefined;
-      cleanDto.year = undefined;
-      cleanDto.condition = undefined;
-    } else if (cleanDto.listingType === 'EQUIPMENT_SALE') {
+    } else if (cleanDto.dealType === 'SALE') {
       cleanDto.dailyPrice = undefined;
       cleanDto.monthlyPrice = undefined;
       cleanDto.budgetMin = undefined;
       cleanDto.budgetMax = undefined;
       cleanDto.quantity = undefined;
-    } else if (cleanDto.listingType === 'EQUIPMENT_RENT') {
+    } else if (cleanDto.dealType === 'RENTAL') {
       cleanDto.price = undefined;
       cleanDto.budgetMin = undefined;
       cleanDto.budgetMax = undefined;
       cleanDto.quantity = undefined;
     }
-    
+
+    await this.storedFiles.assertCanAttach(userId, 'images', cleanDto.images ?? []);
     await this.geoService.validateLocationPair(cleanDto.governorateId, cleanDto.wilayaId);
 
     const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
@@ -105,14 +152,14 @@ export class EquipmentListingsService {
         title: cleanDto.title,
         description: cleanDto.description,
         equipmentType: cleanDto.equipmentType as EquipmentType,
-        listingType: cleanDto.listingType as EquipmentListingType,
+        dealType: cleanDto.dealType,
         price: cleanDto.price != null ? new Prisma.Decimal(cleanDto.price) : null,
         deletedAt: null,
         createdAt: { gte: fiveMinutesAgo },
       },
     });
     if (duplicate) {
-      throw new ConflictException('تم نشر إعلان مشابه جداً مؤخراً. يرجى الانتظار قليلاً.');
+      throw duplicateListingConflict();
     }
 
     const item = await this.prisma.$transaction(async (tx) => {
@@ -123,11 +170,11 @@ export class EquipmentListingsService {
           slug: generateSlug(cleanDto.title),
           description: cleanDto.description,
           equipmentType: cleanDto.equipmentType as EquipmentType,
-          listingType: cleanDto.listingType as EquipmentListingType,
-          make: cleanDto.make,
+          dealType: cleanDto.dealType,
+          make: trimEquipmentMake(cleanDto.make),
           model: cleanDto.model,
           year: cleanDto.year,
-          condition: (cleanDto.condition as ItemCondition) ?? 'USED',
+          ...(cleanDto.condition !== undefined && { condition: cleanDto.condition }),
           capacity: cleanDto.capacity,
           power: cleanDto.power,
           weight: cleanDto.weight,
@@ -163,12 +210,7 @@ export class EquipmentListingsService {
             },
           }),
         },
-        include: {
-          user: { select: USER_SELECT },
-          images: true,
-          governorateRef: true,
-          wilayaRef: true,
-        },
+        include: CREATE_INCLUDE,
       });
 
       await tx.outboxEvent.create({
@@ -179,12 +221,10 @@ export class EquipmentListingsService {
         },
       });
 
+      await claim(tx, createdItem.id);
+
       return createdItem;
     });
-
-    if (dto.latitude && dto.longitude) {
-      await this.geoService.syncLocation('equipment_listings', item.id, dto.latitude, dto.longitude);
-    }
 
     this.emitListingEvent(LISTING_EVENTS.CREATED, item, undefined, userId);
     if (filterCheck?.flagged) {
@@ -205,29 +245,35 @@ export class EquipmentListingsService {
       ? (await this.userBlocks?.getBlockedIdsByBlocker(viewerId)) ?? []
       : [];
     const where: Prisma.EquipmentListingWhereInput = { status: 'ACTIVE', deletedAt: null, hiddenByOwnerStatus: false, hiddenByModeration: false };
-    if (blockedIds.length > 0) {
-      where.AND = [{ userId: { notIn: blockedIds } }];
-    }
+    const and: Prisma.EquipmentListingWhereInput[] = [];
+    if (blockedIds.length > 0) and.push({ userId: { notIn: blockedIds } });
+    const text = q.search?.trim();
+    if (text) and.push(await this.textWhere(text));
+    const price = priceFilter(EQUIPMENT_PRICES, { dealType: q.dealType, min: q.minPrice, max: q.maxPrice });
+    and.push(...price.where);
+    if (and.length > 0) where.AND = and;
 
     // ─── Existing filters ────────────────────────────────────────────────────
-    if (q.equipmentType) where.equipmentType = q.equipmentType as EquipmentType;
-    if (q.listingType) where.listingType = q.listingType as EquipmentListingType;
+    if (q.equipmentType) where.equipmentType = q.equipmentType;
+    if (price.dealType) where.dealType = price.dealType;
     if (q.governorateId) where.governorateId = q.governorateId;
     if (q.wilayaId) where.wilayaId = q.wilayaId;
     if (q.userId) where.userId = q.userId;
-    if (q.search) {
-      where.OR = [
-        { title: { contains: q.search, mode: 'insensitive' } },
-        { description: { contains: q.search, mode: 'insensitive' } },
-      ];
-    }
-    // TODO: migrate to GIN index or Meilisearch for 50K+ records
 
     // ─── Rich filters ────────────────────────────────────────────────────────
-    if (q.condition) where.condition = q.condition as ItemCondition;
+    if (q.conditions && q.conditions.length > 0) {
+      where.condition = { in: q.conditions };
+    } else if (q.condition) {
+      where.condition = q.condition;
+    }
 
-    // make / model: case-insensitive exact match
-    if (q.make) where.make = { equals: q.make, mode: 'insensitive' };
+    // make / model: canonicalized make (key or trimmed custom), case-insensitive exact match
+    if (q.make) {
+      const normalizedMake = trimEquipmentMake(q.make);
+      if (normalizedMake) {
+        where.make = { equals: normalizedMake, mode: 'insensitive' };
+      }
+    }
     if (q.model) where.model = { equals: q.model, mode: 'insensitive' };
 
     // year range
@@ -238,50 +284,51 @@ export class EquipmentListingsService {
       };
     }
 
-    // hoursUsed upper bound
-    if (q.hoursUsedMax != null) where.hoursUsed = { lte: q.hoursUsedMax };
-
-    // price range — sale listings use `price`, rent listings use `dailyPrice`
-    if (q.minPrice != null || q.maxPrice != null) {
-      const priceFilter: Prisma.DecimalNullableFilter = {
-        ...(q.minPrice != null && { gte: new Prisma.Decimal(q.minPrice) }),
-        ...(q.maxPrice != null && { lte: new Prisma.Decimal(q.maxPrice) }),
+    // hours used range
+    if (q.hoursUsedMin != null || q.hoursUsedMax != null) {
+      where.hoursUsed = {
+        ...(q.hoursUsedMin != null && { gte: q.hoursUsedMin }),
+        ...(q.hoursUsedMax != null && { lte: q.hoursUsedMax }),
       };
-      if (q.listingType === 'EQUIPMENT_RENT') {
-        where.dailyPrice = priceFilter;
-      } else {
-        // Applies to EQUIPMENT_SALE or unspecified listingType
-        where.price = priceFilter;
-      }
     }
 
-    let orderBy: Prisma.EquipmentListingOrderByWithRelationInput = { createdAt: 'desc' };
-    if (q.sortBy === 'price_asc') {
-      orderBy = q.listingType === 'EQUIPMENT_RENT' ? { dailyPrice: 'asc' } : { price: 'asc' };
-    } else if (q.sortBy === 'price_desc') {
-      orderBy = q.listingType === 'EQUIPMENT_RENT' ? { dailyPrice: 'desc' } : { price: 'desc' };
-    } else if (q.sortBy === 'year_desc') {
-      orderBy = { year: 'desc' };
-    } else if (q.sortBy === 'views_desc') {
-      orderBy = { viewCount: 'desc' };
-    }
-
-    const [items, total] = await this.prisma.$transaction([
-      this.prisma.equipmentListing.findMany({
-        where, orderBy, skip: (page - 1) * limit, take: limit,
-        include: {
-          user: { select: USER_SELECT },
-          ...LIST_FIRST_IMAGE_AND_COUNT_INCLUDE,
-          governorateRef: true,
-          wilayaRef: true,
-        },
-      }),
-      this.prisma.equipmentListing.count({ where }),
-    ]);
+    const groups = this.sortedGroups(where, q.sortBy, price.dealType);
+    const [items, total] = await readGroupsInTurn(groups, { skip: (page - 1) * limit, take: limit }, {
+      count: (group) => this.prisma.equipmentListing.count({ where: group.where }),
+      read: (group, slice) =>
+        this.prisma.equipmentListing.findMany({
+          where: group.where,
+          ...slice,
+          // The id keeps pages stable on ties.
+          orderBy: [...group.orderBy, { id: 'desc' }],
+          include: {
+            user: { select: USER_SELECT },
+            ...LIST_FIRST_IMAGE_AND_COUNT_INCLUDE,
+            governorateRef: true,
+            wilayaRef: true,
+          },
+        }),
+    });
     return {
       items: items.map((item) => stripModerationFields(item as unknown as Record<string, unknown>)),
       meta: { total, page, limit, totalPages: Math.ceil(total / limit) },
     };
+  }
+
+  private sortedGroups(
+    where: Prisma.EquipmentListingWhereInput,
+    sortBy: QueryEquipmentListingsDto['sortBy'],
+    dealType?: ListingType,
+  ): SortedGroup<Prisma.EquipmentListingWhereInput, Prisma.EquipmentListingOrderByWithRelationInput>[] {
+    if (sortBy === 'price_asc') return priceSortGroups(EQUIPMENT_PRICES, { where, dealType, direction: 'asc' });
+    if (sortBy === 'price_desc') return priceSortGroups(EQUIPMENT_PRICES, { where, dealType, direction: 'desc' });
+    if (sortBy === 'year_desc') return [{ where, orderBy: [{ year: emptyLast('desc') }] }];
+    if (sortBy === 'views_desc') return [{ where, orderBy: [{ viewCount: 'desc' }] }];
+    return [{ where, orderBy: [{ createdAt: 'desc' }] }];
+  }
+
+  private textWhere(text: string): Promise<Prisma.EquipmentListingWhereInput> {
+    return sectionTextWhere(this.search, 'equipment', text, () => columnsTextWhere('equipment', text));
   }
 
   async findOne(id: string, viewer?: VisibilityViewer | string | null, ip?: string) {
@@ -338,87 +385,18 @@ export class EquipmentListingsService {
     return stripModerationFieldsIfPublic(item as unknown as Record<string, unknown>, item.userId, viewer);
   }
 
-  async findSimilar(id: string, limit = 8, viewer?: VisibilityViewer | string | null) {
-    return executeSimilarListingsQuery({
-      model: 'equipmentListing',
-      delegate: this.prisma.equipmentListing,
-      id,
-      limit,
-      viewer,
-      notFoundMessage: 'الإعلان غير موجود',
-      ownerField: 'userId',
-      originalSelect: {
-        id: true,
-        status: true,
-        userId: true,
-        hiddenByOwnerStatus: true,
-        hiddenByModeration: true,
-        deletedAt: true,
-        equipmentType: true,
-        listingType: true,
-        make: true,
-        year: true,
-        price: true,
-        dailyPrice: true,
-      },
-      buildSearch: (original) => {
-        const isWanted = original.listingType === 'EQUIPMENT_WANTED';
-        const isRent = original.listingType === 'EQUIPMENT_RENT';
-        const priceField = isRent ? 'dailyPrice' : 'price';
-        const reference = isRent ? original.dailyPrice : original.price;
-        const priceWindow = buildSimilarPriceWindow(priceField, reference, !isWanted);
-
-        const narrowWhere: Record<string, any> = {};
-        const broaderWhere: Record<string, any> = {};
-
-        if (!isWanted) {
-          if (original.make) {
-            narrowWhere.make = { equals: original.make, mode: 'insensitive' };
-            broaderWhere.make = { equals: original.make, mode: 'insensitive' };
-          }
-          if (original.year != null) {
-            narrowWhere.year = { gte: original.year - 3, lte: original.year + 3 };
-          }
-          Object.assign(narrowWhere, priceWindow);
-        }
-
-        return {
-          baseWhere: {
-            status: 'ACTIVE',
-            deletedAt: null,
-            hiddenByOwnerStatus: false,
-            hiddenByModeration: false,
-            equipmentType: original.equipmentType,
-            listingType: original.listingType,
-          },
-          narrowWhere,
-          broaderWhere: Object.keys(broaderWhere).length > 0 ? broaderWhere : undefined,
-          referencePrice: isWanted ? null : reference,
-          priceOf: (row) => (isRent ? row.dailyPrice : row.price),
-          query: {
-            include: {
-              user: { select: USER_SELECT },
-              ...LIST_FIRST_IMAGE_AND_COUNT_INCLUDE,
-              governorateRef: true,
-              wilayaRef: true,
-            },
-          },
-        };
-      },
-    });
-  }
-
-  async my(userId: string, page = 1, limit = 20) {
+  async my(userId: string, page = 1, limit = 20, filter: MyListingsFilter = {}) {
     limit = Math.min(limit, 50);
     const skip = (page - 1) * limit;
-    const where: Prisma.EquipmentListingWhereInput = { userId, deletedAt: null };
+    const where: Prisma.EquipmentListingWhereInput = { userId, deletedAt: null, ...myListingsFilterWhere(filter) };
 
     const [items, total] = await Promise.all([
       this.prisma.equipmentListing.findMany({
         where,
         skip,
         take: limit,
-        orderBy: { createdAt: 'desc' },
+        // The id keeps pages stable on ties.
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         include: {
           ...LIST_FIRST_IMAGE_AND_COUNT_INCLUDE,
           governorateRef: true,
@@ -450,7 +428,7 @@ export class EquipmentListingsService {
 
     // Fail fast on a stale client; the version-guarded UPDATE below still protects against races.
     if (dto.version != null && dto.version !== item.version) {
-      throw new ConflictException('تم تعديل الإعلان من قبل مستخدم آخر أو أن النسخة غير متطابقة.');
+      throw staleVersionConflict();
     }
 
     const cleanDto = stripDeprecatedContactFields(dto);
@@ -463,53 +441,73 @@ export class EquipmentListingsService {
       }
     }
 
-    const effectiveListingType = dto.listingType ?? item.listingType;
+    const effectiveDealType = dto.dealType ?? item.dealType;
 
     // Status state machine validation
     const statusChanged = Boolean(dto.status && dto.status !== item.status);
     if (statusChanged && dto.status) {
-      const allowed = ALLOWED_TRANSITIONS[item.status] ?? [];
-      if (!allowed.includes(dto.status)) {
-        throw new BadRequestException(
-          `INVALID_STATUS_TRANSITION: ${item.status} → ${dto.status}`,
-        );
-      }
-
-      if (effectiveListingType === 'EQUIPMENT_WANTED' && (dto.status === 'SOLD' || dto.status === 'RENTED')) {
-        throw new BadRequestException(
-          `INVALID_STATUS_TRANSITION: EQUIPMENT_WANTED listings may only transition between ACTIVE and ARCHIVED`,
-        );
-      }
-      if (dto.status === 'SOLD' && effectiveListingType !== 'EQUIPMENT_SALE') {
-        throw new BadRequestException(
-          `INVALID_STATUS_TRANSITION: ${dto.status} is only allowed for EQUIPMENT_SALE`,
-        );
-      }
-      if (dto.status === 'RENTED' && effectiveListingType !== 'EQUIPMENT_RENT') {
-        throw new BadRequestException(
-          `INVALID_STATUS_TRANSITION: ${dto.status} is only allowed for EQUIPMENT_RENT`,
-        );
-      }
+      assertOwnerTransition('equipment', item.status, dto.status, effectiveDealType);
 
       // Gate: re-activating a listing requires seller to have a profile phone
       if (dto.status === 'ACTIVE') {
         await this.sellerContactGate.assertCanPublish(userId);
       }
     }
+    // After the transition check, so a refused status keeps its own answer.
+    assertOwnerCanEdit(item.status);
+    assertOwnerCanSetDealType(item, dto.dealType);
+    await this.storedFiles.assertCanAttach(userId, 'images', dto.images ?? []);
 
-    const data: Record<string, unknown> = {};
-    
-    if (effectiveListingType === 'EQUIPMENT_WANTED') {
+    const effectivePrice =
+      dto.price !== undefined
+        ? dto.price
+        : item.price != null
+          ? Number(item.price)
+          : null;
+    const effectiveDailyPrice =
+      dto.dailyPrice !== undefined
+        ? dto.dailyPrice
+        : item.dailyPrice != null
+          ? Number(item.dailyPrice)
+          : null;
+    const effectiveMonthlyPrice =
+      dto.monthlyPrice !== undefined
+        ? dto.monthlyPrice
+        : item.monthlyPrice != null
+          ? Number(item.monthlyPrice)
+          : null;
+    const effectiveMake = dto.make !== undefined ? dto.make : item.make;
+    const effectiveModel = dto.model !== undefined ? dto.model : item.model;
+    const effectiveYear = dto.year !== undefined ? dto.year : item.year;
+    const effectiveCondition = dto.condition !== undefined ? dto.condition : item.condition;
+
+    const effectiveBudgetMin = dto.budgetMin !== undefined ? dto.budgetMin : item.budgetMin;
+    const effectiveBudgetMax = dto.budgetMax !== undefined ? dto.budgetMax : item.budgetMax;
+
+    assertFormRules(EQUIPMENT_RULES, {
+      dealType: effectiveDealType,
+      price: effectivePrice,
+      dailyPrice: effectiveDailyPrice,
+      monthlyPrice: effectiveMonthlyPrice,
+      make: effectiveMake,
+      model: effectiveModel,
+      year: effectiveYear,
+      condition: effectiveCondition,
+      budgetMin: effectiveBudgetMin,
+      budgetMax: effectiveBudgetMax,
+    });
+
+    const data: Prisma.EquipmentListingUncheckedUpdateInput = {};
+
+    if (effectiveDealType === 'WANTED') {
       dto.price = undefined; dto.dailyPrice = undefined; dto.monthlyPrice = undefined;
-      dto.make = undefined; dto.model = undefined; dto.year = undefined; dto.condition = undefined;
       data.price = null; data.dailyPrice = null; data.monthlyPrice = null;
-      data.make = null; data.model = null; data.year = null; data.condition = null;
-    } else if (effectiveListingType === 'EQUIPMENT_SALE') {
+    } else if (effectiveDealType === 'SALE') {
       dto.dailyPrice = undefined; dto.monthlyPrice = undefined;
       dto.budgetMin = undefined; dto.budgetMax = undefined; dto.quantity = undefined;
       data.dailyPrice = null; data.monthlyPrice = null;
       data.budgetMin = null; data.budgetMax = null; data.quantity = null;
-    } else if (effectiveListingType === 'EQUIPMENT_RENT') {
+    } else if (effectiveDealType === 'RENTAL') {
       dto.price = undefined; dto.budgetMin = undefined; dto.budgetMax = undefined; dto.quantity = undefined;
       data.price = null; data.budgetMin = null; data.budgetMax = null; data.quantity = null;
     }
@@ -517,25 +515,25 @@ export class EquipmentListingsService {
     if (dto.title !== undefined) data.title = dto.title;
     if (dto.description !== undefined) data.description = dto.description;
     if (dto.equipmentType !== undefined) data.equipmentType = dto.equipmentType as EquipmentType;
-    if (dto.listingType !== undefined) data.listingType = dto.listingType as EquipmentListingType;
-    if (dto.make !== undefined) data.make = dto.make;
+    if (dto.dealType !== undefined) data.dealType = dto.dealType;
+    if (dto.make !== undefined) data.make = trimEquipmentMake(dto.make) ?? null;
     if (dto.model !== undefined) data.model = dto.model;
     if (dto.year !== undefined) data.year = dto.year;
-    if (dto.condition !== undefined) data.condition = dto.condition as ItemCondition;
+    if (dto.condition !== undefined) data.condition = dto.condition;
     if (dto.capacity !== undefined) data.capacity = dto.capacity;
     if (dto.power !== undefined) data.power = dto.power;
     if (dto.weight !== undefined) data.weight = dto.weight;
     if (dto.hoursUsed !== undefined) data.hoursUsed = dto.hoursUsed;
     if (dto.features !== undefined) data.features = dto.features;
-    if (dto.price !== undefined) data.price = new Prisma.Decimal(dto.price);
-    if (dto.dailyPrice !== undefined) data.dailyPrice = new Prisma.Decimal(dto.dailyPrice);
-    if (dto.monthlyPrice !== undefined) data.monthlyPrice = new Prisma.Decimal(dto.monthlyPrice);
+    if (dto.price !== undefined) data.price = toDecimal(dto.price);
+    if (dto.dailyPrice !== undefined) data.dailyPrice = toDecimal(dto.dailyPrice);
+    if (dto.monthlyPrice !== undefined) data.monthlyPrice = toDecimal(dto.monthlyPrice);
     if (dto.currency !== undefined) data.currency = dto.currency;
     if (dto.isPriceNegotiable !== undefined) data.isPriceNegotiable = dto.isPriceNegotiable;
     if (dto.withOperator !== undefined) data.withOperator = dto.withOperator;
     if (dto.deliveryAvailable !== undefined) data.deliveryAvailable = dto.deliveryAvailable;
-    if (dto.budgetMin !== undefined) data.budgetMin = dto.budgetMin != null ? new Prisma.Decimal(dto.budgetMin) : null;
-    if (dto.budgetMax !== undefined) data.budgetMax = dto.budgetMax != null ? new Prisma.Decimal(dto.budgetMax) : null;
+    if (dto.budgetMin !== undefined) data.budgetMin = toDecimal(dto.budgetMin);
+    if (dto.budgetMax !== undefined) data.budgetMax = toDecimal(dto.budgetMax);
     if (dto.rentalDuration !== undefined) data.rentalDuration = dto.rentalDuration;
     if (dto.startDate !== undefined) data.startDate = dto.startDate ? new Date(dto.startDate) : null;
     if (dto.endDate !== undefined) data.endDate = dto.endDate ? new Date(dto.endDate) : null;
@@ -552,16 +550,41 @@ export class EquipmentListingsService {
     data.version = { increment: 1 };
 
     let updated;
+    let droppedImages: string[] = [];
     try {
       updated = await this.prisma.$transaction(async (tx) => {
-        if (statusChanged && dto.status === 'ACTIVE') {
-          await this.activeListingsLimitService.assertWithinLimit(userId, tx, 'equipment');
+        if (dto.dealType !== undefined || dto.status !== undefined || dto.images) {
+          await lockListingRow(tx, 'equipment', id);
+          const locked = await tx.equipmentListing.findUnique({
+            where: { id },
+            select: { status: true, dealType: true },
+          });
+          if (!locked) {
+            throw new NotFoundException('إعلان المعدة غير موجود');
+          }
+          if (dto.images) {
+            droppedImages = await replaceListingImages(tx, 'equipment', id, dto.images);
+          }
+          const effectiveLockedStatus = dto.status ?? locked.status;
+          const effectiveLockedDealType = dto.dealType ?? locked.dealType;
+          const lockedStatusChanged = dto.status !== undefined && dto.status !== locked.status;
+          if (effectiveLockedStatus === 'ACTIVE' && !areImagesOptional('equipment', effectiveLockedDealType)) {
+            const imageCount = await tx.equipmentListingImage.count({ where: { equipmentListingId: id } });
+            assertListingHasImagesForActive('equipment', imageCount, effectiveLockedDealType);
+          }
+          if (lockedStatusChanged && dto.status === 'ACTIVE') {
+            await this.activeListingsLimitService.assertWithinLimit(userId, tx, 'equipment');
+          }
         }
 
         const guardVersion =
           dto.version != null ? dto.version : (dto.status !== undefined ? item.version : undefined);
-        const whereClause: Prisma.EquipmentListingWhereUniqueInput =
-          guardVersion != null ? { id, version: guardVersion } : { id };
+        // The status in the filter stops an edit that races a status change from reaching the row.
+        const whereClause: Prisma.EquipmentListingWhereUniqueInput = {
+          id,
+          status: item.status,
+          ...(guardVersion != null && { version: guardVersion }),
+        };
 
         const res = await tx.equipmentListing.update({
           where: whereClause,
@@ -597,18 +620,12 @@ export class EquipmentListingsService {
       });
     } catch (e: any) {
       if (e?.code === 'P2025' || (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025')) {
-        throw new ConflictException('تم تعديل الإعلان من قبل مستخدم آخر أو أن النسخة غير متطابقة.');
+        throw staleVersionConflict();
       }
       throw e;
     }
 
-    if (dto.latitude !== undefined && dto.longitude !== undefined) {
-      if (dto.latitude && dto.longitude) {
-        await this.geoService.syncLocation('equipment_listings', updated.id, dto.latitude, dto.longitude);
-      } else if (dto.latitude === null || dto.longitude === null) {
-        await this.geoService.clearLocation('equipment_listings', updated.id);
-      }
-    }
+    await this.storedFiles.deleteAllUnreferenced(droppedImages);
 
     this.emitListingEvent(LISTING_EVENTS.UPDATED, updated, undefined, userId);
     if (statusChanged) {
@@ -658,11 +675,18 @@ export class EquipmentListingsService {
     const item = await this.prisma.equipmentListing.findUnique({ where: { id } });
     if (!item || item.deletedAt) throw new NotFoundException('الإعلان غير موجود');
     if (item.userId !== userId) throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
+    assertOwnerCanEdit(item.status);
 
     const count = await this.prisma.equipmentListingImage.count({ where: { equipmentListingId: id } });
     if (count + urls.length > MAX_IMAGES_PER_LISTING) {
-      throw new BadRequestException(`الحد الأقصى ${MAX_IMAGES_PER_LISTING} صور لكل إعلان — لديك ${count} حالياً`);
+      throwFieldValidationError(
+        'images',
+        'OUT_OF_RANGE',
+        `الحد الأقصى ${MAX_IMAGES_PER_LISTING} صور لكل إعلان — لديك ${count} حالياً`,
+      );
     }
+
+    await this.storedFiles.assertCanAttach(userId, 'urls', urls);
 
     const max = await this.prisma.equipmentListingImage.aggregate({ where: { equipmentListingId: id }, _max: { order: true } });
     let order = (max._max.order ?? -1) + 1;
@@ -681,27 +705,45 @@ export class EquipmentListingsService {
   }
 
   async removeImage(imageId: string, userId: string) {
-    const img = await this.prisma.equipmentListingImage.findUnique({
+    const initial = await this.prisma.equipmentListingImage.findUnique({
       where: { id: imageId },
-      include: { equipmentListing: true },
+      select: { id: true, equipmentListingId: true },
     });
-    if (!img || img.equipmentListing.deletedAt != null) throw new NotFoundException('الصورة غير موجودة');
-    if (img.equipmentListing.userId !== userId) throw new ForbiddenException('لا يمكنك حذف صورة غيرك');
-    
-    await this.prisma.equipmentListingImage.delete({ where: { id: imageId } });
+    if (!initial) throw new NotFoundException('الصورة غير موجودة');
 
-    if (img.isPrimary) {
-      const nextImage = await this.prisma.equipmentListingImage.findFirst({
-        where: { equipmentListingId: img.equipmentListingId },
-        orderBy: { order: 'asc' },
+    await this.prisma.$transaction(async (tx) => {
+      await lockListingRow(tx, 'equipment', initial.equipmentListingId);
+
+      const img = await tx.equipmentListingImage.findUnique({
+        where: { id: imageId },
+        include: { equipmentListing: true },
       });
-      if (nextImage) {
-        await this.prisma.equipmentListingImage.update({
-          where: { id: nextImage.id },
-          data: { isPrimary: true },
+      if (!img || img.equipmentListing.deletedAt != null) throw new NotFoundException('الصورة غير موجودة');
+      if (img.equipmentListing.userId !== userId) throw new ForbiddenException('لا يمكنك حذف صورة غيرك');
+      assertOwnerCanEdit(img.equipmentListing.status);
+
+      if (img.equipmentListing.status === 'ACTIVE' && !areImagesOptional('equipment', img.equipmentListing.dealType)) {
+        const count = await tx.equipmentListingImage.count({
+          where: { equipmentListingId: img.equipmentListingId },
         });
+        assertCanDeleteActiveImage('equipment', img.equipmentListing.status, count, img.equipmentListing.dealType);
       }
-    }
+
+      await tx.equipmentListingImage.delete({ where: { id: imageId } });
+
+      if (img.isPrimary) {
+        const nextImage = await tx.equipmentListingImage.findFirst({
+          where: { equipmentListingId: img.equipmentListingId },
+          orderBy: { order: 'asc' },
+        });
+        if (nextImage) {
+          await tx.equipmentListingImage.update({
+            where: { id: nextImage.id },
+            data: { isPrimary: true },
+          });
+        }
+      }
+    });
 
     return { deleted: true };
   }

@@ -23,7 +23,7 @@ describe('Chat WebSocket Verification Gate Specification (AUTH-VERIFY-GATE)', ()
 
     it('throws UnauthorizedException with EMAIL_NOT_VERIFIED when verified is false', () => {
       const payload = { sub: 'u1', email: 'a@b.com', username: 'u1', role: 'USER', verified: false };
-      expect(() => assertVerifiedAccessPayload(payload)).toThrowError(
+      expect(() => assertVerifiedAccessPayload(payload)).toThrow(
         expect.objectContaining({
           response: expect.objectContaining({ code: 'EMAIL_NOT_VERIFIED' }),
         }),
@@ -32,7 +32,7 @@ describe('Chat WebSocket Verification Gate Specification (AUTH-VERIFY-GATE)', ()
 
     it('throws UnauthorizedException with EMAIL_NOT_VERIFIED when verified is missing', () => {
       const payload = { sub: 'u1', email: 'a@b.com', username: 'u1', role: 'USER' };
-      expect(() => assertVerifiedAccessPayload(payload)).toThrowError(
+      expect(() => assertVerifiedAccessPayload(payload)).toThrow(
         expect.objectContaining({
           response: expect.objectContaining({ code: 'EMAIL_NOT_VERIFIED' }),
         }),
@@ -41,7 +41,7 @@ describe('Chat WebSocket Verification Gate Specification (AUTH-VERIFY-GATE)', ()
 
     it('throws UnauthorizedException with INVALID_TOKEN_PURPOSE when purpose is email-verify', () => {
       const payload = { sub: 'u1', purpose: 'email-verify' as const };
-      expect(() => assertVerifiedAccessPayload(payload)).toThrowError(
+      expect(() => assertVerifiedAccessPayload(payload)).toThrow(
         expect.objectContaining({
           response: expect.objectContaining({ code: 'INVALID_TOKEN_PURPOSE' }),
         }),

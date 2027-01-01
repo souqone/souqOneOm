@@ -106,13 +106,6 @@ export class TransportRequestService {
       },
     });
 
-    if (dto.fromLat && dto.fromLng) {
-      await this.geoService.syncLocation('transport_requests', request.id, dto.fromLat, dto.fromLng, 'id', 'fromLocation');
-    }
-    if (dto.toLat && dto.toLng) {
-      await this.geoService.syncLocation('transport_requests', request.id, dto.toLat, dto.toLng, 'id', 'toLocation');
-    }
-
     // Notify matching available carriers
     this.notifyMatchingCarriers(request).catch((err) =>
       this.logger.error(`فشل إرسال الإشعارات للناقلين: ${err.message}`),
@@ -437,22 +430,6 @@ export class TransportRequestService {
         toWilayaRef: true,
       },
     });
-
-    if (dto.fromLat !== undefined && dto.fromLng !== undefined) {
-      if (dto.fromLat && dto.fromLng) {
-        await this.geoService.syncLocation('transport_requests', updated.id, dto.fromLat, dto.fromLng, 'id', 'fromLocation');
-      } else if (dto.fromLat === null || dto.fromLng === null) {
-        await this.geoService.clearLocation('transport_requests', updated.id, 'id', 'fromLocation');
-      }
-    }
-
-    if (dto.toLat !== undefined && dto.toLng !== undefined) {
-      if (dto.toLat && dto.toLng) {
-        await this.geoService.syncLocation('transport_requests', updated.id, dto.toLat, dto.toLng, 'id', 'toLocation');
-      } else if (dto.toLat === null || dto.toLng === null) {
-        await this.geoService.clearLocation('transport_requests', updated.id, 'id', 'toLocation');
-      }
-    }
 
     await this.redis.delPattern('transport:list:*');
     await this.redis.del(`transport:request:${id}`);

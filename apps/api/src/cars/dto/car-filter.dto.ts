@@ -1,5 +1,6 @@
 import { IsOptional, IsString, IsInt, Min, Max } from 'class-validator';
 import { Type } from 'class-transformer';
+import { IsListingYear } from '../../common/validation/listing-year';
 
 export class CarFilterDto {
   @IsOptional()
@@ -14,7 +15,7 @@ export class CarFilterDto {
   @Type(() => Number)
   @IsInt()
   @Min(1900)
-  @Max(2030)
+  @IsListingYear()
   year?: number;
 
   @IsOptional()

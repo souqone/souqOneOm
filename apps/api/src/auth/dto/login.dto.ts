@@ -8,6 +8,6 @@ export class LoginDto {
   email!: string;
 
   @IsString({ message: 'كلمة المرور يجب أن تكون نصية' })
-  @MinLength(6, { message: 'كلمة المرور يجب أن تكون ٦ أحرف على الأقل' })
+  @MinLength(6, { message: 'كلمة المرور يجب أن تكون 6 أحرف على الأقل' })
   password!: string;
 }

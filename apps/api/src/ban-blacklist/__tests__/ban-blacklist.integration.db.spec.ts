@@ -23,6 +23,8 @@ import { getAuthPepper } from '../../config/pepper.config';
 import { PrismaService } from '../../prisma/prisma.service';
 import { createTypedMock } from '../../../test/helpers/mock-factory';
 import { partialEntity } from '../../../test/helpers/dto-builders';
+import { requireLocalDb } from '../../test-support/real-services';
+import { GeoService } from '../../locations/geo.service';
 
 function getLocalDbUrls() {
   const rawUrl = process.env.DATABASE_URL;
@@ -55,11 +57,9 @@ function getLocalDbUrls() {
   };
 }
 
-const dbConfig = getLocalDbUrls();
-const shouldRun = process.env.RUN_DB_CONCURRENCY_TESTS === '1' && dbConfig !== null;
-const describeOrSkip = shouldRun ? describe : describe.skip;
+const dbConfig = requireLocalDb(getLocalDbUrls(), 'ban-blacklist.integration.db.spec.ts');
 
-describeOrSkip('BanBlacklist Integration & Real PostgreSQL Deterministic Concurrency', () => {
+describe('BanBlacklist Integration & Real PostgreSQL Deterministic Concurrency', () => {
   const { testDbName: TEST_DB_NAME, baseUrl: BASE_URL, testDbUrl: TEST_DB_URL } = dbConfig || {
     testDbName: 'integration_ban_blacklist_test_db',
     baseUrl: '',
@@ -175,6 +175,7 @@ describeOrSkip('BanBlacklist Integration & Real PostgreSQL Deterministic Concurr
       createTypedMock<ConstructorParameters<typeof AuthService>[5]>(mockGate),
       accountStatusService,
       banBlacklistService,
+      createTypedMock<GeoService>({ validateLocationPair: jest.fn() }),
     );
   }, 45000);
 

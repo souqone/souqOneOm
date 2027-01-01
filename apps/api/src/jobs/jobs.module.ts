@@ -13,9 +13,10 @@ import { NotificationsModule } from '../notifications/notifications.module';
 import { SearchModule } from '../search/search.module';
 
 import { LocationsModule } from '../locations/locations.module';
+import { StoredFilesModule } from '../stored-files/stored-files.module';
 
 @Module({
-  imports: [LocationsModule, PrismaModule, RedisModule, NotificationsModule, SearchModule],
+  imports: [LocationsModule, PrismaModule, RedisModule, NotificationsModule, SearchModule, StoredFilesModule],
   controllers: [JobsController, AdminJobsController],
   providers: [JobsService, JobExpiryService, DriverProfileService, EmployerProfileService, DriverVerificationService, AdminJobsService],
 })

@@ -8,6 +8,7 @@ describe('Listing DTOs - whatsappEnabled validation', () => {
   const validCreatePayload = {
     title: 'تويوتا كامري 2024',
     description: 'سيارة بحالة ممتازة',
+    dealType: 'SALE',
     year: 2024,
     price: 12000,
     governorateId: 1,

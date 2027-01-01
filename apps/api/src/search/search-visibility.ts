@@ -35,10 +35,6 @@ export const SEARCHABLE_INDEXES = [
 
 export type SearchableIndex = (typeof SEARCHABLE_INDEXES)[number];
 
-export function isSearchableIndex(value: string): value is SearchableIndex {
-  return (SEARCHABLE_INDEXES as readonly string[]).includes(value);
-}
-
 export const VISIBLE_STATUS = 'ACTIVE';
 
 /** Meilisearch filter: second line of defence on every query. */

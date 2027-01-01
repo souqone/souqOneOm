@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from '@/i18n/navigation';
 import { useTranslations, useLocale } from 'next-intl';
-import { useCreateBusListing, useUpdateBusListing, useRemoveBusImage, useBusListing } from '@/lib/api/buses';
+import { useCreateBusListing, useUpdateBusListing, useRemoveBusImage, useBusListing, type BusListingItem } from '@/lib/api/buses';
 import { useToast } from '@/components/toast';
 import { getGovernorates, getCities } from '@/lib/location-data';
 import { useFormSteps } from '@/features/ads/hooks/use-form-steps';
@@ -14,6 +14,12 @@ import { Step1BusInfo } from './Step1BusInfo';
 import { Step2Pricing } from './Step2Pricing';
 import { Step3Location } from './Step3Location';
 import { DEFAULT_BUS_FORM, type BusFormData } from './types';
+
+/** The form keeps the type the ad was posted with; the API now returns it as two fields. */
+function formBusListingType(bus: BusListingItem) {
+  if (bus.dealType === 'RENTAL') return 'BUS_RENT';
+  return bus.hasContract ? 'BUS_SALE_WITH_CONTRACT' : 'BUS_SALE';
+}
 
 export interface BusFormProps {
   mode: 'add' | 'edit';
@@ -47,7 +53,7 @@ export function BusFormShell({ mode, id }: BusFormProps) {
     hydratedRef.current = true;
     setForm({
       ...DEFAULT_BUS_FORM,
-      busListingType:    busData.busListingType ?? '',
+      busListingType:    formBusListingType(busData),
       busType:           busData.busType ?? '',
       title:             busData.title ?? '',
       description:       busData.description ?? '',

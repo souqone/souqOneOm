@@ -83,18 +83,16 @@ describe('OwnerVisibilityRegistry', () => {
     const bus = OWNER_VISIBILITY_REGISTRY.find((c) => c.entityType === ENTITY_TYPES.BUS_LISTING);
     expect(bus?.cachePatterns).toEqual([
       'busListing:list:*',
-      'busListing:similar:*',
       'busListing:detail:*',
       'busListing:slug:*',
     ]);
 
     const part = OWNER_VISIBILITY_REGISTRY.find((c) => c.entityType === ENTITY_TYPES.SPARE_PART);
-    expect(part?.cachePatterns).toEqual(['sparePart:similar:*']);
+    expect(part?.cachePatterns).toEqual([]);
 
     const service = OWNER_VISIBILITY_REGISTRY.find((c) => c.entityType === ENTITY_TYPES.CAR_SERVICE);
     expect(service?.cachePatterns).toEqual([
       'carService:list:*',
-      'carService:similar:*',
       'carService:detail:*',
     ]);
 

@@ -7,7 +7,7 @@ import { WsJwtGuard } from './guards/ws-jwt.guard';
 import { getJwtSecret } from '../config/jwt.config';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { AuthModule } from '../auth/auth.module';
-import { UploadsModule } from '../uploads/uploads.module';
+import { StoredFilesModule } from '../stored-files/stored-files.module';
 
 @Module({
   imports: [
@@ -19,7 +19,7 @@ import { UploadsModule } from '../uploads/uploads.module';
     }),
     NotificationsModule,
     AuthModule,
-    UploadsModule,
+    StoredFilesModule,
   ],
   controllers: [ChatController],
   providers: [ChatService, ChatGateway, WsJwtGuard],

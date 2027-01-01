@@ -1,12 +1,13 @@
 /**
  * Comprehensive allowlist of public API endpoints that do not require mandatory JWT authentication.
  * Includes:
- * - Completely un-guarded public endpoints (56 routes)
- * - OptionalJwtAuthGuard endpoints permitting anonymous browsing (9 routes)
+ * - Completely un-guarded public endpoints (43 routes)
+ * - OptionalJwtAuthGuard endpoints permitting anonymous browsing (37 routes)
  * - VerificationGuard endpoints for onboarding verification (2 routes)
- * Total: 67 routes.
+ * Total: 82 routes.
  */
 export const PUBLIC_ROUTES_ALLOWLIST = [
+  'GET /app/config',
   'GET /health/live',
   'GET /health/ready',
   'POST /auth/signup',
@@ -18,6 +19,7 @@ export const PUBLIC_ROUTES_ALLOWLIST = [
   'POST /auth/logout',
   'POST /auth/verify-email',
   'POST /auth/resend-verification',
+  'POST /auth/change-email',
   'POST /auth/forgot-password',
   'POST /auth/reset-password',
   'POST /auth/otp/request',
@@ -40,6 +42,12 @@ export const PUBLIC_ROUTES_ALLOWLIST = [
   'GET /equipment/slug/:slug',
   'GET /equipment/:id/similar',
   'GET /equipment/:id',
+  'GET /home/feed',
+  'GET /home/feed/new-count',
+  'POST /events',
+  'GET /personalization',
+  'PUT /personalization',
+  'DELETE /personalization/data',
   'GET /jobs',
   'GET /jobs/drivers',
   'GET /jobs/drivers/:id/reviews',
@@ -49,6 +57,7 @@ export const PUBLIC_ROUTES_ALLOWLIST = [
   'GET /listings',
   'GET /listings/:id',
   'GET /listings/:id/similar',
+  'GET /listings/brand-counts',
   'GET /listings/slug/:slug',
   'GET /listings/search/suggestions',
   'GET /locations/governorates',
@@ -56,6 +65,7 @@ export const PUBLIC_ROUTES_ALLOWLIST = [
   'GET /notifications/push/vapid-key',
   'GET /operators',
   'GET /operators/:id',
+  'GET /operators/:id/similar',
   'GET /parts',
   'GET /parts/:id/similar',
   'GET /parts/:id',
@@ -81,5 +91,3 @@ export const PUBLIC_ROUTES_ALLOWLIST = [
   'GET /whatsapp/webhook',
   'POST /whatsapp/webhook',
 ] as const;
-
-export type PublicRoute = (typeof PUBLIC_ROUTES_ALLOWLIST)[number];

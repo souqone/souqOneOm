@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMyListings as useMyListingsHook } from '@/features/shared/hooks/useMyListings';
 import { useDeleteListing as useDeleteListingHook } from '@/features/shared/hooks/useDeleteListing';
 import { apiRequest } from '../auth';
+import type { DealType } from '../deal-type';
 
 // ═══════════════════════════════════════
 // Types
@@ -13,7 +14,7 @@ export interface EquipmentListingItem {
   slug: string;
   description: string;
   equipmentType: string;
-  listingType: string;
+  dealType: DealType;
   make?: string;
   model?: string;
   year?: number;

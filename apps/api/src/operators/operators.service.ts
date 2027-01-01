@@ -1,9 +1,7 @@
 import {
   BadRequestException,
-  ConflictException,
   ForbiddenException,
   Injectable,
-  Logger,
   NotFoundException,
   Optional,
 } from '@nestjs/common';
@@ -23,10 +21,12 @@ import { QueryOperatorListingsDto } from './dto/query-operator-listings.dto';
 import { USER_SELECT, generateSlug } from '../common/utils/entity.utils';
 import { GeoService } from '../locations/geo.service';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
-import { isPrismaUniqueError } from '../common/utils/prisma-error.util';
+import { isPrismaRecordNotFoundError, isPrismaUniqueError } from '../common/utils/prisma-error.util';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
 import { stripDeprecatedContactFields } from '../common/utils/contact.utils';
+import { toDecimal } from '../common/utils/decimal.util';
+import { emptyLast } from '../common/utils/list-price.util';
 import {
   assertPublicOrOwner,
   stripModerationFields,
@@ -34,14 +34,38 @@ import {
   VisibilityViewer,
 } from '../common/public-visibility';
 import { OperatorViewCounterService } from './operator-view-counter.service';
-import { RedisService } from '../redis/redis.service';
+import { OperatorLiveService } from './operator-live.service';
 import { UserBlocksService } from '../moderation/user-blocks.service';
 import { ContentFilterService } from '../moderation/content-filter.service';
+import { SearchService } from '../search/search.service';
+import { operatorsTextWhere, sectionTextWhere } from '../search/search-text';
+import { StoredFilesService } from '../stored-files/stored-files.service';
+import { addressesAmong } from '../common/utils/image-url.validator';
+import {
+  operatorDeletionPendingConflict,
+  operatorProfileCooldownConflict,
+  operatorProfileExistsConflict,
+  slugTakenConflict,
+  staleVersionConflict,
+} from '../common/errors/listing-conflicts';
+import { assertFormRules } from '../common/form-rules/form-rules';
+import { OPERATOR_RULES } from '../common/form-rules/operator.rules';
+import { createOnce, type ClaimSave } from '../common/save-operation/create-once';
+
+const SORTS_AN_OPERATOR_MAY_LACK: ReadonlySet<QueryOperatorListingsDto['sortBy']> = new Set([
+  'dailyRate',
+  'hourlyRate',
+  'experienceYears',
+]);
+
+const OPERATOR_INCLUDE = {
+  user: { select: USER_SELECT },
+  governorateRef: true,
+  wilayaRef: true,
+} as const;
 
 @Injectable()
 export class OperatorsService {
-  private readonly logger = new Logger(OperatorsService.name);
-
   constructor(
     private readonly geoService: GeoService,
     private readonly prisma: PrismaService,
@@ -49,32 +73,25 @@ export class OperatorsService {
     private readonly sellerContactGate: SellerContactGate,
     private readonly activeListingsLimitService: ActiveListingsLimitService,
     private readonly viewCounterService: OperatorViewCounterService,
-    private readonly redis: RedisService,
+    private readonly operatorLive: OperatorLiveService,
+    private readonly storedFiles: StoredFilesService,
     @Optional() private readonly userBlocks?: UserBlocksService,
     @Optional() private readonly contentFilter?: ContentFilterService,
+    @Optional() private readonly search?: SearchService,
   ) {}
 
-  private async resolveOnlineUserIds(userIds: string[]): Promise<Set<string>> {
-    if (userIds.length === 0) return new Set();
-    try {
-      return await this.redis.getOnlineUserIds(userIds);
-    } catch (err) {
-      this.logger.warn(`Failed to batch-check operator presence — defaulting isOnline to false: ${(err as Error).message}`);
-      return new Set();
-    }
-  }
-
-  private async resolveIsUserOnline(userId: string): Promise<boolean> {
-    if (!userId) return false;
-    try {
-      return await this.redis.isUserOnline(userId);
-    } catch (err) {
-      this.logger.warn(`Failed to check operator presence — defaulting isOnline to false: ${(err as Error).message}`);
-      return false;
-    }
-  }
-
   async create(dto: CreateOperatorListingDto, userId: string) {
+    return createOnce(
+      this.prisma,
+      { userId, entityType: ENTITY_TYPES.OPERATOR_LISTING, operationId: dto.operationId },
+      {
+        create: (claim) => this.createListing(dto, userId, claim),
+        load: (id) => this.prisma.operatorListing.findUniqueOrThrow({ where: { id }, include: OPERATOR_INCLUDE }),
+      },
+    );
+  }
+
+  private async createListing(dto: CreateOperatorListingDto, userId: string, claim: ClaimSave) {
     const filterCheck = await this.contentFilter?.assertFieldsAllowed({
       title: dto.title,
       description: dto.description,
@@ -85,7 +102,7 @@ export class OperatorsService {
     const cleanDto = stripDeprecatedContactFields(dto);
     const existing = await this.prisma.operatorListing.findFirst({ where: { userId } });
     if (existing) {
-      throw new ConflictException('لديك بروفايل مشغّل بالفعل، يمكنك تعديله أو طلب حذفه');
+      throw operatorProfileExistsConflict();
     }
 
     const recentApproved = await this.prisma.operatorDeletionRequest.findFirst({
@@ -95,12 +112,12 @@ export class OperatorsService {
     if (recentApproved?.reviewedAt) {
       const elapsed = Date.now() - recentApproved.reviewedAt.getTime();
       if (elapsed < 72 * 60 * 60 * 1000) {
-        throw new ConflictException(
-          'لا يمكنك إنشاء بروفايل جديد إلا بعد مرور 72 ساعة من حذف البروفايل السابق',
-        );
+        throw operatorProfileCooldownConflict();
       }
     }
 
+    await this.storedFiles.assertCanAttach(userId, 'profileImageUrl', cleanDto.profileImageUrl ? [cleanDto.profileImageUrl] : []);
+    await this.storedFiles.assertCanAttach(userId, 'certifications', addressesAmong(cleanDto.certifications));
     await this.geoService.validateLocationPair(cleanDto.governorateId, cleanDto.wilayaId);
 
     let item;
@@ -129,11 +146,7 @@ export class OperatorsService {
             whatsappEnabled: cleanDto.whatsappEnabled ?? false,
             userId,
           },
-          include: {
-            user: { select: USER_SELECT },
-            governorateRef: true,
-            wilayaRef: true,
-          },
+          include: OPERATOR_INCLUDE,
         });
 
         await tx.outboxEvent.create({
@@ -144,20 +157,18 @@ export class OperatorsService {
           },
         });
 
+        await claim(tx, createdItem.id);
+
         return createdItem;
       });
     } catch (err) {
       if (isPrismaUniqueError(err, 'userId')) {
-        throw new ConflictException('لديك بروفايل مشغّل بالفعل، يمكنك تعديله أو طلب حذفه');
+        throw operatorProfileExistsConflict();
       }
       if (isPrismaUniqueError(err, 'slug')) {
-        throw new ConflictException('تعذر إنشاء المعرف التعريفي للبروفايل بسبب تعارض، يرجى إعادة المحاولة');
+        throw slugTakenConflict();
       }
       throw err;
-    }
-
-    if (dto.latitude && dto.longitude) {
-      await this.geoService.syncLocation('operator_listings', item.id, dto.latitude, dto.longitude);
     }
 
     if (filterCheck?.flagged) {
@@ -179,20 +190,18 @@ export class OperatorsService {
       ? (await this.userBlocks?.getBlockedIdsByBlocker(viewerId)) ?? []
       : [];
     const where: Prisma.OperatorListingWhereInput = { status: 'ACTIVE', hiddenByOwnerStatus: false, hiddenByModeration: false };
-    if (blockedIds.length > 0) {
-      where.AND = [{ userId: { notIn: blockedIds } }];
-    }
-    if (q.operatorType) where.operatorType = q.operatorType as OperatorType;
+    const and: Prisma.OperatorListingWhereInput[] = [];
+    if (blockedIds.length > 0) and.push({ userId: { notIn: blockedIds } });
+    const text = q.search?.trim();
+    if (text) and.push(await this.textWhere(text));
+    if (and.length > 0) where.AND = and;
+    if (q.operatorType) where.operatorType = q.operatorType;
+    if (q.equipmentType) where.equipmentTypes = { has: q.equipmentType };
+    if (q.isPriceNegotiable === true) where.isPriceNegotiable = true;
+    if (q.availableNow === true) where.isAvailableForWork = true;
     if (q.governorateId) where.governorateId = q.governorateId;
     if (q.wilayaId) where.wilayaId = q.wilayaId;
     if (q.userId) where.userId = q.userId;
-
-    if (q.search) {
-      where.OR = [
-        { title: { contains: q.search, mode: 'insensitive' } },
-        { description: { contains: q.search, mode: 'insensitive' } },
-      ];
-    }
 
     if (q.minDailyRate !== undefined || q.maxDailyRate !== undefined) {
       where.dailyRate = {
@@ -215,10 +224,14 @@ export class OperatorsService {
       };
     }
 
-    const allowedSortFields = ['createdAt', 'dailyRate', 'hourlyRate', 'experienceYears', 'viewCount'];
-    const sortField = allowedSortFields.includes(q.sortBy ?? '') ? q.sortBy! : 'createdAt';
-    const sortDirection: 'asc' | 'desc' = q.sortOrder === 'asc' ? 'asc' : 'desc';
-    const orderBy: Prisma.OperatorListingOrderByWithRelationInput = { [sortField]: sortDirection };
+    const sortBy = q.sortBy ?? 'createdAt';
+    const direction = q.sortOrder ?? 'desc';
+    // Available operators come first under every sort; the id keeps pages stable on ties.
+    const orderBy: Prisma.OperatorListingOrderByWithRelationInput[] = [
+      { isAvailableForWork: 'desc' },
+      { [sortBy]: SORTS_AN_OPERATOR_MAY_LACK.has(sortBy) ? emptyLast(direction) : direction },
+      { id: 'desc' },
+    ];
 
     const [items, total] = await this.prisma.$transaction([
       this.prisma.operatorListing.findMany({
@@ -234,13 +247,17 @@ export class OperatorsService {
       }),
       this.prisma.operatorListing.count({ where }),
     ]);
-    const distinctUserIds = Array.from(new Set(items.map((item) => item.userId).filter(Boolean)));
-    const onlineUserIds = await this.resolveOnlineUserIds(distinctUserIds);
-    const itemsWithPresence = items.map((item) => ({
-      ...stripModerationFields(item as unknown as Record<string, unknown>),
-      isOnline: onlineUserIds.has(item.userId),
-    }));
-    return { items: itemsWithPresence, meta: { total, page, limit, totalPages: Math.ceil(total / limit) } };
+    return { items: await this.asCards(items), meta: { total, page, limit, totalPages: Math.ceil(total / limit) } };
+  }
+
+  /** The rows of a list: no moderation notes, with what changes without the listing changing. */
+  private async asCards<T extends Record<string, unknown> & { userId: string }>(items: T[]) {
+    const live = await this.operatorLive.read(items.map((item) => item.userId));
+    return items.map((item) => ({ ...stripModerationFields(item), ...live.get(item.userId) }));
+  }
+
+  private textWhere(text: string): Promise<Prisma.OperatorListingWhereInput> {
+    return sectionTextWhere(this.search, 'operators', text, () => operatorsTextWhere(text));
   }
 
   async findOne(id: string, viewer?: VisibilityViewer | string | null, ip?: string) {
@@ -266,7 +283,7 @@ export class OperatorsService {
       viewerIp: ip,
     }).catch(() => {});
 
-    const isOnline = await this.resolveIsUserOnline(item.userId);
+    const live = (await this.operatorLive.read([item.userId])).get(item.userId);
 
     let pendingDeletionRequest = null;
     if (viewerId && item.userId === viewerId) {
@@ -277,14 +294,14 @@ export class OperatorsService {
       pendingDeletionRequest = pendingRequest ?? null;
       return {
         ...item,
-        isOnline,
+        ...live,
         pendingDeletionRequest,
       };
     }
 
     return {
       ...stripModerationFieldsIfPublic(item as unknown as Record<string, unknown>, item.userId, viewer),
-      isOnline,
+      ...live,
     };
   }
 
@@ -297,7 +314,9 @@ export class OperatorsService {
         wilayaRef: true,
       },
     });
-    
+    if (listings.length === 0) return [];
+    const live = (await this.operatorLive.read([userId])).get(userId);
+
     return Promise.all(
       listings.map(async (listing) => {
         const pendingRequest = await this.prisma.operatorDeletionRequest.findFirst({
@@ -306,6 +325,7 @@ export class OperatorsService {
         });
         return {
           ...listing,
+          ...live,
           pendingDeletionRequest: pendingRequest ?? null,
         };
       })
@@ -322,8 +342,12 @@ export class OperatorsService {
     const item = await this.prisma.operatorListing.findUnique({ where: { id } });
     if (!item) throw new NotFoundException('إعلان المشغل غير موجود');
     if (item.userId !== userId) throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
+    // Fail fast on a stale copy; the guarded write below still settles a race.
+    if (dto.version != null && dto.version !== item.version) throw staleVersionConflict();
 
     const cleanDto = stripDeprecatedContactFields(dto);
+    await this.storedFiles.assertCanAttach(userId, 'profileImageUrl', dto.profileImageUrl ? [dto.profileImageUrl] : []);
+    await this.storedFiles.assertCanAttach(userId, 'certifications', addressesAmong(dto.certifications));
 
     if (cleanDto.governorateId || cleanDto.wilayaId) {
       const targetGov = cleanDto.governorateId ?? item.governorateId;
@@ -333,53 +357,34 @@ export class OperatorsService {
       }
     }
 
-    const data: Record<string, unknown> = {};
-    if (dto.title !== undefined) data.title = dto.title;
-    if (dto.description !== undefined) data.description = dto.description;
-    if (dto.specializations !== undefined) data.specializations = dto.specializations;
-    if (dto.experienceYears !== undefined) data.experienceYears = dto.experienceYears;
-    if (dto.equipmentTypes !== undefined) data.equipmentTypes = dto.equipmentTypes as EquipmentType[];
-    if (dto.certifications !== undefined) data.certifications = dto.certifications;
-    if (dto.dailyRate !== undefined) data.dailyRate = new Prisma.Decimal(dto.dailyRate);
-    if (dto.hourlyRate !== undefined) data.hourlyRate = new Prisma.Decimal(dto.hourlyRate);
-    if (dto.currency !== undefined) data.currency = dto.currency;
-    if (dto.isPriceNegotiable !== undefined) data.isPriceNegotiable = dto.isPriceNegotiable;
-    if (dto.profileImageUrl !== undefined) data.profileImageUrl = dto.profileImageUrl;
-    if (dto.governorateId !== undefined) data.governorateId = dto.governorateId;
-    if (dto.wilayaId !== undefined) data.wilayaId = dto.wilayaId;
-    if (dto.latitude !== undefined) data.latitude = dto.latitude;
-    if (dto.longitude !== undefined) data.longitude = dto.longitude;
-    if (dto.whatsappEnabled !== undefined) data.whatsappEnabled = dto.whatsappEnabled;
-
-    const updated = await this.prisma.$transaction(async (tx) => {
-      const res = await tx.operatorListing.update({
-        where: { id },
-        data,
-        include: {
-          user: { select: USER_SELECT },
-          governorateRef: true,
-          wilayaRef: true,
-        },
-      });
-
-      await tx.outboxEvent.create({
-        data: {
-          entityType: ENTITY_TYPES.OPERATOR_LISTING,
-          entityId: res.id,
-          action: 'UPSERT',
-        },
-      });
-
-      return res;
-    });
-
-    if (dto.latitude !== undefined && dto.longitude !== undefined) {
-      if (dto.latitude && dto.longitude) {
-        await this.geoService.syncLocation('operator_listings', updated.id, dto.latitude, dto.longitude);
-      } else if (dto.latitude === null || dto.longitude === null) {
-        await this.geoService.clearLocation('operator_listings', updated.id);
-      }
+    const dailyRate = dto.dailyRate !== undefined ? dto.dailyRate : item.dailyRate;
+    const hourlyRate = dto.hourlyRate !== undefined ? dto.hourlyRate : item.hourlyRate;
+    if (dto.dailyRate === null || dto.hourlyRate === null) {
+      assertFormRules(OPERATOR_RULES, { dailyRate, hourlyRate });
     }
+
+    const data: Prisma.OperatorListingUncheckedUpdateInput = {
+      title: dto.title,
+      description: dto.description,
+      operatorType: dto.operatorType,
+      specializations: dto.specializations,
+      experienceYears: dto.experienceYears,
+      equipmentTypes: dto.equipmentTypes,
+      certifications: dto.certifications,
+      dailyRate: toDecimal(dto.dailyRate),
+      hourlyRate: toDecimal(dto.hourlyRate),
+      currency: dto.currency,
+      isPriceNegotiable: dto.isPriceNegotiable,
+      profileImageUrl: dto.profileImageUrl,
+      governorateId: dto.governorateId,
+      wilayaId: dto.wilayaId,
+      latitude: dto.latitude,
+      longitude: dto.longitude,
+      whatsappEnabled: dto.whatsappEnabled,
+      version: { increment: 1 },
+    };
+
+    const updated = await this.writeEdit(id, dto.version, data);
 
     if (filterCheck?.flagged) {
       await this.contentFilter?.reportFlaggedContent({
@@ -391,6 +396,54 @@ export class OperatorsService {
     }
 
     return updated;
+  }
+
+  /** Writes an edit, unless the row moved on from the version it was made from. */
+  private async writeEdit(id: string, version: number | undefined, data: Prisma.OperatorListingUncheckedUpdateInput) {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const res = await tx.operatorListing.update({
+          where: { id, ...(version != null && { version }) },
+          data,
+          include: OPERATOR_INCLUDE,
+        });
+
+        await tx.outboxEvent.create({
+          data: {
+            entityType: ENTITY_TYPES.OPERATOR_LISTING,
+            entityId: res.id,
+            action: 'UPSERT',
+          },
+        });
+
+        return res;
+      });
+    } catch (err) {
+      if (isPrismaRecordNotFoundError(err)) throw staleVersionConflict();
+      throw err;
+    }
+  }
+
+  async setAvailability(id: string, userId: string, isAvailableForWork: boolean) {
+    const item = await this.prisma.operatorListing.findUnique({ where: { id } });
+    if (!item) throw new NotFoundException('إعلان المشغل غير موجود');
+    if (item.userId !== userId) throw new ForbiddenException('لا يمكنك تعديل إعلان غيرك');
+
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.operatorListing.update({
+        where: { id },
+        data: { isAvailableForWork },
+        include: {
+          user: { select: USER_SELECT },
+          governorateRef: true,
+          wilayaRef: true,
+        },
+      });
+      await tx.outboxEvent.create({
+        data: { entityType: ENTITY_TYPES.OPERATOR_LISTING, entityId: updated.id, action: 'UPSERT' },
+      });
+      return updated;
+    });
   }
 
   async requestDeletion(id: string, userId: string, reason?: string) {
@@ -405,7 +458,7 @@ export class OperatorsService {
       },
     });
     if (pending) {
-      throw new ConflictException('يوجد طلب حذف قيد المراجعة بالفعل لهذا الإعلان');
+      throw operatorDeletionPendingConflict();
     }
 
     const request = await this.prisma.operatorDeletionRequest.create({
