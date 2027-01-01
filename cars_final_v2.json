@@ -41251,17 +41251,17 @@
     "make_en": "Volkswagen",
     "make_ar": "فولكسفاغن",
     "origin_country": "Germany",
-    "model_en": "Golf GTI",
-    "model_ar": "Golf GTI",
-    "trim": null
+    "model_en": "Golf",
+    "model_ar": "جولف",
+    "trim": "GTI"
   },
   {
     "make_en": "Volkswagen",
     "make_ar": "فولكسفاغن",
     "origin_country": "Germany",
-    "model_en": "Golf GTI",
-    "model_ar": "Golf GTI",
-    "trim": "Clubsport"
+    "model_en": "Golf",
+    "model_ar": "جولف",
+    "trim": "GTI Clubsport"
   },
   {
     "make_en": "Volkswagen",
@@ -41291,57 +41291,49 @@
     "make_en": "Volkswagen",
     "make_ar": "فولكسفاغن",
     "origin_country": "Germany",
-    "model_en": "Golf GTI",
-    "model_ar": "Golf GTI",
-    "trim": "Autobahn"
+    "model_en": "Golf",
+    "model_ar": "جولف",
+    "trim": "GTI Autobahn"
   },
   {
     "make_en": "Volkswagen",
     "make_ar": "فولكسفاغن",
     "origin_country": "Germany",
-    "model_en": "Golf GTI",
-    "model_ar": "Golf GTI",
-    "trim": "Package 1"
+    "model_en": "Golf",
+    "model_ar": "جولف",
+    "trim": "GTI Package 1"
   },
   {
     "make_en": "Volkswagen",
     "make_ar": "فولكسفاغن",
     "origin_country": "Germany",
-    "model_en": "Golf GTI",
-    "model_ar": "Golf GTI",
-    "trim": "Package 2"
+    "model_en": "Golf",
+    "model_ar": "جولف",
+    "trim": "GTI Package 2"
   },
   {
     "make_en": "Volkswagen",
     "make_ar": "فولكسفاغن",
     "origin_country": "Germany",
-    "model_en": "Golf GTI",
-    "model_ar": "Golf GTI",
-    "trim": "S"
+    "model_en": "Golf",
+    "model_ar": "جولف",
+    "trim": "GTI S"
   },
   {
     "make_en": "Volkswagen",
     "make_ar": "فولكسفاغن",
     "origin_country": "Germany",
-    "model_en": "Golf GTI",
-    "model_ar": "Golf GTI",
-    "trim": "SE"
+    "model_en": "Golf",
+    "model_ar": "جولف",
+    "trim": "GTI SE"
   },
   {
     "make_en": "Volkswagen",
     "make_ar": "فولكسفاغن",
     "origin_country": "Germany",
-    "model_en": "Golf GTI",
-    "model_ar": "Golf GTI",
-    "trim": "Standard"
-  },
-  {
-    "make_en": "Volkswagen",
-    "make_ar": "فولكسفاغن",
-    "origin_country": "Germany",
-    "model_en": "Golf R",
-    "model_ar": "Golf R",
-    "trim": "Standard"
+    "model_en": "Golf",
+    "model_ar": "جولف",
+    "trim": "R"
   },
   {
     "make_en": "Volkswagen",

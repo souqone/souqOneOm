@@ -903,11 +903,6 @@ export const CATALOG_FIX_OPS: CatalogFixOps = {
     },
     {
       brand: 'Volkswagen',
-      model: 'Golf R',
-      trim: 'Golf R',
-    },
-    {
-      brand: 'Volkswagen',
       model: 'Lavida',
       trim: 'Lavida',
     },
@@ -1797,24 +1792,6 @@ export const CATALOG_FIX_OPS: CatalogFixOps = {
         },
       },
       keepModel: true,
-    },
-    {
-      brand: 'Volkswagen',
-      model: 'Golf 8',
-      keepModel: true,
-      trimToModel: {
-        GTI: {
-          brand: 'Volkswagen',
-          model: 'Golf GTI',
-          nameAr: 'Golf GTI',
-        },
-        'GTI Clubsport': {
-          brand: 'Volkswagen',
-          model: 'Golf GTI',
-          nameAr: 'Golf GTI',
-          trim: 'Clubsport',
-        },
-      },
     },
     {
       brand: 'Pagani',
@@ -3879,6 +3856,27 @@ export const CATALOG_FIX_OPS: CatalogFixOps = {
     },
     {
       brand: 'Volkswagen',
+      model: 'Golf GTI',
+      toModel: 'Golf',
+      toModelAr: 'جولف',
+      trim: 'GTI',
+      keepTrims: {
+        'Package 1': 'GTI Package 1',
+        'Package 2': 'GTI Package 2',
+        S: 'GTI S',
+        SE: 'GTI SE',
+        Autobahn: 'GTI Autobahn',
+      },
+    },
+    {
+      brand: 'Volkswagen',
+      model: 'Golf R',
+      toModel: 'Golf',
+      toModelAr: 'جولف',
+      trim: 'R',
+    },
+    {
+      brand: 'Volkswagen',
       model: 'Jetta GLI',
       toModel: 'Jetta',
       toModelAr: 'جيتا',
@@ -3936,7 +3934,7 @@ export const CATALOG_FIX_OPS: CatalogFixOps = {
   brandDeletesIfEmpty: ['DFM', 'Maruti Suzuki'],
   expected: {
     brands: 145,
-    models: 1835,
-    trims: 3921,
+    models: 1833,
+    trims: 3923,
   },
 };

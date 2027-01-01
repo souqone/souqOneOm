@@ -260,6 +260,8 @@ describe('car catalog seed integrity', () => {
     ['Mitsubishi', 'Evolution'],
     ['Kia', 'Carnival MPV'],
     ['Peugeot', '2008 GT LINE'],
+    ['Volkswagen', 'Golf GTI'],
+    ['Volkswagen', 'Golf R'],
     ['Volkswagen', 'Golf 8'],
     ['Lucid', 'Air Pure'],
     ['Rolls-Royce', 'Pininfarina'],
@@ -285,14 +287,16 @@ describe('car catalog seed integrity', () => {
     );
   });
 
-  // Gulf names (yallamotor and drivearabia Oman/KSA/UAE): Golf GTI and Golf R are their own models,
-  // GTI is sold as Package 1 / Package 2; 2008 and 3008 keep the Gulf trims that sat under "GT LINE" rows.
+  // Gulf trims (yallamotor and drivearabia Oman/KSA/UAE): GTI and R are trims of Golf, GTI's Gulf
+  // trims (Package 1 / Package 2, S, SE, Autobahn) stay as "GTI ..."; 2008 and 3008 keep the Gulf
+  // trims that sat under "GT LINE" rows.
   it.each([
-    ['Volkswagen', 'Golf GTI', 'Package 1'],
-    ['Volkswagen', 'Golf GTI', 'Package 2'],
-    ['Volkswagen', 'Golf GTI', 'Autobahn'],
-    ['Volkswagen', 'Golf GTI', 'Clubsport'],
-    ['Volkswagen', 'Golf R', 'Standard'],
+    ['Volkswagen', 'Golf', 'GTI'],
+    ['Volkswagen', 'Golf', 'GTI Package 1'],
+    ['Volkswagen', 'Golf', 'GTI Package 2'],
+    ['Volkswagen', 'Golf', 'GTI Autobahn'],
+    ['Volkswagen', 'Golf', 'GTI Clubsport'],
+    ['Volkswagen', 'Golf', 'R'],
     ['Peugeot', '2008', 'Active+'],
     ['Peugeot', '3008', 'Active'],
   ])('keeps the Gulf trim %s %s %s', (make, model, trim) => {
@@ -302,8 +306,8 @@ describe('car catalog seed integrity', () => {
   });
 
   it('drops the US-only Golf GTI 380 trims', () => {
-    const gti = rows.filter((r) => r.make_en === 'Volkswagen' && r.model_en === 'Golf GTI');
-    expect(gti.filter((r) => r.trim?.startsWith('380'))).toEqual([]);
+    const golf = rows.filter((r) => r.make_en === 'Volkswagen' && r.model_en === 'Golf');
+    expect(golf.filter((r) => r.trim?.includes('380'))).toEqual([]);
   });
 
   // Grandi Complicazioni is Pagani's special-projects division; its cars sit where Pagani puts them.
