@@ -18867,6 +18867,14 @@
     "make_en": "Jetour",
     "make_ar": "جيتور",
     "origin_country": "China",
+    "model_en": "X70 FL",
+    "model_ar": "X70 FL",
+    "trim": null
+  },
+  {
+    "make_en": "Jetour",
+    "make_ar": "جيتور",
+    "origin_country": "China",
     "model_en": "X70 Plus",
     "model_ar": "X70 Plus",
     "trim": null
@@ -31302,6 +31310,46 @@
     "model_en": "Zafira",
     "model_ar": "Zafira",
     "trim": null
+  },
+  {
+    "make_en": "Pagani",
+    "make_ar": "باجاني",
+    "origin_country": "Italy",
+    "model_en": "Zonda",
+    "model_ar": "Zonda",
+    "trim": "HP Barchetta"
+  },
+  {
+    "make_en": "Pagani",
+    "make_ar": "باجاني",
+    "origin_country": "Italy",
+    "model_en": "Huayra",
+    "model_ar": "Huayra",
+    "trim": "Codalunga"
+  },
+  {
+    "make_en": "Pagani",
+    "make_ar": "باجاني",
+    "origin_country": "Italy",
+    "model_en": "Huayra",
+    "model_ar": "Huayra",
+    "trim": "Tricolore"
+  },
+  {
+    "make_en": "Pagani",
+    "make_ar": "باجاني",
+    "origin_country": "Italy",
+    "model_en": "Imola",
+    "model_ar": "إيمولا",
+    "trim": null
+  },
+  {
+    "make_en": "Pagani",
+    "make_ar": "باجاني",
+    "origin_country": "Italy",
+    "model_en": "Imola",
+    "model_ar": "إيمولا",
+    "trim": "Roadster"
   },
   {
     "make_en": "Pagani",

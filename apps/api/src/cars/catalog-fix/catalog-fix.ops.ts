@@ -1778,6 +1778,42 @@ export const CATALOG_FIX_OPS: CatalogFixOps = {
       },
       keepModel: true,
     },
+    {
+      brand: 'Pagani',
+      model: 'Grandi Complicazioni',
+      keepModel: false,
+      trimToModel: {
+        Imola: {
+          brand: 'Pagani',
+          model: 'Imola',
+          nameAr: 'إيمولا',
+        },
+        'Imola Roadster': {
+          brand: 'Pagani',
+          model: 'Imola',
+          nameAr: 'إيمولا',
+          trim: 'Roadster',
+        },
+        'Huayra Codalunga': {
+          brand: 'Pagani',
+          model: 'Huayra',
+          nameAr: 'Huayra',
+          trim: 'Codalunga',
+        },
+        'Huayra Tricolore': {
+          brand: 'Pagani',
+          model: 'Huayra',
+          nameAr: 'Huayra',
+          trim: 'Tricolore',
+        },
+        'HP Barchetta': {
+          brand: 'Pagani',
+          model: 'Zonda',
+          nameAr: 'Zonda',
+          trim: 'HP Barchetta',
+        },
+      },
+    },
   ],
   modelDeletes: [
     {
@@ -1895,10 +1931,6 @@ export const CATALOG_FIX_OPS: CatalogFixOps = {
     {
       brand: 'Rolls Royce',
       model: 'Pininfarina',
-    },
-    {
-      brand: 'Pagani',
-      model: 'Grandi Complicazioni',
     },
     {
       brand: 'Maserati',
@@ -2792,13 +2824,6 @@ export const CATALOG_FIX_OPS: CatalogFixOps = {
       toBrand: 'Volkswagen',
       toModel: 'Golf',
       toModelAr: 'جولف',
-    },
-    {
-      fromBrand: 'Jetour',
-      fromModel: 'X70 FL',
-      toBrand: 'Jetour',
-      toModel: 'X70',
-      toModelAr: 'X70',
     },
     {
       fromBrand: 'Volvo',
@@ -3877,7 +3902,7 @@ export const CATALOG_FIX_OPS: CatalogFixOps = {
   brandDeletesIfEmpty: ['DFM', 'Maruti Suzuki'],
   expected: {
     brands: 145,
-    models: 1831,
-    trims: 3913,
+    models: 1833,
+    trims: 3917,
   },
 };

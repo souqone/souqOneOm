@@ -286,6 +286,21 @@ describe('car catalog seed integrity', () => {
     );
   });
 
+  // Grandi Complicazioni is Pagani's special-projects division; its cars sit where Pagani puts them.
+  it.each([
+    ['Imola', null],
+    ['Imola', 'Roadster'],
+    ['Huayra', 'Codalunga'],
+    ['Huayra', 'Tricolore'],
+    ['Zonda', 'HP Barchetta'],
+  ])('keeps the Pagani car %s %s', (model, trim) => {
+    expect(
+      rows.some(
+        (r) => r.make_en === 'Pagani' && r.model_en === model && (trim === null || r.trim === trim),
+      ),
+    ).toBe(true);
+  });
+
   it('writes Volvo model names without a space (XC90, S60)', () => {
     const volvo = new Set(rows.filter((r) => r.make_en === 'Volvo').map((r) => r.model_en));
     expect([...volvo].filter((m) => /^[A-Z]+ \d/.test(m))).toEqual([]);
@@ -298,6 +313,8 @@ describe('car catalog seed integrity', () => {
     ['BYD', 'F7'],
     ['MG', 'Pilot'],
     ['Alfa Romeo', '147'],
+    // No maker source says X70 FL is the plain X70 (the UAE dealer sells it as X70 FL).
+    ['Jetour', 'X70 FL'],
   ])('keeps %s %s', (make, model) => {
     expect(rows.some((r) => r.make_en === make && r.model_en === model)).toBe(true);
   });
