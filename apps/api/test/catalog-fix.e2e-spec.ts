@@ -10,6 +10,8 @@ const KEPT_NAME = `Fixbrand Kept ${run}`;
 const SRC = `Fixmodel Src ${run}`;
 const DST = `Fixmodel Dst ${run}`;
 const OTHER = `Fixmodel Other ${run}`;
+const LOCAL_ARM = `Fixbrand Local ${run}`;
+const MAKER = `Fixbrand Maker ${run}`;
 
 const opsWith = (changes: Partial<CatalogFixOps>): CatalogFixOps => ({
   newBrands: [],
@@ -21,6 +23,8 @@ const opsWith = (changes: Partial<CatalogFixOps>): CatalogFixOps => ({
   modelSplits: [],
   modelDeletes: [],
   modelMoves: [],
+  modelsToTrims: [],
+  brandMerges: [],
   modelAdds: [],
   trimAdds: [],
   expected: { brands: 0, models: 0, trims: 0 },
@@ -59,6 +63,59 @@ describe('live car catalog fix (e2e)', () => {
 
   const makesOf = async (id: string) => (await fitOf(id)).compatibleMakes;
 
+  const brandIdOf = async (name: string) =>
+    (await getPrisma().brand.findUniqueOrThrow({ where: { name } })).id;
+
+  const modelIn = async (brand: string, name: string) =>
+    getPrisma().carModel.findUnique({
+      where: { name_brandId: { name, brandId: await brandIdOf(brand) } },
+    });
+
+  const addListing = async (brand: string, model: string | null, trimName?: string) => {
+    const carModel = model ? await modelIn(brand, model) : null;
+    const carTrim =
+      carModel && trimName
+        ? await getPrisma().carTrim.findUniqueOrThrow({
+            where: { name_modelId: { name: trimName, modelId: carModel.id } },
+          })
+        : null;
+    const id = uniqueId();
+    return getPrisma().listing.create({
+      data: {
+        title: `Catalog fix car ${id}`,
+        slug: `catalog-fix-car-${id}`,
+        description: 'Car on a catalog row under test',
+        make: brand,
+        model: model ?? 'Other',
+        trim: carTrim?.name,
+        dealType: 'SALE',
+        condition: 'USED',
+        year: 2020,
+        price: 5000,
+        governorateId: 1,
+        wilayaId: 1,
+        brandId: await brandIdOf(brand),
+        carModelId: carModel?.id,
+        carTrimId: carTrim?.id,
+        sellerId,
+        status: 'ACTIVE',
+      },
+    });
+  };
+
+  const placeOf = (id: string) =>
+    getPrisma().listing.findUniqueOrThrow({
+      where: { id },
+      select: {
+        brandId: true,
+        make: true,
+        carModelId: true,
+        model: true,
+        carTrimId: true,
+        trim: true,
+      },
+    });
+
   beforeAll(async () => {
     await createTestApp();
     sellerId = (await registerUser()).user.id;
@@ -69,26 +126,34 @@ describe('live car catalog fix (e2e)', () => {
         { name: SRC, slug: `fixmodel-src-${run}` },
         { name: DST, slug: `fixmodel-dst-${run}` },
         { name: OTHER, slug: `fixmodel-other-${run}` },
+        { name: LOCAL_ARM, slug: `fixbrand-local-${run}` },
+        { name: MAKER, slug: `fixbrand-maker-${run}` },
       ],
     });
-    const brandId = async (name: string) =>
-      (await getPrisma().brand.findUniqueOrThrow({ where: { name } })).id;
-    const [src, dst] = [await brandId(SRC), await brandId(DST)];
+    const [src, dst] = [await brandIdOf(SRC), await brandIdOf(DST)];
+    const [localArm, maker] = [await brandIdOf(LOCAL_ARM), await brandIdOf(MAKER)];
     await getPrisma().carModel.createMany({
       data: [
-        ...['Rav 4', 'Yuxan', 'Swift', 'Joyear X'].map((name) => ({
+        ...['Rav 4', 'Yuxan', 'Swift', 'Joyear X', 'Golf', 'Golf GTI'].map((name) => ({
           name,
           slug: 'test-model',
           brandId: src,
         })),
         { name: 'Joyear', slug: 'test-model', brandId: dst },
+        { name: 'Alto', slug: 'test-model', brandId: localArm },
+        { name: 'Alto', slug: 'test-model', brandId: maker },
       ],
+    });
+    const gti = await modelIn(SRC, 'Golf GTI');
+    await getPrisma().carTrim.create({
+      data: { name: 'Autobahn', slug: 'autobahn', yearFrom: 2015, yearTo: 2020, modelId: gti!.id },
     });
   });
 
   afterAll(async () => {
+    await getPrisma().listing.deleteMany({ where: { sellerId } });
     await getPrisma().brand.deleteMany({
-      where: { name: { in: [OLD_NAME, NEW_NAME, KEPT_NAME, SRC, DST, OTHER] } },
+      where: { name: { in: [OLD_NAME, NEW_NAME, KEPT_NAME, SRC, DST, OTHER, LOCAL_ARM, MAKER] } },
     });
     await closeTestApp();
   });
@@ -165,6 +230,74 @@ describe('live car catalog fix (e2e)', () => {
       compatibleMakes: [SRC, DST],
       compatibleModels: [toModel],
     });
+  });
+
+  it('a row that is really a trim gives its listings that trim under the real model, whatever trim they had, and its parts follow', async () => {
+    const onTrim = await addListing(SRC, 'Golf GTI', 'Autobahn');
+    const onModel = await addListing(SRC, 'Golf GTI');
+    const part = await addPart([SRC], ['Golf GTI']);
+    const ops = opsWith({
+      modelsToTrims: [
+        { brand: SRC, model: 'Golf GTI', toModel: 'Golf', toModelAr: 'Golf', trim: 'GTI' },
+      ],
+    });
+
+    await runCatalogFix(getPrisma(), ops, { apply: true });
+
+    const golf = await modelIn(SRC, 'Golf');
+    const gti = await getPrisma().carTrim.findUniqueOrThrow({
+      where: { name_modelId: { name: 'GTI', modelId: golf!.id } },
+    });
+    const expected = {
+      brandId: await brandIdOf(SRC),
+      make: SRC,
+      carModelId: golf!.id,
+      model: 'Golf',
+      carTrimId: gti.id,
+      trim: 'GTI',
+    };
+    expect(await placeOf(onTrim.id)).toEqual(expected);
+    expect(await placeOf(onModel.id)).toEqual(expected);
+    expect(await modelIn(SRC, 'Golf GTI')).toBeNull();
+    expect((await fitOf(part.id)).compatibleModels).toEqual(['Golf']);
+  });
+
+  it("a brand that sells another brand's cars joins it: its models, listings and parts move, and it goes", async () => {
+    const onModel = await addListing(LOCAL_ARM, 'Alto');
+    const onBrandOnly = await addListing(LOCAL_ARM, null);
+    const both = await addPart([LOCAL_ARM, MAKER], ['Alto']);
+    const localOnly = await addPart([LOCAL_ARM]);
+    const ops = opsWith({
+      modelMoves: [
+        {
+          fromBrand: LOCAL_ARM,
+          fromModel: 'Alto',
+          toBrand: MAKER,
+          toModel: 'Alto',
+          toModelAr: 'Alto',
+        },
+      ],
+      brandMerges: [{ from: LOCAL_ARM, into: MAKER }],
+      brandDeletesIfEmpty: [LOCAL_ARM],
+    });
+
+    await runCatalogFix(getPrisma(), ops, { apply: true });
+
+    const makerId = await brandIdOf(MAKER);
+    const alto = await modelIn(MAKER, 'Alto');
+    expect(await placeOf(onModel.id)).toMatchObject({
+      brandId: makerId,
+      make: MAKER,
+      carModelId: alto!.id,
+    });
+    expect(await placeOf(onBrandOnly.id)).toMatchObject({
+      brandId: makerId,
+      make: MAKER,
+      carModelId: null,
+    });
+    expect(await makesOf(both.id)).toEqual([MAKER]);
+    expect(await makesOf(localOnly.id)).toEqual([MAKER]);
+    expect(await getPrisma().brand.findUnique({ where: { name: LOCAL_ARM } })).toBeNull();
   });
 
   it('clearing the catalog cache drops the cars keys and no others', async () => {

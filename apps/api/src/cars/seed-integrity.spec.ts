@@ -237,6 +237,71 @@ describe('car catalog seed integrity', () => {
     }
   });
 
+  it('writes names with plain hyphens and spaces, and Arabic names with Arabic letters', () => {
+    const oddDashOrSpace = /[\u2010-\u2015\u00a0\u200b-\u200f]/;
+    const persianLetter = /[\u06cc\u06a9]/;
+    expect(
+      rows
+        .filter((r) => oddDashOrSpace.test(`${r.make_en}|${r.model_en}|${r.trim ?? ''}`))
+        .map((r) => `${r.make_en} / ${r.model_en}`),
+    ).toEqual([]);
+    expect(
+      rows
+        .filter((r) => persianLetter.test(`${r.make_ar}|${r.model_ar}`))
+        .map((r) => `${r.make_en} / ${r.model_en}`),
+    ).toEqual([]);
+  });
+
+  // Second review (Jan 1 2027): spelling slips, trims listed as models, rows that are not models.
+  it.each([
+    ['Maxus', 'Enuiq 7'],
+    ['Wuling', 'Almazi'],
+    ['Mitsubishi', 'EclipseCross'],
+    ['Mitsubishi', 'Evolution'],
+    ['Kia', 'Carnival MPV'],
+    ['Peugeot', '2008 GT LINE'],
+    ['Volkswagen', 'Golf GTI'],
+    ['Volkswagen', 'Golf 8'],
+    ['Lucid', 'Air Pure'],
+    ['Rolls-Royce', 'Pininfarina'],
+    ['Pagani', 'Grandi Complicazioni'],
+    ['Nissan', 'Datsun'],
+    ['Maserati', 'Chubasco'],
+    ['Alfa Romeo', '145/146/147'],
+    ['Maruti Suzuki', 'Swift'],
+  ])('does not list %s %s', (make, model) => {
+    expect(rows.some((r) => r.make_en === make && r.model_en === model)).toBe(false);
+  });
+
+  it.each([
+    ['Peugeot', '2008', 'GT Line'],
+    ['Volkswagen', 'Golf', 'GTI'],
+    ['Volkswagen', 'Jetta', 'GLI'],
+    ['MG', 'MG RX8', 'Black Edition'],
+    ['Lucid', 'Air', 'Sapphire'],
+    ['Rolls-Royce', 'Phantom', 'Extended'],
+  ])('lists %s %s %s as a trim of its model', (make, model, trim) => {
+    expect(rows.some((r) => r.make_en === make && r.model_en === model && r.trim === trim)).toBe(
+      true,
+    );
+  });
+
+  it('writes Volvo model names without a space (XC90, S60)', () => {
+    const volvo = new Set(rows.filter((r) => r.make_en === 'Volvo').map((r) => r.model_en));
+    expect([...volvo].filter((m) => /^[A-Z]+ \d/.test(m))).toEqual([]);
+    expect(volvo).toContain('XC90');
+  });
+
+  // Checked with sources and kept: they are real names (Delica sold as "Mitsubishi Van" in the US).
+  it.each([
+    ['Mitsubishi', 'Van'],
+    ['BYD', 'F7'],
+    ['MG', 'Pilot'],
+    ['Alfa Romeo', '147'],
+  ])('keeps %s %s', (make, model) => {
+    expect(rows.some((r) => r.make_en === make && r.model_en === model)).toBe(true);
+  });
+
   it('keeps the repo-root copy identical to the seed file', () => {
     if (!fs.existsSync(rootCopyPath)) return;
     expect(fs.readFileSync(rootCopyPath, 'utf8')).toBe(fs.readFileSync(seedPath, 'utf8'));
