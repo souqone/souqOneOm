@@ -39,6 +39,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     let extractedCode: string | undefined;
     let extractedSuspendedUntil: string | null | undefined;
     let extractedFieldErrors: FieldError[] | undefined;
+    let namedSentence: { field: string; sentence: string | undefined } | undefined;
 
     if (exception instanceof HttpException) {
       status = exception.getStatus();
@@ -82,6 +83,9 @@ export class GlobalExceptionFilter implements ExceptionFilter {
             res.fieldErrors,
             ALL_ALLOWED_FIELD_ERROR_FIELDS,
           );
+          if (typeof res.messageField === 'string') {
+            namedSentence = { field: res.messageField, sentence: extractedMessage };
+          }
         }
       }
 
@@ -118,6 +122,12 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       message = DEFAULT_ARABIC_MESSAGES[HttpStatus.INTERNAL_SERVER_ERROR];
     }
 
+    // Said only of a sentence that is sent as written, about a field that is named.
+    const messageField =
+      namedSentence?.sentence === message && extractedFieldErrors?.some(({ field }) => field === namedSentence.field)
+        ? namedSentence.field
+        : undefined;
+
     response.status(status).json({
       statusCode: status,
       message,
@@ -127,8 +137,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         ? { suspendedUntil: extractedSuspendedUntil }
         : {}),
       ...(extractedFieldErrors ? { fieldErrors: extractedFieldErrors } : {}),
+      ...(messageField ? { messageField } : {}),
     });
   }
 }
-
-export { GlobalExceptionFilter as HttpExceptionFilter };

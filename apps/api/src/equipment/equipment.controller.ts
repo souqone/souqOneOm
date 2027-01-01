@@ -8,17 +8,22 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { TermsAcceptedGuard } from '../moderation/terms-accepted.guard';
 import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
-import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
+import { MyEquipmentQueryDto } from '../common/dto/my-listings-query.dto';
 import type { JwtPayload } from '../auth/auth.types';
 import { EquipmentListingsService } from './equipment-listings.service';
 import { CreateEquipmentListingDto } from './dto/create-equipment-listing.dto';
 import { UpdateEquipmentListingDto } from './dto/update-equipment-listing.dto';
 import { QueryEquipmentListingsDto } from './dto/query-equipment-listings.dto';
+import { RequireClientContract } from '../common/decorators/require-client-contract.decorator';
+import { ThrottleGuestsByDevice } from '../common/decorators/throttle-guests-by-device.decorator';
+import { LogFailedSaves } from '../common/interceptors/failed-save-log.interceptor';
 
 @Controller('equipment')
 export class EquipmentController {
   constructor(private readonly svc: EquipmentListingsService) {}
 
+  @LogFailedSaves('equipment')
+  @RequireClientContract()
   @UseGuards(JwtAuthGuard, TermsAcceptedGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post()
@@ -26,6 +31,8 @@ export class EquipmentController {
     return this.svc.create(dto, user.sub);
   }
 
+  @RequireClientContract()
+  @ThrottleGuestsByDevice()
   @UseGuards(OptionalJwtAuthGuard)
   @Get()
   findAll(@Query() query: QueryEquipmentListingsDto, @CurrentUser() viewer?: JwtPayload) {
@@ -34,8 +41,8 @@ export class EquipmentController {
 
   @UseGuards(JwtAuthGuard)
   @Get('my')
-  my(@CurrentUser() user: JwtPayload, @Query() query: PaginationQueryDto) {
-    return this.svc.my(user.sub, query.page ?? 1, query.limit ?? 20);
+  my(@CurrentUser() user: JwtPayload, @Query() query: MyEquipmentQueryDto) {
+    return this.svc.my(user.sub, query.page, query.limit, query);
   }
 
   @UseGuards(OptionalJwtAuthGuard)
@@ -57,21 +64,13 @@ export class EquipmentController {
   }
 
   @UseGuards(OptionalJwtAuthGuard)
-  @Get(':id/similar')
-  findSimilar(
-    @Param('id') id: string,
-    @Query('limit') limit?: string,
-    @CurrentUser() user?: JwtPayload,
-  ) {
-    return this.svc.findSimilar(id, limit ? parseInt(limit, 10) : 8, user);
-  }
-
-  @UseGuards(OptionalJwtAuthGuard)
   @Get(':id')
   findOne(@Param('id') id: string, @Req() req: Request, @CurrentUser() user?: JwtPayload) {
     return this.svc.findOne(id, user, req.ip);
   }
 
+  @LogFailedSaves('equipment')
+  @RequireClientContract()
   @UseGuards(JwtAuthGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Patch(':id')

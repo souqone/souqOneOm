@@ -10,6 +10,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { MailService } from '../../mail/mail.service';
 import { RedisService } from '../../redis/redis.service';
 import { AuthProvider, AccountStatus, UserRole } from '@prisma/client';
+import { GeoService } from '../../locations/geo.service';
 
 describe('Auth Part 5 Unit Tests (Null Email & Dual-Write)', () => {
   let authService: AuthService;
@@ -80,6 +81,7 @@ describe('Auth Part 5 Unit Tests (Null Email & Dual-Write)', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,
+        { provide: GeoService, useValue: { validateLocationPair: jest.fn() } },
         { provide: PrismaService, useValue: mockPrisma },
         { provide: MailService, useValue: mockMail },
         { provide: AuthTokenService, useValue: mockTokens },

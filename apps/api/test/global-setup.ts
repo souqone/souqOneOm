@@ -34,7 +34,7 @@ export default async function globalSetup() {
 
   // Push schema to test database (fast if already in sync)
   if (process.env.SKIP_DB_PUSH === 'true') {
-    console.log(`   ⚡ SKIP_DB_PUSH is set — skipping schema push & PostGIS setup`);
+    console.log(`   ⚡ SKIP_DB_PUSH is set — skipping schema push`);
   } else {
     try {
       fs.writeFileSync(envPath, `DATABASE_URL="${DATABASE_URL}"\n`);
@@ -44,13 +44,7 @@ export default async function globalSetup() {
         stdio: 'inherit',
         env: { ...process.env, DATABASE_URL },
       });
-      console.log(`   ⏳ Ensuring PostGIS columns...`);
-      execSync('npx ts-node prisma/add-postgis.ts', {
-        cwd: apiDir,
-        stdio: 'inherit',
-        env: { ...process.env, DATABASE_URL },
-      });
-      console.log(`   ✔ Schema and PostGIS columns synced`);
+      console.log(`   ✔ Schema synced`);
     } catch (err: any) {
       const stderr = err.stderr?.toString() || '';
       if (stderr.includes('does not exist')) {
@@ -69,6 +63,15 @@ export default async function globalSetup() {
       }
     }
   }
+
+  // Governorates and wilayas come from the production seed (idempotent upserts),
+  // so tests see the real 11 governorates and their wilayas.
+  console.log(`   ⏳ Seeding governorates and wilayas...`);
+  execSync('npx ts-node prisma/seed-locations.ts', {
+    cwd: apiDir,
+    stdio: 'inherit',
+    env: { ...process.env, DATABASE_URL },
+  });
 
   console.log(`   ✔ Test environment ready\n`);
 }

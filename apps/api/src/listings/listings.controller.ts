@@ -23,7 +23,10 @@ import { ListingsService } from './listings.service';
 import { CreateListingDto } from './dto/create-listing.dto';
 import { UpdateListingDto } from './dto/update-listing.dto';
 import { QueryListingsDto } from './dto/query-listings.dto';
-import { SimilarListingsQueryDto } from './dto/similar-listings-query.dto';
+import { RequireClientContract } from '../common/decorators/require-client-contract.decorator';
+import { ThrottleGuestsByDevice } from '../common/decorators/throttle-guests-by-device.decorator';
+import { OwnerStatusCommandDto } from '../common/listing-status/owner-status-command.dto';
+import { LogFailedSaves } from '../common/interceptors/failed-save-log.interceptor';
 
 @ApiTags('Listings')
 @ApiBearerAuth()
@@ -31,6 +34,8 @@ import { SimilarListingsQueryDto } from './dto/similar-listings-query.dto';
 export class ListingsController {
   constructor(private readonly listingsService: ListingsService) {}
 
+  @LogFailedSaves('cars')
+  @RequireClientContract()
   @UseGuards(JwtAuthGuard, TermsAcceptedGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @ApiOperation({ summary: 'Create a new car listing' })
@@ -39,10 +44,19 @@ export class ListingsController {
     return this.listingsService.create(dto, user.sub);
   }
 
+  @RequireClientContract()
+  @ThrottleGuestsByDevice()
   @UseGuards(OptionalJwtAuthGuard)
   @Get()
   findAll(@Query() query: QueryListingsDto, @CurrentUser() viewer?: JwtPayload) {
     return this.listingsService.findAll(query, viewer?.sub);
+  }
+
+  @UseGuards(OptionalJwtAuthGuard)
+  @ApiOperation({ summary: 'Active car listings per maker' })
+  @Get('brand-counts')
+  countByMake(@CurrentUser() viewer?: JwtPayload) {
+    return this.listingsService.countByMake(viewer?.sub);
   }
 
   @UseGuards(JwtAuthGuard)
@@ -62,16 +76,6 @@ export class ListingsController {
   }
 
   @UseGuards(OptionalJwtAuthGuard)
-  @Get(':id/similar')
-  findSimilar(
-    @Param('id') id: string,
-    @Query() query: SimilarListingsQueryDto,
-    @CurrentUser() user?: JwtPayload,
-  ) {
-    return this.listingsService.findSimilar(id, query.limit, user);
-  }
-
-  @UseGuards(OptionalJwtAuthGuard)
   @Get('slug/:slug')
   findBySlug(
     @Param('slug') slug: string,
@@ -81,6 +85,8 @@ export class ListingsController {
     return this.listingsService.findBySlug(slug, user, req.ip);
   }
 
+  @LogFailedSaves('cars')
+  @RequireClientContract()
   @UseGuards(JwtAuthGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @ApiOperation({ summary: 'Update a car listing (Requires version field for OCC)' })
@@ -103,33 +109,29 @@ export class ListingsController {
   @UseGuards(JwtAuthGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post(':id/submit')
-  submit(@Param('id') id: string, @Body('version') version: number, @CurrentUser() user: JwtPayload) {
-    if (version === undefined) throw new BadRequestException('version is required');
-    return this.listingsService.submitListing(id, user.sub, version);
+  submit(@Param('id') id: string, @Body() dto: OwnerStatusCommandDto, @CurrentUser() user: JwtPayload) {
+    return this.listingsService.submitListing(id, user.sub, dto.version);
   }
 
   @UseGuards(JwtAuthGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post(':id/mark-sold')
-  markSold(@Param('id') id: string, @Body('version') version: number, @CurrentUser() user: JwtPayload) {
-    if (version === undefined) throw new BadRequestException('version is required');
-    return this.listingsService.markListingSold(id, user.sub, version);
+  markSold(@Param('id') id: string, @Body() dto: OwnerStatusCommandDto, @CurrentUser() user: JwtPayload) {
+    return this.listingsService.markListingSold(id, user.sub, dto.version);
   }
 
   @UseGuards(JwtAuthGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post(':id/archive')
-  archive(@Param('id') id: string, @Body('version') version: number, @CurrentUser() user: JwtPayload) {
-    if (version === undefined) throw new BadRequestException('version is required');
-    return this.listingsService.archiveListing(id, user.sub, version);
+  archive(@Param('id') id: string, @Body() dto: OwnerStatusCommandDto, @CurrentUser() user: JwtPayload) {
+    return this.listingsService.archiveListing(id, user.sub, dto.version);
   }
 
   @UseGuards(JwtAuthGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post(':id/restore')
-  restore(@Param('id') id: string, @Body('version') version: number, @CurrentUser() user: JwtPayload) {
-    if (version === undefined) throw new BadRequestException('version is required');
-    return this.listingsService.restoreListing(id, user.sub, version);
+  restore(@Param('id') id: string, @Body() dto: OwnerStatusCommandDto, @CurrentUser() user: JwtPayload) {
+    return this.listingsService.restoreListing(id, user.sub, dto.version);
   }
 
   @Get('search/suggestions')

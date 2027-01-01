@@ -12,6 +12,8 @@ import { EquipmentViewCounterService } from './equipment-view-counter.service';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
 import { stripSensitive } from '../common/interceptors/sanitize.interceptor';
 import { partialEntity } from '../../test/helpers/dto-builders';
+import { StoredFilesService } from '../stored-files/stored-files.service';
+import { mockStoredFiles } from '../../test/helpers/stored-files';
 
 describe('EquipmentListingsService - Stats and Status History', () => {
   let service: EquipmentListingsService;
@@ -80,9 +82,10 @@ describe('EquipmentListingsService - Stats and Status History', () => {
     const moduleRef = await Test.createTestingModule({
       controllers: [EquipmentController],
       providers: [
+        { provide: StoredFilesService, useValue: mockStoredFiles() },
         EquipmentListingsService,
         { provide: PrismaService, useValue: prismaMock },
-        { provide: GeoService, useValue: { validateLocationPair: jest.fn(), syncLocation: jest.fn() } },
+        { provide: GeoService, useValue: { validateLocationPair: jest.fn() } },
         { provide: EventEmitter2, useValue: { emit: jest.fn() } },
         { provide: SellerContactGate, useValue: { assertCanPublish: jest.fn().mockResolvedValue(undefined) } },
         { provide: ActiveListingsLimitService, useValue: { assertWithinLimit: jest.fn().mockResolvedValue(undefined) } },

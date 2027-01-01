@@ -91,13 +91,12 @@ m/                              ← Root (Turborepo)
 
 │   │   │   ├── schema.prisma
 
-│   │   │   ├── seed.ts         ← Entry point للـ seeding
 
-│   │   │   ├── seeds/
+│   │   │   ├── seed.ts         ← حسابات اختبارات الويب، على داتابيز محلية بس
 
-│   │   │   │   ├── dev/        ← Test data فقط
+│   │   │   ├── seeds/          ← استيراد الماركات والموديلات
 
-│   │   │   │   └── prod/       ← Production data
+
 
 │   │   │   ├── scripts/        ← DB maintenance scripts
 
@@ -245,7 +244,7 @@ module-name/
 
 \- `interceptors/` — `SanitizeInterceptor`, `NormalizeImagesInterceptor`
 
-\- `filters/` — `HttpExceptionFilter`
+\- `filters/` — `GlobalExceptionFilter`
 
 \- `services/` — `BaseListingService` (مشترك بين الـ listing modules)
 

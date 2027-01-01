@@ -1,11 +1,12 @@
-import { Controller, Get, OnModuleDestroy, Logger, ServiceUnavailableException } from '@nestjs/common';
+import { Controller, Get, Header, OnApplicationShutdown, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { HealthCheckService, HttpHealthIndicator, HealthCheck } from '@nestjs/terminus';
 import Redis from 'ioredis';
 import { PrismaService } from './prisma/prisma.service';
 import { RedisService } from './redis/redis.service';
+import { getMinClientContract } from './common/config/client-contract.config';
 
 @Controller()
-export class AppController implements OnModuleDestroy {
+export class AppController implements OnApplicationShutdown {
   private readonly logger = new Logger(AppController.name);
 
   // Dedicated client for the Bull/BullMQ Redis connection (search-sync queue) —
@@ -25,8 +26,16 @@ export class AppController implements OnModuleDestroy {
     private redis: RedisService,
   ) {}
 
-  async onModuleDestroy() {
+  async onApplicationShutdown() {
     await this.bullRedisClient.quit().catch(() => {});
+  }
+
+  @Get('app/config')
+  @Header('Cache-Control', 'public, max-age=60')
+  getAppConfig() {
+    return {
+      minClientContract: getMinClientContract(),
+    };
   }
 
   @Get('health/live')

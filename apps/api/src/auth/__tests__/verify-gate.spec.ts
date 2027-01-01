@@ -30,6 +30,7 @@ import { RedisService } from '../../redis/redis.service';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { GlobalExceptionFilter } from '../../common/filters/http-exception.filter';
 import { BanBlacklistService } from '../../ban-blacklist/ban-blacklist.service';
+import { GeoService } from '../../locations/geo.service';
 
 const mockBanBlacklistService = {
   isGoogleBlocked: jest.fn().mockResolvedValue(false),
@@ -227,6 +228,7 @@ describe('AUTH-VERIFY-GATE Backend Specification Suite', () => {
           OptionalJwtAuthGuard,
           VerificationGuard,
           AuthService,
+          { provide: GeoService, useValue: { validateLocationPair: jest.fn() } },
           AuthTokenService,
           AuthAuditService,
           { provide: OtpService, useValue: mockOtp },
@@ -423,6 +425,7 @@ describe('AUTH-VERIFY-GATE Backend Specification Suite', () => {
         ],
         providers: [
           AuthService,
+          { provide: GeoService, useValue: { validateLocationPair: jest.fn() } },
           AuthTokenService,
           AuthAuditService,
           { provide: OtpService, useValue: mockOtp },
@@ -505,7 +508,7 @@ describe('AUTH-VERIFY-GATE Backend Specification Suite', () => {
       expect((res as Record<string, unknown>).accessToken).toBeUndefined();
       expect((res as Record<string, unknown>).refreshToken).toBeUndefined();
       expect(mockMail.sendVerificationEmail).toHaveBeenCalled();
-      expect(mockOtp.issue).toHaveBeenCalledWith('u-unv', 'EMAIL_VERIFY', expect.any(Number));
+      expect(mockOtp.issue).toHaveBeenCalledWith('u-unv', 'EMAIL_VERIFY', expect.any(Number), 'unv@example.com');
     });
 
     it('verifyEmail with correct code issues full tokens with verified: true', async () => {
@@ -572,7 +575,7 @@ describe('AUTH-VERIFY-GATE Backend Specification Suite', () => {
 
       await authService.resendVerification('u-resend');
 
-      expect(mockOtp.issue).toHaveBeenCalledWith('u-resend', 'EMAIL_VERIFY', expect.any(Number));
+      expect(mockOtp.issue).toHaveBeenCalledWith('u-resend', 'EMAIL_VERIFY', expect.any(Number), 'resend@example.com');
     });
 
     it('verifyEmail for already verified user returns alreadyVerified: true and NO tokens without calling signAccessToken', async () => {

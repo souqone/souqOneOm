@@ -1,0 +1,32 @@
+{
+  "$schema": "https://unpkg.com/knip@6.57.0/schema-jsonc.json",
+  // Files, exports and types that nothing uses fail CI. CI runs this twice: the normal run, and
+  // --production, which also finds code that only a test uses. Patterns ending in ! count as production.
+  "include": ["files", "exports", "types", "enumMembers", "duplicates", "unresolved"],
+  // Exported and used only inside its own file is not dead code.
+  "ignoreExportsUsedInFile": true,
+  "workspaces": {
+    "apps/api": {
+      // Run by hand or by an npm script, so nothing imports them.
+      "entry": [
+        "src/**/*.standalone.ts!",
+        "scripts/**/*.{ts,js}!",
+        "prisma/{seed,seed-locations,migrate-data}.ts!",
+        "prisma/seeds/*.ts!",
+        "test/**/*.{ts,js}"
+      ],
+      "project": [
+        "src/**/*.ts!",
+        "scripts/**/*.{ts,js}!",
+        "prisma/**/*.{ts,prisma}!",
+        "test/**/*.{ts,js}",
+        // Test code that lives in src.
+        "!src/test-support/**!",
+        // The reviewed lists that the route and phone policy tests hold the controllers to.
+        "!src/**/*.allowlist.ts!",
+        // The module's barrel: only the phone e2e tests import through it.
+        "!src/whatsapp/index.ts!"
+      ]
+    }
+  }
+}

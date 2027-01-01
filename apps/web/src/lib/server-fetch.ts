@@ -1,4 +1,4 @@
-import { API_BASE } from './config';
+import { API_BASE, CLIENT_CONTRACT, CLIENT_CONTRACT_HEADER } from './config';
 
 /**
  * Server-side fetch utility for use in Server Components.
@@ -13,7 +13,7 @@ export async function serverFetch<T>(
   const url = `${API_BASE}/api/v1${normalizedPath}`;
 
   const res = await fetch(url, {
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', [CLIENT_CONTRACT_HEADER]: CLIENT_CONTRACT },
     next: {
       revalidate: options?.revalidate ?? 60,
       tags: options?.tags,

@@ -23,7 +23,7 @@ export class SignupDto {
   username!: string;
 
   @IsString({ message: 'كلمة المرور يجب أن تكون نصية' })
-  @MinLength(8, { message: 'كلمة المرور يجب أن تكون ٨ أحرف على الأقل' })
+  @MinLength(8, { message: 'كلمة المرور يجب أن تكون 8 أحرف على الأقل' })
   @MaxBytes(72, { message: 'كلمة المرور طويلة جداً' })
   @Matches(/^(?=.*[A-Z])(?=.*\d)/, { message: 'كلمة المرور يجب أن تحتوي على حرف كبير ورقم على الأقل' })
   password!: string;
@@ -32,13 +32,13 @@ export class SignupDto {
   @Transform(({ value }) => cleanDisplayName(value))
   @IsString({ message: 'الاسم المعروض يجب أن يكون نصياً' })
   @MinLength(2, { message: 'الاسم المعروض يجب ألا يقل عن حرفين' })
-  @MaxLength(50, { message: 'الاسم المعروض يجب ألا يتجاوز ٥٠ حرفاً' })
+  @MaxLength(50, { message: 'الاسم المعروض يجب ألا يتجاوز 50 حرفاً' })
   @Matches(/^[^<>]*$/, { message: 'الاسم المعروض لا يجب أن يحتوي على < أو >' })
   displayName?: string;
 
   @IsOptional()
   @IsString({ message: 'رقم الهاتف يجب أن يكون نصياً' })
-  @MaxLength(20, { message: 'رقم الهاتف يجب ألا يتجاوز ٢٠ رقماً' })
+  @MaxLength(20, { message: 'رقم الهاتف يجب ألا يتجاوز 20 رقماً' })
   @IsValidPhone({ message: 'رقم الهاتف غير صالح' })
   phone?: string;
 

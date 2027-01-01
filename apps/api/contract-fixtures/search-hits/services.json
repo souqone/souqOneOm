@@ -11,6 +11,13 @@
     "priceTo": 15,
     "currency": "OMR",
     "isHomeService": true,
+    "workingHoursOpen": "08:00",
+    "workingHoursClose": "22:00",
+    "workingDays": [
+      "SAT",
+      "SUN",
+      "MON"
+    ],
     "status": "ACTIVE",
     "createdAt": 1796119200000,
     "governorateId": 3,
@@ -50,6 +57,13 @@
     "priceTo": 15,
     "currency": "OMR",
     "isHomeService": true,
+    "workingHoursOpen": "08:00",
+    "workingHoursClose": "22:00",
+    "workingDays": [
+      "SAT",
+      "SUN",
+      "MON"
+    ],
     "status": "ACTIVE",
     "createdAt": 1796119200000,
     "governorateId": 3,

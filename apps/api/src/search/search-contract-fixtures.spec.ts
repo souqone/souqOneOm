@@ -4,6 +4,10 @@ import { Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { SearchService } from './search.service';
 import { INDEX_TO_DELEGATE, SEARCHABLE_INDEXES, SearchableIndex } from './search-visibility';
+import { createMockPrisma } from '../../test/helpers/mock-factory';
+import { capturingMeili, noKnownMake } from '../../test/helpers/search-mocks';
+import { PrismaService } from '../prisma/prisma.service';
+import { operatorLiveOf } from '../../test/helpers/operator-live';
 
 /**
  * Contract fixtures for the mobile app (F6).
@@ -48,13 +52,13 @@ const ROWS: Record<SearchableIndex, Record<string, unknown>> = {
   listings: {
     ...BASE, ...LOCATION, ...MEDIA, id: 'car-1', title: 'تويوتا كامري 2020', sellerId: OWNER_ID,
     seller: { isVerified: true }, make: 'Toyota', model: 'Camry', year: 2020, mileage: 85000,
-    fuelType: 'PETROL', transmission: 'AUTOMATIC', condition: 'USED', listingType: 'SALE',
+    fuelType: 'PETROL', transmission: 'AUTOMATIC', condition: 'USED', dealType: 'SALE',
     price: dec('4500'), dailyPrice: null, monthlyPrice: null, isPriceNegotiable: true, withDriver: false,
     isPremium: false,
   },
   parts: {
     ...BASE, ...LOCATION, ...MEDIA, id: 'part-1', title: 'مضخة ماء كامري', sellerId: OWNER_ID,
-    seller: { isVerified: false }, partCategory: 'ENGINE', condition: 'NEW', partNumber: 'PN-16100',
+    seller: { isVerified: false }, partCategory: 'ENGINE', dealType: 'SALE', condition: 'NEW', partNumber: 'PN-16100',
     compatibleMakes: ['Toyota'], compatibleModels: ['Camry'], yearFrom: 2015, yearTo: 2020,
     price: dec('40'), isPriceNegotiable: false, isOriginal: true, hasWarranty: true,
     warrantyDuration: '6 أشهر', quantity: 2, compatibleVehicleTypes: ['CAR'],
@@ -63,28 +67,31 @@ const ROWS: Record<SearchableIndex, Record<string, unknown>> = {
     ...BASE, ...LOCATION, ...MEDIA, id: 'service-1', title: 'غسيل سيارات متنقل', userId: OWNER_ID,
     user: { isVerified: true }, serviceType: 'WASH', providerName: 'مغسلة النور', providerType: 'COMPANY',
     priceFrom: dec('5'), priceTo: dec('15'), isHomeService: true,
+    workingHoursOpen: '08:00', workingHoursClose: '22:00', workingDays: ['SAT', 'SUN', 'MON'],
   },
   buses: {
     ...BASE, ...LOCATION, ...MEDIA, id: 'bus-1', title: 'تويوتا كوستر 30 راكب', userId: OWNER_ID,
-    user: { isVerified: false }, busListingType: 'BUS_RENT', busType: 'COASTER', make: 'Toyota',
+    user: { isVerified: false }, dealType: 'RENTAL', hasContract: false, busType: 'COASTER', make: 'Toyota',
     model: 'Coaster', year: 2018, condition: 'USED', mileage: 120000, transmission: 'MANUAL', capacity: 30,
     price: null, dailyPrice: dec('60'), monthlyPrice: dec('1200'), isPriceNegotiable: false,
     withDriver: true, isPremium: true,
   },
   equipment: {
     ...BASE, ...LOCATION, ...MEDIA, id: 'equipment-1', title: 'شيول كاتربيلر 950', userId: OWNER_ID,
-    user: { isVerified: true }, equipmentType: 'LOADER', listingType: 'EQUIPMENT_SALE', make: 'CAT',
+    user: { isVerified: true }, equipmentType: 'LOADER', dealType: 'SALE', make: 'CAT',
     model: '950', year: 2012, condition: 'USED', hoursUsed: 8000, price: dec('25000'), dailyPrice: null,
     monthlyPrice: null, budgetMin: null, budgetMax: null, isPriceNegotiable: true, withOperator: false,
     isPremium: false,
   },
   operators: {
     ...BASE, ...LOCATION, id: 'operator-1', title: 'سائق معدات ثقيلة', userId: OWNER_ID,
-    operatorType: 'DRIVER', experienceYears: 7, dailyRate: dec('25'), hourlyRate: null,
-    isPriceNegotiable: false, profileImageUrl: 'https://img.example/profile.jpg',
+    operatorType: 'DRIVER', specializations: ['حفر'], equipmentTypes: ['EXCAVATOR'], certifications: ['رخصة رافعة'], whatsappEnabled: true, experienceYears: 7, dailyRate: dec('25'), hourlyRate: null,
+    isPriceNegotiable: false, profileImageUrl: 'https://img.example/profile.jpg', isAvailableForWork: true,
     user: { displayName: 'علي', avatarUrl: 'https://img.example/avatar.jpg', isVerified: true },
   },
 };
+
+const operatorLive = operatorLiveOf({ [OWNER_ID]: { isOnline: true, averageRating: 4.8, reviewCount: 12 } });
 
 function prismaWith(index: SearchableIndex, row: Record<string, unknown>) {
   const empty = () => ({ findMany: jest.fn().mockResolvedValue([]), count: jest.fn().mockResolvedValue(0) });
@@ -101,17 +108,10 @@ function prismaWith(index: SearchableIndex, row: Record<string, unknown>) {
 
 /** The document reindex writes to Meilisearch for this row. */
 async function indexedDocument(index: SearchableIndex): Promise<Record<string, unknown>> {
-  const added: Record<string, unknown[]> = {};
-  const meili = {
-    index: (name: string) => ({
-      addDocuments: jest.fn(async (docs: unknown[]) => {
-        added[name] = [...(added[name] ?? []), ...docs];
-      }),
-    }),
-  };
-  await new SearchService(meili, prismaWith(index, ROWS[index]) as never).reindexAll();
-  expect(added[index]).toHaveLength(1);
-  return added[index][0] as Record<string, unknown>;
+  const meili = capturingMeili();
+  await new SearchService(meili, prismaWith(index, ROWS[index]) as never, {} as never, operatorLive).reindexAll();
+  expect(meili.added[index]).toHaveLength(1);
+  return meili.added[index][0];
 }
 
 type SearchItems = { items: Record<string, unknown>[] };
@@ -124,7 +124,7 @@ async function viaMeili(index: SearchableIndex, viewerId?: string) {
       search: jest.fn().mockResolvedValue({ hits: [doc], estimatedTotalHits: 1, processingTimeMs: 1 }),
     }),
   };
-  const service = new SearchService(meili, prismaWith(index, ROWS[index]) as never);
+  const service = new SearchService(meili, prismaWith(index, ROWS[index]) as never, {} as never, operatorLive);
   const result = (await service.search({ q: 'x', entityType: index } as never, viewerId)) as SearchItems;
   expect(result.items).toHaveLength(1);
   return result.items[0];
@@ -133,7 +133,7 @@ async function viaMeili(index: SearchableIndex, viewerId?: string) {
 /** search() response item when Meilisearch is down and PostgreSQL answers. */
 async function viaFallback(index: SearchableIndex, viewerId?: string) {
   const meili = { index: () => ({ search: jest.fn().mockRejectedValue(new Error('down')) }) };
-  const service = new SearchService(meili, prismaWith(index, ROWS[index]) as never);
+  const service = new SearchService(meili, createMockPrisma<PrismaService>(prismaWith(index, ROWS[index])), noKnownMake, operatorLive);
   const result = (await service.search({ q: 'x', entityType: index } as never, viewerId)) as SearchItems;
   expect(result.items).toHaveLength(1);
   return result.items[0];

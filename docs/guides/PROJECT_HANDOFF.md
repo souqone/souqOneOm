@@ -109,8 +109,8 @@ SouqOne/
 - **LoginAudit** — login attempt tracking
 
 ### Listings
-- **Listing** — cars (make, model, year, mileage, fuelType, transmission, price, listingType: SALE/RENT/WANTED)
-- **BusListing** — buses (busListingType: BUS_SALE/BUS_RENT/BUS_CONTRACT, busType, capacity, etc.)
+- **Listing** — cars (make, model, year, mileage, fuelType, transmission, price, dealType: SALE/RENTAL/WANTED)
+- **BusListing** — buses (dealType: SALE/RENTAL, hasContract on sale listings, busType, capacity, etc.)
 - **EquipmentListing** — heavy equipment (equipmentType, condition, hourlyRate, etc.)
 - **SparePart** — spare parts
 - **CarService** — car service providers
@@ -228,7 +228,7 @@ SouqOne/
 - **Filters:** GlobalExceptionFilter
 - **Interceptors:** SanitizeInterceptor, NormalizeImagesInterceptor
 - **Utils:** prisma-error.util.ts, entity.utils.ts
-- **Constants:** user-select.constant.ts (USER_SELECT_PUBLIC, USER_SELECT_DETAIL)
+- **Constants:** user-select.constant.ts (USER_SELECT_PUBLIC, USER_SELECT_LISTING_PUBLIC)
 - **Adapters:** RedisIoAdapter (Socket.IO + Redis)
 
 ---

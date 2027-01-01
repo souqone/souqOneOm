@@ -19,6 +19,6 @@ import { NotificationsModule } from '../notifications/notifications.module';
   ],
   controllers: [PaymentsController, AdminPaymentsController],
   providers: [PaymentsService, ThawaniService, PaymentActivationService, PaymentsCronService, PaymentWebhookProcessor],
-  exports: [PaymentsService, ThawaniService],
+  exports: [BullModule, PaymentsService, ThawaniService],
 })
 export class PaymentsModule {}

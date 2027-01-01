@@ -7,7 +7,8 @@ import { SendMessageDto } from './dto/send-message.dto';
 import { partialDto } from '../../test/helpers/dto-builders';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
-import { UploadsService } from '../uploads/uploads.service';
+import { StoredFilesService } from '../stored-files/stored-files.service';
+import { storedFilesOver } from '../../test/helpers/stored-files';
 
 const mockConversation = {
   id: 'conv-1',
@@ -59,6 +60,7 @@ const mockNotifications = {
   create: jest.fn(),
 };
 
+const referenceTables: Partial<Record<string, unknown[]>> = {};
 const mockUploads = {
   deleteFile: jest.fn().mockResolvedValue(undefined),
 };
@@ -71,11 +73,11 @@ describe('ChatService', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        { provide: StoredFilesService, useValue: storedFilesOver(mockUploads, referenceTables) },
         ChatService,
         { provide: PrismaService, useValue: mockPrisma },
         { provide: EventEmitter2, useValue: { emit: jest.fn() } },
         { provide: NotificationsService, useValue: mockNotifications },
-        { provide: UploadsService, useValue: mockUploads },
       ],
     }).compile();
 
@@ -108,6 +110,38 @@ describe('ChatService', () => {
         title: 'Car',
         status: 'ACTIVE',
         hiddenByOwnerStatus: true,
+      });
+      mockPrisma.conversation.findFirst.mockResolvedValue(mockConversation);
+
+      const result = await service.createOrGetConversation({ entityType: 'LISTING', entityId: 'listing-1' }, 'buyer-1');
+
+      expect(result.id).toBe('conv-1');
+      expect(mockPrisma.conversation.create).not.toHaveBeenCalled();
+    });
+
+    it.each(['SOLD', 'RENTED'])('should not open a new conversation on a %s listing', async (status) => {
+      mockPrisma.listing.findUnique.mockResolvedValue({
+        id: 'listing-1',
+        sellerId: 'seller-1',
+        title: 'Car',
+        status,
+        hiddenByOwnerStatus: false,
+      });
+      mockPrisma.conversation.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createOrGetConversation({ entityType: 'LISTING', entityId: 'listing-1' }, 'buyer-1'),
+      ).rejects.toMatchObject({ response: { code: 'LISTING_CLOSED' } });
+      expect(mockPrisma.conversation.create).not.toHaveBeenCalled();
+    });
+
+    it('should keep an existing conversation open after the listing is sold', async () => {
+      mockPrisma.listing.findUnique.mockResolvedValue({
+        id: 'listing-1',
+        sellerId: 'seller-1',
+        title: 'Car',
+        status: 'SOLD',
+        hiddenByOwnerStatus: false,
       });
       mockPrisma.conversation.findFirst.mockResolvedValue(mockConversation);
 
@@ -462,7 +496,7 @@ describe('ChatService', () => {
       expect(mockUploads.deleteFile).not.toHaveBeenCalled();
     });
 
-    it('skips storage delete when another non-deleted message still references the same mediaUrl (M-303)', async () => {
+    it('skips storage delete when another message still references the same mediaUrl (M-303)', async () => {
       process.env.CLOUDINARY_CLOUD_NAME = 'souqone-cloud';
       const sharedUrl =
         'https://res.cloudinary.com/souqone-cloud/image/upload/v1/carone/chat/shared.jpg';
@@ -473,19 +507,13 @@ describe('ChatService', () => {
         mediaUrl: sharedUrl,
       });
       mockPrisma.message.update.mockResolvedValue({});
-      mockPrisma.message.count.mockResolvedValue(1);
+      referenceTables.message = [{ mediaUrl: sharedUrl, senderId: 'owner-1' }];
 
       const res = await service.deleteMessage('msg-copy-1', 'attacker-1');
 
       expect(res).toEqual({ messageId: 'msg-copy-1', conversationId: 'conv-2' });
-      expect(mockPrisma.message.count).toHaveBeenCalledWith({
-        where: {
-          id: { not: 'msg-copy-1' },
-          isDeleted: false,
-          mediaUrl: sharedUrl,
-        },
-      });
       expect(mockUploads.deleteFile).not.toHaveBeenCalled();
+      delete referenceTables.message;
     });
 
     it('succeeds cleanly even when storage deleteFile rejects (best-effort cleanup)', async () => {
@@ -496,7 +524,6 @@ describe('ChatService', () => {
         mediaUrl: '/uploads/chat/voice.m4a',
       });
       mockPrisma.message.update.mockResolvedValue({});
-      mockPrisma.message.count.mockResolvedValue(0);
       mockUploads.deleteFile.mockRejectedValueOnce(new Error('Storage unreachable'));
 
       const res = await service.deleteMessage('msg-err-1', 'buyer-1');

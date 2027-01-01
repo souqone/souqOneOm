@@ -6,6 +6,7 @@ import { getImageUrl } from '@/lib/image-utils'
 import { resolveLocationLabel } from '@/lib/location-data'
 import { useEnumTranslations, type EnumTranslations } from '@/lib/enum-translations'
 import { translateEnum } from '@/lib/translate-enum'
+import { adHref, dealKindOf, type DealKind } from '@/lib/deal-type'
 
 import type { ListingItem } from '@/lib/api/listings'
 import type { BusListingItem } from '@/lib/api/buses'
@@ -40,18 +41,12 @@ function formatMoney(value: number, currency: string | undefined, t: T): string 
 
 // ─── Badge helpers ──────────────────────────────────────────────────────────
 
-function getListingTypeBadge(type: string, enums: EnumTranslations): Badge {
-  const colorMap: Record<string, Badge['color']> = {
-    SALE: 'blue', RENTAL: 'green', WANTED: 'orange',
-    BUS_SALE: 'blue', BUS_SALE_WITH_CONTRACT: 'blue', BUS_RENT: 'green',
-    EQUIPMENT_SALE: 'blue', EQUIPMENT_RENT: 'green', EQUIPMENT_WANTED: 'orange',
-  }
-  const map = type.startsWith('BUS_')
-    ? enums.busListingType
-    : type.startsWith('EQUIPMENT_')
-    ? enums.equipmentListingType
-    : enums.listingType
-  return { label: translateEnum(map, type), color: colorMap[type] ?? 'gray' }
+const DEAL_COLORS: Record<DealKind, Badge['color']> = {
+  SALE: 'blue', SALE_WITH_CONTRACT: 'blue', RENTAL: 'green', WANTED: 'orange',
+}
+
+function getDealBadge(kind: DealKind, labels: Record<string, string>): Badge {
+  return { label: translateEnum(labels, kind), color: DEAL_COLORS[kind] }
 }
 
 function getBusTypeBadge(busType: string, enums: EnumTranslations): Badge {
@@ -123,10 +118,11 @@ export function useItemTransformers() {
     // ── Car ──────────────────────────────────────────────────────────────
 
     function transformCar(raw: ListingItem): UnifiedListingItem {
-      const price = raw.listingType === 'RENTAL'
+      const isRental = raw.dealType === 'RENTAL'
+      const price = isRental
         ? toPrice(raw.dailyPrice ?? raw.monthlyPrice ?? raw.price)
         : toPrice(raw.price)
-      const priceLabel = raw.listingType === 'RENTAL'
+      const priceLabel = isRental
         ? raw.dailyPrice ? t('daily') : raw.monthlyPrice ? t('monthly') : null
         : null
 
@@ -148,10 +144,10 @@ export function useItemTransformers() {
         governorate:         raw.governorate ?? null,
         createdAt:           raw.createdAt,
         viewCount:           raw.viewCount,
-        primaryBadge:        raw.listingType ? getListingTypeBadge(raw.listingType, enums) : null,
+        primaryBadge:        getDealBadge(raw.dealType, enums.dealType),
         secondaryBadge:      raw.condition  ? getConditionBadge(raw.condition, enums)      : null,
         details:             details.slice(0, 5),
-        href:                raw.listingType === 'RENTAL' ? `/rental/car/${raw.id}` : `/sale/car/${raw.id}`,
+        href:                adHref('car', raw),
         phoneNumber:         raw.contactPhone ?? raw.seller?.phone ?? null,
         whatsappNumber:      raw.whatsapp ?? raw.contactPhone ?? raw.seller?.phone ?? null,
         isPriceNegotiable:   raw.isPriceNegotiable,
@@ -164,7 +160,7 @@ export function useItemTransformers() {
           bodyType: raw.bodyType, exteriorColor: raw.exteriorColor, interior: raw.interior,
           features: raw.features, engineSize: raw.engineSize, horsepower: raw.horsepower,
           doors: raw.doors, seats: raw.seats, driveType: raw.driveType,
-          description: raw.description, listingType: raw.listingType,
+          description: raw.description, dealType: raw.dealType,
           dailyPrice: raw.dailyPrice, monthlyPrice: raw.monthlyPrice,
           withDriver: raw.withDriver, city: raw.city, latitude: raw.latitude,
           longitude: raw.longitude, isPremium: raw.isPremium, featuredUntil: raw.featuredUntil,
@@ -176,7 +172,7 @@ export function useItemTransformers() {
     // ── Bus ──────────────────────────────────────────────────────────────
 
     function transformBus(raw: BusListingItem): UnifiedListingItem {
-      const isRental = raw.busListingType === 'BUS_RENT'
+      const isRental = raw.dealType === 'RENTAL'
       const price = isRental
         ? toPrice(raw.dailyPrice ?? raw.monthlyPrice ?? raw.price)
         : toPrice(raw.price)
@@ -203,17 +199,17 @@ export function useItemTransformers() {
         governorate:         raw.governorate ?? null,
         createdAt:           raw.createdAt,
         viewCount:           raw.viewCount,
-        primaryBadge:        getListingTypeBadge(raw.busListingType, enums),
+        primaryBadge:        getDealBadge(dealKindOf(raw), enums.busDealType),
         secondaryBadge:      raw.busType ? getBusTypeBadge(raw.busType, enums) : null,
         details:             details.slice(0, 5),
-        href:                raw.busListingType === 'BUS_RENT' ? `/rental/bus/${raw.id}` : `/sale/bus/${raw.id}`,
+        href:                adHref('bus', raw),
         phoneNumber:         raw.contactPhone ?? raw.user?.phone ?? null,
         whatsappNumber:      raw.whatsapp ?? null,
         isPriceNegotiable:   raw.isPriceNegotiable,
         sellerVerified:      raw.user?.isVerified ?? false,
         favoriteEntityType:  'BUS_LISTING',
         attributes: {
-          slug: raw.slug, description: raw.description, busListingType: raw.busListingType,
+          slug: raw.slug, description: raw.description, dealType: raw.dealType, hasContract: raw.hasContract,
           busType: raw.busType, make: raw.make, model: raw.model, year: raw.year,
           capacity: raw.capacity, mileage: raw.mileage, fuelType: raw.fuelType,
           transmission: raw.transmission, condition: raw.condition, features: raw.features,
@@ -230,7 +226,7 @@ export function useItemTransformers() {
     // ── Equipment ────────────────────────────────────────────────────────
 
     function transformEquipment(raw: EquipmentListingItem): UnifiedListingItem {
-      const isRental = raw.listingType === 'EQUIPMENT_RENT'
+      const isRental = raw.dealType === 'RENTAL'
       const price = isRental
         ? toPrice(raw.dailyPrice ?? raw.monthlyPrice ?? raw.price)
         : toPrice(raw.price)
@@ -257,10 +253,10 @@ export function useItemTransformers() {
         governorate:         raw.governorate ?? null,
         createdAt:           raw.createdAt,
         viewCount:           raw.viewCount,
-        primaryBadge:        getListingTypeBadge(raw.listingType, enums),
+        primaryBadge:        getDealBadge(raw.dealType, enums.equipmentDealType),
         secondaryBadge:      raw.condition ? getConditionBadge(raw.condition, enums) : null,
         details:             details.slice(0, 5),
-        href:                raw.listingType === 'EQUIPMENT_RENT' ? `/rental/equipment/${raw.id}` : `/sale/equipment/${raw.id}`,
+        href:                adHref('equipment', raw),
         phoneNumber:         raw.contactPhone ?? raw.user?.phone ?? null,
         whatsappNumber:      raw.whatsapp ?? null,
         isPriceNegotiable:   raw.isPriceNegotiable,
@@ -268,7 +264,7 @@ export function useItemTransformers() {
         favoriteEntityType:  'EQUIPMENT_LISTING',
         attributes: {
           slug: raw.slug, description: raw.description, equipmentType: raw.equipmentType,
-          listingType: raw.listingType, make: raw.make, model: raw.model, year: raw.year,
+          dealType: raw.dealType, make: raw.make, model: raw.model, year: raw.year,
           condition: raw.condition, capacity: raw.capacity, power: raw.power,
           weight: raw.weight, hoursUsed: raw.hoursUsed, features: raw.features,
           price: raw.price, dailyPrice: raw.dailyPrice, monthlyPrice: raw.monthlyPrice,
@@ -344,7 +340,8 @@ export function useItemTransformers() {
         governorate:         raw.governorate ?? null,
         createdAt:           raw.createdAt,
         viewCount:           raw.viewCount,
-        primaryBadge:        raw.condition ? getConditionBadge(raw.condition, enums) : null,
+        primaryBadge:        raw.dealType === 'WANTED' ? getDealBadge('WANTED', enums.dealType)
+          : raw.condition ? getConditionBadge(raw.condition, enums) : null,
         secondaryBadge:      raw.isOriginal ? { label: t('oem'), color: 'green' } : { label: t('aftermarket'), color: 'orange' },
         details:             details.slice(0, 5),
         href:                `/sale/part/${raw.id}`,

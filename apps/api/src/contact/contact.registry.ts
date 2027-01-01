@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { isEntityPubliclyVisible } from '../common/public-visibility';
+import { assertOpenForContact, isEntityPubliclyVisible } from '../common/public-visibility';
+import { VisibilityPrismaDelegateName } from '../common/constants/owner-visibility.registry';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
 
 export interface ContactTarget {
@@ -13,6 +14,19 @@ export interface ContactRegistryEntry {
   loadTarget: (prisma: PrismaService, entityId: string, viewerId?: string) => Promise<ContactTarget>;
 }
 
+/** A listing gives its contact details while the public sees it and it is still on offer. */
+function openListing<T extends { status: string }>(
+  model: VisibilityPrismaDelegateName,
+  listing: T | null,
+  notFoundMessage: string,
+): T {
+  if (!listing || !isEntityPubliclyVisible(model, listing)) {
+    throw new NotFoundException(notFoundMessage);
+  }
+  assertOpenForContact(model, listing);
+  return listing;
+}
+
 export const CONTACT_REGISTRY: Record<string, ContactRegistryEntry> = {
   [ENTITY_TYPES.LISTING]: {
     entityType: ENTITY_TYPES.LISTING,
@@ -21,10 +35,8 @@ export const CONTACT_REGISTRY: Record<string, ContactRegistryEntry> = {
         where: { id: entityId },
         select: { id: true, sellerId: true, status: true, whatsappEnabled: true, hiddenByOwnerStatus: true, hiddenByModeration: true },
       });
-      if (!listing || !isEntityPubliclyVisible('listing', listing)) {
-        throw new NotFoundException('الإعلان غير موجود');
-      }
-      return { ownerId: listing.sellerId, whatsappEnabled: listing.whatsappEnabled };
+      const open = openListing('listing', listing, 'الإعلان غير موجود');
+      return { ownerId: open.sellerId, whatsappEnabled: open.whatsappEnabled };
     },
   },
 
@@ -35,10 +47,8 @@ export const CONTACT_REGISTRY: Record<string, ContactRegistryEntry> = {
         where: { id: entityId, deletedAt: null },
         select: { id: true, userId: true, status: true, whatsappEnabled: true, hiddenByOwnerStatus: true, hiddenByModeration: true, deletedAt: true },
       });
-      if (!bus || !isEntityPubliclyVisible('busListing', bus)) {
-        throw new NotFoundException('الإعلان غير موجود');
-      }
-      return { ownerId: bus.userId, whatsappEnabled: bus.whatsappEnabled };
+      const open = openListing('busListing', bus, 'الإعلان غير موجود');
+      return { ownerId: open.userId, whatsappEnabled: open.whatsappEnabled };
     },
   },
 
@@ -49,10 +59,8 @@ export const CONTACT_REGISTRY: Record<string, ContactRegistryEntry> = {
         where: { id: entityId, deletedAt: null },
         select: { id: true, userId: true, status: true, whatsappEnabled: true, hiddenByOwnerStatus: true, hiddenByModeration: true, deletedAt: true },
       });
-      if (!item || !isEntityPubliclyVisible('equipmentListing', item)) {
-        throw new NotFoundException('المعدة غير موجودة');
-      }
-      return { ownerId: item.userId, whatsappEnabled: item.whatsappEnabled };
+      const open = openListing('equipmentListing', item, 'المعدة غير موجودة');
+      return { ownerId: open.userId, whatsappEnabled: open.whatsappEnabled };
     },
   },
 
@@ -63,10 +71,8 @@ export const CONTACT_REGISTRY: Record<string, ContactRegistryEntry> = {
         where: { id: entityId },
         select: { id: true, userId: true, status: true, whatsappEnabled: true, hiddenByOwnerStatus: true, hiddenByModeration: true },
       });
-      if (!item || !isEntityPubliclyVisible('operatorListing', item)) {
-        throw new NotFoundException('إعلان المشغل غير موجود');
-      }
-      return { ownerId: item.userId, whatsappEnabled: item.whatsappEnabled };
+      const open = openListing('operatorListing', item, 'إعلان المشغل غير موجود');
+      return { ownerId: open.userId, whatsappEnabled: open.whatsappEnabled };
     },
   },
 
@@ -77,10 +83,8 @@ export const CONTACT_REGISTRY: Record<string, ContactRegistryEntry> = {
         where: { id: entityId },
         select: { id: true, sellerId: true, status: true, whatsappEnabled: true, hiddenByOwnerStatus: true, hiddenByModeration: true, deletedAt: true },
       });
-      if (!item || !isEntityPubliclyVisible('sparePart', item)) {
-        throw new NotFoundException('قطعة الغيار غير موجودة');
-      }
-      return { ownerId: item.sellerId, whatsappEnabled: item.whatsappEnabled };
+      const open = openListing('sparePart', item, 'قطعة الغيار غير موجودة');
+      return { ownerId: open.sellerId, whatsappEnabled: open.whatsappEnabled };
     },
   },
 
@@ -91,10 +95,8 @@ export const CONTACT_REGISTRY: Record<string, ContactRegistryEntry> = {
         where: { id: entityId },
         select: { id: true, userId: true, status: true, whatsappEnabled: true, hiddenByOwnerStatus: true, hiddenByModeration: true, deletedAt: true },
       });
-      if (!item || !isEntityPubliclyVisible('carService', item)) {
-        throw new NotFoundException('الخدمة غير موجودة');
-      }
-      return { ownerId: item.userId, whatsappEnabled: item.whatsappEnabled };
+      const open = openListing('carService', item, 'الخدمة غير موجودة');
+      return { ownerId: open.userId, whatsappEnabled: open.whatsappEnabled };
     },
   },
 

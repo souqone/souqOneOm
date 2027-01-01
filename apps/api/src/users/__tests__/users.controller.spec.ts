@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { UsersController } from '../users.controller';
+import { MyListingCountsService } from '../my-listing-counts.service';
 import { UsersService } from '../users.service';
 import { ExpoPushService } from '../../notifications/expo-push.service';
 import type { JwtPayload } from '../../auth/auth.types';
@@ -63,6 +64,7 @@ describe('UsersController — Account Linking & Unlinking', () => {
       providers: [
         { provide: UsersService, useValue: mockUsersService },
         { provide: ExpoPushService, useValue: mockExpoPushService },
+        { provide: MyListingCountsService, useValue: { counts: jest.fn() } },
       ],
     }).compile();
 

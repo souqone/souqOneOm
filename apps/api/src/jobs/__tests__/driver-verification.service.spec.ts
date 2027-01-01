@@ -3,6 +3,8 @@ import { DriverVerificationService } from '../driver-verification.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { NotFoundException, ConflictException, BadRequestException } from '@nestjs/common';
+import { StoredFilesService } from '../../stored-files/stored-files.service';
+import { mockStoredFiles } from '../../../test/helpers/stored-files';
 
 const mockPrisma = {
   driverProfile: { findUnique: jest.fn(), update: jest.fn() },
@@ -25,6 +27,7 @@ describe('DriverVerificationService', () => {
     jest.clearAllMocks();
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        { provide: StoredFilesService, useValue: mockStoredFiles() },
         DriverVerificationService,
         { provide: PrismaService, useValue: mockPrisma },
         { provide: NotificationsService, useValue: mockNotifications },

@@ -16,12 +16,6 @@ export const DEFAULT_MAX_MONTHLY_PUBLISHES = 300;
 export const PUBLISH_RATE_LIMIT_DAILY_CODE = 'PUBLISH_RATE_LIMIT_DAILY_REACHED';
 export const PUBLISH_RATE_LIMIT_MONTHLY_CODE = 'PUBLISH_RATE_LIMIT_MONTHLY_REACHED';
 
-// Deprecated legacy symbols kept for backward compatibility if imported elsewhere
-export const DEFAULT_MAX_ACTIVE_LISTINGS = 5;
-export const ACTIVE_LISTINGS_LIMIT_REACHED_CODE = 'ACTIVE_LISTINGS_LIMIT_REACHED';
-export const ACTIVE_LISTINGS_LIMIT_REACHED_MESSAGE =
-  'لقد بلغت الحد الأقصى للإعلانات النشطة. يرجى حذف أحد إعلاناتك أو إيقافه ثم المحاولة مرة أخرى.';
-
 export type ListingVertical =
   | 'cars'
   | 'buses'

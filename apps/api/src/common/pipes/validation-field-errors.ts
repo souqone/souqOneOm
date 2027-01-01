@@ -1,4 +1,5 @@
 import {
+  ArgumentMetadata,
   BadRequestException,
   HttpStatus,
   ValidationError,
@@ -19,6 +20,12 @@ import { CreateListingDto } from '../../listings/dto/create-listing.dto';
 import { UpdateListingDto } from '../../listings/dto/update-listing.dto';
 import { ChangePasswordDto } from '../../users/dto/change-password.dto';
 import { UpdateProfileDto } from '../../users/dto/update-profile.dto';
+import { SignupDto } from '../../auth/dto/signup.dto';
+import { LoginDto } from '../../auth/dto/login.dto';
+import { VerifyEmailDto } from '../../auth/dto/verify-email.dto';
+import { ForgotPasswordDto } from '../../auth/dto/forgot-password.dto';
+import { ResetPasswordDto } from '../../auth/dto/reset-password.dto';
+import { ChangeEmailDto } from '../../auth/dto/change-email.dto';
 
 export type FieldErrorCode =
   | 'REQUIRED'
@@ -27,7 +34,10 @@ export type FieldErrorCode =
   | 'TOO_LONG'
   | 'OUT_OF_RANGE'
   | 'INVALID_CHOICE'
-  | 'CONTENT_BLOCKED';
+  | 'CONTENT_BLOCKED'
+  | 'TAKEN'
+  | 'INCORRECT'
+  | 'EXPIRED';
 
 export interface FieldError {
   field: string;
@@ -49,6 +59,9 @@ export const ALLOWED_FIELD_ERROR_CODES: ReadonlySet<FieldErrorCode> = new Set<Fi
   'OUT_OF_RANGE',
   'INVALID_CHOICE',
   'CONTENT_BLOCKED',
+  'TAKEN',
+  'INCORRECT',
+  'EXPIRED',
 ]);
 
 // Strict allowlist for Parts DTO validation errors (explicitly excludes listingType, contactPhone, whatsapp)
@@ -56,6 +69,7 @@ export const PARTS_ALLOWED_FIELDS: ReadonlySet<string> = new Set<string>([
   'title',
   'description',
   'partCategory',
+  'dealType',
   'condition',
   'partNumber',
   'compatibleMakes',
@@ -77,6 +91,7 @@ export const PARTS_ALLOWED_FIELDS: ReadonlySet<string> = new Set<string>([
   'quantity',
   'compatibleVehicleTypes',
   'version',
+  'operationId',
 ]);
 
 // Services DTO allowlist (excludes deprecated contactPhone, whatsapp)
@@ -103,6 +118,7 @@ export const SERVICES_ALLOWED_FIELDS: ReadonlySet<string> = new Set<string>([
   'website',
   'images',
   'version',
+  'operationId',
 ]);
 
 // Equipment DTO allowlist (excludes deprecated contactPhone, whatsapp)
@@ -110,7 +126,7 @@ export const EQUIPMENT_ALLOWED_FIELDS: ReadonlySet<string> = new Set<string>([
   'title',
   'description',
   'equipmentType',
-  'listingType',
+  'dealType',
   'make',
   'model',
   'year',
@@ -142,13 +158,15 @@ export const EQUIPMENT_ALLOWED_FIELDS: ReadonlySet<string> = new Set<string>([
   'images',
   'status',
   'version',
+  'operationId',
 ]);
 
 // Buses DTO allowlist (excludes deprecated contactPhone, whatsapp)
 export const BUSES_ALLOWED_FIELDS: ReadonlySet<string> = new Set<string>([
   'title',
   'description',
-  'busListingType',
+  'dealType',
+  'hasContract',
   'busType',
   'make',
   'model',
@@ -178,8 +196,10 @@ export const BUSES_ALLOWED_FIELDS: ReadonlySet<string> = new Set<string>([
   'latitude',
   'longitude',
   'whatsappEnabled',
+  'images',
   'status',
   'version',
+  'operationId',
 ]);
 
 // Operators DTO allowlist (excludes deprecated contactPhone, whatsapp)
@@ -201,6 +221,8 @@ export const OPERATORS_ALLOWED_FIELDS: ReadonlySet<string> = new Set<string>([
   'longitude',
   'profileImageUrl',
   'whatsappEnabled',
+  'operationId',
+  'version',
 ]);
 
 // Cars / General Listings DTO allowlist (excludes deprecated contactPhone, whatsapp)
@@ -224,7 +246,7 @@ export const LISTINGS_ALLOWED_FIELDS: ReadonlySet<string> = new Set<string>([
   'currency',
   'isPriceNegotiable',
   'condition',
-  'listingType',
+  'dealType',
   'dailyPrice',
   'monthlyPrice',
   'withDriver',
@@ -244,6 +266,7 @@ export const LISTINGS_ALLOWED_FIELDS: ReadonlySet<string> = new Set<string>([
   'carTrimId',
   'images',
   'version',
+  'operationId',
 ]);
 
 export const CHANGE_PASSWORD_ALLOWED_FIELDS: ReadonlySet<string> = new Set<string>([
@@ -265,9 +288,35 @@ export const USERS_PROFILE_ALLOWED_FIELDS: ReadonlySet<string> = new Set<string>
   'avatarUrl',
   'showPhoneOnProfile',
   'showWhatsappOnProfile',
+  'pushMessagesEnabled',
+  'pushListingsEnabled',
+]);
+
+// Fields of the signed-out screens: signup, login, email verification and password reset
+export const AUTH_ALLOWED_FIELDS: ReadonlySet<string> = new Set<string>([
+  'email',
+  'username',
+  'password',
+  'newPassword',
+  'code',
+  'displayName',
+  'phone',
+  'country',
+  'governorate',
+  'city',
+  'governorateId',
+  'wilayaId',
+  'acceptTerms',
+  'ageConfirmed',
 ]);
 
 export const ALL_STRUCTURED_VALIDATION_DTOS: ReadonlyArray<DtoAllowlistEntry> = [
+  { dto: SignupDto, allowedFields: AUTH_ALLOWED_FIELDS },
+  { dto: LoginDto, allowedFields: AUTH_ALLOWED_FIELDS },
+  { dto: VerifyEmailDto, allowedFields: AUTH_ALLOWED_FIELDS },
+  { dto: ForgotPasswordDto, allowedFields: AUTH_ALLOWED_FIELDS },
+  { dto: ResetPasswordDto, allowedFields: AUTH_ALLOWED_FIELDS },
+  { dto: ChangeEmailDto, allowedFields: AUTH_ALLOWED_FIELDS },
   { dto: CreatePartDto, allowedFields: PARTS_ALLOWED_FIELDS },
   { dto: UpdatePartDto, allowedFields: PARTS_ALLOWED_FIELDS },
   { dto: CreateServiceDto, allowedFields: SERVICES_ALLOWED_FIELDS },
@@ -297,11 +346,11 @@ export const ALL_ALLOWED_FIELD_ERROR_FIELDS: ReadonlySet<string> = new Set<strin
   ...LISTINGS_ALLOWED_FIELDS,
   ...CHANGE_PASSWORD_ALLOWED_FIELDS,
   ...USERS_PROFILE_ALLOWED_FIELDS,
-  // Content-filter free-text fields across chat, reviews, and signup
+  ...AUTH_ALLOWED_FIELDS,
+  // Content-filter free-text fields across chat and reviews
   'content',
   'comment',
   'body',
-  'username',
 ]);
 
 const REQUIRED_CONSTRAINT_KEYS = new Set(['isNotEmpty', 'isDefined', 'arrayNotEmpty']);
@@ -321,10 +370,11 @@ const FORMAT_CONSTRAINT_KEYS = new Set([
   'isLatitude',
   'isLongitude',
   'isValidPhone',
+  'isTrustedImageUrl',
 ]);
 const CHOICE_CONSTRAINT_KEYS = new Set(['isEnum', 'isIn']);
 const TOO_SHORT_CONSTRAINT_KEYS = new Set(['minLength', 'arrayMinSize']);
-const TOO_LONG_CONSTRAINT_KEYS = new Set(['maxLength', 'arrayMaxSize', 'maxBytes']);
+const TOO_LONG_CONSTRAINT_KEYS = new Set(['maxLength', 'maxTypedEntryLength', 'arrayMaxSize', 'maxBytes']);
 const RANGE_CONSTRAINT_KEYS = new Set([
   'min',
   'max',
@@ -410,15 +460,6 @@ function collectAllowedFieldErrors(
       }
     }
   }
-}
-
-export function extractPartsFieldErrors(errors: ValidationError[]): FieldError[] {
-  const result: FieldError[] = [];
-  const seen = new Set<string>();
-  for (const error of errors) {
-    collectAllowedFieldErrors(error, PARTS_ALLOWED_FIELDS, result, seen);
-  }
-  return result;
 }
 
 function toDtoAllowlistMap(
@@ -515,10 +556,6 @@ export function sanitizeAllowedFieldErrors(
   return sanitized.length > 0 ? sanitized : undefined;
 }
 
-export function sanitizePartsFieldErrors(raw: unknown): FieldError[] | undefined {
-  return sanitizeAllowedFieldErrors(raw, PARTS_ALLOWED_FIELDS);
-}
-
 function mapChildrenToMessages(error: ValidationError, parentPath?: string): string[] {
   if (!error.children || error.children.length === 0) {
     return Object.values(error.constraints ?? {});
@@ -562,30 +599,50 @@ export function createStructuredValidationExceptionFactory(
       return new BadRequestException(messages);
     }
 
+    // With one field at fault, every sentence here is about it, so whichever is sent is its own.
+    const [first, ...others] = validationErrors;
+    const isOneField = others.length === 0 && fieldErrors.every(({ field }) => field === first.property);
+
     return new BadRequestException({
       statusCode: HttpStatus.BAD_REQUEST,
       message: messages,
       error: 'Bad Request',
       fieldErrors,
+      ...(isOneField ? { messageField: first.property } : {}),
     });
   };
 }
 
-export function createPartsValidationExceptionFactory(
-  partsDtos: ReadonlyArray<DtoConstructor>,
-): (validationErrors?: ValidationError[]) => BadRequestException {
-  return createStructuredValidationExceptionFactory(partsDtos);
+/** PostgreSQL text cannot hold the NUL character, so a request with one can only fail there. */
+function hasNulCharacter(value: unknown): boolean {
+  if (typeof value === 'string') return value.includes('\0');
+  return typeof value === 'object' && value !== null && Object.values(value).some(hasNulCharacter);
+}
+
+class AppValidationPipe extends ValidationPipe {
+  async transform(value: unknown, metadata: ArgumentMetadata): Promise<unknown> {
+    // An uploaded file and the signed-in user reach the pipe as `custom`: neither is typed text.
+    if (metadata.type !== 'custom' && hasNulCharacter(value)) throw new BadRequestException();
+    return super.transform(value, metadata);
+  }
 }
 
 export function createAppValidationPipe(
   dtoSpecs: ReadonlyArray<DtoConstructor | DtoAllowlistEntry> = ALL_STRUCTURED_VALIDATION_DTOS,
   overrides?: ValidationPipeOptions,
 ): ValidationPipe {
-  return new ValidationPipe({
+  const { validationError, ...restOverrides } = overrides ?? {};
+  return new AppValidationPipe({
     whitelist: true,
     transform: true,
     forbidNonWhitelisted: true,
+    // NestJS 11 defaults validationError.target to false; our factory reads target.constructor
+    // internally to match the DTO allowlist and never echoes target in the HTTP response.
+    validationError: {
+      target: true,
+      ...validationError,
+    },
     exceptionFactory: createStructuredValidationExceptionFactory(dtoSpecs),
-    ...overrides,
+    ...restOverrides,
   });
 }

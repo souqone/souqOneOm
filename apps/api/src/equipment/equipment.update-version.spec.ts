@@ -14,6 +14,8 @@ import { ActiveListingsLimitService } from '../common/services/active-listings-l
 import { EquipmentViewCounterService } from './equipment-view-counter.service';
 import { partialDto } from '../../test/helpers/dto-builders';
 import { invalidInput } from '../../test/helpers/invalid-input';
+import { StoredFilesService } from '../stored-files/stored-files.service';
+import { mockStoredFiles } from '../../test/helpers/stored-files';
 
 describe('EquipmentListingsService - Optimistic Concurrency (version)', () => {
   let service: EquipmentListingsService;
@@ -25,8 +27,13 @@ describe('EquipmentListingsService - Optimistic Concurrency (version)', () => {
     status: 'ACTIVE',
     version: 3,
     title: 'Bulldozer CAT D6',
-    listingType: 'EQUIPMENT_SALE',
+    dealType: 'SALE',
     equipmentType: 'BULLDOZER',
+    price: 20000,
+    make: 'CAT',
+    model: 'D6',
+    year: 2022,
+    condition: 'USED',
     governorateId: null,
     wilayaId: null,
   };
@@ -48,9 +55,10 @@ describe('EquipmentListingsService - Optimistic Concurrency (version)', () => {
 
     const moduleRef = await Test.createTestingModule({
       providers: [
+        { provide: StoredFilesService, useValue: mockStoredFiles() },
         EquipmentListingsService,
         { provide: PrismaService, useValue: prismaMock },
-        { provide: GeoService, useValue: { validateLocationPair: jest.fn(), syncLocation: jest.fn() } },
+        { provide: GeoService, useValue: { validateLocationPair: jest.fn() } },
         { provide: EventEmitter2, useValue: { emit: jest.fn() } },
         { provide: SellerContactGate, useValue: { assertCanPublish: jest.fn().mockResolvedValue(undefined) } },
         { provide: ActiveListingsLimitService, useValue: { assertWithinLimit: jest.fn().mockResolvedValue(undefined) } },
@@ -82,7 +90,7 @@ describe('EquipmentListingsService - Optimistic Concurrency (version)', () => {
     await service.update('eq-1', 'owner-1', partialDto<UpdateEquipmentListingDto>({ version: 3, title: 'new title' }));
 
     const callArg = prismaMock.equipmentListing.update.mock.calls[0][0];
-    expect(callArg.where).toEqual({ id: 'eq-1', version: 3 });
+    expect(callArg.where).toEqual({ id: 'eq-1', status: 'ACTIVE', version: 3 });
     expect(callArg.data.version).toEqual({ increment: 1 });
     expect(callArg.data.title).toBe('new title');
   });
@@ -118,7 +126,7 @@ describe('EquipmentListingsService - Optimistic Concurrency (version)', () => {
 
     expect(res.version).toBe(4);
     const callArg = prismaMock.equipmentListing.update.mock.calls[0][0];
-    expect(callArg.where).toEqual({ id: 'eq-1' });
+    expect(callArg.where).toEqual({ id: 'eq-1', status: 'ACTIVE' });
     expect(callArg.data.version).toEqual({ increment: 1 });
     expect(callArg.data.title).toBe('updated title without version');
   });
@@ -127,13 +135,48 @@ describe('EquipmentListingsService - Optimistic Concurrency (version)', () => {
     const res = await service.update('eq-1', 'owner-1', partialDto<UpdateEquipmentListingDto>({ version: invalidInput<number>(null, 'explicit null version'), title: 'updated with null version' }));
     expect(res.version).toBe(4);
     const callArg = prismaMock.equipmentListing.update.mock.calls[0][0];
-    expect(callArg.where).toEqual({ id: 'eq-1' });
+    expect(callArg.where).toEqual({ id: 'eq-1', status: 'ACTIVE' });
     expect(callArg.data.version).toEqual({ increment: 1 });
   });
 
   it('returns the updated record carrying the incremented version', async () => {
     const res = await service.update('eq-1', 'owner-1', partialDto<UpdateEquipmentListingDto>({ version: 3, title: 'new title' }));
     expect(res.version).toBe(4);
+  });
+  it('a wanted ad keeps the maker and year it asks for', async () => {
+    prismaMock.equipmentListing.findUnique.mockResolvedValue({ ...existing, dealType: 'WANTED' });
+
+    await service.update(
+      'eq-1',
+      'owner-1',
+      partialDto<UpdateEquipmentListingDto>({
+        version: 3,
+        make: 'Komatsu',
+        year: 2019,
+        budgetMax: 500,
+        quantity: 1,
+      }),
+    );
+
+    const { data } = prismaMock.equipmentListing.update.mock.calls[0][0];
+    expect(data).toEqual(expect.objectContaining({ make: 'Komatsu', year: 2019, price: null }));
+    expect(data.model).toBeUndefined();
+    expect(data.condition).toBeUndefined();
+  });
+
+  it('refuses a highest budget below the lowest one the ad already holds', async () => {
+    prismaMock.equipmentListing.findUnique.mockResolvedValue({
+      ...existing,
+      dealType: 'WANTED',
+      budgetMin: new Prisma.Decimal(900),
+      budgetMax: new Prisma.Decimal(1500),
+    });
+
+    await expect(
+      service.update('eq-1', 'owner-1', partialDto<UpdateEquipmentListingDto>({ version: 3, budgetMax: 500 })),
+    ).rejects.toThrow('الحد الأقصى للميزانية يجب ألا يقل عن الحد الأدنى');
+
+    expect(prismaMock.equipmentListing.update).not.toHaveBeenCalled();
   });
 });
 
@@ -159,4 +202,5 @@ describe('UpdateEquipmentListingDto.version validation', () => {
       expect(errors.some((e) => e.property === 'version')).toBe(true);
     }
   });
+
 });

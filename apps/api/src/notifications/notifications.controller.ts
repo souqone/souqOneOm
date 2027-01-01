@@ -1,11 +1,11 @@
 import { Controller, Get, Post, Body, Param, Patch, Delete, Query, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
-import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 import type { JwtPayload } from '../auth/auth.types';
 import { NotificationsService } from './notifications.service';
 import { PushService } from './push.service';
 import { PushSubscriptionDto, PushUnsubscribeDto } from './dto/push-subscription.dto';
+import { QueryNotificationsDto } from './dto/query-notifications.dto';
 
 @Controller('notifications')
 export class NotificationsController {
@@ -33,17 +33,8 @@ export class NotificationsController {
 
   @UseGuards(JwtAuthGuard)
   @Get()
-  findAll(
-    @CurrentUser() user: JwtPayload,
-    @Query() query: PaginationQueryDto,
-    @Query('filter') filter?: 'all' | 'unread',
-  ) {
-    return this.notificationsService.findAll(
-      user.sub,
-      query.page ?? 1,
-      query.limit ?? 20,
-      filter,
-    );
+  findAll(@CurrentUser() user: JwtPayload, @Query() query: QueryNotificationsDto) {
+    return this.notificationsService.findAll(user.sub, query);
   }
 
   @UseGuards(JwtAuthGuard)

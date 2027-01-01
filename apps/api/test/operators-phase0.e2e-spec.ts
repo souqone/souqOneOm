@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { createTestApp, closeTestApp, getApp, registerUser, loginUser } from './setup';
 import { PrismaClient, UserRole } from '@prisma/client';
+import { testImageUrl } from './helpers/test-images';
 
 let app: any;
 let prisma: PrismaClient;
@@ -69,7 +70,7 @@ describe('Operators Phase 0 API (e2e)', () => {
     governorateId: 1,
     wilayaId: 1,
     contactPhone: '+96891234567',
-    profileImageUrl: 'https://example.com/avatar.jpg',
+    profileImageUrl: testImageUrl('avatar'),
   };
 
   describe('1. POST /api/operators (Create Operator Listing)', () => {
@@ -143,12 +144,12 @@ describe('Operators Phase 0 API (e2e)', () => {
         .patch(`/api/operators/${operatorListingId}`)
         .set('Authorization', `Bearer ${userToken}`)
         .send({
-          profileImageUrl: 'https://example.com/new-avatar.jpg',
+          profileImageUrl: testImageUrl('new-avatar'),
           dailyRate: 130,
         })
         .expect(200);
 
-      expect(res.body.profileImageUrl).toBe('https://example.com/new-avatar.jpg');
+      expect(res.body.profileImageUrl).toBe(testImageUrl('new-avatar'));
     });
 
     it('Failure Case: Should reject update by unauthorized non-owner with plain Arabic ForbiddenException', async () => {

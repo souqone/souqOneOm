@@ -20,6 +20,7 @@ import { Socket, Server } from 'socket.io';
 import { partialEntity } from '../../../test/helpers/dto-builders';
 import { SendMessageDto } from '../dto/send-message.dto';
 import { createCorsOptions, isCorsOriginAllowed } from '../../config/cors.config';
+import { mockStoredFiles } from '../../../test/helpers/stored-files';
 
 describe('D-B23 Chat Security, Gateway Redis Limits & Validation', () => {
   const originalEnv = { ...process.env };
@@ -171,7 +172,7 @@ describe('D-B23 Chat Security, Gateway Redis Limits & Validation', () => {
         mockPrisma,
         { emit: jest.fn() } as never,
         { create: jest.fn() } as never,
-        { deleteFile: jest.fn() } as never,
+        mockStoredFiles(),
       );
     });
 

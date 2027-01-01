@@ -3,8 +3,9 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
 import { USER_SELECT_LISTING_PUBLIC } from '../common/constants/user-select.constant';
+import type { OwnerStatusRowChange } from '../common/listing-status/owner-status-write';
 
-const PUBLIC_LISTING_INCLUDE = {
+export const PUBLIC_LISTING_INCLUDE = {
   seller: { select: USER_SELECT_LISTING_PUBLIC },
   images: { orderBy: [{ order: 'asc' }, { createdAt: 'asc' }] as Prisma.ListingImageOrderByWithRelationInput[] },
   governorateRef: true,
@@ -44,13 +45,31 @@ export class ListingsRepository {
     skip: number,
     take: number,
   ) {
-    return this.prisma.$transaction([
-      this.prisma.listing.findMany({
-        where, skip, take, orderBy,
-        include: PUBLIC_LISTING_INCLUDE,
-      }),
-      this.prisma.listing.count({ where }),
-    ]);
+    return this.prisma.$transaction([this.readSlice(where, [orderBy], { skip, take }), this.count(where)]);
+  }
+
+  /** Prisma sends the query when it is awaited, so the same one can be part of a transaction. */
+  readSlice(
+    where: Prisma.ListingWhereInput,
+    orderBy: Prisma.ListingOrderByWithRelationInput[],
+    slice: { skip: number; take: number },
+  ) {
+    return this.prisma.listing.findMany({
+      where,
+      ...slice,
+      // The id keeps pages stable on ties.
+      orderBy: [...orderBy, { id: 'desc' }],
+      include: PUBLIC_LISTING_INCLUDE,
+    });
+  }
+
+  count(where: Prisma.ListingWhereInput) {
+    return this.prisma.listing.count({ where });
+  }
+
+  async countByMake(where: Prisma.ListingWhereInput) {
+    const groups = await this.prisma.listing.groupBy({ by: ['make'], where, _count: { _all: true } });
+    return groups.map(({ make, _count }) => ({ make, count: _count._all }));
   }
 
   async findById(id: string) {
@@ -94,6 +113,15 @@ export class ListingsRepository {
     }
 
     return this.prisma.$transaction(execute, { maxWait: 15000, timeout: 20000 });
+  }
+
+  /** The owner status write. The caller owns the transaction and the outbox row. */
+  async writeOwnerStatus(tx: Prisma.TransactionClient, change: OwnerStatusRowChange) {
+    return tx.listing.update({
+      where: { id: change.id, version: change.version, status: change.from },
+      data: { status: change.to, version: { increment: 1 } },
+      include: PUBLIC_LISTING_INCLUDE,
+    });
   }
 
   async delete(id: string) {

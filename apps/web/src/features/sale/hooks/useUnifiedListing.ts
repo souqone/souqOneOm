@@ -22,6 +22,7 @@ import {
   normalizeImages,
   normalizeSeller,
 } from '@/features/shared/utils/listing-normalizers';
+import { adHref, dealKindOf } from '@/lib/deal-type';
 import type {
   SaleEntityType,
   UnifiedListing,
@@ -61,10 +62,10 @@ function transformCar(raw: ListingItem): UnifiedListing {
     type: 'car',
     title: raw.title,
     description: raw.description,
-    price: parsePrice(raw.listingType === 'RENTAL'
+    price: parsePrice(raw.dealType === 'RENTAL'
       ? (raw.dailyPrice ?? raw.monthlyPrice ?? raw.price)
       : raw.price),
-    priceLabel: raw.listingType === 'RENTAL'
+    priceLabel: raw.dealType === 'RENTAL'
       ? (raw.dailyPrice ? 'يوم' : raw.monthlyPrice ? 'شهر' : undefined)
       : undefined,
     currency: raw.currency,
@@ -82,7 +83,7 @@ function transformCar(raw: ListingItem): UnifiedListing {
     views: raw.viewCount,
     createdAt: raw.createdAt,
     status: raw.status,
-    listingType: raw.listingType || 'SALE',
+    badgeType: raw.dealType,
     carData,
   };
 }
@@ -111,10 +112,10 @@ function transformBus(raw: BusListingItem): UnifiedListing {
     type: 'bus',
     title: raw.title,
     description: raw.description,
-    price: parsePrice(raw.busListingType === 'BUS_RENT'
+    price: parsePrice(raw.dealType === 'RENTAL'
       ? (raw.dailyPrice ?? raw.monthlyPrice ?? raw.price)
       : raw.price),
-    priceLabel: raw.busListingType === 'BUS_RENT'
+    priceLabel: raw.dealType === 'RENTAL'
       ? (raw.dailyPrice ? 'يوم' : raw.monthlyPrice ? 'شهر' : undefined)
       : undefined,
     currency: raw.currency,
@@ -131,7 +132,7 @@ function transformBus(raw: BusListingItem): UnifiedListing {
     views: raw.viewCount,
     createdAt: raw.createdAt,
     status: raw.status,
-    listingType: raw.busListingType,
+    badgeType: dealKindOf(raw),
     busData,
   };
 }
@@ -155,14 +156,14 @@ function transformEquipment(raw: EquipmentListingItem): UnifiedListing {
     type: 'equipment',
     title: raw.title,
     description: raw.description,
-    price: parsePrice(raw.listingType === 'EQUIPMENT_RENT'
+    price: parsePrice(raw.dealType === 'RENTAL'
       ? (raw.dailyPrice ?? raw.monthlyPrice ?? raw.price)
-      : raw.listingType === 'EQUIPMENT_WANTED'
+      : raw.dealType === 'WANTED'
       ? (raw.budgetMin ?? raw.budgetMax ?? raw.price)
       : raw.price),
-    priceLabel: raw.listingType === 'EQUIPMENT_RENT'
+    priceLabel: raw.dealType === 'RENTAL'
       ? (raw.dailyPrice ? 'يوم' : raw.monthlyPrice ? 'شهر' : undefined)
-      : raw.listingType === 'EQUIPMENT_WANTED'
+      : raw.dealType === 'WANTED'
       ? ((raw.budgetMin || raw.budgetMax) ? 'ميزانية' : undefined)
       : undefined,
     currency: raw.currency,
@@ -179,7 +180,7 @@ function transformEquipment(raw: EquipmentListingItem): UnifiedListing {
     views: raw.viewCount,
     createdAt: raw.createdAt,
     status: raw.status,
-    listingType: raw.listingType,
+    badgeType: raw.dealType,
     equipmentData,
   };
 }
@@ -219,7 +220,7 @@ function transformPart(raw: SparePartItem): UnifiedListing {
     views: raw.viewCount,
     createdAt: raw.createdAt,
     status: raw.status,
-    listingType: 'PART', // Parts don't have a listingType enum
+    badgeType: raw.dealType === 'WANTED' ? 'WANTED' : 'PART',
     partData,
   };
 }
@@ -270,29 +271,17 @@ function transformService(raw: CarServiceItem): UnifiedListing {
     views: raw.viewCount,
     createdAt: raw.createdAt,
     status: raw.status,
-    listingType: 'SERVICE', // Services don't have a listingType enum
+    badgeType: 'SERVICE',
     serviceData,
   };
 }
 
 /** Determine if a listing should redirect to a different page */
 function getRedirectTarget(type: SaleEntityType, raw: unknown): string | null {
-  if (type === 'car') {
-    const item = raw as ListingItem;
-    if (item.listingType === 'RENTAL') {
-      return `/rental/car/${item.id}`;
-    }
-  }
-  if (type === 'bus') {
-    const item = raw as BusListingItem;
-    if (item.busListingType === 'BUS_RENT') {
-      return `/rental/bus/${item.id}`;
-    }
-  }
-  if (type === 'equipment') {
-    const item = raw as EquipmentListingItem;
-    if (item.listingType === 'EQUIPMENT_RENT') {
-      return `/rental/equipment/${item.id}`;
+  if (type === 'car' || type === 'bus' || type === 'equipment') {
+    const item = raw as ListingItem | BusListingItem | EquipmentListingItem;
+    if (item.dealType === 'RENTAL') {
+      return adHref(type, item);
     }
   }
   return null;

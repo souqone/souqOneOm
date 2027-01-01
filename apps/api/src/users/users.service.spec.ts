@@ -1,9 +1,12 @@
+import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
+import { searchSyncOutboxData } from '../search/search-documents';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, ValidationPipe } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { UsersService } from './users.service';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { UserBlocksService } from '../moderation/user-blocks.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { GeoService } from '../locations/geo.service';
 import { AuthTokenService } from '../auth/auth-token.service';
@@ -16,6 +19,12 @@ import { AppleRevocationService } from '../auth/apple-revocation.service';
 import { USER_SELECT_PROFILE_PRIVATE } from '../common/constants/user-select.constant';
 import * as bcrypt from 'bcryptjs';
 import { invalidInput } from '../../test/helpers/invalid-input';
+import { StoredFilesService } from '../stored-files/stored-files.service';
+import { storedFilesOver } from '../../test/helpers/stored-files';
+
+const mockUserBlocks = {
+  getBlockStatus: jest.fn().mockResolvedValue({ blockedByMe: false, blockedByOther: false }),
+};
 
 describe('UsersService — Profile Update (PATCH /users/me)', () => {
   let service: UsersService;
@@ -45,6 +54,8 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
       findUnique: jest.fn(),
       update: jest.fn(),
     },
+    operatorListing: { findUnique: jest.fn() },
+    outboxEvent: { create: jest.fn() },
     $transaction: jest.fn().mockImplementation(async (cb: any) => {
       if (typeof cb === 'function') {
         return cb(mockPrisma);
@@ -55,8 +66,6 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
 
   const mockGeoService = {
     validateLocationPair: jest.fn().mockResolvedValue(true),
-    syncLocation: jest.fn().mockResolvedValue(undefined),
-    clearLocation: jest.fn().mockResolvedValue(undefined),
   };
 
   const mockAuthTokenService = {
@@ -89,6 +98,7 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
     process.env = { ...originalEnv, NODE_ENV: 'test', CLOUDINARY_CLOUD_NAME: 'souqone' };
 
     mockPrisma.user.findUnique.mockResolvedValue({ ...mockUser });
+    mockPrisma.operatorListing.findUnique.mockResolvedValue(null);
     mockPrisma.user.update.mockImplementation(({ data }) => {
       return Promise.resolve({
         ...mockUser,
@@ -98,8 +108,10 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        { provide: StoredFilesService, useValue: storedFilesOver({}) },
         UsersService,
         { provide: PrismaService, useValue: mockPrisma },
+        { provide: UserBlocksService, useValue: mockUserBlocks },
         { provide: GeoService, useValue: mockGeoService },
         { provide: AuthTokenService, useValue: mockAuthTokenService },
         { provide: AccessTokenGate, useValue: mockAccessTokenGate },
@@ -491,7 +503,7 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
   });
 
   describe('5. Coordinates (Latitude & Longitude)', () => {
-    it('should clear location when latitude and longitude are null', async () => {
+    it('stores null coordinates when latitude and longitude are cleared', async () => {
       await service.updateProfile('user-uuid-1', { latitude: null, longitude: null });
 
       expect(mockPrisma.user.update).toHaveBeenCalledWith(
@@ -499,10 +511,9 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
           data: expect.objectContaining({ latitude: null, longitude: null }),
         }),
       );
-      expect(mockGeoService.clearLocation).toHaveBeenCalledWith('users', 'user-uuid-1');
     });
 
-    it('should sync location when valid latitude and longitude are provided', async () => {
+    it('stores valid latitude and longitude', async () => {
       await service.updateProfile('user-uuid-1', { latitude: 23.588, longitude: 58.3829 });
 
       expect(mockPrisma.user.update).toHaveBeenCalledWith(
@@ -510,7 +521,6 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
           data: expect.objectContaining({ latitude: 23.588, longitude: 58.3829 }),
         }),
       );
-      expect(mockGeoService.syncLocation).toHaveBeenCalledWith('users', 'user-uuid-1', 23.588, 58.3829);
     });
   });
 
@@ -528,6 +538,36 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
       expect(updateData.phone).toBeUndefined();
       expect(updateData.bio).toBeUndefined();
       expect(updateData.avatarUrl).toBeUndefined();
+    });
+  });
+
+  describe('operator card in search', () => {
+    beforeEach(() => mockPrisma.operatorListing.findUnique.mockResolvedValue({ id: 'operator-1' }));
+
+    it.each([
+      ['a new name', { displayName: 'اسم جديد' }],
+      ['a removed photo', { avatarUrl: null }],
+    ])('is synced again after %s', async (_name, change) => {
+      await service.updateProfile('user-uuid-1', change);
+
+      expect(mockPrisma.outboxEvent.create).toHaveBeenCalledWith(
+        searchSyncOutboxData(ENTITY_TYPES.OPERATOR_LISTING, 'operator-1'),
+      );
+    });
+
+    it('is left alone when nothing it shows changed', async () => {
+      await service.updateProfile('user-uuid-1', { displayName: mockUser.displayName, bio: 'نبذة جديدة' });
+
+      expect(mockPrisma.operatorListing.findUnique).not.toHaveBeenCalled();
+      expect(mockPrisma.outboxEvent.create).not.toHaveBeenCalled();
+    });
+
+    it('writes nothing for an account without an operator listing', async () => {
+      mockPrisma.operatorListing.findUnique.mockResolvedValue(null);
+
+      await service.updateProfile('user-uuid-1', { displayName: 'اسم جديد' });
+
+      expect(mockPrisma.outboxEvent.create).not.toHaveBeenCalled();
     });
   });
 
@@ -644,6 +684,9 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
           wilayaRef: { id: 101, nameAr: 'السيب' },
           isVerified: true,
           createdAt: new Date('2026-01-01'),
+          status: 'ACTIVE',
+          deletionScheduledAt: null,
+          operatorListings: [],
           _count: {
             listings: 0,
             busListings: 0,
@@ -988,6 +1031,9 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
       phoneE164: '+96891234567',
       showPhoneOnProfile: false,
       showWhatsappOnProfile: false,
+      status: 'ACTIVE',
+      deletionScheduledAt: null,
+      operatorListings: [],
       _count: {
         listings: 2,
         busListings: 0,
@@ -1070,6 +1116,58 @@ describe('UsersService — Profile Update (PATCH /users/me)', () => {
 
       const profile = await service.getPublicProfile('user-uuid-1');
 
+      expect('phone' in profile).toBe(false);
+      expect('whatsapp' in profile).toBe(false);
+    });
+
+    const optedInDbUser = { ...basePublicDbUser, showPhoneOnProfile: true, showWhatsappOnProfile: true };
+
+    it.each([
+      ['suspended', { status: 'SUSPENDED' }],
+      ['banned', { status: 'BANNED' }],
+      ['deleted', { status: 'DELETED' }],
+      ['scheduled for deletion', { deletionScheduledAt: new Date('2027-01-05') }],
+    ])('getPublicProfile answers 404 to others when the account is %s', async (_label, state) => {
+      mockPrisma.user.findUnique.mockResolvedValueOnce({ ...optedInDbUser, ...state });
+
+      await expect(
+        service.getPublicProfile('user-uuid-1', { sub: 'viewer-9', role: 'USER' }),
+      ).rejects.toMatchObject({ status: 404, message: 'المستخدم غير موجود' });
+    });
+
+    it.each([
+      ['the owner', { sub: 'user-uuid-1', role: 'USER' }],
+      ['an admin', { sub: 'admin-1', role: 'ADMIN' }],
+      ['a moderator', { sub: 'moderator-1', role: 'MODERATOR' }],
+    ])('getPublicProfile still answers %s for a hidden account, without its state fields', async (_label, viewer) => {
+      mockPrisma.user.findUnique.mockResolvedValueOnce({ ...optedInDbUser, status: 'BANNED' });
+
+      const profile = await service.getPublicProfile('user-uuid-1', viewer);
+
+      expect(profile.id).toBe('user-uuid-1');
+      expect('status' in profile).toBe(false);
+      expect('deletionScheduledAt' in profile).toBe(false);
+    });
+
+    it('getPublicProfile names the operator card, and not the row it came from', async () => {
+      mockPrisma.user.findUnique.mockResolvedValueOnce({ ...basePublicDbUser, operatorListings: [{ id: 'op-9' }] });
+
+      const profile = await service.getPublicProfile('user-uuid-1');
+
+      expect(profile.operatorListingId).toBe('op-9');
+      expect('operatorListings' in profile).toBe(false);
+    });
+
+    it.each([
+      ['the viewer blocked them', { blockedByMe: true, blockedByOther: false }, true],
+      ['they blocked the viewer', { blockedByMe: false, blockedByOther: true }, false],
+    ])('getPublicProfile hides the phone when %s', async (_label, status, isBlockedByMe) => {
+      mockPrisma.user.findUnique.mockResolvedValueOnce({ ...optedInDbUser });
+      mockUserBlocks.getBlockStatus.mockResolvedValueOnce(status);
+
+      const profile = await service.getPublicProfile('user-uuid-1', { sub: 'viewer-9', role: 'USER' });
+
+      expect(profile.isBlockedByMe).toBe(isBlockedByMe);
       expect('phone' in profile).toBe(false);
       expect('whatsapp' in profile).toBe(false);
     });

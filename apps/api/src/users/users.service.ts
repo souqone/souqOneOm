@@ -28,16 +28,18 @@ import {
   USER_SELECT_PROFILE_PUBLIC,
   USER_SELECT_PROFILE_PRIVATE,
 } from '../common/constants/user-select.constant';
-import { validateTrustedImageUrl } from '../common/utils/image-url.validator';
 import { normalizePhone, normalizePhoneStrict } from '../common/utils/normalize-phone';
 import { getLoginMethods } from '../auth/login-methods.util';
+import { isAccountPubliclyVisible, isOwnerOrStaff, VisibilityViewer } from '../common/public-visibility';
 import {
   getDeletionReauthMethod,
   getAvailableDeletionReauthMethods,
 } from './deletion-reauth-method.util';
 import { AppleTokenVerifierService } from '../auth/apple-token-verifier.service';
 import { AppleRevocationService } from '../auth/apple-revocation.service';
-import { AuthProvider, ReportTargetType } from '@prisma/client';
+import { AuthProvider, Prisma, ReportTargetType } from '@prisma/client';
+import { ENTITY_TYPES } from '../common/constants/entity-types.constants';
+import { searchSyncOutboxData } from '../search/search-documents';
 import { BanBlacklistService } from '../ban-blacklist/ban-blacklist.service';
 import { AuthAuditService } from '../auth/auth-audit.service';
 import { LinkGoogleDto } from './dto/link-google.dto';
@@ -46,6 +48,7 @@ import { UnlinkProviderDto } from './dto/unlink-provider.dto';
 import { UserBlocksService } from '../moderation/user-blocks.service';
 import { ContentFilterService } from '../moderation/content-filter.service';
 import { CURRENT_TERMS_VERSION } from '../config/terms.config';
+import { StoredFilesService } from '../stored-files/stored-files.service';
 
 @Injectable()
 export class UsersService {
@@ -59,6 +62,7 @@ export class UsersService {
     private readonly authService: AuthService,
     private readonly visibilityService: OwnerContentVisibilityService,
     private readonly mailService: MailService,
+    private readonly storedFiles: StoredFilesService,
     @Optional()
     private readonly appleTokenVerifier?: AppleTokenVerifierService,
     @Optional()
@@ -86,6 +90,8 @@ export class UsersService {
         termsAcceptedAt: true,
         termsVersion: true,
         ageConfirmedAt: true,
+        pushMessagesEnabled: true,
+        pushListingsEnabled: true,
       },
     });
 
@@ -143,7 +149,8 @@ export class UsersService {
     };
   }
 
-  async getPublicProfile(userId: string, viewerId?: string) {
+  async getPublicProfile(userId: string, viewer?: VisibilityViewer) {
+    const viewerId = viewer?.sub;
     const activeWhere = { where: { status: 'ACTIVE' as const, hiddenByOwnerStatus: false } };
     const listingActiveWhere = { where: { status: 'ACTIVE' as const, hiddenByOwnerStatus: false, hiddenByModeration: false } };
     const softDeleteActiveWhere = { where: { status: 'ACTIVE' as const, hiddenByOwnerStatus: false, hiddenByModeration: false, deletedAt: null } };
@@ -155,6 +162,8 @@ export class UsersService {
         phoneE164: true,
         showPhoneOnProfile: true,
         showWhatsappOnProfile: true,
+        status: true,
+        deletionScheduledAt: true,
         _count: {
           select: {
             listings: listingActiveWhere,
@@ -166,10 +175,12 @@ export class UsersService {
             driverJobs: activeWhere,
           },
         },
+        operatorListings: { ...listingActiveWhere, select: { id: true }, take: 1 },
       },
     });
 
-    if (!user) {
+    // A hidden account answers as a missing one, so its existence is not revealed.
+    if (!user || (!isAccountPubliclyVisible(user) && !isOwnerOrStaff(userId, viewer))) {
       throw new NotFoundException('المستخدم غير موجود');
     }
 
@@ -178,6 +189,9 @@ export class UsersService {
       phoneE164,
       showPhoneOnProfile,
       showWhatsappOnProfile,
+      status: _status,
+      deletionScheduledAt: _deletionScheduledAt,
+      operatorListings,
       ...publicProfile
     } = user;
 
@@ -196,14 +210,15 @@ export class UsersService {
       (typeof phone === 'string' && phone.trim()) ||
       null;
 
-    const isBlocked =
-      viewerId && viewerId !== userId
-        ? await this.userBlocks?.isBlockedEitherWay(viewerId, userId)
-        : false;
+    const block =
+      viewerId && viewerId !== userId ? await this.userBlocks?.getBlockStatus(viewerId, userId) : undefined;
+    const isBlocked = Boolean(block?.blockedByMe || block?.blockedByOther);
 
     return {
       ...publicProfile,
       totalListings,
+      operatorListingId: operatorListings[0]?.id ?? null,
+      isBlockedByMe: block?.blockedByMe ?? false,
       ...(!isBlocked && showPhoneOnProfile && accountPhone ? { phone: accountPhone } : {}),
       ...(!isBlocked && showWhatsappOnProfile && accountPhone ? { whatsapp: accountPhone } : {}),
     };
@@ -331,7 +346,7 @@ export class UsersService {
         nextAvatarUrl = null;
       } else {
         if (dto.avatarUrl !== user.avatarUrl) {
-          validateTrustedImageUrl(dto.avatarUrl);
+          await this.storedFiles.assertCanAttach(userId, 'avatarUrl', [dto.avatarUrl]);
         }
         nextAvatarUrl = dto.avatarUrl;
       }
@@ -360,43 +375,47 @@ export class UsersService {
       bio: nextBio,
     });
 
-    const updated = await this.prisma.user.update({
-      where: { id: userId },
-      data: {
-        ...(dto.displayName !== undefined && { displayName: dto.displayName }),
-        ...(nextBio !== undefined && { bio: nextBio }),
-        ...(nextPhone !== undefined && { phone: nextPhone }),
-        ...(isPhoneChanged && {
-          phoneVerifiedAt: null,
-          phoneE164: null,
-        }),
-        ...(dto.country !== undefined && { country: dto.country }),
-        ...(dto.governorateId !== undefined && { governorateId: dto.governorateId }),
-        ...(dto.wilayaId !== undefined && { wilayaId: dto.wilayaId }),
-        ...(nextAvatarUrl !== undefined && { avatarUrl: nextAvatarUrl }),
-        ...(dto.latitude !== undefined && { latitude: dto.latitude }),
-        ...(dto.longitude !== undefined && { longitude: dto.longitude }),
-        ...(dto.showPhoneOnProfile !== undefined && {
-          showPhoneOnProfile: dto.showPhoneOnProfile,
-        }),
-        ...(dto.showWhatsappOnProfile !== undefined && {
-          showWhatsappOnProfile: dto.showWhatsappOnProfile,
-        }),
-      },
-      select: {
-        ...USER_SELECT_PROFILE_PRIVATE,
-        phoneVerifiedAt: true,
-        phoneE164: true,
-      },
-    });
+    const shownOnOperatorCard =
+      (dto.displayName !== undefined && dto.displayName !== user.displayName) ||
+      (nextAvatarUrl !== undefined && nextAvatarUrl !== user.avatarUrl);
 
-    if (dto.latitude !== undefined && dto.longitude !== undefined) {
-      if (dto.latitude && dto.longitude) {
-        await this.geoService.syncLocation('users', userId, dto.latitude, dto.longitude);
-      } else if (dto.latitude === null || dto.longitude === null) {
-        await this.geoService.clearLocation('users', userId);
-      }
-    }
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const profile = await tx.user.update({
+        where: { id: userId },
+        data: {
+          ...(dto.displayName !== undefined && { displayName: dto.displayName }),
+          ...(nextBio !== undefined && { bio: nextBio }),
+          ...(nextPhone !== undefined && { phone: nextPhone }),
+          ...(isPhoneChanged && {
+            phoneVerifiedAt: null,
+            phoneE164: null,
+          }),
+          ...(dto.country !== undefined && { country: dto.country }),
+          ...(dto.governorateId !== undefined && { governorateId: dto.governorateId }),
+          ...(dto.wilayaId !== undefined && { wilayaId: dto.wilayaId }),
+          ...(nextAvatarUrl !== undefined && { avatarUrl: nextAvatarUrl }),
+          ...(dto.latitude !== undefined && { latitude: dto.latitude }),
+          ...(dto.longitude !== undefined && { longitude: dto.longitude }),
+          ...(dto.showPhoneOnProfile !== undefined && {
+            showPhoneOnProfile: dto.showPhoneOnProfile,
+          }),
+          ...(dto.showWhatsappOnProfile !== undefined && {
+            showWhatsappOnProfile: dto.showWhatsappOnProfile,
+          }),
+          ...(dto.pushMessagesEnabled !== undefined && { pushMessagesEnabled: dto.pushMessagesEnabled }),
+          ...(dto.pushListingsEnabled !== undefined && { pushListingsEnabled: dto.pushListingsEnabled }),
+        },
+        select: {
+          ...USER_SELECT_PROFILE_PRIVATE,
+          phoneVerifiedAt: true,
+          phoneE164: true,
+          pushMessagesEnabled: true,
+          pushListingsEnabled: true,
+        },
+      });
+      if (shownOnOperatorCard) await this.resyncOperatorCard(tx, userId);
+      return profile;
+    });
 
     if (filterCheck?.flagged) {
       await this.contentFilter?.reportFlaggedContent({
@@ -410,6 +429,14 @@ export class UsersService {
     const phoneVerified = Boolean(phoneVerifiedAt && phoneE164);
 
     return { ...profile, phoneVerified };
+  }
+
+  /** An operator is found by name, and the card carries the name and photo of the account. */
+  private async resyncOperatorCard(tx: Prisma.TransactionClient, userId: string): Promise<void> {
+    const operator = await tx.operatorListing.findUnique({ where: { userId }, select: { id: true } });
+    if (operator) {
+      await tx.outboxEvent.create(searchSyncOutboxData(ENTITY_TYPES.OPERATOR_LISTING, operator.id));
+    }
   }
 
   async changePassword(userId: string, dto: ChangePasswordDto) {

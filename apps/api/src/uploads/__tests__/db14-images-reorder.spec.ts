@@ -9,6 +9,8 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { CloudinaryService } from '../../cloudinary/cloudinary.service';
 import { RedisService } from '../../redis/redis.service';
 import { partialEntity } from '../../../test/helpers/dto-builders';
+import { StoredFilesService } from '../../stored-files/stored-files.service';
+import { mockStoredFiles } from '../../../test/helpers/stored-files';
 
 describe('D-B14: Generalized Images Reorder Across All 5 Sections', () => {
   let controller: UploadsController;
@@ -48,6 +50,7 @@ describe('D-B14: Generalized Images Reorder Across All 5 Sections', () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [UploadsController],
       providers: [
+        { provide: StoredFilesService, useValue: mockStoredFiles() },
         UploadsService,
         UploadImageManagerService,
         { provide: UploadFileStorageService, useValue: mockStorage },

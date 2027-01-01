@@ -1,10 +1,17 @@
 import {
   IsString, IsOptional, IsEnum, IsInt, IsBoolean,
-  IsNumber, IsArray, Min, MinLength, MaxLength, IsPositive, ArrayMinSize, ValidateIf
+  IsNumber, IsArray, Min, MinLength, MaxLength, IsPositive, ArrayMinSize, ValidateIf, Max
 } from 'class-validator';
-import { EquipmentType } from '@prisma/client';
+import { EquipmentType, OperatorType } from '@prisma/client';
+import { IsTrustedImageUrl, IsWordsOrOwnUpload } from '../../common/validators/trusted-image-url.validator';
+import { MAX_INT, MaxEntryLength, MaxTypedEntryLength } from '../../common/validation/column-limits';
+import { MAX_PRICE } from '../../common/validation/column-rules';
+import { IsOperationId } from '../../common/save-operation/operation-id.decorator';
 
 export class CreateOperatorListingDto {
+  @IsOperationId()
+  operationId?: string;
+
   @IsString() 
   @MinLength(5, { message: 'العنوان يجب أن يكون 5 أحرف على الأقل' })
   @MaxLength(100, { message: 'العنوان يجب ألا يتجاوز 100 حرف' })
@@ -15,13 +22,15 @@ export class CreateOperatorListingDto {
   @MaxLength(2000, { message: 'الوصف يجب ألا يتجاوز 2000 حرف' })
   description!: string;
 
-  @IsEnum(['DRIVER', 'OPERATOR', 'TECHNICIAN', 'MAINTENANCE'], { message: 'نوع الخدمة غير صالح' })
-  operatorType!: string;
+  @IsEnum(OperatorType, { message: 'نوع الخدمة غير صالح' })
+  operatorType!: OperatorType;
 
   @IsOptional() @IsArray() @IsString({ each: true })
+  @MaxEntryLength('التخصصات')
   specializations?: string[];
 
   @IsInt() @Min(0)
+  @Max(MAX_INT)
   experienceYears!: number;
 
   @IsArray()
@@ -32,14 +41,19 @@ export class CreateOperatorListingDto {
   @IsArray() 
   @ArrayMinSize(1) 
   @IsString({ each: true })
+  @MaxTypedEntryLength('الرخص والشهادات')
+  @IsWordsOrOwnUpload()
   certifications!: string[];
 
-  @ValidateIf((o: any) => !o.hourlyRate)
+  // One of the two rates is required, and each one sent is checked.
+  @ValidateIf(({ dailyRate, hourlyRate }: CreateOperatorListingDto) => !hourlyRate || dailyRate != null)
   @IsNumber() @Min(1)
+  @Max(MAX_PRICE)
   dailyRate?: number;
 
-  @ValidateIf((o: any) => !o.dailyRate)
+  @ValidateIf(({ dailyRate, hourlyRate }: CreateOperatorListingDto) => !dailyRate || hourlyRate != null)
   @IsNumber() @Min(1)
+  @Max(MAX_PRICE)
   hourlyRate?: number;
 
   @IsOptional() @IsString()
@@ -50,10 +64,12 @@ export class CreateOperatorListingDto {
 
   @IsInt()
   @IsPositive()
+  @Max(MAX_INT)
   governorateId!: number;
 
   @IsInt()
   @IsPositive()
+  @Max(MAX_INT)
   wilayaId!: number;
 
   @IsOptional() @IsNumber()
@@ -63,6 +79,7 @@ export class CreateOperatorListingDto {
   longitude?: number;
 
   @IsOptional() @IsString()
+  @IsTrustedImageUrl()
   profileImageUrl?: string;
 
   /** @deprecated Read from user profile phone instead */

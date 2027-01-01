@@ -1,5 +1,4 @@
 import {
-  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -8,7 +7,14 @@ import {
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { LISTING_EVENTS, ListingEventPayload } from '../common/events/listing.events';
-import { Prisma, ReportTargetType } from '@prisma/client';
+import { ListingStatus, Prisma, ReportTargetType } from '@prisma/client';
+import { throwFieldValidationError } from '../common/validation/field-error.helper';
+import {
+  areImagesOptional,
+  assertListingHasImagesForActive,
+  assertListingHasImagesForCreate,
+  lockListingRow,
+} from '../common/validation/listing-images.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { CreatePartDto } from './dto/create-part.dto';
@@ -29,11 +35,27 @@ import {
   stripModerationFieldsIfPublic,
   VisibilityViewer,
 } from '../common/public-visibility';
-import {
-  buildSimilarPriceWindow,
-  executeSimilarListingsQuery,
-} from '../common/utils/similar-listings.util';
-import { incrementViewCount } from '../common/utils/view-count.helper';
+import { countsAsView } from '../common/utils/view-count.helper';
+import { MyPartsQueryDto, myListingsFilterWhere } from '../common/dto/my-listings-query.dto';
+import { PartMakesNormalizer } from './part-makes.normalizer';
+import { SearchService } from '../search/search.service';
+import { partsTextWhere, sectionTextWhere } from '../search/search-text';
+import { assertSectionDealType, MAX_IMAGES_BY_SECTION } from '../common/options';
+import { assertOwnerCanEdit } from '../common/listing-status/owner-status-policy';
+import { executeOwnerStatusCommand } from '../common/listing-status/owner-status-write';
+import { StoredFilesService } from '../stored-files/stored-files.service';
+import { duplicateListingConflict, staleVersionConflict } from '../common/errors/listing-conflicts';
+import { assertFormRules } from '../common/form-rules/form-rules';
+import { PART_RULES } from '../common/form-rules/part.rules';
+import { createOnce, type ClaimSave } from '../common/save-operation/create-once';
+import { replaceListingImages } from '../common/listing-images/replace-listing-images';
+
+const CREATE_INCLUDE = {
+  seller: { select: { id: true, username: true, displayName: true, avatarUrl: true, phone: true } },
+  images: true,
+  governorateRef: true,
+  wilayaRef: true,
+} as const;
 
 @Injectable()
 export class PartsService {
@@ -45,15 +67,13 @@ export class PartsService {
     private readonly eventEmitter: EventEmitter2,
     private readonly sellerContactGate: SellerContactGate,
     private readonly activeListingsLimitService: ActiveListingsLimitService,
+    private readonly partMakesNormalizer: PartMakesNormalizer,
+    private readonly storedFiles: StoredFilesService,
     private readonly redis?: RedisService,
     @Optional() private readonly userBlocks?: UserBlocksService,
     @Optional() private readonly contentFilter?: ContentFilterService,
+    @Optional() private readonly search?: SearchService,
   ) {}
-
-  private async invalidateCache() {
-    if (!this.redis) return;
-    await this.redis.delPattern('sparePart:similar:*');
-  }
 
   private generateSlug(title: string): string {
     const base = title
@@ -68,6 +88,17 @@ export class PartsService {
   }
 
   async create(dto: CreatePartDto, sellerId: string) {
+    return createOnce(
+      this.prisma,
+      { userId: sellerId, entityType: ENTITY_TYPES.SPARE_PART, operationId: dto.operationId },
+      {
+        create: (claim) => this.createListing(dto, sellerId, claim),
+        load: (id) => this.prisma.sparePart.findUniqueOrThrow({ where: { id }, include: CREATE_INCLUDE }),
+      },
+    );
+  }
+
+  private async createListing(dto: CreatePartDto, sellerId: string, claim: ClaimSave) {
     const filterCheck = await this.contentFilter?.assertFieldsAllowed({
       title: dto.title,
       description: dto.description,
@@ -78,6 +109,22 @@ export class PartsService {
     });
     await this.sellerContactGate.assertCanPublish(sellerId);
     const cleanDto = stripDeprecatedContactFields(dto);
+    assertSectionDealType('parts', cleanDto.dealType);
+    assertFormRules(PART_RULES, {
+      yearFrom: cleanDto.yearFrom,
+      yearTo: cleanDto.yearTo,
+      hasWarranty: cleanDto.hasWarranty,
+      warrantyDuration: cleanDto.warrantyDuration,
+    });
+    assertListingHasImagesForCreate('parts', cleanDto.images, cleanDto.dealType);
+    if (cleanDto.images && cleanDto.images.length > MAX_IMAGES_BY_SECTION.parts) {
+      throwFieldValidationError(
+        'images',
+        'OUT_OF_RANGE',
+        `لا يمكن تجاوز ${MAX_IMAGES_BY_SECTION.parts} صور`,
+      );
+    }
+    await this.storedFiles.assertCanAttach(sellerId, 'images', cleanDto.images ?? []);
     await this.geoService.validateLocationPair(cleanDto.governorateId, cleanDto.wilayaId);
 
     const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
@@ -93,10 +140,11 @@ export class PartsService {
       },
     });
     if (duplicate) {
-      throw new ConflictException('تم نشر إعلان مشابه جداً مؤخراً. يرجى الانتظار قليلاً.');
+      throw duplicateListingConflict();
     }
 
     const slug = this.generateSlug(cleanDto.title);
+    const normalizedMakes = await this.partMakesNormalizer.normalize(dto.compatibleMakes ?? []);
 
     const part = await this.prisma.$transaction(async (tx) => {
       await this.activeListingsLimitService.assertWithinLimit(sellerId, tx, 'parts');
@@ -106,13 +154,14 @@ export class PartsService {
           slug,
           description: dto.description,
           partCategory: dto.partCategory,
-          condition: dto.condition ?? 'USED',
+          dealType: cleanDto.dealType,
+          condition: cleanDto.condition,
           partNumber: dto.partNumber,
-          compatibleMakes: dto.compatibleMakes ?? [],
+          compatibleMakes: normalizedMakes,
           compatibleModels: dto.compatibleModels ?? [],
           yearFrom: dto.yearFrom,
           yearTo: dto.yearTo,
-          isOriginal: dto.isOriginal ?? false,
+          isOriginal: cleanDto.isOriginal,
           price: new Prisma.Decimal(dto.price),
           currency: dto.currency ?? 'OMR',
           isPriceNegotiable: dto.isPriceNegotiable ?? false,
@@ -123,7 +172,7 @@ export class PartsService {
           whatsappEnabled: dto.whatsappEnabled ?? false,
           sellerId,
           hasWarranty: dto.hasWarranty,
-          warrantyDuration: dto.warrantyDuration,
+          warrantyDuration: dto.hasWarranty ? dto.warrantyDuration : undefined,
           quantity: dto.quantity,
           compatibleVehicleTypes: dto.compatibleVehicleTypes ?? [],
           ...(dto.images && dto.images.length > 0 && {
@@ -136,12 +185,7 @@ export class PartsService {
             },
           }),
         },
-        include: {
-          seller: { select: { id: true, username: true, displayName: true, avatarUrl: true, phone: true } },
-          images: true,
-          governorateRef: true,
-          wilayaRef: true,
-        },
+        include: CREATE_INCLUDE,
       });
 
       await tx.outboxEvent.create({
@@ -152,14 +196,10 @@ export class PartsService {
         },
       });
 
+      await claim(tx, createdPart.id);
+
       return createdPart;
     });
-
-    if (dto.latitude && dto.longitude) {
-      await this.geoService.syncLocation('spare_parts', part.id, dto.latitude, dto.longitude);
-    }
-
-    await this.invalidateCache();
 
     this.emitListingEvent(LISTING_EVENTS.CREATED, part, undefined, sellerId);
 
@@ -176,8 +216,8 @@ export class PartsService {
   }
 
   async findAll(query: QueryPartsDto, viewerId?: string) {
-    const page = parseInt(query.page ?? '1');
-    const limit = Math.min(parseInt(query.limit ?? '20'), 50);
+    const page = query.page ?? 1;
+    const limit = Math.min(query.limit ?? 20, 50);
     const skip = (page - 1) * limit;
 
     const blockedIds = viewerId
@@ -185,47 +225,53 @@ export class PartsService {
       : [];
 
     const where: Prisma.SparePartWhereInput = { status: 'ACTIVE', hiddenByOwnerStatus: false, hiddenByModeration: false, deletedAt: null };
-    if (blockedIds.length > 0) {
-      where.AND = [{ sellerId: { notIn: blockedIds } }];
-    }
-
-    if (query.search) {
-      where.OR = [
-        { title: { contains: query.search, mode: 'insensitive' } },
-        { description: { contains: query.search, mode: 'insensitive' } },
-      ];
-    }
+    const and: Prisma.SparePartWhereInput[] = [];
+    if (blockedIds.length > 0) and.push({ sellerId: { notIn: blockedIds } });
+    const text = query.search?.trim();
+    if (text) and.push(await this.textWhere(text));
+    if (and.length > 0) where.AND = and;
     if (query.partCategory) where.partCategory = query.partCategory;
+    if (query.dealType) {
+      assertSectionDealType('parts', query.dealType);
+      where.dealType = query.dealType;
+    }
     if (query.condition) where.condition = query.condition;
-    if (query.make) where.compatibleMakes = { has: query.make };
-    if (query.governorateId) where.governorateId = parseInt(query.governorateId);
-    if (query.wilayaId) where.wilayaId = parseInt(query.wilayaId);
+    if (query.make) {
+      const normalizedMake = await this.partMakesNormalizer.resolveFilterMake(query.make);
+      if (normalizedMake === null) {
+        return {
+          items: [],
+          meta: { total: 0, page, limit, totalPages: 0 },
+        };
+      }
+      where.compatibleMakes = {
+        hasSome: normalizedMake === 'all' ? ['all'] : [normalizedMake, 'all'],
+      };
+    }
+    if (query.governorateId) where.governorateId = query.governorateId;
+    if (query.wilayaId) where.wilayaId = query.wilayaId;
     if (query.sellerId) where.sellerId = query.sellerId;
     if (query.hasWarranty !== undefined) where.hasWarranty = query.hasWarranty;
     if (query.compatibleVehicleType) where.compatibleVehicleTypes = { has: query.compatibleVehicleType };
     if (query.partNumber) where.partNumber = { contains: query.partNumber, mode: 'insensitive' };
-    if (query.isOriginal !== undefined) where.isOriginal = query.isOriginal === 'true';
-    // isScrap is not a Prisma field — accepted by DTO to avoid 400, but not applied as filter
+    if (query.isOriginal !== undefined) where.isOriginal = query.isOriginal;
     if (query.minPrice || query.maxPrice) {
       where.price = {};
       if (query.minPrice) where.price.gte = new Prisma.Decimal(query.minPrice);
       if (query.maxPrice) where.price.lte = new Prisma.Decimal(query.maxPrice);
     }
 
-    const sortOrder = (query.sortOrder?.toLowerCase() === 'asc' ? 'asc' : 'desc') as 'asc' | 'desc';
-    const orderBy: Prisma.SparePartOrderByWithRelationInput =
-      query.sortBy === 'price'
-        ? { price: sortOrder }
-        : query.sortBy === 'viewCount'
-          ? { viewCount: sortOrder }
-          : { createdAt: 'desc' };
+    const orderBy: Prisma.SparePartOrderByWithRelationInput = {
+      [query.sortBy ?? 'createdAt']: query.sortOrder ?? 'desc',
+    };
 
     const [items, total] = await Promise.all([
       this.prisma.sparePart.findMany({
         where,
         skip,
         take: limit,
-        orderBy,
+        // The id keeps pages stable on ties.
+        orderBy: [orderBy, { id: 'desc' }],
         include: {
           seller: { select: USER_SELECT },
           ...LIST_FIRST_IMAGE_AND_COUNT_INCLUDE,
@@ -242,62 +288,8 @@ export class PartsService {
     };
   }
 
-  async findSimilar(id: string, limit = 8, viewer?: VisibilityViewer | string | null) {
-    return executeSimilarListingsQuery({
-      model: 'sparePart',
-      delegate: this.prisma.sparePart,
-      id,
-      limit,
-      viewer,
-      notFoundMessage: 'قطعة الغيار غير موجودة',
-      ownerField: 'sellerId',
-      redis: this.redis,
-      cachePrefix: 'sparePart',
-      originalSelect: {
-        id: true,
-        status: true,
-        sellerId: true,
-        hiddenByOwnerStatus: true,
-        hiddenByModeration: true,
-        deletedAt: true,
-        partCategory: true,
-        compatibleMakes: true,
-        price: true,
-      },
-      buildSearch: (original) => {
-        const priceWindow = buildSimilarPriceWindow('price', original.price);
-        const makes = Array.isArray(original.compatibleMakes)
-          ? original.compatibleMakes.filter(Boolean)
-          : [];
-        const narrowWhere: Record<string, any> = { ...priceWindow };
-        if (makes.length > 0) {
-          narrowWhere.compatibleMakes = { hasSome: makes };
-        }
-        const hasNarrowConstraints = Object.keys(narrowWhere).length > 0;
-
-        return {
-          baseWhere: {
-            status: 'ACTIVE',
-            deletedAt: null,
-            hiddenByOwnerStatus: false,
-            hiddenByModeration: false,
-            partCategory: original.partCategory,
-          },
-          narrowWhere,
-          broaderWhere: hasNarrowConstraints ? {} : undefined,
-          referencePrice: original.price,
-          priceOf: (row) => row.price,
-          query: {
-            include: {
-              seller: { select: USER_SELECT },
-              ...LIST_FIRST_IMAGE_AND_COUNT_INCLUDE,
-              governorateRef: true,
-              wilayaRef: true,
-            },
-          },
-        };
-      },
-    });
+  private textWhere(text: string): Promise<Prisma.SparePartWhereInput> {
+    return sectionTextWhere(this.search, 'parts', text, () => partsTextWhere(text, this.partMakesNormalizer));
   }
 
   async findOne(id: string, viewer?: VisibilityViewer | string | null, ip?: string) {
@@ -314,25 +306,34 @@ export class PartsService {
 
     assertPublicOrOwner('sparePart', part, part.sellerId, viewer, 'قطعة الغيار غير موجودة');
 
-    const shouldCount = this.redis
-      ? await incrementViewCount(this.redis, ENTITY_TYPES.SPARE_PART, id, ip)
-      : true;
-    if (shouldCount) {
+    if (await countsAsView(this.redis, ENTITY_TYPES.SPARE_PART, id, { ownerId: part.sellerId, viewer, ip })) {
       await this.prisma.sparePart.update({ where: { id }, data: { viewCount: { increment: 1 } } });
     }
     return stripModerationFieldsIfPublic(part as unknown as Record<string, unknown>, part.sellerId, viewer);
   }
 
-  async myParts(userId: string) {
-    return this.prisma.sparePart.findMany({
-      where: { sellerId: userId, deletedAt: null },
-      orderBy: { createdAt: 'desc' },
+  /** Every part as an array, or one page of them when the caller asks for a page or a size. */
+  async myParts(userId: string, { page, limit, ...filter }: MyPartsQueryDto = {}) {
+    const where: Prisma.SparePartWhereInput = { sellerId: userId, deletedAt: null, ...myListingsFilterWhere(filter) };
+    const query = {
+      where,
+      // The id keeps pages stable on ties.
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       include: {
         ...LIST_FIRST_IMAGE_AND_COUNT_INCLUDE,
         governorateRef: true,
         wilayaRef: true,
       },
-    });
+    } satisfies Prisma.SparePartFindManyArgs;
+    if (page === undefined && limit === undefined) return this.prisma.sparePart.findMany(query);
+
+    const current = page ?? 1;
+    const take = limit ?? 20;
+    const [items, total] = await Promise.all([
+      this.prisma.sparePart.findMany({ ...query, skip: (current - 1) * take, take }),
+      this.prisma.sparePart.count({ where }),
+    ]);
+    return { items, meta: { total, page: current, limit: take, totalPages: Math.ceil(total / take) } };
   }
 
   async update(id: string, userId: string, dto: UpdatePartDto) {
@@ -347,6 +348,8 @@ export class PartsService {
     const part = await this.prisma.sparePart.findUnique({ where: { id } });
     if (!part || part.deletedAt) throw new NotFoundException('قطعة الغيار غير موجودة');
     if (part.sellerId !== userId) throw new ForbiddenException('غير مصرح لك بتعديل هذا الإعلان');
+    assertOwnerCanEdit(part.status);
+    await this.storedFiles.assertCanAttach(userId, 'images', dto.images ?? []);
 
     const cleanDto = stripDeprecatedContactFields(dto);
 
@@ -356,44 +359,85 @@ export class PartsService {
       await this.geoService.validateLocationPair(nextGovId ?? undefined, nextWilayaId ?? undefined);
     }
 
-    const data: Record<string, unknown> = {};
-    if (dto.title !== undefined) data.title = dto.title;
-    if (dto.description !== undefined) data.description = dto.description;
-    if (dto.partCategory !== undefined) data.partCategory = dto.partCategory;
-    if (dto.condition !== undefined) data.condition = dto.condition;
-    if (dto.partNumber !== undefined) data.partNumber = dto.partNumber;
-    if (dto.compatibleMakes !== undefined) data.compatibleMakes = dto.compatibleMakes;
-    if (dto.compatibleModels !== undefined) data.compatibleModels = dto.compatibleModels;
-    if (dto.yearFrom !== undefined) data.yearFrom = dto.yearFrom;
-    if (dto.yearTo !== undefined) data.yearTo = dto.yearTo;
-    if (dto.isOriginal !== undefined) data.isOriginal = dto.isOriginal;
-    if (dto.price !== undefined) data.price = new Prisma.Decimal(dto.price);
-    if (dto.currency !== undefined) data.currency = dto.currency;
-    if (dto.isPriceNegotiable !== undefined) data.isPriceNegotiable = dto.isPriceNegotiable;
-    if (dto.governorateId !== undefined) data.governorateId = dto.governorateId;
-    if (dto.wilayaId !== undefined) data.wilayaId = dto.wilayaId;
-    if (dto.latitude !== undefined) data.latitude = dto.latitude;
-    if (dto.longitude !== undefined) data.longitude = dto.longitude;
-    if (dto.whatsappEnabled !== undefined) data.whatsappEnabled = dto.whatsappEnabled;
-    if (dto.hasWarranty !== undefined) data.hasWarranty = dto.hasWarranty;
-    if (dto.warrantyDuration !== undefined) data.warrantyDuration = dto.warrantyDuration;
-    if (dto.quantity !== undefined) data.quantity = dto.quantity;
-    if (dto.compatibleVehicleTypes !== undefined) data.compatibleVehicleTypes = dto.compatibleVehicleTypes;
+    const effectiveDealType = dto.dealType ?? part.dealType;
+    assertSectionDealType('parts', effectiveDealType);
+    const effectiveYearFrom = dto.yearFrom !== undefined ? dto.yearFrom : part.yearFrom;
+    const effectiveYearTo = dto.yearTo !== undefined ? dto.yearTo : part.yearTo;
+    // An edit that leaves the warranty alone is not asked about it, so older ads stay editable.
+    const touchesWarranty = dto.hasWarranty !== undefined || dto.warrantyDuration !== undefined;
+    const hasWarranty = dto.hasWarranty ?? part.hasWarranty;
+    assertFormRules(PART_RULES, {
+      yearFrom: effectiveYearFrom,
+      yearTo: effectiveYearTo,
+      ...(touchesWarranty && {
+        hasWarranty,
+        warrantyDuration: dto.warrantyDuration !== undefined ? dto.warrantyDuration : part.warrantyDuration,
+      }),
+    });
+    const compatibleMakes = dto.compatibleMakes && (await this.partMakesNormalizer.normalize(dto.compatibleMakes));
 
     if (dto.version != null && part.version !== dto.version) {
-      throw new ConflictException('تم تعديل الإعلان من قبل مستخدم آخر أو أن النسخة غير متطابقة.');
+      throw staleVersionConflict();
     }
-    data.version = { increment: 1 };
 
-    const guardVersion = dto.version != null ? dto.version : undefined;
-    const whereClause: Prisma.SparePartWhereUniqueInput =
-      guardVersion != null
-        ? { id, version: guardVersion, deletedAt: null }
-        : { id, deletedAt: null };
+    const data: Prisma.SparePartUncheckedUpdateInput = {
+      title: dto.title,
+      description: dto.description,
+      partCategory: dto.partCategory,
+      dealType: dto.dealType,
+      condition: dto.condition,
+      partNumber: dto.partNumber,
+      compatibleMakes,
+      compatibleModels: dto.compatibleModels,
+      yearFrom: dto.yearFrom,
+      yearTo: dto.yearTo,
+      isOriginal: dto.isOriginal,
+      price: dto.price !== undefined ? new Prisma.Decimal(dto.price) : undefined,
+      currency: dto.currency,
+      isPriceNegotiable: dto.isPriceNegotiable,
+      governorateId: dto.governorateId,
+      wilayaId: dto.wilayaId,
+      latitude: dto.latitude,
+      longitude: dto.longitude,
+      whatsappEnabled: dto.whatsappEnabled,
+      hasWarranty: dto.hasWarranty,
+      // A warranty that is off has no length: the app omits it, which would keep the stored one.
+      warrantyDuration: touchesWarranty && !hasWarranty ? null : dto.warrantyDuration,
+      quantity: dto.quantity,
+      compatibleVehicleTypes: dto.compatibleVehicleTypes,
+      version: { increment: 1 },
+    };
+
+    // The status in the filter stops an edit that races a mark-sold from reaching the sold part.
+    const whereClause: Prisma.SparePartWhereUniqueInput = {
+      id,
+      status: part.status,
+      deletedAt: null,
+      ...(dto.version != null && { version: dto.version }),
+    };
 
     let updated;
+    let droppedImages: string[] = [];
     try {
       updated = await this.prisma.$transaction(async (tx) => {
+        if (dto.dealType !== undefined || dto.images) {
+          await lockListingRow(tx, 'parts', id);
+          const locked = await tx.sparePart.findUnique({
+            where: { id },
+            select: { status: true, dealType: true },
+          });
+          if (!locked) {
+            throw new NotFoundException('قطعة الغيار غير موجودة');
+          }
+          if (dto.images) {
+            droppedImages = await replaceListingImages(tx, 'parts', id, dto.images);
+          }
+          const effectiveLockedDealType = dto.dealType ?? locked.dealType;
+          if (locked.status === 'ACTIVE' && !areImagesOptional('parts', effectiveLockedDealType)) {
+            const imageCount = await tx.sparePartImage.count({ where: { sparePartId: id } });
+            assertListingHasImagesForActive('parts', imageCount, effectiveLockedDealType);
+          }
+        }
         const res = await tx.sparePart.update({
           where: whereClause,
           data,
@@ -420,20 +464,12 @@ export class PartsService {
         if (!check || check.deletedAt != null) {
           throw new NotFoundException('قطعة الغيار غير موجودة');
         }
-        throw new ConflictException('تم تعديل الإعلان من قبل مستخدم آخر أو أن النسخة غير متطابقة.');
+        throw staleVersionConflict();
       }
       throw e;
     }
 
-    if (dto.latitude !== undefined && dto.longitude !== undefined) {
-      if (dto.latitude && dto.longitude) {
-        await this.geoService.syncLocation('spare_parts', updated.id, dto.latitude, dto.longitude);
-      } else if (dto.latitude === null || dto.longitude === null) {
-        await this.geoService.clearLocation('spare_parts', updated.id);
-      }
-    }
-
-    await this.invalidateCache();
+    await this.storedFiles.deleteAllUnreferenced(droppedImages);
 
     this.emitListingEvent(LISTING_EVENTS.UPDATED, updated, undefined, userId);
 
@@ -447,6 +483,52 @@ export class PartsService {
     }
 
     return updated;
+  }
+
+  async archive(id: string, userId: string, version: number) {
+    return this.changeOwnerStatus(id, userId, 'ARCHIVED', version);
+  }
+
+  async restore(id: string, userId: string, version: number) {
+    return this.changeOwnerStatus(id, userId, 'ACTIVE', version);
+  }
+
+  async markSold(id: string, userId: string, version: number) {
+    return this.changeOwnerStatus(id, userId, 'SOLD', version);
+  }
+
+  private async changeOwnerStatus(id: string, userId: string, to: ListingStatus, version: number) {
+    return executeOwnerStatusCommand(
+      {
+        prisma: this.prisma,
+        sellerContactGate: this.sellerContactGate,
+        activeListingsLimit: this.activeListingsLimitService,
+      },
+      {
+        section: 'parts',
+        entityType: ENTITY_TYPES.SPARE_PART,
+        id,
+        userId,
+        to,
+        version,
+        messages: { notFound: 'قطعة الغيار غير موجودة', notOwner: 'غير مصرح لك بتعديل هذا الإعلان' },
+        load: async () => {
+          const part = await this.prisma.sparePart.findUnique({ where: { id } });
+          if (!part) return null;
+          const { sellerId: ownerId, status, dealType } = part;
+          return { ownerId, status, dealType, isDeleted: Boolean(part.deletedAt) };
+        },
+        countImages: (tx) => tx.sparePartImage.count({ where: { sparePartId: id } }),
+        write: (tx, change) =>
+          tx.sparePart.update({
+            where: { id, version: change.version, status: change.from, deletedAt: null },
+            data: { status: change.to, version: { increment: 1 } },
+          }),
+        afterCommit: async (part) => {
+          this.emitListingEvent(LISTING_EVENTS.STATUS_CHANGED, part, to, userId);
+        },
+      },
+    );
   }
 
   async remove(id: string, userId: string) {
@@ -480,8 +562,6 @@ export class PartsService {
 
     // Clean up orphaned conversations & favorites
     await this.prisma.cleanupPolymorphicOrphans('SPARE_PART', id);
-
-    await this.invalidateCache();
 
     this.emitListingEvent(LISTING_EVENTS.DELETED, part, undefined, userId);
 

@@ -22,6 +22,7 @@ interface UseUnifiedListingsReturn {
   isLoading: boolean
   isFetching: boolean
   error: Error | null
+  refetch: () => void
   page: number
   totalPages: number
 }
@@ -48,45 +49,16 @@ export function useUnifiedListings(
   const operatorsQuery = useOperatorListings(p, category === 'operators')
   const partsQuery     = useParts(p,       category === 'parts')
   const servicesQuery  = useCarServices(p, category === 'services')
-  const raw = {
-    cars:                 carsQuery.data,
-    buses:                busesQuery.data,
-    equipment:            equipmentQuery.data,
-    'equipment-requests': equipmentQuery.data,
-    operators:            operatorsQuery.data,
-    parts:                partsQuery.data,
-    services:             servicesQuery.data,
+  const active = {
+    cars:                 carsQuery,
+    buses:                busesQuery,
+    equipment:            equipmentQuery,
+    'equipment-requests': equipmentQuery,
+    operators:            operatorsQuery,
+    parts:                partsQuery,
+    services:             servicesQuery,
   }[category]
-
-  const isLoading = {
-    cars:                 carsQuery.isLoading,
-    buses:                busesQuery.isLoading,
-    equipment:            equipmentQuery.isLoading,
-    'equipment-requests': equipmentQuery.isLoading,
-    operators:            operatorsQuery.isLoading,
-    parts:                partsQuery.isLoading,
-    services:             servicesQuery.isLoading,
-  }[category]
-
-  const isFetching = {
-    cars:                 carsQuery.isFetching,
-    buses:                busesQuery.isFetching,
-    equipment:            equipmentQuery.isFetching,
-    'equipment-requests': equipmentQuery.isFetching,
-    operators:            operatorsQuery.isFetching,
-    parts:                partsQuery.isFetching,
-    services:             servicesQuery.isFetching,
-  }[category]
-
-  const error = {
-    cars:                 carsQuery.error,
-    buses:                busesQuery.error,
-    equipment:            equipmentQuery.error,
-    'equipment-requests': equipmentQuery.error,
-    operators:            operatorsQuery.error,
-    parts:                partsQuery.error,
-    services:             servicesQuery.error,
-  }[category] as Error | null
+  const raw = active.data
 
   const items = useMemo<UnifiedListingItem[]>(() => {
     const list = (raw as any)?.items ?? []
@@ -97,9 +69,10 @@ export function useUnifiedListings(
     items,
     total:      (raw as any)?.meta?.total      ?? 0,
     totalPages: (raw as any)?.meta?.totalPages ?? 0,
-    isLoading:  isLoading ?? false,
-    isFetching: isFetching ?? false,
-    error,
+    isLoading:  active.isLoading,
+    isFetching: active.isFetching,
+    error:      active.error,
+    refetch:    active.refetch,
     page,
   }
 }

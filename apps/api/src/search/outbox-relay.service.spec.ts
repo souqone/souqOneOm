@@ -3,11 +3,13 @@ import { OutboxRelayService } from './outbox-relay.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { getQueueToken } from '@nestjs/bull';
 import { Logger } from '@nestjs/common';
+import { SEARCH_SYNC_JOB_OPTIONS, SEARCH_SYNC_QUEUE } from './search.constants';
 
 describe('OutboxRelayService', () => {
   let service: OutboxRelayService;
   let prisma: any;
   let queue: any;
+  let feedQueue: any;
 
   beforeEach(async () => {
     prisma = {
@@ -20,12 +22,16 @@ describe('OutboxRelayService', () => {
     queue = {
       addBulk: jest.fn(),
     };
+    feedQueue = {
+      addBulk: jest.fn().mockResolvedValue([]),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         OutboxRelayService,
         { provide: PrismaService, useValue: prisma },
-        { provide: getQueueToken('search-sync'), useValue: queue },
+        { provide: getQueueToken(SEARCH_SYNC_QUEUE), useValue: queue },
+        { provide: getQueueToken('feed-projection'), useValue: feedQueue },
       ],
     }).compile();
 
@@ -103,7 +109,7 @@ describe('OutboxRelayService', () => {
     expect(queue.addBulk).toHaveBeenCalledWith([{
       name: 'sync-entity',
       data: { entityId: '123', entityType: 'LISTING', action: 'UPSERT', eventId: '1' },
-      opts: { attempts: 8, backoff: { type: 'exponential', delay: 5000 }, removeOnComplete: true },
+      opts: SEARCH_SYNC_JOB_OPTIONS,
     }]);
     expect(tx.outboxEvent.updateMany).toHaveBeenCalledWith({
       where: { id: { in: ['1'] } },
@@ -111,140 +117,105 @@ describe('OutboxRelayService', () => {
     });
   });
 
-  describe('Redis failure resilience', () => {
-    it('should increment attempts and set PENDING with backoff on failure', async () => {
-      const mockEvents = [
-        { id: '1', entityType: 'LISTING', entityId: '123', action: 'UPSERT', attempts: 0 },
-      ];
-
+  describe('home feed projection jobs', () => {
+    const run = async (events: any[]) => {
+      let tx: any;
       prisma.$transaction.mockImplementation(async (callback: any) => {
-        const tx = {
-          outboxEvent: { findMany: jest.fn().mockResolvedValue([{ id: '1' }]) },
-          $queryRaw: jest.fn().mockResolvedValue(mockEvents),
+        tx = {
+          outboxEvent: {
+            findMany: jest.fn().mockResolvedValue(events.map((e) => ({ id: e.id }))),
+            updateMany: jest.fn(),
+          },
+          $queryRaw: jest.fn().mockResolvedValue(events),
         };
-        // Throw to simulate Redis/Bull failure in queue.addBulk inside callback
-        queue.addBulk.mockRejectedValue(new Error('Redis connection failed'));
         await callback(tx);
       });
-
       await service.processOutboxEvents();
+      return () => tx;
+    };
 
-      expect(prisma.outboxEvent.update).toHaveBeenCalledWith({
-        where: { id: '1' },
-        data: {
-          status: 'PENDING',
-          attempts: 1,
-          availableAt: expect.any(Date),
-        },
-      });
+    afterEach(() => {
+      delete process.env.HOME_FEED_PROJECTION_DISABLED;
     });
 
-    it('should keep events as PENDING when Redis/Bull is unavailable', async () => {
-       const mockEvents = [
-        { id: '1', entityType: 'LISTING', entityId: '123', action: 'UPSERT', attempts: 2 },
-      ];
+    it('enqueues one feed job per listing event of the six sections, and none for jobs', async () => {
+      const getTx = await run([
+        { id: '1', entityType: 'LISTING', entityId: 'c1', action: 'UPSERT', attempts: 0 },
+        { id: '2', entityType: 'BUS_LISTING', entityId: 'b1', action: 'DELETE', attempts: 0 },
+        { id: '3', entityType: 'EQUIPMENT_LISTING', entityId: 'e1', action: 'UPSERT', attempts: 0 },
+        { id: '4', entityType: 'OPERATOR_LISTING', entityId: 'o1', action: 'UPSERT', attempts: 0 },
+        { id: '5', entityType: 'SPARE_PART', entityId: 'p1', action: 'UPSERT', attempts: 0 },
+        { id: '6', entityType: 'CAR_SERVICE', entityId: 's1', action: 'UPSERT', attempts: 0 },
+        { id: '7', entityType: 'JOB', entityId: 'j1', action: 'UPSERT', attempts: 0 },
+      ]);
 
-      prisma.$transaction.mockImplementation(async (callback: any) => {
-        const tx = {
-          outboxEvent: { findMany: jest.fn().mockResolvedValue([{ id: '1' }]) },
-          $queryRaw: jest.fn().mockResolvedValue(mockEvents),
-        };
-        queue.addBulk.mockRejectedValue(new Error('Redis connection failed'));
-        await callback(tx);
+      expect(queue.addBulk.mock.calls[0][0]).toHaveLength(7);
+      const feedJobs = feedQueue.addBulk.mock.calls[0][0];
+      expect(feedJobs.map((j: any) => j.data.entityId)).toEqual(['c1', 'b1', 'e1', 'o1', 'p1', 's1']);
+      expect(feedJobs[1]).toEqual({
+        name: 'project-entity',
+        data: { entityId: 'b1', entityType: 'BUS_LISTING', action: 'DELETE', eventId: '2' },
+        opts: { attempts: 8, backoff: { type: 'exponential', delay: 5000 }, removeOnComplete: true },
       });
-
-      await service.processOutboxEvents();
-
-      expect(prisma.outboxEvent.update).toHaveBeenCalledWith({
-        where: { id: '1' },
-        data: {
-          status: 'PENDING',
-          attempts: 3,
-          availableAt: expect.any(Date),
-        },
-      });
+      expect(getTx().outboxEvent.updateMany).toHaveBeenCalled();
     });
 
-    it('should apply exponential backoff on availableAt', async () => {
-       const mockEvents = [
-        { id: '1', entityType: 'LISTING', entityId: '123', action: 'UPSERT', attempts: 1 },
-      ];
+    it('adds no feed job when the batch has no listing event', async () => {
+      await run([{ id: '1', entityType: 'JOB', entityId: 'j1', action: 'UPSERT', attempts: 0 }]);
+      expect(queue.addBulk).toHaveBeenCalledTimes(1);
+      expect(feedQueue.addBulk).not.toHaveBeenCalled();
+    });
 
-      prisma.$transaction.mockImplementation(async (callback: any) => {
-        const tx = {
-          outboxEvent: { findMany: jest.fn().mockResolvedValue([{ id: '1' }]) },
-          $queryRaw: jest.fn().mockResolvedValue(mockEvents),
-        };
-        queue.addBulk.mockRejectedValue(new Error('Redis connection failed'));
-        await callback(tx);
+    it('HOME_FEED_PROJECTION_DISABLED=true stops feed jobs and leaves search sync as it was', async () => {
+      process.env.HOME_FEED_PROJECTION_DISABLED = 'true';
+      const getTx = await run([{ id: '1', entityType: 'LISTING', entityId: 'c1', action: 'UPSERT', attempts: 0 }]);
+      expect(queue.addBulk).toHaveBeenCalledTimes(1);
+      expect(feedQueue.addBulk).not.toHaveBeenCalled();
+      expect(getTx().outboxEvent.updateMany).toHaveBeenCalled();
+    });
+
+    it('a feed queue failure rolls the batch back like a search queue failure (events retried)', async () => {
+      feedQueue.addBulk.mockRejectedValue(new Error('Redis connection failed'));
+      const getTx = await run([{ id: '1', entityType: 'LISTING', entityId: 'c1', action: 'UPSERT', attempts: 0 }]);
+      expect(getTx().outboxEvent.updateMany).not.toHaveBeenCalled();
+      expect(prisma.outboxEvent.update).toHaveBeenCalledWith({
+        where: { id: '1' },
+        data: { attempts: 1, availableAt: expect.any(Date) },
       });
+    });
+  });
 
-      const beforeCall = Date.now();
-      await service.processOutboxEvents();
+  describe('when Redis is away', () => {
+    const NOW = new Date('2026-12-22T10:00:00Z');
 
-      const expectedAttempts = 2; // mockEvents[0].attempts (1) + 1
-      const expectedBackoff = Math.min(expectedAttempts * 60_000, 600_000); // 120_000ms
+    beforeEach(() => {
+      jest.useFakeTimers({ now: NOW });
+      queue.addBulk.mockRejectedValue(new Error('Redis connection failed'));
+    });
+    afterEach(() => jest.useRealTimers());
 
-      expect(prisma.outboxEvent.update).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            status: 'PENDING',
-            attempts: expectedAttempts,
-            availableAt: expect.any(Date),
-          }),
+    it.each([
+      ['the first failure waits five seconds', 0, 5_000],
+      ['the wait doubles', 1, 10_000],
+      ['the wait stops growing at one minute', 9, 60_000],
+      ['an event is still kept after a day of failures', 1_500, 60_000],
+    ])('%s', async (_name, failedBefore, waitMs) => {
+      const event = { id: '1', entityType: 'LISTING', entityId: '123', action: 'DELETE', attempts: failedBefore };
+      const updateMany = jest.fn();
+      prisma.$transaction.mockImplementation(async (callback: (tx: object) => Promise<void>) =>
+        callback({
+          outboxEvent: { findMany: jest.fn().mockResolvedValue([{ id: '1' }]), updateMany },
+          $queryRaw: jest.fn().mockResolvedValue([event]),
         }),
       );
 
-      // Verify the actual Date value matches the exponential backoff formula,
-      // not just that some Date was passed.
-      const actualCall = prisma.outboxEvent.update.mock.calls[0][0];
-      const actualAvailableAt = actualCall.data.availableAt.getTime();
-      expect(actualAvailableAt).toBeGreaterThanOrEqual(beforeCall + expectedBackoff - 100);
-      expect(actualAvailableAt).toBeLessThanOrEqual(beforeCall + expectedBackoff + 1000);
-    });
-
-    it('should mark event as FAILED after 5 attempts', async () => {
-      const mockEvents = [
-        { id: '1', entityType: 'LISTING', entityId: '123', action: 'UPSERT', attempts: 4 },
-      ];
-
-      prisma.$transaction.mockImplementation(async (callback: any) => {
-        const tx = {
-          outboxEvent: { findMany: jest.fn().mockResolvedValue([{ id: '1' }]) },
-          $queryRaw: jest.fn().mockResolvedValue(mockEvents),
-        };
-        queue.addBulk.mockRejectedValue(new Error('Redis error'));
-        await callback(tx);
-      });
-
       await service.processOutboxEvents();
 
+      expect(updateMany).not.toHaveBeenCalled();
       expect(prisma.outboxEvent.update).toHaveBeenCalledWith({
         where: { id: '1' },
-        data: {
-          status: 'FAILED',
-          attempts: 5,
-        },
+        data: { attempts: failedBefore + 1, availableAt: new Date(NOW.getTime() + waitMs) },
       });
-    });
-
-    it('should log error when event permanently fails', async () => {
-      const mockEvents = [
-        { id: '1', entityType: 'LISTING', entityId: '123', action: 'UPSERT', attempts: 4 },
-      ];
-
-      prisma.$transaction.mockImplementation(async (callback: any) => {
-        const tx = {
-          outboxEvent: { findMany: jest.fn().mockResolvedValue([{ id: '1' }]) },
-          $queryRaw: jest.fn().mockResolvedValue(mockEvents),
-        };
-        queue.addBulk.mockRejectedValue(new Error('Redis error'));
-        await callback(tx);
-      });
-
-      await service.processOutboxEvents();
-
-      expect(Logger.prototype.error).toHaveBeenCalledWith('OutboxEvent 1 permanently failed after 5 attempts');
     });
   });
 });

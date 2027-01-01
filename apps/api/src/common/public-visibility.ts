@@ -1,5 +1,5 @@
-import { NotFoundException } from '@nestjs/common';
-import { ListingStatus } from '@prisma/client';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { AccountStatus, ListingStatus } from '@prisma/client';
 import { VisibilityPrismaDelegateName } from './constants/owner-visibility.registry';
 
 export const PUBLIC_LISTING_STATUSES: readonly ListingStatus[] = [
@@ -25,61 +25,8 @@ export interface VisibilityViewer {
   role?: string;
 }
 
-/**
- * Builds the where clause condition for public lists across all 11 models.
- * Rule: Adds hiddenByOwnerStatus: false (and deletedAt: null for busListing).
- * Does NOT alter or enforce status filters here, preserving each vertical's existing list queries.
- */
-export function getPublicListBaseCondition(
-  model: VisibilityPrismaDelegateName,
-): Record<string, any> {
-  if (
-    model === 'busListing' ||
-    model === 'equipmentListing' ||
-    model === 'sparePart' ||
-    model === 'carService'
-  ) {
-    return {
-      hiddenByOwnerStatus: false,
-      hiddenByModeration: false,
-      deletedAt: null,
-    };
-  }
-  if (LISTING_STATUS_MODELS.includes(model)) {
-    return {
-      hiddenByOwnerStatus: false,
-      hiddenByModeration: false,
-    };
-  }
-  return {
-    hiddenByOwnerStatus: false,
-  };
-}
-
-/**
- * Safely merges the public list condition with an existing Prisma where clause.
- * Uses AND array so existing keys or existing AND clauses are preserved without overwriting.
- */
-export function buildPublicVisibilityWhere<T extends Record<string, any>>(
-  model: VisibilityPrismaDelegateName,
-  existingWhere?: T,
-): T & { AND?: any[] } {
-  const baseCondition = getPublicListBaseCondition(model);
-
-  if (!existingWhere || Object.keys(existingWhere).length === 0) {
-    return { ...baseCondition } as any;
-  }
-
-  const existingAnd = Array.isArray(existingWhere.AND)
-    ? existingWhere.AND
-    : existingWhere.AND
-      ? [existingWhere.AND]
-      : [];
-
-  return {
-    ...existingWhere,
-    AND: [...existingAnd, baseCondition],
-  };
+export function viewerIdOf(viewer?: VisibilityViewer | string | null): string | undefined {
+  return typeof viewer === 'string' ? viewer : viewer?.sub;
 }
 
 /**
@@ -140,6 +87,55 @@ export function isEntityPubliclyVisible(
 }
 
 /**
+ * An account the public may still see: active and not waiting out its deletion. The same rule
+ * that hides the account's listings (OwnerContentVisibilityService).
+ */
+export function isAccountPubliclyVisible(account: {
+  status: AccountStatus;
+  deletionScheduledAt: Date | null;
+}): boolean {
+  return account.status === 'ACTIVE' && account.deletionScheduledAt == null;
+}
+
+/** The owner, an admin or a moderator: they see what the public does not. */
+export function isOwnerOrStaff(ownerId: string, viewer?: VisibilityViewer | string | null): boolean {
+  const viewerId = viewerIdOf(viewer);
+  const viewerRole = typeof viewer === 'object' ? viewer?.role : undefined;
+  return (!!viewerId && viewerId === ownerId) || viewerRole === 'ADMIN' || viewerRole === 'MODERATOR';
+}
+
+/** What only the owner and the staff read. */
+const OWNER_ONLY_FIELDS = ['plateNumber'] as const;
+
+/**
+ * Shallow copy for every other reader. The field stays and reads empty, so the response
+ * keeps the shape that installed apps expect.
+ */
+export function hideOwnerOnlyFields<T extends object>(entity: T): T {
+  const copy = { ...entity } as Record<string, unknown>;
+  for (const field of OWNER_ONLY_FIELDS) {
+    if (field in copy) copy[field] = null;
+  }
+  return copy as T;
+}
+
+/**
+ * A sold or rented listing stays readable, but its owner is no longer contacted through it:
+ * no phone reveal and no new conversation. Conversations that already exist go on.
+ */
+export function assertOpenForContact(
+  model: VisibilityPrismaDelegateName,
+  entity: { status?: string | null },
+): void {
+  if (LISTING_STATUS_MODELS.includes(model) && entity.status !== 'ACTIVE') {
+    throw new ForbiddenException({
+      message: 'هذا الإعلان مغلق ولم يعد متاحاً للتواصل',
+      code: 'LISTING_CLOSED',
+    });
+  }
+}
+
+/**
  * Detail Page Visibility Gate:
  * Throws NotFoundException (never 403) if the entity is not visible to public.
  *
@@ -154,20 +150,10 @@ export function assertPublicOrOwner(
   viewer?: VisibilityViewer | string | null,
   notFoundMessage = 'العنصر غير موجود',
 ): void {
-  const viewerId = typeof viewer === 'string' ? viewer : viewer?.sub;
-  const viewerRole = typeof viewer === 'object' ? viewer?.role : undefined;
-
-  // 1. Owner can always view
-  if (viewerId && viewerId === ownerId) {
+  if (isOwnerOrStaff(ownerId, viewer)) {
     return;
   }
 
-  // 2. Admin & Moderator can always view
-  if (viewerRole === 'ADMIN' || viewerRole === 'MODERATOR') {
-    return;
-  }
-
-  // 3. Otherwise entity must satisfy public visibility
   if (!isEntityPubliclyVisible(model, entity)) {
     throw new NotFoundException(notFoundMessage);
   }
@@ -198,16 +184,5 @@ export function stripModerationFieldsIfPublic<T extends Record<string, unknown>>
   ownerId: string,
   viewer?: VisibilityViewer | string | null,
 ): T {
-  const viewerId = typeof viewer === 'string' ? viewer : viewer?.sub;
-  const viewerRole = typeof viewer === 'object' ? viewer?.role : undefined;
-
-  if (
-    (viewerId && viewerId === ownerId) ||
-    viewerRole === 'ADMIN' ||
-    viewerRole === 'MODERATOR'
-  ) {
-    return entity;
-  }
-
-  return stripModerationFields(entity);
+  return isOwnerOrStaff(ownerId, viewer) ? entity : stripModerationFields(entity);
 }

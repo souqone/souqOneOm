@@ -15,13 +15,6 @@ export const USER_SELECT_PUBLIC = {
   governorate: true,
 } as const satisfies Prisma.UserSelect;
 
-/** Extended user info for detail pages — adds phone + createdAt */
-export const USER_SELECT_DETAIL = {
-  ...USER_SELECT_PUBLIC,
-  phone: true,
-  createdAt: true,
-} as const satisfies Prisma.UserSelect;
-
 /** Public seller info for listing detail pages — no phone. */
 export const USER_SELECT_LISTING_PUBLIC = {
   ...USER_SELECT_PUBLIC,

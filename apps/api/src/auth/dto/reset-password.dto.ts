@@ -13,7 +13,7 @@ export class ResetPasswordDto {
   code!: string;
 
   @IsString({ message: 'كلمة المرور يجب أن تكون نصية' })
-  @MinLength(8, { message: 'كلمة المرور يجب أن تكون ٨ أحرف على الأقل' })
+  @MinLength(8, { message: 'كلمة المرور يجب أن تكون 8 أحرف على الأقل' })
   @MaxBytes(72, { message: 'كلمة المرور طويلة جداً' })
   @Matches(/^(?=.*[A-Z])(?=.*\d)/, { message: 'كلمة المرور يجب أن تحتوي على حرف كبير ورقم على الأقل' })
   newPassword!: string;

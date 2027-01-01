@@ -31,8 +31,8 @@ export function useEnumTranslations() {
       AUTOMATIC: t('transmissionAutomatic'),
     },
 
-    // ─── Listing Type ─────────────────────────────────────────
-    listingType: {
+    // ─── Deal Type ────────────────────────────────────────────
+    dealType: {
       SALE:    t('typeSale'),
       RENTAL:  t('typeRental'),
       WANTED:  t('typeWanted'),
@@ -112,11 +112,11 @@ export function useEnumTranslations() {
       SCHOOL_BUS: t('enumSchoolBus'),
     },
 
-    // ─── Bus Listing Type ─────────────────────────────────────
-    busListingType: {
-      BUS_SALE:               t('enumBusSale'),
-      BUS_SALE_WITH_CONTRACT: t('enumBusSaleContract'),
-      BUS_RENT:               t('enumBusRent'),
+    // ─── Bus Deal Type ────────────────────────────────────────
+    busDealType: {
+      SALE:               t('enumBusSale'),
+      SALE_WITH_CONTRACT: t('enumBusSaleContract'),
+      RENTAL:             t('enumBusRent'),
     },
 
     // ─── Contract Type ────────────────────────────────────────
@@ -147,11 +147,11 @@ export function useEnumTranslations() {
       OTHER_EQUIPMENT: t('enumOtherEquip'),
     },
 
-    // ─── Equipment Listing Type ───────────────────────────────
-    equipmentListingType: {
-      EQUIPMENT_SALE:   t('enumEquipSale'),
-      EQUIPMENT_RENT:   t('enumEquipRent'),
-      EQUIPMENT_WANTED: t('enumEquipWanted'),
+    // ─── Equipment Deal Type ──────────────────────────────────
+    equipmentDealType: {
+      SALE:   t('enumEquipSale'),
+      RENTAL: t('enumEquipRent'),
+      WANTED: t('enumEquipWanted'),
     },
 
     // ─── Operator Type ────────────────────────────────────────

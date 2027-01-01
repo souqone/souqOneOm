@@ -27,6 +27,20 @@ beforeEach(() => {
   verifyGoogleSpy.mockReset();
 });
 
+/** Whoever comes waits until this many have come. */
+function meetingOf(count: number): () => Promise<void> {
+  let missing = count;
+  let open: () => void;
+  const all = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+  return () => {
+    missing -= 1;
+    if (missing === 0) open();
+    return all;
+  };
+}
+
 describe('Users Account Linking & Unlinking (e2e)', () => {
   const defaultPassword = 'TestPassword123!';
 
@@ -376,14 +390,16 @@ describe('Users Account Linking & Unlinking (e2e)', () => {
       const authTokenService = getApp().get(AuthTokenService);
       const token = await authTokenService.signAccessToken(user);
 
-      verifyGoogleSpy.mockResolvedValue({
-        sub: googleSub,
-        email: user.email,
-        email_verified: true,
+      // Neither goes on before both are signed in: the first to finish ends the session, and the other would be turned
+      // away with 401 before it reached the lock.
+      const bothSignedIn = meetingOf(2);
+      verifyGoogleSpy.mockImplementation(async () => {
+        await bothSignedIn();
+        return { sub: googleSub, email: user.email, email_verified: true };
       });
-      verifyAppleSpy.mockResolvedValue({
-        sub: appleSub,
-        email: user.email,
+      verifyAppleSpy.mockImplementation(async () => {
+        await bothSignedIn();
+        return { sub: appleSub, email: user.email };
       });
 
       const [resGoogle, resApple] = await Promise.all([

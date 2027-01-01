@@ -1,12 +1,17 @@
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { UploadsService } from './uploads.service';
 import { UploadFileStorageService } from './upload-file-storage.service';
 import { UploadImageManagerService } from './upload-image-manager.service';
+import { UPLOADS_ROOT } from './uploads-dir';
 import { PrismaService } from '../prisma/prisma.service';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { RedisService } from '../redis/redis.service';
 import { invalidInput } from '../../test/helpers/invalid-input';
+import { unreferencedStoredFilesProvider } from '../../test/helpers/stored-files';
 
 const mockPrisma = {
   outboxEvent: { create: jest.fn().mockResolvedValue({}) },
@@ -63,17 +68,21 @@ const mockRedis = {
 describe('UploadsService', () => {
   let service: UploadsService;
   let imageManager: UploadImageManagerService;
+  let tempUploadsDir: string;
 
   beforeEach(async () => {
     jest.clearAllMocks();
     // Ensure local storage fallback
     delete process.env.CLOUDINARY_CLOUD_NAME;
+    tempUploadsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'souqone-uploads-spec-'));
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        unreferencedStoredFilesProvider,
         UploadsService,
         UploadFileStorageService,
         UploadImageManagerService,
+        { provide: UPLOADS_ROOT, useValue: tempUploadsDir },
         { provide: PrismaService, useValue: mockPrisma },
         { provide: CloudinaryService, useValue: mockCloudinary },
         { provide: RedisService, useValue: mockRedis },
@@ -84,21 +93,25 @@ describe('UploadsService', () => {
     imageManager = module.get<UploadImageManagerService>(UploadImageManagerService);
   });
 
+  afterEach(() => {
+    fs.rmSync(tempUploadsDir, { recursive: true, force: true });
+  });
+
   describe('uploadFile', () => {
     it('should reject files with unsupported mime type', async () => {
       const file = { mimetype: 'application/pdf', size: 1000, buffer: Buffer.alloc(0), originalname: 'test.pdf' } as Express.Multer.File;
 
-      await expect(service.uploadFile(file)).rejects.toThrow(BadRequestException);
+      await expect(service.uploadFile(file, 'user-1')).rejects.toThrow(BadRequestException);
     });
 
     it('should reject files exceeding size limit', async () => {
       const file = { mimetype: 'image/jpeg', size: 11 * 1024 * 1024, buffer: Buffer.alloc(0), originalname: 'big.jpg' } as Express.Multer.File;
 
-      await expect(service.uploadFile(file)).rejects.toThrow(BadRequestException);
+      await expect(service.uploadFile(file, 'user-1')).rejects.toThrow(BadRequestException);
     });
 
     it('should reject when no file provided', async () => {
-      await expect(service.uploadFile(invalidInput<Express.Multer.File>(null, 'null file rejection test'))).rejects.toThrow(BadRequestException);
+      await expect(service.uploadFile(invalidInput<Express.Multer.File>(null, 'null file rejection test'), 'user-1')).rejects.toThrow(BadRequestException);
     });
   });
 
@@ -107,9 +120,9 @@ describe('UploadsService', () => {
       mockPrisma.listing.findUnique.mockResolvedValue({ id: 'listing-1', sellerId: 'user-1' });
       mockPrisma.listingImage.aggregate.mockResolvedValue({ _max: { order: 0 } });
       mockPrisma.listingImage.count.mockResolvedValue(1);
-      mockPrisma.listingImage.create.mockResolvedValue({ id: 'img-1', url: 'http://test.com/img.jpg' });
+      mockPrisma.listingImage.create.mockResolvedValue({ id: 'img-1', url: '/uploads/img.jpg' });
 
-      const result = await service.addImageToListing('listing-1', 'user-1', 'http://test.com/img.jpg', false);
+      const result = await service.addImageToListing('listing-1', 'user-1', '/uploads/img.jpg', false);
       expect(result.id).toBe('img-1');
     });
 
@@ -117,7 +130,7 @@ describe('UploadsService', () => {
       mockPrisma.listing.findUnique.mockResolvedValue(null);
 
       await expect(
-        service.addImageToListing('nonexistent', 'user-1', 'http://test.com/img.jpg', false),
+        service.addImageToListing('nonexistent', 'user-1', '/uploads/img.jpg', false),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -125,7 +138,7 @@ describe('UploadsService', () => {
       mockPrisma.listing.findUnique.mockResolvedValue({ id: 'listing-1', sellerId: 'other-user' });
 
       await expect(
-        service.addImageToListing('listing-1', 'user-1', 'http://test.com/img.jpg', false),
+        service.addImageToListing('listing-1', 'user-1', '/uploads/img.jpg', false),
       ).rejects.toThrow(ForbiddenException);
     });
   });
@@ -161,7 +174,7 @@ describe('UploadsService', () => {
       mockPrisma.listingImage.count.mockResolvedValue(1);
       mockPrisma.listingImage.create.mockImplementation(async () => {
         callOrder.push('db');
-        return { id: 'img-1', url: 'http://test.com/img.jpg' };
+        return { id: 'img-1', url: '/uploads/img.jpg' };
       });
       mockRedis.del.mockImplementation(async () => {
         callOrder.push('redis.del');
@@ -172,7 +185,7 @@ describe('UploadsService', () => {
         return undefined;
       });
 
-      await imageManager.addImageToListing('listing-1', 'user-1', 'http://test.com/img.jpg', false);
+      await imageManager.addImageToListing('listing-1', 'user-1', '/uploads/img.jpg', false);
 
       expect(callOrder).toEqual(['db', 'redis.del', 'redis.delPattern']);
       expect(mockRedis.del).toHaveBeenCalledWith('listing:listing-1');
@@ -183,6 +196,7 @@ describe('UploadsService', () => {
       const callOrder: string[] = [];
       mockPrisma.listingImage.findUnique.mockResolvedValue({
         id: 'img-1',
+        listingId: 'listing-1',
         url: 'http://localhost:4000/uploads/test.jpg',
         isPrimary: false,
         listing: { sellerId: 'user-1', id: 'listing-1' },
@@ -240,25 +254,24 @@ describe('UploadsService', () => {
       mockPrisma.listing.findUnique.mockResolvedValue({ id: 'listing-1', sellerId: 'user-1' });
       mockPrisma.listingImage.aggregate.mockResolvedValue({ _max: { order: 0 } });
       mockPrisma.listingImage.count.mockResolvedValue(1);
-      mockPrisma.listingImage.create.mockResolvedValue({ id: 'img-1', url: 'http://test.com/img.jpg' });
+      mockPrisma.listingImage.create.mockResolvedValue({ id: 'img-1', url: '/uploads/img.jpg' });
 
       mockRedis.del.mockRejectedValueOnce(new Error('Redis connection timed out'));
 
       await expect(
-        imageManager.addImageToListing('listing-1', 'user-1', 'http://test.com/img.jpg', false),
+        imageManager.addImageToListing('listing-1', 'user-1', '/uploads/img.jpg', false),
       ).resolves.toBeDefined();
     });
 
-    it('regression: addImageToPart invalidates sparePart:similar:* without touching Cars listing caches', async () => {
+    it('regression: addImageToPart leaves the Cars listing caches alone', async () => {
       mockPrisma.sparePart.findFirst.mockResolvedValue({ id: 'part-1', sellerId: 'user-1' });
       mockPrisma.sparePartImage.aggregate.mockResolvedValue({ _max: { order: 0 } });
       mockPrisma.sparePartImage.count.mockResolvedValue(0);
       mockPrisma.sparePartImage.create.mockResolvedValue({ id: 'pi-1' });
 
-      await imageManager.addImageToPart('part-1', 'user-1', 'http://test.com/part.jpg', true);
+      await imageManager.addImageToPart('part-1', 'user-1', '/uploads/part.jpg', true);
 
       expect(mockRedis.del).not.toHaveBeenCalled();
-      expect(mockRedis.delPattern).toHaveBeenCalledWith('sparePart:similar:*');
       expect(mockRedis.delPattern).not.toHaveBeenCalledWith('listings:*');
     });
 
@@ -267,7 +280,7 @@ describe('UploadsService', () => {
         mockPrisma.sparePart.findFirst.mockResolvedValue(null);
 
         await expect(
-          imageManager.addImageToPart('non-existent', 'user-1', 'https://res.cloudinary.com/img.jpg', false),
+          imageManager.addImageToPart('non-existent', 'user-1', '/uploads/img.jpg', false),
         ).rejects.toThrow(NotFoundException);
       });
 
@@ -275,7 +288,7 @@ describe('UploadsService', () => {
         mockPrisma.sparePart.findFirst.mockResolvedValue({ id: 'part-1', sellerId: 'other-user' });
 
         await expect(
-          imageManager.addImageToPart('part-1', 'attacker-user', 'https://res.cloudinary.com/img.jpg', false),
+          imageManager.addImageToPart('part-1', 'attacker-user', '/uploads/img.jpg', false),
         ).rejects.toThrow(ForbiddenException);
       });
 
@@ -285,7 +298,7 @@ describe('UploadsService', () => {
         mockPrisma.sparePartImage.count.mockResolvedValue(0);
         mockPrisma.sparePartImage.create.mockResolvedValue({
           id: 'img-1',
-          url: 'https://res.cloudinary.com/img.jpg',
+          url: '/uploads/img.jpg',
           order: 0,
           isPrimary: true,
           sparePartId: 'part-1',
@@ -294,14 +307,14 @@ describe('UploadsService', () => {
         const result = await imageManager.addImageToPart(
           'part-1',
           'user-1',
-          'https://res.cloudinary.com/img.jpg',
+          '/uploads/img.jpg',
           false,
         );
 
         expect(result).toBeDefined();
         expect(mockPrisma.sparePartImage.create).toHaveBeenCalledWith({
           data: {
-            url: 'https://res.cloudinary.com/img.jpg',
+            url: '/uploads/img.jpg',
             order: 0,
             isPrimary: true,
             sparePartId: 'part-1',
@@ -318,7 +331,7 @@ describe('UploadsService', () => {
       mockPrisma.carServiceImage.aggregate.mockResolvedValue({ _max: { order: 1 } });
       mockPrisma.carServiceImage.create.mockResolvedValue({
         id: 'img-3',
-        url: 'https://res.cloudinary.com/test.jpg',
+        url: '/uploads/test.jpg',
         order: 2,
         isPrimary: false,
         carServiceId: 'service-1',
@@ -327,14 +340,14 @@ describe('UploadsService', () => {
       const result = await service.addImageToService(
         'service-1',
         'user-1',
-        'https://res.cloudinary.com/test.jpg',
+        '/uploads/test.jpg',
         false,
       );
 
       expect(result.id).toBe('img-3');
       expect(mockPrisma.carServiceImage.create).toHaveBeenCalledWith({
         data: {
-          url: 'https://res.cloudinary.com/test.jpg',
+          url: '/uploads/test.jpg',
           order: 2,
           isPrimary: false,
           carServiceId: 'service-1',
@@ -350,7 +363,7 @@ describe('UploadsService', () => {
       mockPrisma.carServiceImage.aggregate.mockResolvedValue({ _max: { order: null } });
       mockPrisma.carServiceImage.create.mockResolvedValue({
         id: 'img-1',
-        url: 'https://res.cloudinary.com/first.jpg',
+        url: '/uploads/first.jpg',
         order: 0,
         isPrimary: true,
         carServiceId: 'service-1',
@@ -359,13 +372,13 @@ describe('UploadsService', () => {
       await service.addImageToService(
         'service-1',
         'user-1',
-        'https://res.cloudinary.com/first.jpg',
+        '/uploads/first.jpg',
         false,
       );
 
       expect(mockPrisma.carServiceImage.create).toHaveBeenCalledWith({
         data: {
-          url: 'https://res.cloudinary.com/first.jpg',
+          url: '/uploads/first.jpg',
           order: 0,
           isPrimary: true,
           carServiceId: 'service-1',
@@ -379,7 +392,7 @@ describe('UploadsService', () => {
       mockPrisma.carServiceImage.aggregate.mockResolvedValue({ _max: { order: 2 } });
       mockPrisma.carServiceImage.create.mockResolvedValue({
         id: 'img-4',
-        url: 'https://res.cloudinary.com/new-primary.jpg',
+        url: '/uploads/new-primary.jpg',
         order: 3,
         isPrimary: true,
         carServiceId: 'service-1',
@@ -388,7 +401,7 @@ describe('UploadsService', () => {
       await service.addImageToService(
         'service-1',
         'user-1',
-        'https://res.cloudinary.com/new-primary.jpg',
+        '/uploads/new-primary.jpg',
         true,
       );
 
@@ -398,7 +411,7 @@ describe('UploadsService', () => {
       });
       expect(mockPrisma.carServiceImage.create).toHaveBeenCalledWith({
         data: {
-          url: 'https://res.cloudinary.com/new-primary.jpg',
+          url: '/uploads/new-primary.jpg',
           order: 3,
           isPrimary: true,
           carServiceId: 'service-1',
@@ -410,7 +423,7 @@ describe('UploadsService', () => {
       mockPrisma.carService.findFirst.mockResolvedValue({ id: 'service-1', userId: 'other-user', deletedAt: null });
 
       await expect(
-        service.addImageToService('service-1', 'user-1', 'https://res.cloudinary.com/test.jpg', false),
+        service.addImageToService('service-1', 'user-1', '/uploads/test.jpg', false),
       ).rejects.toThrow(new ForbiddenException('لا يمكنك تعديل إعلان غيرك'));
     });
 
@@ -418,7 +431,7 @@ describe('UploadsService', () => {
       mockPrisma.carService.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.addImageToService('missing-service', 'user-1', 'https://res.cloudinary.com/test.jpg', false),
+        service.addImageToService('missing-service', 'user-1', '/uploads/test.jpg', false),
       ).rejects.toThrow(new NotFoundException('الخدمة غير موجودة'));
     });
 
@@ -427,7 +440,7 @@ describe('UploadsService', () => {
       mockPrisma.carServiceImage.count.mockResolvedValue(10);
 
       await expect(
-        service.addImageToService('service-1', 'user-1', 'https://res.cloudinary.com/test.jpg', false),
+        service.addImageToService('service-1', 'user-1', '/uploads/test.jpg', false),
       ).rejects.toThrow(new BadRequestException('لا يمكن إضافة أكثر من 10 صور'));
     });
   });

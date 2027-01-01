@@ -6,6 +6,7 @@ import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/auth.types';
 import { UsersService } from './users.service';
+import { MyListingCountsService } from './my-listing-counts.service';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { RegisterPushTokenDto } from './dto/register-push-token.dto';
@@ -23,6 +24,7 @@ export class UsersController {
   constructor(
     private readonly usersService: UsersService,
     private readonly expoPushService: ExpoPushService,
+    private readonly myListingCounts: MyListingCountsService,
   ) {}
 
   @UseGuards(JwtAuthGuard)
@@ -30,6 +32,12 @@ export class UsersController {
   @Get('me')
   getProfile(@CurrentUser() user: JwtPayload) {
     return this.usersService.getProfile(user.sub);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('me/listing-counts')
+  getMyListingCounts(@CurrentUser() user: JwtPayload) {
+    return this.myListingCounts.counts(user.sub);
   }
 
   @UseGuards(JwtAuthGuard)
@@ -160,7 +168,7 @@ export class UsersController {
   @ExposeProfileContact()
   @Get(':id')
   getPublicProfile(@Param('id') id: string, @CurrentUser() viewer?: JwtPayload) {
-    return this.usersService.getPublicProfile(id, viewer?.sub);
+    return this.usersService.getPublicProfile(id, viewer);
   }
 }
 

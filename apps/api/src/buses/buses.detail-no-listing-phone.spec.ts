@@ -6,6 +6,8 @@ import { RedisService } from '../redis/redis.service';
 import { GeoService } from '../locations/geo.service';
 import { SellerContactGate } from '../common/services/seller-contact-gate.service';
 import { ActiveListingsLimitService } from '../common/services/active-listings-limit.service';
+import { StoredFilesService } from '../stored-files/stored-files.service';
+import { mockStoredFiles } from '../../test/helpers/stored-files';
 
 const prisma: any = {
   busListing: { findFirst: jest.fn(), findMany: jest.fn(), count: jest.fn(), update: jest.fn() },
@@ -35,6 +37,7 @@ describe('Bus detail never leaks contactPhone/whatsapp, even from legacy (pre-PR
     redis.get.mockResolvedValue(null);
     const mod = await Test.createTestingModule({
       providers: [
+        { provide: StoredFilesService, useValue: mockStoredFiles() },
         BusesService,
         { provide: PrismaService, useValue: prisma },
         { provide: RedisService, useValue: redis },
@@ -121,6 +124,7 @@ describe('A current record (columns dropped) has no phone keys at all', () => {
   it('makeBus without the legacy fields passes through unchanged for a member', async () => {
     const mod = await Test.createTestingModule({
       providers: [
+        { provide: StoredFilesService, useValue: mockStoredFiles() },
         BusesService,
         { provide: PrismaService, useValue: prisma },
         { provide: RedisService, useValue: redis },

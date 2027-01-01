@@ -13,6 +13,7 @@ const TABLES_TO_TRUNCATE = [
   'conversation_participants',
   'messages',
   'listing_images',
+  'stored_files',
   'spare_part_images',
   'car_service_images',
   'bus_listing_images',
@@ -38,6 +39,18 @@ const TABLES_TO_TRUNCATE = [
   'refresh_tokens',
   'otp_challenges',
   'whatsapp_message_logs',
+
+  // Home feed (projection, stats and personalization)
+  'feed_items',
+  'listing_daily_stats',
+  'user_interests',
+  'user_search_events',
+  'feed_device_links',
+  'feed_personalization_settings',
+  'feed_seller_stats',
+  'similar_events',
+  'similar_servings',
+  'listing_view_log',
 
   // Profile tables
   'driver_profiles',
@@ -82,19 +95,5 @@ export async function cleanDatabase(prisma: PrismaService): Promise<void> {
       console.warn(`\n   ⚠ TRUNCATE lock timeout or deadlock (attempt ${i + 1}/${maxRetries}), retrying in 2s...`);
       await new Promise(resolve => setTimeout(resolve, 2000));
     }
-  }
-
-  const gov = await prisma.governorate.findUnique({ where: { id: 1 } });
-  if (!gov) {
-    await prisma.governorate.create({
-      data: {
-        id: 1,
-        nameAr: 'مسقط',
-        nameEn: 'Muscat',
-        wilayas: {
-          create: [{ id: 1, nameAr: 'السيب', nameEn: 'Seeb' }],
-        },
-      },
-    });
   }
 }

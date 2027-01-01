@@ -8,16 +8,23 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { TermsAcceptedGuard } from '../moderation/terms-accepted.guard';
 import { OptionalJwtAuthGuard } from '../auth/optional-jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { MyPartsQueryDto } from '../common/dto/my-listings-query.dto';
 import type { JwtPayload } from '../auth/auth.types';
 import { PartsService } from './parts.service';
 import { CreatePartDto } from './dto/create-part.dto';
 import { UpdatePartDto } from './dto/update-part.dto';
 import { QueryPartsDto } from './dto/query-parts.dto';
+import { RequireClientContract } from '../common/decorators/require-client-contract.decorator';
+import { ThrottleGuestsByDevice } from '../common/decorators/throttle-guests-by-device.decorator';
+import { OwnerStatusCommandDto } from '../common/listing-status/owner-status-command.dto';
+import { LogFailedSaves } from '../common/interceptors/failed-save-log.interceptor';
 
 @Controller('parts')
 export class PartsController {
   constructor(private readonly partsService: PartsService) {}
 
+  @LogFailedSaves('parts')
+  @RequireClientContract()
   @UseGuards(JwtAuthGuard, TermsAcceptedGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post()
@@ -25,6 +32,8 @@ export class PartsController {
     return this.partsService.create(dto, user.sub);
   }
 
+  @RequireClientContract()
+  @ThrottleGuestsByDevice()
   @UseGuards(OptionalJwtAuthGuard)
   @Get()
   findAll(@Query() query: QueryPartsDto, @CurrentUser() viewer?: JwtPayload) {
@@ -33,18 +42,8 @@ export class PartsController {
 
   @UseGuards(JwtAuthGuard)
   @Get('my')
-  myParts(@CurrentUser() user: JwtPayload) {
-    return this.partsService.myParts(user.sub);
-  }
-
-  @UseGuards(OptionalJwtAuthGuard)
-  @Get(':id/similar')
-  findSimilar(
-    @Param('id') id: string,
-    @Query('limit') limit?: string,
-    @CurrentUser() user?: JwtPayload,
-  ) {
-    return this.partsService.findSimilar(id, limit ? parseInt(limit, 10) : 8, user);
+  myParts(@CurrentUser() user: JwtPayload, @Query() query: MyPartsQueryDto) {
+    return this.partsService.myParts(user.sub, query);
   }
 
   @UseGuards(OptionalJwtAuthGuard)
@@ -53,11 +52,34 @@ export class PartsController {
     return this.partsService.findOne(id, user, req?.ip);
   }
 
+  @LogFailedSaves('parts')
+  @RequireClientContract()
   @UseGuards(JwtAuthGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Patch(':id')
   update(@Param('id') id: string, @Body() dto: UpdatePartDto, @CurrentUser() user: JwtPayload) {
     return this.partsService.update(id, user.sub, dto);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Post(':id/archive')
+  archive(@Param('id') id: string, @Body() dto: OwnerStatusCommandDto, @CurrentUser() user: JwtPayload) {
+    return this.partsService.archive(id, user.sub, dto.version);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Post(':id/restore')
+  restore(@Param('id') id: string, @Body() dto: OwnerStatusCommandDto, @CurrentUser() user: JwtPayload) {
+    return this.partsService.restore(id, user.sub, dto.version);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Post(':id/mark-sold')
+  markSold(@Param('id') id: string, @Body() dto: OwnerStatusCommandDto, @CurrentUser() user: JwtPayload) {
+    return this.partsService.markSold(id, user.sub, dto.version);
   }
 
   @UseGuards(JwtAuthGuard)
