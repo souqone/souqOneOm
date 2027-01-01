@@ -1,6 +1,5 @@
 // Generated from the reviewed car catalog changes (brand-model-changes-2026-12-11.xlsx).
 // Do not edit by hand.
-/* eslint-disable */
 import type { CatalogFixOps } from './catalog-fix';
 
 export const CATALOG_FIX_OPS: CatalogFixOps = {
