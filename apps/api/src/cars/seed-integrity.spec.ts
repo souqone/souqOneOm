@@ -1,5 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import { makeSlug } from './catalog-names';
 
 /**
  * Guards the car catalog seed (prisma/seeds/cars_final_v2.json):
@@ -69,16 +70,6 @@ describe('car catalog seed integrity', () => {
       .map((r) => `${r.make_en} / ${r.model_en} / ${r.trim}`);
     expect(bad).toEqual([]);
   });
-
-  // Same slug rule as prisma/seeds/import-cars.ts (Brand.slug is unique).
-  const makeSlug = (text: string) =>
-    text
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9\s-]/g, '')
-      .replace(/[\s]+/g, '-')
-      .replace(/-+/g, '-')
-      .replace(/^-|-$/g, '');
 
   it('gives every brand a unique, non-empty slug and every model a non-empty slug', () => {
     const brandBySlug = new Map<string, Set<string>>();
