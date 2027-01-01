@@ -43,6 +43,8 @@ export interface CatalogFixOps {
     toModel: string;
     toModelAr: string;
     trim: string;
+    /** Its own trims that stay, by their name under the target (Golf GTI / S -> Golf / GTI S). */
+    keepTrims?: Record<string, string>;
   }[];
   /** A brand that sells another brand's cars under its name; its models move in `modelMoves`. */
   brandMerges: { from: string; into: string }[];
@@ -469,7 +471,8 @@ class CatalogFixRun {
   }
 
   // 6b) Rows that are really a trim of another model: its listings get that trim, whatever trim
-  // they had under the old row (e.g. Peugeot "2008 GT LINE" / Active -> 2008 / GT Line).
+  // they had under the old row (e.g. Peugeot "2008 GT LINE" / Active -> 2008 / GT), unless the
+  // step keeps that trim under a name of its own (Golf GTI / S -> Golf / GTI S).
   private async turnModelsIntoTrims(): Promise<void> {
     for (const t of this.ops.modelsToTrims) {
       const from = await this.modelOf(t.brand, t.model);
@@ -478,6 +481,7 @@ class CatalogFixRun {
         continue;
       }
       const into = await this.ensureModel(t.brand, t.toModel, t.toModelAr);
+      await this.keepOwnTrims(from, into, t.keepTrims ?? {});
       const trim = await this.ensureTrim(into, t.trim);
       await this.moveYears(from, into);
       await this.repointListings(onModel(from.model.id), into, { id: trim.id, name: trim.name });
@@ -485,6 +489,14 @@ class CatalogFixRun {
       await this.tx.carModel.delete({ where: { id: from.model.id } });
       this.report.lines.push(`> model ${t.brand} / ${t.model} -> ${t.toModel} / ${t.trim}`);
       this.count('models_to_trims');
+    }
+  }
+
+  /** The kept trims move under `into` with their new names; their listings follow. */
+  private async keepOwnTrims(from: Place, into: Place, names: Record<string, string>) {
+    for (const [oldName, newName] of Object.entries(names)) {
+      const trim = await this.trimOf(from, oldName);
+      if (trim) await this.renameTrimInto(trim, into, newName, 'trims_moved');
     }
   }
 

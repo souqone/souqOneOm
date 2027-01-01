@@ -134,7 +134,7 @@ describe('live car catalog fix (e2e)', () => {
     const [localArm, maker] = [await brandIdOf(LOCAL_ARM), await brandIdOf(MAKER)];
     await getPrisma().carModel.createMany({
       data: [
-        ...['Rav 4', 'Yuxan', 'Swift', 'Joyear X', 'Golf', 'Golf GTI'].map((name) => ({
+        ...['Rav 4', 'Yuxan', 'Swift', 'Joyear X', 'Golf', 'Golf GTI', 'Golf R'].map((name) => ({
           name,
           slug: 'test-model',
           brandId: src,
@@ -144,9 +144,19 @@ describe('live car catalog fix (e2e)', () => {
         { name: 'Alto', slug: 'test-model', brandId: maker },
       ],
     });
-    const gti = await modelIn(SRC, 'Golf GTI');
-    await getPrisma().carTrim.create({
-      data: { name: 'Autobahn', slug: 'autobahn', yearFrom: 2015, yearTo: 2020, modelId: gti!.id },
+    const trimRow = async (model: string, name: string) => ({
+      name,
+      slug: name.toLowerCase(),
+      yearFrom: 2015,
+      yearTo: 2020,
+      modelId: (await modelIn(SRC, model))!.id,
+    });
+    await getPrisma().carTrim.createMany({
+      data: [
+        await trimRow('Golf GTI', 'Autobahn'),
+        await trimRow('Golf R', 'Performance'),
+        await trimRow('Golf R', 'Base'),
+      ],
     });
   });
 
@@ -260,6 +270,29 @@ describe('live car catalog fix (e2e)', () => {
     expect(await placeOf(onModel.id)).toEqual(expected);
     expect(await modelIn(SRC, 'Golf GTI')).toBeNull();
     expect((await fitOf(part.id)).compatibleModels).toEqual(['Golf']);
+  });
+
+  it('a trim that the step keeps moves under its new name, and its listings keep it', async () => {
+    const onKept = await addListing(SRC, 'Golf R', 'Performance');
+    const onOther = await addListing(SRC, 'Golf R', 'Base');
+    const ops = opsWith({
+      modelsToTrims: [
+        {
+          brand: SRC,
+          model: 'Golf R',
+          toModel: 'Golf',
+          toModelAr: 'Golf',
+          trim: 'R',
+          keepTrims: { Performance: 'R Performance' },
+        },
+      ],
+    });
+
+    await runCatalogFix(getPrisma(), ops, { apply: true });
+
+    expect(await placeOf(onKept.id)).toMatchObject({ model: 'Golf', trim: 'R Performance' });
+    expect(await placeOf(onOther.id)).toMatchObject({ model: 'Golf', trim: 'R' });
+    expect(await modelIn(SRC, 'Golf R')).toBeNull();
   });
 
   it("a brand that sells another brand's cars joins it: its models, listings and parts move, and it goes", async () => {

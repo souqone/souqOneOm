@@ -93,6 +93,10 @@ describe('catalog fix steps match the corrected seed', () => {
 
   it('turns each row into a trim that the seed has, and the row itself is gone from the seed', () => {
     expect(ops.modelsToTrims.filter((t) => !has(t.brand, t.toModel, t.trim))).toEqual([]);
+    const keptMissing = ops.modelsToTrims.flatMap((t) =>
+      Object.values(t.keepTrims ?? {}).filter((name) => !has(t.brand, t.toModel, name)),
+    );
+    expect(keptMissing).toEqual([]);
     expect(ops.modelsToTrims.filter((t) => has(t.brand, t.model))).toEqual([]);
   });
 

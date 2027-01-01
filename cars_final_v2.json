@@ -18867,6 +18867,14 @@
     "make_en": "Jetour",
     "make_ar": "جيتور",
     "origin_country": "China",
+    "model_en": "X70 FL",
+    "model_ar": "X70 FL",
+    "trim": null
+  },
+  {
+    "make_en": "Jetour",
+    "make_ar": "جيتور",
+    "origin_country": "China",
     "model_en": "X70 Plus",
     "model_ar": "X70 Plus",
     "trim": null
@@ -31307,6 +31315,46 @@
     "make_en": "Pagani",
     "make_ar": "باجاني",
     "origin_country": "Italy",
+    "model_en": "Zonda",
+    "model_ar": "Zonda",
+    "trim": "HP Barchetta"
+  },
+  {
+    "make_en": "Pagani",
+    "make_ar": "باجاني",
+    "origin_country": "Italy",
+    "model_en": "Huayra",
+    "model_ar": "Huayra",
+    "trim": "Codalunga"
+  },
+  {
+    "make_en": "Pagani",
+    "make_ar": "باجاني",
+    "origin_country": "Italy",
+    "model_en": "Huayra",
+    "model_ar": "Huayra",
+    "trim": "Tricolore"
+  },
+  {
+    "make_en": "Pagani",
+    "make_ar": "باجاني",
+    "origin_country": "Italy",
+    "model_en": "Imola",
+    "model_ar": "إيمولا",
+    "trim": null
+  },
+  {
+    "make_en": "Pagani",
+    "make_ar": "باجاني",
+    "origin_country": "Italy",
+    "model_en": "Imola",
+    "model_ar": "إيمولا",
+    "trim": "Roadster"
+  },
+  {
+    "make_en": "Pagani",
+    "make_ar": "باجاني",
+    "origin_country": "Italy",
     "model_en": "Huayra",
     "model_ar": "Huayra",
     "trim": "BC"
@@ -31510,14 +31558,6 @@
     "model_en": "2008",
     "model_ar": "2008",
     "trim": "Standard"
-  },
-  {
-    "make_en": "Peugeot",
-    "make_ar": "بيجو",
-    "origin_country": "France",
-    "model_en": "2008",
-    "model_ar": "2008",
-    "trim": "GT Line"
   },
   {
     "make_en": "Peugeot",
@@ -32093,7 +32133,7 @@
     "origin_country": "France",
     "model_en": "5008",
     "model_ar": "5008",
-    "trim": "GT"
+    "trim": "GT Line"
   },
   {
     "make_en": "Peugeot",
@@ -41253,6 +41293,46 @@
     "origin_country": "Germany",
     "model_en": "Golf",
     "model_ar": "جولف",
+    "trim": "GTI Autobahn"
+  },
+  {
+    "make_en": "Volkswagen",
+    "make_ar": "فولكسفاغن",
+    "origin_country": "Germany",
+    "model_en": "Golf",
+    "model_ar": "جولف",
+    "trim": "GTI Package 1"
+  },
+  {
+    "make_en": "Volkswagen",
+    "make_ar": "فولكسفاغن",
+    "origin_country": "Germany",
+    "model_en": "Golf",
+    "model_ar": "جولف",
+    "trim": "GTI Package 2"
+  },
+  {
+    "make_en": "Volkswagen",
+    "make_ar": "فولكسفاغن",
+    "origin_country": "Germany",
+    "model_en": "Golf",
+    "model_ar": "جولف",
+    "trim": "GTI S"
+  },
+  {
+    "make_en": "Volkswagen",
+    "make_ar": "فولكسفاغن",
+    "origin_country": "Germany",
+    "model_en": "Golf",
+    "model_ar": "جولف",
+    "trim": "GTI SE"
+  },
+  {
+    "make_en": "Volkswagen",
+    "make_ar": "فولكسفاغن",
+    "origin_country": "Germany",
+    "model_en": "Golf",
+    "model_ar": "جولف",
     "trim": "R"
   },
   {
@@ -45654,6 +45734,22 @@
     "model_en": "Aygo X",
     "model_ar": "ايغو X",
     "trim": "Air Edition"
+  },
+  {
+    "make_en": "Peugeot",
+    "make_ar": "بيجو",
+    "origin_country": "France",
+    "model_en": "2008",
+    "model_ar": "2008",
+    "trim": "Active+"
+  },
+  {
+    "make_en": "Peugeot",
+    "make_ar": "بيجو",
+    "origin_country": "France",
+    "model_en": "3008",
+    "model_ar": "3008",
+    "trim": "Active"
   },
   {
     "make_en": "Alfa Romeo",

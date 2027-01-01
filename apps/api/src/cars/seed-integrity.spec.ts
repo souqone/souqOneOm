@@ -261,6 +261,7 @@ describe('car catalog seed integrity', () => {
     ['Kia', 'Carnival MPV'],
     ['Peugeot', '2008 GT LINE'],
     ['Volkswagen', 'Golf GTI'],
+    ['Volkswagen', 'Golf R'],
     ['Volkswagen', 'Golf 8'],
     ['Lucid', 'Air Pure'],
     ['Rolls-Royce', 'Pininfarina'],
@@ -274,8 +275,8 @@ describe('car catalog seed integrity', () => {
   });
 
   it.each([
-    ['Peugeot', '2008', 'GT Line'],
-    ['Volkswagen', 'Golf', 'GTI'],
+    ['Peugeot', '2008', 'GT'],
+    ['Peugeot', '5008', 'GT Line'],
     ['Volkswagen', 'Jetta', 'GLI'],
     ['MG', 'MG RX8', 'Black Edition'],
     ['Lucid', 'Air', 'Sapphire'],
@@ -284,6 +285,44 @@ describe('car catalog seed integrity', () => {
     expect(rows.some((r) => r.make_en === make && r.model_en === model && r.trim === trim)).toBe(
       true,
     );
+  });
+
+  // Gulf trims (yallamotor and drivearabia Oman/KSA/UAE): GTI and R are trims of Golf, GTI's Gulf
+  // trims (Package 1 / Package 2, S, SE, Autobahn) stay as "GTI ..."; 2008 and 3008 keep the Gulf
+  // trims that sat under "GT LINE" rows.
+  it.each([
+    ['Volkswagen', 'Golf', 'GTI'],
+    ['Volkswagen', 'Golf', 'GTI Package 1'],
+    ['Volkswagen', 'Golf', 'GTI Package 2'],
+    ['Volkswagen', 'Golf', 'GTI Autobahn'],
+    ['Volkswagen', 'Golf', 'GTI Clubsport'],
+    ['Volkswagen', 'Golf', 'R'],
+    ['Peugeot', '2008', 'Active+'],
+    ['Peugeot', '3008', 'Active'],
+  ])('keeps the Gulf trim %s %s %s', (make, model, trim) => {
+    expect(rows.some((r) => r.make_en === make && r.model_en === model && r.trim === trim)).toBe(
+      true,
+    );
+  });
+
+  it('drops the US-only Golf GTI 380 trims', () => {
+    const golf = rows.filter((r) => r.make_en === 'Volkswagen' && r.model_en === 'Golf');
+    expect(golf.filter((r) => r.trim?.includes('380'))).toEqual([]);
+  });
+
+  // Grandi Complicazioni is Pagani's special-projects division; its cars sit where Pagani puts them.
+  it.each([
+    ['Imola', null],
+    ['Imola', 'Roadster'],
+    ['Huayra', 'Codalunga'],
+    ['Huayra', 'Tricolore'],
+    ['Zonda', 'HP Barchetta'],
+  ])('keeps the Pagani car %s %s', (model, trim) => {
+    expect(
+      rows.some(
+        (r) => r.make_en === 'Pagani' && r.model_en === model && (trim === null || r.trim === trim),
+      ),
+    ).toBe(true);
   });
 
   it('writes Volvo model names without a space (XC90, S60)', () => {
@@ -298,6 +337,8 @@ describe('car catalog seed integrity', () => {
     ['BYD', 'F7'],
     ['MG', 'Pilot'],
     ['Alfa Romeo', '147'],
+    // No maker source says X70 FL is the plain X70 (the UAE dealer sells it as X70 FL).
+    ['Jetour', 'X70 FL'],
   ])('keeps %s %s', (make, model) => {
     expect(rows.some((r) => r.make_en === make && r.model_en === model)).toBe(true);
   });

@@ -998,6 +998,21 @@ export const CATALOG_FIX_OPS: CatalogFixOps = {
     },
     {
       brand: 'Volkswagen',
+      model: 'Golf GTI',
+      trim: '380 Autobahn',
+    },
+    {
+      brand: 'Volkswagen',
+      model: 'Golf GTI',
+      trim: '380 S',
+    },
+    {
+      brand: 'Volkswagen',
+      model: 'Golf GTI',
+      trim: '380 SE',
+    },
+    {
+      brand: 'Volkswagen',
       model: 'Golf MK',
       trim: 'MK3',
     },
@@ -1778,6 +1793,42 @@ export const CATALOG_FIX_OPS: CatalogFixOps = {
       },
       keepModel: true,
     },
+    {
+      brand: 'Pagani',
+      model: 'Grandi Complicazioni',
+      keepModel: false,
+      trimToModel: {
+        Imola: {
+          brand: 'Pagani',
+          model: 'Imola',
+          nameAr: 'إيمولا',
+        },
+        'Imola Roadster': {
+          brand: 'Pagani',
+          model: 'Imola',
+          nameAr: 'إيمولا',
+          trim: 'Roadster',
+        },
+        'Huayra Codalunga': {
+          brand: 'Pagani',
+          model: 'Huayra',
+          nameAr: 'Huayra',
+          trim: 'Codalunga',
+        },
+        'Huayra Tricolore': {
+          brand: 'Pagani',
+          model: 'Huayra',
+          nameAr: 'Huayra',
+          trim: 'Tricolore',
+        },
+        'HP Barchetta': {
+          brand: 'Pagani',
+          model: 'Zonda',
+          nameAr: 'Zonda',
+          trim: 'HP Barchetta',
+        },
+      },
+    },
   ],
   modelDeletes: [
     {
@@ -1895,10 +1946,6 @@ export const CATALOG_FIX_OPS: CatalogFixOps = {
     {
       brand: 'Rolls Royce',
       model: 'Pininfarina',
-    },
-    {
-      brand: 'Pagani',
-      model: 'Grandi Complicazioni',
     },
     {
       brand: 'Maserati',
@@ -2794,13 +2841,6 @@ export const CATALOG_FIX_OPS: CatalogFixOps = {
       toModelAr: 'جولف',
     },
     {
-      fromBrand: 'Jetour',
-      fromModel: 'X70 FL',
-      toBrand: 'Jetour',
-      toModel: 'X70',
-      toModelAr: 'X70',
-    },
-    {
       fromBrand: 'Volvo',
       fromModel: 'C 30',
       toBrand: 'Volvo',
@@ -3645,6 +3685,16 @@ export const CATALOG_FIX_OPS: CatalogFixOps = {
       model: 'Aygo X',
       trims: ['Air Edition'],
     },
+    {
+      brand: 'Peugeot',
+      model: '2008',
+      trims: ['Active+'],
+    },
+    {
+      brand: 'Peugeot',
+      model: '3008',
+      trims: ['Active'],
+    },
   ],
   trimRenames: [
     {
@@ -3774,7 +3824,7 @@ export const CATALOG_FIX_OPS: CatalogFixOps = {
       model: '2008 GT LINE',
       toModel: '2008',
       toModelAr: '2008',
-      trim: 'GT Line',
+      trim: 'GT',
     },
     {
       brand: 'Peugeot',
@@ -3802,7 +3852,7 @@ export const CATALOG_FIX_OPS: CatalogFixOps = {
       model: '5008 GT',
       toModel: '5008',
       toModelAr: '5008',
-      trim: 'GT',
+      trim: 'GT Line',
     },
     {
       brand: 'Volkswagen',
@@ -3810,6 +3860,13 @@ export const CATALOG_FIX_OPS: CatalogFixOps = {
       toModel: 'Golf',
       toModelAr: 'جولف',
       trim: 'GTI',
+      keepTrims: {
+        'Package 1': 'GTI Package 1',
+        'Package 2': 'GTI Package 2',
+        S: 'GTI S',
+        SE: 'GTI SE',
+        Autobahn: 'GTI Autobahn',
+      },
     },
     {
       brand: 'Volkswagen',
@@ -3877,7 +3934,7 @@ export const CATALOG_FIX_OPS: CatalogFixOps = {
   brandDeletesIfEmpty: ['DFM', 'Maruti Suzuki'],
   expected: {
     brands: 145,
-    models: 1831,
-    trims: 3913,
+    models: 1833,
+    trims: 3923,
   },
 };
