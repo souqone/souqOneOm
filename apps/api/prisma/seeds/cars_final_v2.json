@@ -31563,14 +31563,6 @@
     "make_en": "Peugeot",
     "make_ar": "بيجو",
     "origin_country": "France",
-    "model_en": "2008",
-    "model_ar": "2008",
-    "trim": "GT Line"
-  },
-  {
-    "make_en": "Peugeot",
-    "make_ar": "بيجو",
-    "origin_country": "France",
     "model_en": "204",
     "model_ar": "204",
     "trim": null
@@ -32141,7 +32133,7 @@
     "origin_country": "France",
     "model_en": "5008",
     "model_ar": "5008",
-    "trim": "GT"
+    "trim": "GT Line"
   },
   {
     "make_en": "Peugeot",
@@ -41259,17 +41251,17 @@
     "make_en": "Volkswagen",
     "make_ar": "فولكسفاغن",
     "origin_country": "Germany",
-    "model_en": "Golf",
-    "model_ar": "جولف",
-    "trim": "GTI"
+    "model_en": "Golf GTI",
+    "model_ar": "Golf GTI",
+    "trim": null
   },
   {
     "make_en": "Volkswagen",
     "make_ar": "فولكسفاغن",
     "origin_country": "Germany",
-    "model_en": "Golf",
-    "model_ar": "جولف",
-    "trim": "GTI Clubsport"
+    "model_en": "Golf GTI",
+    "model_ar": "Golf GTI",
+    "trim": "Clubsport"
   },
   {
     "make_en": "Volkswagen",
@@ -41299,9 +41291,57 @@
     "make_en": "Volkswagen",
     "make_ar": "فولكسفاغن",
     "origin_country": "Germany",
-    "model_en": "Golf",
-    "model_ar": "جولف",
-    "trim": "R"
+    "model_en": "Golf GTI",
+    "model_ar": "Golf GTI",
+    "trim": "Autobahn"
+  },
+  {
+    "make_en": "Volkswagen",
+    "make_ar": "فولكسفاغن",
+    "origin_country": "Germany",
+    "model_en": "Golf GTI",
+    "model_ar": "Golf GTI",
+    "trim": "Package 1"
+  },
+  {
+    "make_en": "Volkswagen",
+    "make_ar": "فولكسفاغن",
+    "origin_country": "Germany",
+    "model_en": "Golf GTI",
+    "model_ar": "Golf GTI",
+    "trim": "Package 2"
+  },
+  {
+    "make_en": "Volkswagen",
+    "make_ar": "فولكسفاغن",
+    "origin_country": "Germany",
+    "model_en": "Golf GTI",
+    "model_ar": "Golf GTI",
+    "trim": "S"
+  },
+  {
+    "make_en": "Volkswagen",
+    "make_ar": "فولكسفاغن",
+    "origin_country": "Germany",
+    "model_en": "Golf GTI",
+    "model_ar": "Golf GTI",
+    "trim": "SE"
+  },
+  {
+    "make_en": "Volkswagen",
+    "make_ar": "فولكسفاغن",
+    "origin_country": "Germany",
+    "model_en": "Golf GTI",
+    "model_ar": "Golf GTI",
+    "trim": "Standard"
+  },
+  {
+    "make_en": "Volkswagen",
+    "make_ar": "فولكسفاغن",
+    "origin_country": "Germany",
+    "model_en": "Golf R",
+    "model_ar": "Golf R",
+    "trim": "Standard"
   },
   {
     "make_en": "Volkswagen",
@@ -45702,6 +45742,22 @@
     "model_en": "Aygo X",
     "model_ar": "ايغو X",
     "trim": "Air Edition"
+  },
+  {
+    "make_en": "Peugeot",
+    "make_ar": "بيجو",
+    "origin_country": "France",
+    "model_en": "2008",
+    "model_ar": "2008",
+    "trim": "Active+"
+  },
+  {
+    "make_en": "Peugeot",
+    "make_ar": "بيجو",
+    "origin_country": "France",
+    "model_en": "3008",
+    "model_ar": "3008",
+    "trim": "Active"
   },
   {
     "make_en": "Alfa Romeo",

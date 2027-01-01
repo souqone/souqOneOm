@@ -903,6 +903,11 @@ export const CATALOG_FIX_OPS: CatalogFixOps = {
     },
     {
       brand: 'Volkswagen',
+      model: 'Golf R',
+      trim: 'Golf R',
+    },
+    {
+      brand: 'Volkswagen',
       model: 'Lavida',
       trim: 'Lavida',
     },
@@ -995,6 +1000,21 @@ export const CATALOG_FIX_OPS: CatalogFixOps = {
       brand: 'Volkswagen',
       model: 'Golf 8',
       trim: 'Estate 8',
+    },
+    {
+      brand: 'Volkswagen',
+      model: 'Golf GTI',
+      trim: '380 Autobahn',
+    },
+    {
+      brand: 'Volkswagen',
+      model: 'Golf GTI',
+      trim: '380 S',
+    },
+    {
+      brand: 'Volkswagen',
+      model: 'Golf GTI',
+      trim: '380 SE',
     },
     {
       brand: 'Volkswagen',
@@ -1777,6 +1797,24 @@ export const CATALOG_FIX_OPS: CatalogFixOps = {
         },
       },
       keepModel: true,
+    },
+    {
+      brand: 'Volkswagen',
+      model: 'Golf 8',
+      keepModel: true,
+      trimToModel: {
+        GTI: {
+          brand: 'Volkswagen',
+          model: 'Golf GTI',
+          nameAr: 'Golf GTI',
+        },
+        'GTI Clubsport': {
+          brand: 'Volkswagen',
+          model: 'Golf GTI',
+          nameAr: 'Golf GTI',
+          trim: 'Clubsport',
+        },
+      },
     },
     {
       brand: 'Pagani',
@@ -3670,6 +3708,16 @@ export const CATALOG_FIX_OPS: CatalogFixOps = {
       model: 'Aygo X',
       trims: ['Air Edition'],
     },
+    {
+      brand: 'Peugeot',
+      model: '2008',
+      trims: ['Active+'],
+    },
+    {
+      brand: 'Peugeot',
+      model: '3008',
+      trims: ['Active'],
+    },
   ],
   trimRenames: [
     {
@@ -3799,7 +3847,7 @@ export const CATALOG_FIX_OPS: CatalogFixOps = {
       model: '2008 GT LINE',
       toModel: '2008',
       toModelAr: '2008',
-      trim: 'GT Line',
+      trim: 'GT',
     },
     {
       brand: 'Peugeot',
@@ -3827,21 +3875,7 @@ export const CATALOG_FIX_OPS: CatalogFixOps = {
       model: '5008 GT',
       toModel: '5008',
       toModelAr: '5008',
-      trim: 'GT',
-    },
-    {
-      brand: 'Volkswagen',
-      model: 'Golf GTI',
-      toModel: 'Golf',
-      toModelAr: 'جولف',
-      trim: 'GTI',
-    },
-    {
-      brand: 'Volkswagen',
-      model: 'Golf R',
-      toModel: 'Golf',
-      toModelAr: 'جولف',
-      trim: 'R',
+      trim: 'GT Line',
     },
     {
       brand: 'Volkswagen',
@@ -3902,7 +3936,7 @@ export const CATALOG_FIX_OPS: CatalogFixOps = {
   brandDeletesIfEmpty: ['DFM', 'Maruti Suzuki'],
   expected: {
     brands: 145,
-    models: 1833,
-    trims: 3917,
+    models: 1835,
+    trims: 3921,
   },
 };

@@ -260,7 +260,6 @@ describe('car catalog seed integrity', () => {
     ['Mitsubishi', 'Evolution'],
     ['Kia', 'Carnival MPV'],
     ['Peugeot', '2008 GT LINE'],
-    ['Volkswagen', 'Golf GTI'],
     ['Volkswagen', 'Golf 8'],
     ['Lucid', 'Air Pure'],
     ['Rolls-Royce', 'Pininfarina'],
@@ -274,8 +273,8 @@ describe('car catalog seed integrity', () => {
   });
 
   it.each([
-    ['Peugeot', '2008', 'GT Line'],
-    ['Volkswagen', 'Golf', 'GTI'],
+    ['Peugeot', '2008', 'GT'],
+    ['Peugeot', '5008', 'GT Line'],
     ['Volkswagen', 'Jetta', 'GLI'],
     ['MG', 'MG RX8', 'Black Edition'],
     ['Lucid', 'Air', 'Sapphire'],
@@ -284,6 +283,27 @@ describe('car catalog seed integrity', () => {
     expect(rows.some((r) => r.make_en === make && r.model_en === model && r.trim === trim)).toBe(
       true,
     );
+  });
+
+  // Gulf names (yallamotor and drivearabia Oman/KSA/UAE): Golf GTI and Golf R are their own models,
+  // GTI is sold as Package 1 / Package 2; 2008 and 3008 keep the Gulf trims that sat under "GT LINE" rows.
+  it.each([
+    ['Volkswagen', 'Golf GTI', 'Package 1'],
+    ['Volkswagen', 'Golf GTI', 'Package 2'],
+    ['Volkswagen', 'Golf GTI', 'Autobahn'],
+    ['Volkswagen', 'Golf GTI', 'Clubsport'],
+    ['Volkswagen', 'Golf R', 'Standard'],
+    ['Peugeot', '2008', 'Active+'],
+    ['Peugeot', '3008', 'Active'],
+  ])('keeps the Gulf trim %s %s %s', (make, model, trim) => {
+    expect(rows.some((r) => r.make_en === make && r.model_en === model && r.trim === trim)).toBe(
+      true,
+    );
+  });
+
+  it('drops the US-only Golf GTI 380 trims', () => {
+    const gti = rows.filter((r) => r.make_en === 'Volkswagen' && r.model_en === 'Golf GTI');
+    expect(gti.filter((r) => r.trim?.startsWith('380'))).toEqual([]);
   });
 
   // Grandi Complicazioni is Pagani's special-projects division; its cars sit where Pagani puts them.
