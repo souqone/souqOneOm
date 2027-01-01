@@ -5,20 +5,11 @@ config({ path: resolve(__dirname, '../../.env') });
 import { PrismaClient } from '@prisma/client';
 import * as fs from 'fs';
 import * as path from 'path';
+import { makeSlug, trimCodeOf } from '../../src/cars/catalog-names';
 
 const prisma = new PrismaClient({ log: [] });
 
 const SKIP_TRIMS = new Set(['Standard/Base', 'Base', 'Standard']);
-
-function makeSlug(text: string): string {
-  return text
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9\s-]/g, '')
-    .replace(/[\s]+/g, '-')
-    .replace(/-+/g, '-')
-    .replace(/^-|-$/g, '');
-}
 
 interface CarRecord {
   make_en: string;
@@ -61,8 +52,10 @@ async function run(testMakeOnly?: string) {
   for (const [make_en, makeData] of makes) {
     const brandSlug = makeSlug(make_en);
 
+    // Match on slug so a corrected spelling (e.g. "Mercedes Benz" -> "Mercedes-Benz")
+    // renames the existing brand instead of colliding on the unique slug.
     const brand = await prisma.brand.upsert({
-      where: { name: make_en },
+      where: { slug: brandSlug },
       create: {
         name: make_en,
         nameAr: makeData.make_ar || null,
@@ -70,6 +63,7 @@ async function run(testMakeOnly?: string) {
         originCountry: makeData.origin_country || null,
       },
       update: {
+        name: make_en,
         nameAr: makeData.make_ar || null,
         originCountry: makeData.origin_country || null,
       },
@@ -99,7 +93,7 @@ async function run(testMakeOnly?: string) {
           create: {
             name: trimName,
             slug: makeSlug(trimName),
-            trimCode: trimName.toLowerCase().replace(/\s+/g, '_'),
+            trimCode: trimCodeOf(trimName),
             yearFrom: 2000,
             yearTo: 2030,
             modelId: carModel.id,
