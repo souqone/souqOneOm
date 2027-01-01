@@ -187,38 +187,6 @@
     "make_en": "Alfa Romeo",
     "make_ar": "الفا روميو",
     "origin_country": "Italy",
-    "model_en": "145/146/147",
-    "model_ar": "145/146/147",
-    "trim": "Standard"
-  },
-  {
-    "make_en": "Alfa Romeo",
-    "make_ar": "الفا روميو",
-    "origin_country": "Italy",
-    "model_en": "145/146/147",
-    "model_ar": "145/146/147",
-    "trim": "Top"
-  },
-  {
-    "make_en": "Alfa Romeo",
-    "make_ar": "الفا روميو",
-    "origin_country": "Italy",
-    "model_en": "156/159",
-    "model_ar": "156/159",
-    "trim": "Standard"
-  },
-  {
-    "make_en": "Alfa Romeo",
-    "make_ar": "الفا روميو",
-    "origin_country": "Italy",
-    "model_en": "156/159",
-    "model_ar": "156/159",
-    "trim": "Top"
-  },
-  {
-    "make_en": "Alfa Romeo",
-    "make_ar": "الفا روميو",
-    "origin_country": "Italy",
     "model_en": "4C",
     "model_ar": "4C",
     "trim": "4C Spider"
@@ -4251,8 +4219,8 @@
     "make_en": "Cadillac",
     "make_ar": "كاديلاك",
     "origin_country": "USA",
-    "model_en": "XTR/Eldorado",
-    "model_ar": "XTR/Eldorado",
+    "model_en": "Eldorado",
+    "model_ar": "إلدورادو",
     "trim": null
   },
   {
@@ -7045,14 +7013,6 @@
     "origin_country": "USA",
     "model_en": "LHS",
     "model_ar": "LHS",
-    "trim": null
-  },
-  {
-    "make_en": "Chrysler",
-    "make_ar": "كرايسلر",
-    "origin_country": "USA",
-    "model_en": "Nassau",
-    "model_ar": "Nassau",
     "trim": null
   },
   {
@@ -18907,14 +18867,6 @@
     "make_en": "Jetour",
     "make_ar": "جيتور",
     "origin_country": "China",
-    "model_en": "X70 FL",
-    "model_ar": "X70 FL",
-    "trim": null
-  },
-  {
-    "make_en": "Jetour",
-    "make_ar": "جيتور",
-    "origin_country": "China",
     "model_en": "X70 Plus",
     "model_ar": "X70 Plus",
     "trim": null
@@ -19205,46 +19157,6 @@
     "origin_country": "South Korea",
     "model_en": "Carnival",
     "model_ar": "كرنفال",
-    "trim": "SX Prestige"
-  },
-  {
-    "make_en": "Kia",
-    "make_ar": "كيا",
-    "origin_country": "South Korea",
-    "model_en": "Carnival MPV",
-    "model_ar": "كرنفال MPV",
-    "trim": "EX"
-  },
-  {
-    "make_en": "Kia",
-    "make_ar": "كيا",
-    "origin_country": "South Korea",
-    "model_en": "Carnival MPV",
-    "model_ar": "كرنفال MPV",
-    "trim": "LX"
-  },
-  {
-    "make_en": "Kia",
-    "make_ar": "كيا",
-    "origin_country": "South Korea",
-    "model_en": "Carnival MPV",
-    "model_ar": "كرنفال MPV",
-    "trim": "Standard"
-  },
-  {
-    "make_en": "Kia",
-    "make_ar": "كيا",
-    "origin_country": "South Korea",
-    "model_en": "Carnival MPV",
-    "model_ar": "كرنفال MPV",
-    "trim": "SX"
-  },
-  {
-    "make_en": "Kia",
-    "make_ar": "كيا",
-    "origin_country": "South Korea",
-    "model_en": "Carnival MPV",
-    "model_ar": "كرنفال MPV",
     "trim": "SX Prestige"
   },
   {
@@ -23427,33 +23339,33 @@
     "make_en": "Lucid",
     "make_ar": "لوسيد",
     "origin_country": "USA",
-    "model_en": "Air Grand Touring",
-    "model_ar": "Air Grand Touring",
-    "trim": null
+    "model_en": "Air",
+    "model_ar": "إير",
+    "trim": "Grand Touring"
   },
   {
     "make_en": "Lucid",
     "make_ar": "لوسيد",
     "origin_country": "USA",
-    "model_en": "Air Pure",
-    "model_ar": "Air Pure",
-    "trim": null
+    "model_en": "Air",
+    "model_ar": "إير",
+    "trim": "Pure"
   },
   {
     "make_en": "Lucid",
     "make_ar": "لوسيد",
     "origin_country": "USA",
-    "model_en": "Air Sapphire",
-    "model_ar": "Air Sapphire",
-    "trim": null
+    "model_en": "Air",
+    "model_ar": "إير",
+    "trim": "Sapphire"
   },
   {
     "make_en": "Lucid",
     "make_ar": "لوسيد",
     "origin_country": "USA",
-    "model_en": "Air Touring",
-    "model_ar": "Air Touring",
-    "trim": null
+    "model_en": "Air",
+    "model_ar": "إير",
+    "trim": "Touring"
   },
   {
     "make_en": "Luxgen",
@@ -23824,25 +23736,25 @@
     "trim": "Standard"
   },
   {
-    "make_en": "Maruti Suzuki",
-    "make_ar": "ماروتي سوزوكي",
-    "origin_country": "India",
+    "make_en": "Suzuki",
+    "make_ar": "سوزوكي",
+    "origin_country": "Japan",
     "model_en": "Alto",
     "model_ar": "التو",
     "trim": null
   },
   {
-    "make_en": "Maruti Suzuki",
-    "make_ar": "ماروتي سوزوكي",
-    "origin_country": "India",
+    "make_en": "Suzuki",
+    "make_ar": "سوزوكي",
+    "origin_country": "Japan",
     "model_en": "Baleno",
     "model_ar": "بالينو",
     "trim": null
   },
   {
-    "make_en": "Maruti Suzuki",
-    "make_ar": "ماروتي سوزوكي",
-    "origin_country": "India",
+    "make_en": "Suzuki",
+    "make_ar": "سوزوكي",
+    "origin_country": "Japan",
     "model_en": "Swift",
     "model_ar": "سويفت",
     "trim": null
@@ -23877,14 +23789,6 @@
     "origin_country": "Italy",
     "model_en": "Bora",
     "model_ar": "بورا",
-    "trim": null
-  },
-  {
-    "make_en": "Maserati",
-    "make_ar": "مازيراتي",
-    "origin_country": "Italy",
-    "model_en": "Chubasco",
-    "model_ar": "Chubasco",
     "trim": null
   },
   {
@@ -24499,8 +24403,8 @@
     "make_en": "Maxus",
     "make_ar": "ماكسيوس",
     "origin_country": "China",
-    "model_en": "Enuiq 7",
-    "model_ar": "Enuiq 7",
+    "model_en": "Euniq 7",
+    "model_ar": "يونيك 7",
     "trim": null
   },
   {
@@ -28491,9 +28395,9 @@
     "make_en": "MG",
     "make_ar": "ام جي",
     "origin_country": "United Kingdom",
-    "model_en": "MG RX8 Black Edition",
-    "model_ar": "MG RX8 Black Edition",
-    "trim": null
+    "model_en": "MG RX8",
+    "model_ar": "MG RX8",
+    "trim": "Black Edition"
   },
   {
     "make_en": "MG",
@@ -28987,48 +28891,48 @@
     "make_en": "Mitsubishi",
     "make_ar": "ميتسوبيشي",
     "origin_country": "Japan",
-    "model_en": "EclipseCross",
-    "model_ar": "EclipseCross",
+    "model_en": "Eclipse Cross",
+    "model_ar": "إكليبس كروس",
     "trim": "GLS"
   },
   {
     "make_en": "Mitsubishi",
     "make_ar": "ميتسوبيشي",
     "origin_country": "Japan",
-    "model_en": "EclipseCross",
-    "model_ar": "EclipseCross",
+    "model_en": "Eclipse Cross",
+    "model_ar": "إكليبس كروس",
     "trim": "GLX"
   },
   {
     "make_en": "Mitsubishi",
     "make_ar": "ميتسوبيشي",
     "origin_country": "Japan",
-    "model_en": "EclipseCross",
-    "model_ar": "EclipseCross",
+    "model_en": "Eclipse Cross",
+    "model_ar": "إكليبس كروس",
     "trim": "Standard"
   },
   {
     "make_en": "Mitsubishi",
     "make_ar": "ميتسوبيشي",
     "origin_country": "Japan",
-    "model_en": "Evolution",
-    "model_ar": "Evolution",
+    "model_en": "Lancer Evolution",
+    "model_ar": "Lancer Evolution",
     "trim": "GSR"
   },
   {
     "make_en": "Mitsubishi",
     "make_ar": "ميتسوبيشي",
     "origin_country": "Japan",
-    "model_en": "Evolution",
-    "model_ar": "Evolution",
+    "model_en": "Lancer Evolution",
+    "model_ar": "Lancer Evolution",
     "trim": "GSR Plus"
   },
   {
     "make_en": "Mitsubishi",
     "make_ar": "ميتسوبيشي",
     "origin_country": "Japan",
-    "model_en": "Evolution",
-    "model_ar": "Evolution",
+    "model_en": "Lancer Evolution",
+    "model_ar": "Lancer Evolution",
     "trim": "Standard"
   },
   {
@@ -29139,8 +29043,8 @@
     "make_en": "Mitsubishi",
     "make_ar": "ميتسوبيشي",
     "origin_country": "Japan",
-    "model_en": "l400",
-    "model_ar": "l400",
+    "model_en": "L400",
+    "model_ar": "L400",
     "trim": null
   },
   {
@@ -29221,14 +29125,6 @@
     "origin_country": "Japan",
     "model_en": "Lancer Evolution",
     "model_ar": "Lancer Evolution",
-    "trim": "GSR"
-  },
-  {
-    "make_en": "Mitsubishi",
-    "make_ar": "ميتسوبيشي",
-    "origin_country": "Japan",
-    "model_en": "Lancer Evolution",
-    "model_ar": "Lancer Evolution",
     "trim": "IX"
   },
   {
@@ -29238,14 +29134,6 @@
     "model_en": "Lancer Evolution",
     "model_ar": "Lancer Evolution",
     "trim": "MR"
-  },
-  {
-    "make_en": "Mitsubishi",
-    "make_ar": "ميتسوبيشي",
-    "origin_country": "Japan",
-    "model_en": "Lancer Evolution",
-    "model_ar": "Lancer Evolution",
-    "trim": "Standard"
   },
   {
     "make_en": "Mitsubishi",
@@ -29893,14 +29781,6 @@
     "origin_country": "Japan",
     "model_en": "Bluebird",
     "model_ar": "بلوبيرد",
-    "trim": null
-  },
-  {
-    "make_en": "Nissan",
-    "make_ar": "نيسان",
-    "origin_country": "Japan",
-    "model_en": "Datsun",
-    "model_ar": "داتسون",
     "trim": null
   },
   {
@@ -31427,54 +31307,6 @@
     "make_en": "Pagani",
     "make_ar": "باجاني",
     "origin_country": "Italy",
-    "model_en": "Grandi Complicazioni",
-    "model_ar": "Grandi Complicazioni",
-    "trim": "HP Barchetta"
-  },
-  {
-    "make_en": "Pagani",
-    "make_ar": "باجاني",
-    "origin_country": "Italy",
-    "model_en": "Grandi Complicazioni",
-    "model_ar": "Grandi Complicazioni",
-    "trim": "Huayra Codalunga"
-  },
-  {
-    "make_en": "Pagani",
-    "make_ar": "باجاني",
-    "origin_country": "Italy",
-    "model_en": "Grandi Complicazioni",
-    "model_ar": "Grandi Complicazioni",
-    "trim": "Huayra Tricolore"
-  },
-  {
-    "make_en": "Pagani",
-    "make_ar": "باجاني",
-    "origin_country": "Italy",
-    "model_en": "Grandi Complicazioni",
-    "model_ar": "Grandi Complicazioni",
-    "trim": "Imola"
-  },
-  {
-    "make_en": "Pagani",
-    "make_ar": "باجاني",
-    "origin_country": "Italy",
-    "model_en": "Grandi Complicazioni",
-    "model_ar": "Grandi Complicazioni",
-    "trim": "Imola Roadster"
-  },
-  {
-    "make_en": "Pagani",
-    "make_ar": "باجاني",
-    "origin_country": "Italy",
-    "model_en": "Grandi Complicazioni",
-    "model_ar": "Grandi Complicazioni",
-    "trim": "Standard"
-  },
-  {
-    "make_en": "Pagani",
-    "make_ar": "باجاني",
-    "origin_country": "Italy",
     "model_en": "Huayra",
     "model_ar": "Huayra",
     "trim": "BC"
@@ -31683,33 +31515,9 @@
     "make_en": "Peugeot",
     "make_ar": "بيجو",
     "origin_country": "France",
-    "model_en": "2008 GT LINE",
-    "model_ar": "2008 GT LINE",
-    "trim": "Active"
-  },
-  {
-    "make_en": "Peugeot",
-    "make_ar": "بيجو",
-    "origin_country": "France",
-    "model_en": "2008 GT LINE",
-    "model_ar": "2008 GT LINE",
-    "trim": "Active+"
-  },
-  {
-    "make_en": "Peugeot",
-    "make_ar": "بيجو",
-    "origin_country": "France",
-    "model_en": "2008 GT LINE",
-    "model_ar": "2008 GT LINE",
-    "trim": "Allure"
-  },
-  {
-    "make_en": "Peugeot",
-    "make_ar": "بيجو",
-    "origin_country": "France",
-    "model_en": "2008 GT LINE",
-    "model_ar": "2008 GT LINE",
-    "trim": "Standard"
+    "model_en": "2008",
+    "model_ar": "2008",
+    "trim": "GT Line"
   },
   {
     "make_en": "Peugeot",
@@ -31851,33 +31659,9 @@
     "make_en": "Peugeot",
     "make_ar": "بيجو",
     "origin_country": "France",
-    "model_en": "208 GT LINE",
-    "model_ar": "208 GT LINE",
-    "trim": "Active"
-  },
-  {
-    "make_en": "Peugeot",
-    "make_ar": "بيجو",
-    "origin_country": "France",
-    "model_en": "208 GT LINE",
-    "model_ar": "208 GT LINE",
-    "trim": "Active+"
-  },
-  {
-    "make_en": "Peugeot",
-    "make_ar": "بيجو",
-    "origin_country": "France",
-    "model_en": "208 GT LINE",
-    "model_ar": "208 GT LINE",
-    "trim": "Allure"
-  },
-  {
-    "make_en": "Peugeot",
-    "make_ar": "بيجو",
-    "origin_country": "France",
-    "model_en": "208 GT LINE",
-    "model_ar": "208 GT LINE",
-    "trim": "Standard"
+    "model_en": "208",
+    "model_ar": "208",
+    "trim": "GT Line"
   },
   {
     "make_en": "Peugeot",
@@ -31923,17 +31707,9 @@
     "make_en": "Peugeot",
     "make_ar": "بيجو",
     "origin_country": "France",
-    "model_en": "3008 GT LINE",
-    "model_ar": "3008 GT LINE",
-    "trim": "Active"
-  },
-  {
-    "make_en": "Peugeot",
-    "make_ar": "بيجو",
-    "origin_country": "France",
-    "model_en": "3008 GT LINE",
-    "model_ar": "3008 GT LINE",
-    "trim": "Standard"
+    "model_en": "3008",
+    "model_ar": "3008",
+    "trim": "GT Line"
   },
   {
     "make_en": "Peugeot",
@@ -32102,22 +31878,6 @@
     "model_en": "308",
     "model_ar": "308",
     "trim": "SW"
-  },
-  {
-    "make_en": "Peugeot",
-    "make_ar": "بيجو",
-    "origin_country": "France",
-    "model_en": "308 GT LINE",
-    "model_ar": "308 GT LINE",
-    "trim": "Active"
-  },
-  {
-    "make_en": "Peugeot",
-    "make_ar": "بيجو",
-    "origin_country": "France",
-    "model_en": "308 GT LINE",
-    "model_ar": "308 GT LINE",
-    "trim": "Standard"
   },
   {
     "make_en": "Peugeot",
@@ -32331,8 +32091,8 @@
     "make_en": "Peugeot",
     "make_ar": "بيجو",
     "origin_country": "France",
-    "model_en": "5008 GT",
-    "model_ar": "5008 GT",
+    "model_en": "5008",
+    "model_ar": "5008",
     "trim": "GT"
   },
   {
@@ -34608,168 +34368,160 @@
     "trim": null
   },
   {
-    "make_en": "Rolls Royce",
-    "make_ar": "رولز رویس",
+    "make_en": "Rolls-Royce",
+    "make_ar": "رولز رويس",
     "origin_country": "United Kingdom",
     "model_en": "Corniche",
     "model_ar": "Corniche",
     "trim": "III"
   },
   {
-    "make_en": "Rolls Royce",
-    "make_ar": "رولز رویس",
+    "make_en": "Rolls-Royce",
+    "make_ar": "رولز رويس",
     "origin_country": "United Kingdom",
     "model_en": "Corniche",
     "model_ar": "Corniche",
     "trim": "S"
   },
   {
-    "make_en": "Rolls Royce",
-    "make_ar": "رولز رویس",
+    "make_en": "Rolls-Royce",
+    "make_ar": "رولز رويس",
     "origin_country": "United Kingdom",
     "model_en": "Corniche",
     "model_ar": "Corniche",
     "trim": "Standard"
   },
   {
-    "make_en": "Rolls Royce",
-    "make_ar": "رولز رویس",
+    "make_en": "Rolls-Royce",
+    "make_ar": "رولز رويس",
     "origin_country": "United Kingdom",
     "model_en": "Corniche",
     "model_ar": "Corniche",
     "trim": "Turbo"
   },
   {
-    "make_en": "Rolls Royce",
-    "make_ar": "رولز رویس",
+    "make_en": "Rolls-Royce",
+    "make_ar": "رولز رويس",
     "origin_country": "United Kingdom",
     "model_en": "Cullinan",
     "model_ar": "Cullinan",
     "trim": "Black Badge"
   },
   {
-    "make_en": "Rolls Royce",
-    "make_ar": "رولز رویس",
+    "make_en": "Rolls-Royce",
+    "make_ar": "رولز رويس",
     "origin_country": "United Kingdom",
     "model_en": "Cullinan",
     "model_ar": "Cullinan",
     "trim": "Standard"
   },
   {
-    "make_en": "Rolls Royce",
-    "make_ar": "رولز رویس",
+    "make_en": "Rolls-Royce",
+    "make_ar": "رولز رويس",
     "origin_country": "United Kingdom",
     "model_en": "Dawn",
     "model_ar": "Dawn",
     "trim": null
   },
   {
-    "make_en": "Rolls Royce",
-    "make_ar": "رولز رویس",
+    "make_en": "Rolls-Royce",
+    "make_ar": "رولز رويس",
     "origin_country": "United Kingdom",
     "model_en": "Ghost",
     "model_ar": "Ghost",
     "trim": "Black Badge"
   },
   {
-    "make_en": "Rolls Royce",
-    "make_ar": "رولز رویس",
+    "make_en": "Rolls-Royce",
+    "make_ar": "رولز رويس",
     "origin_country": "United Kingdom",
     "model_en": "Ghost",
     "model_ar": "Ghost",
     "trim": "Extended Wheel Base"
   },
   {
-    "make_en": "Rolls Royce",
-    "make_ar": "رولز رویس",
+    "make_en": "Rolls-Royce",
+    "make_ar": "رولز رويس",
     "origin_country": "United Kingdom",
     "model_en": "Ghost",
     "model_ar": "Ghost",
     "trim": "Standard"
   },
   {
-    "make_en": "Rolls Royce",
-    "make_ar": "رولز رویس",
+    "make_en": "Rolls-Royce",
+    "make_ar": "رولز رويس",
     "origin_country": "United Kingdom",
     "model_en": "Park Ward",
     "model_ar": "Park Ward",
     "trim": null
   },
   {
-    "make_en": "Rolls Royce",
-    "make_ar": "رولز رویس",
+    "make_en": "Rolls-Royce",
+    "make_ar": "رولز رويس",
     "origin_country": "United Kingdom",
     "model_en": "Phantom",
     "model_ar": "Phantom",
     "trim": null
   },
   {
-    "make_en": "Rolls Royce",
-    "make_ar": "رولز رویس",
+    "make_en": "Rolls-Royce",
+    "make_ar": "رولز رويس",
     "origin_country": "United Kingdom",
-    "model_en": "Phantom Extended",
-    "model_ar": "Phantom Extended",
-    "trim": null
+    "model_en": "Phantom",
+    "model_ar": "Phantom",
+    "trim": "Extended"
   },
   {
-    "make_en": "Rolls Royce",
-    "make_ar": "رولز رویس",
-    "origin_country": "United Kingdom",
-    "model_en": "Pininfarina",
-    "model_ar": "Pininfarina",
-    "trim": null
-  },
-  {
-    "make_en": "Rolls Royce",
-    "make_ar": "رولز رویس",
+    "make_en": "Rolls-Royce",
+    "make_ar": "رولز رويس",
     "origin_country": "United Kingdom",
     "model_en": "Silver Seraph",
     "model_ar": "Silver Seraph",
     "trim": null
   },
   {
-    "make_en": "Rolls Royce",
-    "make_ar": "رولز رویس",
+    "make_en": "Rolls-Royce",
+    "make_ar": "رولز رويس",
     "origin_country": "United Kingdom",
     "model_en": "Silver Shadow",
     "model_ar": "Silver Shadow",
     "trim": null
   },
   {
-    "make_en": "Rolls Royce",
-    "make_ar": "رولز رویس",
+    "make_en": "Rolls-Royce",
+    "make_ar": "رولز رويس",
     "origin_country": "United Kingdom",
     "model_en": "Silver Spirit",
     "model_ar": "Silver Spirit",
     "trim": null
   },
   {
-    "make_en": "Rolls Royce",
-    "make_ar": "رولز رویس",
+    "make_en": "Rolls-Royce",
+    "make_ar": "رولز رويس",
     "origin_country": "United Kingdom",
     "model_en": "Silver Spur",
     "model_ar": "Silver Spur",
     "trim": null
   },
   {
-    "make_en": "Rolls Royce",
-    "make_ar": "رولز رویس",
+    "make_en": "Rolls-Royce",
+    "make_ar": "رولز رويس",
     "origin_country": "United Kingdom",
     "model_en": "Spectre",
     "model_ar": "Spectre",
     "trim": null
   },
   {
-    "make_en": "Rolls Royce",
-    "make_ar": "رولز رویس",
+    "make_en": "Rolls-Royce",
+    "make_ar": "رولز رويس",
     "origin_country": "United Kingdom",
     "model_en": "Wraith",
     "model_ar": "Wraith",
     "trim": "Black Badge"
   },
   {
-    "make_en": "Rolls Royce",
-    "make_ar": "رولز رویس",
+    "make_en": "Rolls-Royce",
+    "make_ar": "رولز رويس",
     "origin_country": "United Kingdom",
     "model_en": "Wraith",
     "model_ar": "Wraith",
@@ -36195,8 +35947,8 @@
     "make_en": "Skoda",
     "make_ar": "سكودا",
     "origin_country": "Czech Republic",
-    "model_en": "spaceback",
-    "model_ar": "spaceback",
+    "model_en": "Rapid Spaceback",
+    "model_ar": "رابيد سبيس باك",
     "trim": null
   },
   {
@@ -37131,14 +36883,6 @@
     "make_en": "Suzuki",
     "make_ar": "سوزوكي",
     "origin_country": "Japan",
-    "model_en": "Swift",
-    "model_ar": "سويفت",
-    "trim": null
-  },
-  {
-    "make_en": "Suzuki",
-    "make_ar": "سوزوكي",
-    "origin_country": "Japan",
     "model_en": "SX4",
     "model_ar": "SX4",
     "trim": "GL"
@@ -37206,22 +36950,6 @@
     "model_en": "XL7",
     "model_ar": "XL7",
     "trim": "Standard"
-  },
-  {
-    "make_en": "Suzuki",
-    "make_ar": "سوزوكي",
-    "origin_country": "Japan",
-    "model_en": "Alto",
-    "model_ar": "التو",
-    "trim": null
-  },
-  {
-    "make_en": "Suzuki",
-    "make_ar": "سوزوكي",
-    "origin_country": "Japan",
-    "model_en": "Baleno",
-    "model_ar": "بالينو",
-    "trim": null
   },
   {
     "make_en": "Suzuki",
@@ -41459,185 +41187,73 @@
     "make_en": "Volkswagen",
     "make_ar": "فولكسفاغن",
     "origin_country": "Germany",
-    "model_en": "Golf 8",
-    "model_ar": "Golf 8",
+    "model_en": "Golf",
+    "model_ar": "جولف",
     "trim": "Black Edition"
   },
   {
     "make_en": "Volkswagen",
     "make_ar": "فولكسفاغن",
     "origin_country": "Germany",
-    "model_en": "Golf 8",
-    "model_ar": "Golf 8",
-    "trim": "Estate 8"
-  },
-  {
-    "make_en": "Volkswagen",
-    "make_ar": "فولكسفاغن",
-    "origin_country": "Germany",
-    "model_en": "Golf 8",
-    "model_ar": "Golf 8",
+    "model_en": "Golf",
+    "model_ar": "جولف",
     "trim": "GTD"
   },
   {
     "make_en": "Volkswagen",
     "make_ar": "فولكسفاغن",
     "origin_country": "Germany",
-    "model_en": "Golf 8",
-    "model_ar": "Golf 8",
+    "model_en": "Golf",
+    "model_ar": "جولف",
     "trim": "GTE"
   },
   {
     "make_en": "Volkswagen",
     "make_ar": "فولكسفاغن",
     "origin_country": "Germany",
-    "model_en": "Golf 8",
-    "model_ar": "Golf 8",
+    "model_en": "Golf",
+    "model_ar": "جولف",
     "trim": "GTI"
   },
   {
     "make_en": "Volkswagen",
     "make_ar": "فولكسفاغن",
     "origin_country": "Germany",
-    "model_en": "Golf 8",
-    "model_ar": "Golf 8",
+    "model_en": "Golf",
+    "model_ar": "جولف",
     "trim": "GTI Clubsport"
   },
   {
     "make_en": "Volkswagen",
     "make_ar": "فولكسفاغن",
     "origin_country": "Germany",
-    "model_en": "Golf 8",
-    "model_ar": "Golf 8",
+    "model_en": "Golf",
+    "model_ar": "جولف",
     "trim": "Life"
   },
   {
     "make_en": "Volkswagen",
     "make_ar": "فولكسفاغن",
     "origin_country": "Germany",
-    "model_en": "Golf 8",
-    "model_ar": "Golf 8",
+    "model_en": "Golf",
+    "model_ar": "جولف",
     "trim": "R-Line"
   },
   {
     "make_en": "Volkswagen",
     "make_ar": "فولكسفاغن",
     "origin_country": "Germany",
-    "model_en": "Golf 8",
-    "model_ar": "Golf 8",
-    "trim": "Standard"
-  },
-  {
-    "make_en": "Volkswagen",
-    "make_ar": "فولكسفاغن",
-    "origin_country": "Germany",
-    "model_en": "Golf 8",
-    "model_ar": "Golf 8",
+    "model_en": "Golf",
+    "model_ar": "جولف",
     "trim": "Style"
   },
   {
     "make_en": "Volkswagen",
     "make_ar": "فولكسفاغن",
     "origin_country": "Germany",
-    "model_en": "Golf GTI",
-    "model_ar": "Golf GTI",
-    "trim": "380 Autobahn"
-  },
-  {
-    "make_en": "Volkswagen",
-    "make_ar": "فولكسفاغن",
-    "origin_country": "Germany",
-    "model_en": "Golf GTI",
-    "model_ar": "Golf GTI",
-    "trim": "380 S"
-  },
-  {
-    "make_en": "Volkswagen",
-    "make_ar": "فولكسفاغن",
-    "origin_country": "Germany",
-    "model_en": "Golf GTI",
-    "model_ar": "Golf GTI",
-    "trim": "380 SE"
-  },
-  {
-    "make_en": "Volkswagen",
-    "make_ar": "فولكسفاغن",
-    "origin_country": "Germany",
-    "model_en": "Golf GTI",
-    "model_ar": "Golf GTI",
-    "trim": "Autobahn"
-  },
-  {
-    "make_en": "Volkswagen",
-    "make_ar": "فولكسفاغن",
-    "origin_country": "Germany",
-    "model_en": "Golf GTI",
-    "model_ar": "Golf GTI",
-    "trim": "Package 1"
-  },
-  {
-    "make_en": "Volkswagen",
-    "make_ar": "فولكسفاغن",
-    "origin_country": "Germany",
-    "model_en": "Golf GTI",
-    "model_ar": "Golf GTI",
-    "trim": "Package 2"
-  },
-  {
-    "make_en": "Volkswagen",
-    "make_ar": "فولكسفاغن",
-    "origin_country": "Germany",
-    "model_en": "Golf GTI",
-    "model_ar": "Golf GTI",
-    "trim": "S"
-  },
-  {
-    "make_en": "Volkswagen",
-    "make_ar": "فولكسفاغن",
-    "origin_country": "Germany",
-    "model_en": "Golf GTI",
-    "model_ar": "Golf GTI",
-    "trim": "SE"
-  },
-  {
-    "make_en": "Volkswagen",
-    "make_ar": "فولكسفاغن",
-    "origin_country": "Germany",
-    "model_en": "Golf GTI",
-    "model_ar": "Golf GTI",
-    "trim": "Standard"
-  },
-  {
-    "make_en": "Volkswagen",
-    "make_ar": "فولكسفاغن",
-    "origin_country": "Germany",
-    "model_en": "Golf MK",
-    "model_ar": "Golf MK",
-    "trim": "MK3"
-  },
-  {
-    "make_en": "Volkswagen",
-    "make_ar": "فولكسفاغن",
-    "origin_country": "Germany",
-    "model_en": "Golf MK",
-    "model_ar": "Golf MK",
-    "trim": "MK4"
-  },
-  {
-    "make_en": "Volkswagen",
-    "make_ar": "فولكسفاغن",
-    "origin_country": "Germany",
-    "model_en": "Golf MK",
-    "model_ar": "Golf MK",
-    "trim": "Standard"
-  },
-  {
-    "make_en": "Volkswagen",
-    "make_ar": "فولكسفاغن",
-    "origin_country": "Germany",
-    "model_en": "Golf R",
-    "model_ar": "Golf R",
-    "trim": "Standard"
+    "model_en": "Golf",
+    "model_ar": "جولف",
+    "trim": "R"
   },
   {
     "make_en": "Volkswagen",
@@ -41915,17 +41531,9 @@
     "make_en": "Volkswagen",
     "make_ar": "فولكسفاغن",
     "origin_country": "Germany",
-    "model_en": "Jetta GLI",
-    "model_ar": "Jetta GLI",
-    "trim": "Autobahn"
-  },
-  {
-    "make_en": "Volkswagen",
-    "make_ar": "فولكسفاغن",
-    "origin_country": "Germany",
-    "model_en": "Jetta GLI",
-    "model_ar": "Jetta GLI",
-    "trim": "Standard"
+    "model_en": "Jetta",
+    "model_ar": "جيتا",
+    "trim": "GLI"
   },
   {
     "make_en": "Volkswagen",
@@ -42483,40 +42091,40 @@
     "make_en": "Volkswagen",
     "make_ar": "فولكسفاغن",
     "origin_country": "Germany",
-    "model_en": "T‑Roc",
-    "model_ar": "ت‑روك",
+    "model_en": "T-Roc",
+    "model_ar": "تي-روك",
     "trim": "Life"
   },
   {
     "make_en": "Volkswagen",
     "make_ar": "فولكسفاغن",
     "origin_country": "Germany",
-    "model_en": "T‑Roc",
-    "model_ar": "ت‑روك",
+    "model_en": "T-Roc",
+    "model_ar": "تي-روك",
     "trim": "R"
   },
   {
     "make_en": "Volkswagen",
     "make_ar": "فولكسفاغن",
     "origin_country": "Germany",
-    "model_en": "T‑Roc",
-    "model_ar": "ت‑روك",
+    "model_en": "T-Roc",
+    "model_ar": "تي-روك",
     "trim": "R-Line"
   },
   {
     "make_en": "Volkswagen",
     "make_ar": "فولكسفاغن",
     "origin_country": "Germany",
-    "model_en": "T‑Roc",
-    "model_ar": "ت‑روك",
+    "model_en": "T-Roc",
+    "model_ar": "تي-روك",
     "trim": "Standard"
   },
   {
     "make_en": "Volkswagen",
     "make_ar": "فولكسفاغن",
     "origin_country": "Germany",
-    "model_en": "T‑Roc",
-    "model_ar": "ت‑روك",
+    "model_en": "T-Roc",
+    "model_ar": "تي-روك",
     "trim": "Style"
   },
   {
@@ -42659,120 +42267,120 @@
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "C 30",
-    "model_ar": "C 30",
+    "model_en": "C30",
+    "model_ar": "C30",
     "trim": "Standard"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "C 30",
-    "model_ar": "C 30",
+    "model_en": "C30",
+    "model_ar": "C30",
     "trim": "T5"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "C 40",
-    "model_ar": "C 40",
+    "model_en": "C40",
+    "model_ar": "C40",
     "trim": "Core"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "C 40",
-    "model_ar": "C 40",
+    "model_en": "C40",
+    "model_ar": "C40",
     "trim": "Plus"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "C 40",
-    "model_ar": "C 40",
+    "model_en": "C40",
+    "model_ar": "C40",
     "trim": "Pure"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "C 40",
-    "model_ar": "C 40",
+    "model_en": "C40",
+    "model_ar": "C40",
     "trim": "Standard"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "C 40",
-    "model_ar": "C 40",
+    "model_en": "C40",
+    "model_ar": "C40",
     "trim": "Twin"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "C 40",
-    "model_ar": "C 40",
+    "model_en": "C40",
+    "model_ar": "C40",
     "trim": "Ultimate"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "C 70",
-    "model_ar": "C 70",
+    "model_en": "C70",
+    "model_ar": "C70",
     "trim": "HT"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "C 70",
-    "model_ar": "C 70",
+    "model_en": "C70",
+    "model_ar": "C70",
     "trim": "LPT"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "C 70",
-    "model_ar": "C 70",
+    "model_en": "C70",
+    "model_ar": "C70",
     "trim": "LT"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "C 70",
-    "model_ar": "C 70",
+    "model_en": "C70",
+    "model_ar": "C70",
     "trim": "Standard"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "C 70",
-    "model_ar": "C 70",
+    "model_en": "C70",
+    "model_ar": "C70",
     "trim": "T5"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "EX 30",
-    "model_ar": "EX 30",
+    "model_en": "EX30",
+    "model_ar": "EX30",
     "trim": null
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "EX 90",
-    "model_ar": "EX 90",
+    "model_en": "EX90",
+    "model_ar": "EX90",
     "trim": null
   },
   {
@@ -42787,495 +42395,495 @@
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "S 40",
-    "model_ar": "S 40",
+    "model_en": "S40",
+    "model_ar": "S40",
     "trim": "Standard"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "S 40",
-    "model_ar": "S 40",
+    "model_en": "S40",
+    "model_ar": "S40",
     "trim": "T5"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "S 40",
-    "model_ar": "S 40",
+    "model_en": "S40",
+    "model_ar": "S40",
     "trim": "T5 Trubo"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "S 60",
-    "model_ar": "S 60",
+    "model_en": "S60",
+    "model_ar": "S60",
     "trim": "2.5T"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "S 60",
-    "model_ar": "S 60",
+    "model_en": "S60",
+    "model_ar": "S60",
     "trim": "B5"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "S 60",
-    "model_ar": "S 60",
+    "model_en": "S60",
+    "model_ar": "S60",
     "trim": "Core"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "S 60",
-    "model_ar": "S 60",
+    "model_en": "S60",
+    "model_ar": "S60",
     "trim": "Plus"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "S 60",
-    "model_ar": "S 60",
+    "model_en": "S60",
+    "model_ar": "S60",
     "trim": "Standard"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "S 60",
-    "model_ar": "S 60",
+    "model_en": "S60",
+    "model_ar": "S60",
     "trim": "T4"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "S 60",
-    "model_ar": "S 60",
+    "model_en": "S60",
+    "model_ar": "S60",
     "trim": "T5"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "S 60",
-    "model_ar": "S 60",
+    "model_en": "S60",
+    "model_ar": "S60",
     "trim": "T6"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "S 60",
-    "model_ar": "S 60",
+    "model_en": "S60",
+    "model_ar": "S60",
     "trim": "Ultimate"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "S 80",
-    "model_ar": "S 80",
+    "model_en": "S80",
+    "model_ar": "S80",
     "trim": "Standard"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "S 80",
-    "model_ar": "S 80",
+    "model_en": "S80",
+    "model_ar": "S80",
     "trim": "T5"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "S 80",
-    "model_ar": "S 80",
+    "model_en": "S80",
+    "model_ar": "S80",
     "trim": "T6"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "S 90",
-    "model_ar": "S 90",
+    "model_en": "S90",
+    "model_ar": "S90",
     "trim": "B5"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "S 90",
-    "model_ar": "S 90",
+    "model_en": "S90",
+    "model_ar": "S90",
     "trim": "B6"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "S 90",
-    "model_ar": "S 90",
+    "model_en": "S90",
+    "model_ar": "S90",
     "trim": "Core"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "S 90",
-    "model_ar": "S 90",
+    "model_en": "S90",
+    "model_ar": "S90",
     "trim": "Plus"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "S 90",
-    "model_ar": "S 90",
+    "model_en": "S90",
+    "model_ar": "S90",
     "trim": "Standard"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "S 90",
-    "model_ar": "S 90",
+    "model_en": "S90",
+    "model_ar": "S90",
     "trim": "T5"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "S 90",
-    "model_ar": "S 90",
+    "model_en": "S90",
+    "model_ar": "S90",
     "trim": "T6"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "S 90",
-    "model_ar": "S 90",
+    "model_en": "S90",
+    "model_ar": "S90",
     "trim": "Ultimate"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "V 50",
-    "model_ar": "V 50",
+    "model_en": "V50",
+    "model_ar": "V50",
     "trim": "2.4i"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "V 50",
-    "model_ar": "V 50",
+    "model_en": "V50",
+    "model_ar": "V50",
     "trim": "Standard"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "V 50",
-    "model_ar": "V 50",
+    "model_en": "V50",
+    "model_ar": "V50",
     "trim": "T5"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "V 60",
-    "model_ar": "V 60",
+    "model_en": "V60",
+    "model_ar": "V60",
     "trim": "Plus"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "V 60",
-    "model_ar": "V 60",
+    "model_en": "V60",
+    "model_ar": "V60",
     "trim": "Standard"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "V 60",
-    "model_ar": "V 60",
+    "model_en": "V60",
+    "model_ar": "V60",
     "trim": "T5"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "V 60",
-    "model_ar": "V 60",
+    "model_en": "V60",
+    "model_ar": "V60",
     "trim": "T6"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "V 60",
-    "model_ar": "V 60",
+    "model_en": "V60",
+    "model_ar": "V60",
     "trim": "Ultimate"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "V 90",
-    "model_ar": "V 90",
+    "model_en": "V90",
+    "model_ar": "V90",
     "trim": "B6"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "V 90",
-    "model_ar": "V 90",
+    "model_en": "V90",
+    "model_ar": "V90",
     "trim": "Plus"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "V 90",
-    "model_ar": "V 90",
+    "model_en": "V90",
+    "model_ar": "V90",
     "trim": "Standard"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "V 90",
-    "model_ar": "V 90",
+    "model_en": "V90",
+    "model_ar": "V90",
     "trim": "T5"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "V 90",
-    "model_ar": "V 90",
+    "model_en": "V90",
+    "model_ar": "V90",
     "trim": "T6"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "V 90",
-    "model_ar": "V 90",
+    "model_en": "V90",
+    "model_ar": "V90",
     "trim": "Ultimate"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "XC 40",
-    "model_ar": "XC 40",
+    "model_en": "XC40",
+    "model_ar": "XC40",
     "trim": "B4"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "XC 40",
-    "model_ar": "XC 40",
+    "model_en": "XC40",
+    "model_ar": "XC40",
     "trim": "B5"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "XC 40",
-    "model_ar": "XC 40",
+    "model_en": "XC40",
+    "model_ar": "XC40",
     "trim": "Core"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "XC 40",
-    "model_ar": "XC 40",
+    "model_en": "XC40",
+    "model_ar": "XC40",
     "trim": "Essential"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "XC 40",
-    "model_ar": "XC 40",
+    "model_en": "XC40",
+    "model_ar": "XC40",
     "trim": "Plus"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "XC 40",
-    "model_ar": "XC 40",
+    "model_en": "XC40",
+    "model_ar": "XC40",
     "trim": "Standard"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "XC 40",
-    "model_ar": "XC 40",
+    "model_en": "XC40",
+    "model_ar": "XC40",
     "trim": "T4"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "XC 40",
-    "model_ar": "XC 40",
+    "model_en": "XC40",
+    "model_ar": "XC40",
     "trim": "T4 R"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "XC 40",
-    "model_ar": "XC 40",
+    "model_en": "XC40",
+    "model_ar": "XC40",
     "trim": "T5"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "XC 40",
-    "model_ar": "XC 40",
+    "model_en": "XC40",
+    "model_ar": "XC40",
     "trim": "T5 R"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "XC 40",
-    "model_ar": "XC 40",
+    "model_en": "XC40",
+    "model_ar": "XC40",
     "trim": "Ultimate"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "XC 60",
-    "model_ar": "XC 60",
+    "model_en": "XC60",
+    "model_ar": "XC60",
     "trim": "B5"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "XC 60",
-    "model_ar": "XC 60",
+    "model_en": "XC60",
+    "model_ar": "XC60",
     "trim": "Core"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "XC 60",
-    "model_ar": "XC 60",
+    "model_en": "XC60",
+    "model_ar": "XC60",
     "trim": "Essential"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "XC 60",
-    "model_ar": "XC 60",
+    "model_en": "XC60",
+    "model_ar": "XC60",
     "trim": "Plus"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "XC 60",
-    "model_ar": "XC 60",
+    "model_en": "XC60",
+    "model_ar": "XC60",
     "trim": "Standard"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "XC 60",
-    "model_ar": "XC 60",
+    "model_en": "XC60",
+    "model_ar": "XC60",
     "trim": "T5"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "XC 60",
-    "model_ar": "XC 60",
+    "model_en": "XC60",
+    "model_ar": "XC60",
     "trim": "T6"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "XC 60",
-    "model_ar": "XC 60",
+    "model_en": "XC60",
+    "model_ar": "XC60",
     "trim": "T6 R"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "XC 60",
-    "model_ar": "XC 60",
+    "model_en": "XC60",
+    "model_ar": "XC60",
     "trim": "T8"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "XC 60",
-    "model_ar": "XC 60",
+    "model_en": "XC60",
+    "model_ar": "XC60",
     "trim": "Ultimate"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "XC 70",
-    "model_ar": "XC 70",
+    "model_en": "XC70",
+    "model_ar": "XC70",
     "trim": "Standard"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "XC 70",
-    "model_ar": "XC 70",
+    "model_en": "XC70",
+    "model_ar": "XC70",
     "trim": "T5"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "XC 70",
-    "model_ar": "XC 70",
+    "model_en": "XC70",
+    "model_ar": "XC70",
     "trim": "T6"
   },
   {
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "XC 90",
+    "model_en": "XC90",
     "model_ar": "XC90",
     "trim": "B5"
   },
@@ -43283,7 +42891,7 @@
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "XC 90",
+    "model_en": "XC90",
     "model_ar": "XC90",
     "trim": "B6"
   },
@@ -43291,7 +42899,7 @@
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "XC 90",
+    "model_en": "XC90",
     "model_ar": "XC90",
     "trim": "Core"
   },
@@ -43299,7 +42907,7 @@
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "XC 90",
+    "model_en": "XC90",
     "model_ar": "XC90",
     "trim": "Plus"
   },
@@ -43307,7 +42915,7 @@
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "XC 90",
+    "model_en": "XC90",
     "model_ar": "XC90",
     "trim": "Standard"
   },
@@ -43315,7 +42923,7 @@
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "XC 90",
+    "model_en": "XC90",
     "model_ar": "XC90",
     "trim": "T5"
   },
@@ -43323,7 +42931,7 @@
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "XC 90",
+    "model_en": "XC90",
     "model_ar": "XC90",
     "trim": "T6"
   },
@@ -43331,7 +42939,7 @@
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "XC 90",
+    "model_en": "XC90",
     "model_ar": "XC90",
     "trim": "T8"
   },
@@ -43339,7 +42947,7 @@
     "make_en": "Volvo",
     "make_ar": "فولفو",
     "origin_country": "Sweden",
-    "model_en": "XC 90",
+    "model_en": "XC90",
     "model_ar": "XC90",
     "trim": "Ultimate"
   },
@@ -43403,8 +43011,8 @@
     "make_en": "Wuling",
     "make_ar": "وولينغ",
     "origin_country": "China",
-    "model_en": "Almazi",
-    "model_ar": "Almazi",
+    "model_en": "Almaz",
+    "model_ar": "ألماز",
     "trim": null
   },
   {
@@ -46046,5 +45654,53 @@
     "model_en": "Aygo X",
     "model_ar": "ايغو X",
     "trim": "Air Edition"
+  },
+  {
+    "make_en": "Alfa Romeo",
+    "make_ar": "الفا روميو",
+    "origin_country": "Italy",
+    "model_en": "145",
+    "model_ar": "145",
+    "trim": null
+  },
+  {
+    "make_en": "Alfa Romeo",
+    "make_ar": "الفا روميو",
+    "origin_country": "Italy",
+    "model_en": "146",
+    "model_ar": "146",
+    "trim": null
+  },
+  {
+    "make_en": "Alfa Romeo",
+    "make_ar": "الفا روميو",
+    "origin_country": "Italy",
+    "model_en": "147",
+    "model_ar": "147",
+    "trim": null
+  },
+  {
+    "make_en": "Alfa Romeo",
+    "make_ar": "الفا روميو",
+    "origin_country": "Italy",
+    "model_en": "156",
+    "model_ar": "156",
+    "trim": null
+  },
+  {
+    "make_en": "Alfa Romeo",
+    "make_ar": "الفا روميو",
+    "origin_country": "Italy",
+    "model_en": "159",
+    "model_ar": "159",
+    "trim": null
+  },
+  {
+    "make_en": "Lucid",
+    "make_ar": "لوسيد",
+    "origin_country": "USA",
+    "model_en": "Gravity",
+    "model_ar": "جرافيتي",
+    "trim": null
   }
 ]

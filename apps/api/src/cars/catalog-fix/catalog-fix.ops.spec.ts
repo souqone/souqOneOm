@@ -91,6 +91,19 @@ describe('catalog fix steps match the corrected seed', () => {
     expect(ops.modelDeletes.filter((d) => has(d.brand, d.model))).toEqual([]);
   });
 
+  it('turns each row into a trim that the seed has, and the row itself is gone from the seed', () => {
+    expect(ops.modelsToTrims.filter((t) => !has(t.brand, t.toModel, t.trim))).toEqual([]);
+    expect(ops.modelsToTrims.filter((t) => has(t.brand, t.model))).toEqual([]);
+  });
+
+  it('merges only into a brand that the seed has, from one it no longer has', () => {
+    const seedBrands = new Set(rows.map((r) => r.make_en));
+    expect(
+      ops.brandMerges.filter((b) => seedBrands.has(b.from) || !seedBrands.has(b.into)),
+    ).toEqual([]);
+    expect(ops.brandMerges.filter((b) => !ops.brandDeletesIfEmpty.includes(b.from))).toEqual([]);
+  });
+
   it('creates every new brand that the seed uses', () => {
     const seedBrands = new Set(rows.map((r) => r.make_en));
     expect(ops.newBrands.filter((b) => !seedBrands.has(b.name))).toEqual([]);

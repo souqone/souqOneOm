@@ -36,6 +36,16 @@ export interface CatalogFixOps {
     toModel: string;
     toModelAr: string;
   }[];
+  /** A row that is really a trim (or an edition) of another model, e.g. Golf GTI -> Golf / GTI. */
+  modelsToTrims: {
+    brand: string;
+    model: string;
+    toModel: string;
+    toModelAr: string;
+    trim: string;
+  }[];
+  /** A brand that sells another brand's cars under its name; its models move in `modelMoves`. */
+  brandMerges: { from: string; into: string }[];
   modelAdds: { brand: string; model: string; nameAr: string }[];
   /** Real trims, from sources, for models that came from old trims and had none. */
   trimAdds: { brand: string; model: string; trims: string[] }[];
@@ -63,14 +73,18 @@ type TrimRow = { id: string; name: string };
 class DryRunRollback extends Error {}
 
 /**
- * Parts keep a brand by its name (PartMakesNormalizer), so a renamed brand is renamed on them too.
- * It runs even when the brand is already renamed: a part saved with the old name while the API still
- * held the old brand list is caught by the next run.
+ * Parts keep a brand by its name (PartMakesNormalizer), so a renamed or merged brand is renamed on
+ * them too, once (a part that already lists the new name just drops the old one). It runs even when
+ * the brand is already renamed: a part saved with the old name while the API still held the old brand
+ * list is caught by the next run.
  */
 function renameBrandOnParts(tx: Tx, from: string, to: string): Promise<number> {
   return tx.$executeRaw`
     UPDATE "spare_parts"
-    SET "compatibleMakes" = array_replace("compatibleMakes", ${from}, ${to})
+    SET "compatibleMakes" = CASE
+          WHEN ${to} = ANY("compatibleMakes") THEN array_remove("compatibleMakes", ${from})
+          ELSE array_replace("compatibleMakes", ${from}, ${to})
+        END
     WHERE ${from} = ANY("compatibleMakes")`;
 }
 
@@ -92,6 +106,11 @@ function followModelOnParts(tx: Tx, from: Place, to: Place): Promise<number> {
         END
     WHERE ${from.brand.name} = ANY("compatibleMakes")
       AND ${from.model.name} = ANY("compatibleModels")`;
+}
+
+/** Listings on a model, directly or through one of its trims. */
+function onModel(modelId: string): Prisma.ListingWhereInput {
+  return { OR: [{ carModelId: modelId }, { carTrim: { modelId } }] };
 }
 
 async function totals(tx: Tx) {
@@ -126,6 +145,8 @@ class CatalogFixRun {
     await this.splitSeries();
     await this.deleteNonModels();
     await this.moveOrRenameModels();
+    await this.turnModelsIntoTrims();
+    await this.mergeBrands();
     await this.fixBrandSpellings();
     for (const a of this.ops.modelAdds) await this.ensureModel(a.brand, a.model, a.nameAr);
     await this.addSourcedTrims();
@@ -174,6 +195,36 @@ class CatalogFixRun {
     this.report.lines.push(`+ model ${brand.name} / ${modelName}`);
     this.count('models_created');
     return { brand, model };
+  }
+
+  private async ensureTrim(place: Place, name: string): Promise<TrimRow> {
+    const existing = await this.trimOf(place, name);
+    if (existing) return existing;
+    // Same defaults as prisma/seeds/import-cars.ts
+    const trim = await this.tx.carTrim.create({
+      data: {
+        name,
+        slug: makeSlug(name),
+        trimCode: trimCodeOf(name),
+        yearFrom: 2000,
+        yearTo: 2030,
+        modelId: place.model.id,
+      },
+    });
+    this.report.lines.push(`+ trim ${place.brand.name} / ${place.model.name} / ${name}`);
+    this.count('trims_created');
+    return trim;
+  }
+
+  /** The model's years join `into` (a year `into` already has is dropped). */
+  private async moveYears(from: Place, into: Place): Promise<void> {
+    for (const y of await this.tx.carYear.findMany({ where: { modelId: from.model.id } })) {
+      const dup = await this.tx.carYear.findUnique({
+        where: { year_modelId: { year: y.year, modelId: into.model.id } },
+      });
+      if (dup) await this.tx.carYear.delete({ where: { id: y.id } });
+      else await this.tx.carYear.update({ where: { id: y.id }, data: { modelId: into.model.id } });
+    }
   }
 
   /** Point every listing on a model (or one trim of it) at a new brand/model. */
@@ -231,9 +282,7 @@ class CatalogFixRun {
   }
 
   private listingsOnModel(modelId: string) {
-    return this.tx.listing.count({
-      where: { OR: [{ carModelId: modelId }, { carTrim: { modelId } }] },
-    });
+    return this.tx.listing.count({ where: onModel(modelId) });
   }
 
   /** Deletes a model that no listing uses; otherwise reports it as kept. */
@@ -391,13 +440,7 @@ class CatalogFixRun {
     for (const trim of await this.tx.carTrim.findMany({ where: { modelId: from.model.id } })) {
       await this.moveTrim(trim, into);
     }
-    for (const y of await this.tx.carYear.findMany({ where: { modelId: from.model.id } })) {
-      const dup = await this.tx.carYear.findUnique({
-        where: { year_modelId: { year: y.year, modelId: into.model.id } },
-      });
-      if (dup) await this.tx.carYear.delete({ where: { id: y.id } });
-      else await this.tx.carYear.update({ where: { id: y.id }, data: { modelId: into.model.id } });
-    }
+    await this.moveYears(from, into);
     await this.repointListings({ carModelId: from.model.id }, into, 'keep');
     await this.followOnParts(from, into);
     await this.tx.carModel.delete({ where: { id: from.model.id } });
@@ -423,6 +466,54 @@ class CatalogFixRun {
       `> move ${m.fromBrand} / ${m.fromModel} -> ${toBrand.name} / ${moved.name}`,
     );
     this.count('models_moved');
+  }
+
+  // 6b) Rows that are really a trim of another model: its listings get that trim, whatever trim
+  // they had under the old row (e.g. Peugeot "2008 GT LINE" / Active -> 2008 / GT Line).
+  private async turnModelsIntoTrims(): Promise<void> {
+    for (const t of this.ops.modelsToTrims) {
+      const from = await this.modelOf(t.brand, t.model);
+      if (!from) {
+        this.report.notFound.push(`model ${t.brand} / ${t.model}`);
+        continue;
+      }
+      const into = await this.ensureModel(t.brand, t.toModel, t.toModelAr);
+      const trim = await this.ensureTrim(into, t.trim);
+      await this.moveYears(from, into);
+      await this.repointListings(onModel(from.model.id), into, { id: trim.id, name: trim.name });
+      await this.followOnParts(from, into);
+      await this.tx.carModel.delete({ where: { id: from.model.id } });
+      this.report.lines.push(`> model ${t.brand} / ${t.model} -> ${t.toModel} / ${t.trim}`);
+      this.count('models_to_trims');
+    }
+  }
+
+  // 6c) A brand that sells another brand's cars (Maruti Suzuki -> Suzuki). Its models moved in
+  // step 6; here its parts and any listing left on it follow, and step 10 deletes it.
+  private async mergeBrands(): Promise<void> {
+    for (const b of this.ops.brandMerges) {
+      const into = await this.brandByName(b.into);
+      if (!into) throw new Error(`Brand not found: ${b.into}`);
+      const parts = await renameBrandOnParts(this.tx, b.from, into.name);
+      const listings = await this.moveBrandListings(b.from, into);
+      if (parts) this.count('parts_renamed_brand', parts);
+      if (listings) this.count('listings_repointed', listings);
+      if (parts || listings)
+        this.report.lines.push(
+          `~ brand ${b.from} -> ${into.name} (${listings} listing(s), ${parts} part(s))`,
+        );
+    }
+  }
+
+  /** Listings still on the brand (those on its models moved with them), e.g. with no model picked. */
+  private async moveBrandListings(fromName: string, into: BrandRow): Promise<number> {
+    const from = await this.tx.brand.findUnique({ where: { name: fromName } });
+    if (!from) return 0;
+    const res = await this.tx.listing.updateMany({
+      where: { brandId: from.id },
+      data: { brandId: into.id, make: into.name },
+    });
+    return res.count;
   }
 
   // 7) Brand spelling fixes (listings keep their brandId; their make text is updated)
@@ -484,26 +575,11 @@ class CatalogFixRun {
         this.report.notFound.push(`model ${a.brand} / ${a.model} (for trims)`);
         continue;
       }
-      for (const name of a.trims) {
-        if (await this.trimOf(found, name)) continue;
-        // Same defaults as prisma/seeds/import-cars.ts
-        await this.tx.carTrim.create({
-          data: {
-            name,
-            slug: makeSlug(name),
-            trimCode: trimCodeOf(name),
-            yearFrom: 2000,
-            yearTo: 2030,
-            modelId: found.model.id,
-          },
-        });
-        this.report.lines.push(`+ trim ${found.brand.name} / ${a.model} / ${name}`);
-        this.count('trims_created');
-      }
+      for (const name of a.trims) await this.ensureTrim(found, name);
     }
   }
 
-  // 10) Brands left empty (DFM)
+  // 10) Brands left empty (DFM, Maruti Suzuki)
   private async deleteEmptyBrands(): Promise<void> {
     for (const name of this.ops.brandDeletesIfEmpty) {
       const brand = await this.tx.brand.findUnique({ where: { name } });
