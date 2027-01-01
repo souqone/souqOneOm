@@ -74,6 +74,26 @@ function renameBrandOnParts(tx: Tx, from: string, to: string): Promise<number> {
     WHERE ${from} = ANY("compatibleMakes")`;
 }
 
+/**
+ * A part keeps its models by name next to its brands. When a model of one of its brands is renamed,
+ * merged or moved, the part names the model the new way, and lists the model's brand if it moved.
+ */
+function followModelOnParts(tx: Tx, from: Place, to: Place): Promise<number> {
+  return tx.$executeRaw`
+    UPDATE "spare_parts"
+    SET "compatibleModels" = CASE
+          WHEN ${to.model.name} <> ${from.model.name} AND ${to.model.name} = ANY("compatibleModels")
+            THEN array_remove("compatibleModels", ${from.model.name})
+          ELSE array_replace("compatibleModels", ${from.model.name}, ${to.model.name})
+        END,
+        "compatibleMakes" = CASE
+          WHEN ${to.brand.name} = ANY("compatibleMakes") THEN "compatibleMakes"
+          ELSE array_append("compatibleMakes", ${to.brand.name})
+        END
+    WHERE ${from.brand.name} = ANY("compatibleMakes")
+      AND ${from.model.name} = ANY("compatibleModels")`;
+}
+
 async function totals(tx: Tx) {
   const [brands, models, trims, listings] = await Promise.all([
     tx.brand.count(),
@@ -360,6 +380,13 @@ class CatalogFixRun {
     }
   }
 
+  private async followOnParts(from: Place, to: Place): Promise<void> {
+    const parts = await followModelOnParts(this.tx, from, to);
+    if (!parts) return;
+    this.report.lines.push(`  ~ ${parts} part(s) -> ${to.brand.name} / ${to.model.name}`);
+    this.count('parts_followed_model', parts);
+  }
+
   private async mergeModel(m: CatalogFixOps['modelMoves'][number], from: Place, into: Place) {
     for (const trim of await this.tx.carTrim.findMany({ where: { modelId: from.model.id } })) {
       await this.moveTrim(trim, into);
@@ -372,6 +399,7 @@ class CatalogFixRun {
       else await this.tx.carYear.update({ where: { id: y.id }, data: { modelId: into.model.id } });
     }
     await this.repointListings({ carModelId: from.model.id }, into, 'keep');
+    await this.followOnParts(from, into);
     await this.tx.carModel.delete({ where: { id: from.model.id } });
     this.report.lines.push(
       `> merge ${m.fromBrand} / ${m.fromModel} -> ${into.brand.name} / ${into.model.name}`,
@@ -390,6 +418,7 @@ class CatalogFixRun {
       },
     });
     await this.repointListings({ carModelId: moved.id }, { brand: toBrand, model: moved }, 'keep');
+    await this.followOnParts(from, { brand: toBrand, model: moved });
     this.report.lines.push(
       `> move ${m.fromBrand} / ${m.fromModel} -> ${toBrand.name} / ${moved.name}`,
     );
