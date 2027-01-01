@@ -21,8 +21,16 @@ const rows: SeedRow[] = JSON.parse(fs.readFileSync(seedPath, 'utf8'));
 const norm = (s: string) => s.trim().toLowerCase();
 
 // Real trim names that are also the name of another model of the same brand
-// (e.g. Mustang GT, Land Cruiser GR, Levante GranSport).
-const SHARED_TRIM_NAMES = new Set(['gt', 'gr', 'gransport', 'vantage', 'renegade', 'sls']);
+// (e.g. Mustang GT, Land Cruiser GR, Levante GranSport, MINI Countryman Cooper).
+const SHARED_TRIM_NAMES = new Set([
+  'gt',
+  'gr',
+  'gransport',
+  'vantage',
+  'renegade',
+  'sls',
+  'cooper',
+]);
 
 describe('car catalog seed integrity', () => {
   it('has no empty brand or model names', () => {
@@ -196,6 +204,9 @@ describe('car catalog seed integrity', () => {
     ['Noah', 'S-Z'],
     ['Land Cruiser 70', 'VXR'],
     ['Land Cruiser', 'GR Sport'],
+    // Performance versions are trims of their model, not models of their own.
+    ['Yaris', 'GR Yaris'],
+    ['Corolla', 'GR Corolla'],
   ])('keeps or adds Toyota %s %s', (model, trim) => {
     expect(toyota(model)).toContain(trim);
   });
@@ -209,7 +220,6 @@ describe('car catalog seed integrity', () => {
       '86',
       'Supra',
       'GR86',
-      'GR Yaris',
       'bZ4X',
       'Corolla Fielder',
       'Land Cruiser FJ',

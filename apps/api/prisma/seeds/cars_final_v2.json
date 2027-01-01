@@ -376,6 +376,150 @@
     "trim": "Tonale Veloce"
   },
   {
+    "make_en": "Ram",
+    "make_ar": "رام",
+    "origin_country": "United States",
+    "model_en": "1200",
+    "model_ar": "1200",
+    "trim": null
+  },
+  {
+    "make_en": "Ram",
+    "make_ar": "رام",
+    "origin_country": "United States",
+    "model_en": "1500",
+    "model_ar": "1500",
+    "trim": null
+  },
+  {
+    "make_en": "Ram",
+    "make_ar": "رام",
+    "origin_country": "United States",
+    "model_en": "2500",
+    "model_ar": "2500",
+    "trim": null
+  },
+  {
+    "make_en": "Omoda",
+    "make_ar": "أومودا",
+    "origin_country": "China",
+    "model_en": "C5",
+    "model_ar": "C5",
+    "trim": null
+  },
+  {
+    "make_en": "Omoda",
+    "make_ar": "أومودا",
+    "origin_country": "China",
+    "model_en": "C7",
+    "model_ar": "C7",
+    "trim": null
+  },
+  {
+    "make_en": "Omoda",
+    "make_ar": "أومودا",
+    "origin_country": "China",
+    "model_en": "4",
+    "model_ar": "4",
+    "trim": null
+  },
+  {
+    "make_en": "Denza",
+    "make_ar": "دينزا",
+    "origin_country": "China",
+    "model_en": "B5",
+    "model_ar": "B5",
+    "trim": null
+  },
+  {
+    "make_en": "Denza",
+    "make_ar": "دينزا",
+    "origin_country": "China",
+    "model_en": "B8",
+    "model_ar": "B8",
+    "trim": null
+  },
+  {
+    "make_en": "Denza",
+    "make_ar": "دينزا",
+    "origin_country": "China",
+    "model_en": "Z",
+    "model_ar": "Z",
+    "trim": null
+  },
+  {
+    "make_en": "Lynk & Co",
+    "make_ar": "لينك آند كو",
+    "origin_country": "China",
+    "model_en": "01",
+    "model_ar": "01",
+    "trim": null
+  },
+  {
+    "make_en": "Lynk & Co",
+    "make_ar": "لينك آند كو",
+    "origin_country": "China",
+    "model_en": "03",
+    "model_ar": "03",
+    "trim": null
+  },
+  {
+    "make_en": "Lynk & Co",
+    "make_ar": "لينك آند كو",
+    "origin_country": "China",
+    "model_en": "05",
+    "model_ar": "05",
+    "trim": null
+  },
+  {
+    "make_en": "Lynk & Co",
+    "make_ar": "لينك آند كو",
+    "origin_country": "China",
+    "model_en": "06",
+    "model_ar": "06",
+    "trim": null
+  },
+  {
+    "make_en": "Lynk & Co",
+    "make_ar": "لينك آند كو",
+    "origin_country": "China",
+    "model_en": "09",
+    "model_ar": "09",
+    "trim": null
+  },
+  {
+    "make_en": "Lynk & Co",
+    "make_ar": "لينك آند كو",
+    "origin_country": "China",
+    "model_en": "900",
+    "model_ar": "900",
+    "trim": null
+  },
+  {
+    "make_en": "iCaur",
+    "make_ar": "آي كار",
+    "origin_country": "China",
+    "model_en": "03T",
+    "model_ar": "03T",
+    "trim": null
+  },
+  {
+    "make_en": "iCaur",
+    "make_ar": "آي كار",
+    "origin_country": "China",
+    "model_en": "V25",
+    "model_ar": "V25",
+    "trim": null
+  },
+  {
+    "make_en": "iCaur",
+    "make_ar": "آي كار",
+    "origin_country": "China",
+    "model_en": "V27",
+    "model_ar": "V27",
+    "trim": null
+  },
+  {
     "make_en": "Wuling",
     "make_ar": "وولينغ",
     "origin_country": "China",
@@ -670,6 +814,14 @@
     "model_en": "Vantage",
     "model_ar": "فانتاج",
     "trim": "V8 Roadster"
+  },
+  {
+    "make_en": "Aston Martin",
+    "make_ar": "استون مارتن",
+    "origin_country": "United Kingdom",
+    "model_en": "DB11",
+    "model_ar": "DB11",
+    "trim": null
   },
   {
     "make_en": "Audi",
@@ -1248,6 +1400,22 @@
     "trim": "TTS"
   },
   {
+    "make_en": "Audi",
+    "make_ar": "أودي",
+    "origin_country": "Germany",
+    "model_en": "Q6 e-tron",
+    "model_ar": "Q6 e-tron",
+    "trim": null
+  },
+  {
+    "make_en": "Audi",
+    "make_ar": "أودي",
+    "origin_country": "Germany",
+    "model_en": "A6 e-tron",
+    "model_ar": "A6 e-tron",
+    "trim": null
+  },
+  {
     "make_en": "Avatr",
     "make_ar": "افاتار",
     "origin_country": "China",
@@ -1259,81 +1427,65 @@
     "make_en": "Avatr",
     "make_ar": "افاتار",
     "origin_country": "China",
-    "model_en": "Model 11",
-    "model_ar": "Model 11",
+    "model_en": "11",
+    "model_ar": "11",
     "trim": null
   },
   {
     "make_en": "Avatr",
     "make_ar": "افاتار",
     "origin_country": "China",
-    "model_en": "Model 12",
-    "model_ar": "Model 12",
+    "model_en": "12",
+    "model_ar": "12",
     "trim": null
   },
   {
     "make_en": "BAIC",
     "make_ar": "بايك",
     "origin_country": "China",
-    "model_en": "BJ Series",
-    "model_ar": "BJ Series",
-    "trim": "BJ30"
+    "model_en": "BJ30",
+    "model_ar": "BJ30",
+    "trim": null
   },
   {
     "make_en": "BAIC",
     "make_ar": "بايك",
     "origin_country": "China",
-    "model_en": "BJ Series",
-    "model_ar": "BJ Series",
-    "trim": "BJ40"
+    "model_en": "BJ40",
+    "model_ar": "BJ40",
+    "trim": "BJ40 Plus"
   },
   {
     "make_en": "BAIC",
     "make_ar": "بايك",
     "origin_country": "China",
-    "model_en": "BJ Series",
-    "model_ar": "BJ Series",
-    "trim": "BJ40 PLUS"
-  },
-  {
-    "make_en": "BAIC",
-    "make_ar": "بايك",
-    "origin_country": "China",
-    "model_en": "BJ Series",
-    "model_ar": "BJ Series",
+    "model_en": "BJ40",
+    "model_ar": "BJ40",
     "trim": "BJ40 Pro"
   },
   {
     "make_en": "BAIC",
     "make_ar": "بايك",
     "origin_country": "China",
-    "model_en": "BJ Series",
-    "model_ar": "BJ Series",
+    "model_en": "BJ40",
+    "model_ar": "BJ40",
     "trim": "BJ40 SE"
   },
   {
     "make_en": "BAIC",
     "make_ar": "بايك",
     "origin_country": "China",
-    "model_en": "BJ Series",
-    "model_ar": "BJ Series",
-    "trim": "BJ60"
+    "model_en": "BJ60",
+    "model_ar": "BJ60",
+    "trim": null
   },
   {
     "make_en": "BAIC",
     "make_ar": "بايك",
     "origin_country": "China",
-    "model_en": "BJ Series",
-    "model_ar": "BJ Series",
-    "trim": "BJ80"
-  },
-  {
-    "make_en": "BAIC",
-    "make_ar": "بايك",
-    "origin_country": "China",
-    "model_en": "BJ Series",
-    "model_ar": "BJ Series",
-    "trim": "Standard"
+    "model_en": "BJ80",
+    "model_ar": "BJ80",
+    "trim": null
   },
   {
     "make_en": "BAIC",
@@ -1387,33 +1539,25 @@
     "make_en": "BAIC",
     "make_ar": "بايك",
     "origin_country": "China",
-    "model_en": "Senova D Series",
-    "model_ar": "Senova D Series",
-    "trim": "Senova D20"
+    "model_en": "D20",
+    "model_ar": "D20",
+    "trim": null
   },
   {
     "make_en": "BAIC",
     "make_ar": "بايك",
     "origin_country": "China",
-    "model_en": "Senova D Series",
-    "model_ar": "Senova D Series",
-    "trim": "Senova D50"
+    "model_en": "D50",
+    "model_ar": "D50",
+    "trim": null
   },
   {
     "make_en": "BAIC",
     "make_ar": "بايك",
     "origin_country": "China",
-    "model_en": "Senova D Series",
-    "model_ar": "Senova D Series",
-    "trim": "Senova D60"
-  },
-  {
-    "make_en": "BAIC",
-    "make_ar": "بايك",
-    "origin_country": "China",
-    "model_en": "Senova D Series",
-    "model_ar": "Senova D Series",
-    "trim": "Standard"
+    "model_en": "D60",
+    "model_ar": "D60",
+    "trim": null
   },
   {
     "make_en": "BAIC",
@@ -1451,65 +1595,57 @@
     "make_en": "BAIC",
     "make_ar": "بايك",
     "origin_country": "China",
-    "model_en": "Senova X Series",
-    "model_ar": "Senova X Series",
-    "trim": "Senova X25"
+    "model_en": "X25",
+    "model_ar": "X25",
+    "trim": null
   },
   {
     "make_en": "BAIC",
     "make_ar": "بايك",
     "origin_country": "China",
-    "model_en": "Senova X Series",
-    "model_ar": "Senova X Series",
-    "trim": "Senova X35"
+    "model_en": "X35",
+    "model_ar": "X35",
+    "trim": null
   },
   {
     "make_en": "BAIC",
     "make_ar": "بايك",
     "origin_country": "China",
-    "model_en": "Senova X Series",
-    "model_ar": "Senova X Series",
-    "trim": "Senova X55"
-  },
-  {
-    "make_en": "BAIC",
-    "make_ar": "بايك",
-    "origin_country": "China",
-    "model_en": "Senova X Series",
-    "model_ar": "Senova X Series",
-    "trim": "Standard"
-  },
-  {
-    "make_en": "BAIC",
-    "make_ar": "بايك",
-    "origin_country": "China",
-    "model_en": "X Series",
-    "model_ar": "X Series",
-    "trim": "Standard"
-  },
-  {
-    "make_en": "BAIC",
-    "make_ar": "بايك",
-    "origin_country": "China",
-    "model_en": "X Series",
-    "model_ar": "X Series",
-    "trim": "X35"
-  },
-  {
-    "make_en": "BAIC",
-    "make_ar": "بايك",
-    "origin_country": "China",
-    "model_en": "X Series",
-    "model_ar": "X Series",
+    "model_en": "X55",
+    "model_ar": "X55",
     "trim": "X55 II"
   },
   {
     "make_en": "BAIC",
     "make_ar": "بايك",
     "origin_country": "China",
-    "model_en": "X Series",
-    "model_ar": "X Series",
-    "trim": "X7"
+    "model_en": "X7",
+    "model_ar": "X7",
+    "trim": null
+  },
+  {
+    "make_en": "BAIC",
+    "make_ar": "بايك",
+    "origin_country": "China",
+    "model_en": "A1",
+    "model_ar": "A1",
+    "trim": null
+  },
+  {
+    "make_en": "BAIC",
+    "make_ar": "بايك",
+    "origin_country": "China",
+    "model_en": "A5",
+    "model_ar": "A5",
+    "trim": null
+  },
+  {
+    "make_en": "BAIC",
+    "make_ar": "بايك",
+    "origin_country": "China",
+    "model_en": "U5 Plus",
+    "model_ar": "U5 Plus",
+    "trim": null
   },
   {
     "make_en": "Baw",
@@ -1595,25 +1731,17 @@
     "make_en": "Bentley",
     "make_ar": "بنتلي",
     "origin_country": "United Kingdom",
-    "model_en": "Continental",
-    "model_ar": "كونتيننتال",
-    "trim": "Flying Spur"
+    "model_en": "Flying Spur",
+    "model_ar": "فلاينج سبير",
+    "trim": "Speed"
   },
   {
     "make_en": "Bentley",
     "make_ar": "بنتلي",
     "origin_country": "United Kingdom",
-    "model_en": "Continental",
-    "model_ar": "كونتيننتال",
-    "trim": "Flying Spur Speed"
-  },
-  {
-    "make_en": "Bentley",
-    "make_ar": "بنتلي",
-    "origin_country": "United Kingdom",
-    "model_en": "Continental",
-    "model_ar": "كونتيننتال",
-    "trim": "Flying Spur Speed Plus"
+    "model_en": "Flying Spur",
+    "model_ar": "فلاينج سبير",
+    "trim": "Speed Plus"
   },
   {
     "make_en": "Bentley",
@@ -1766,6 +1894,14 @@
     "model_en": "Mulsanne",
     "model_ar": "مولسان",
     "trim": "Standard"
+  },
+  {
+    "make_en": "Bentley",
+    "make_ar": "بنتلي",
+    "origin_country": "United Kingdom",
+    "model_en": "Brooklands",
+    "model_ar": "Brooklands",
+    "trim": null
   },
   {
     "make_en": "Bestune",
@@ -2861,7 +2997,7 @@
     "origin_country": "Germany",
     "model_en": "X5 Series",
     "model_ar": "X5",
-    "trim": "The X5 M Competition"
+    "trim": "X5 M Competition"
   },
   {
     "make_en": "BMW",
@@ -2933,7 +3069,7 @@
     "origin_country": "Germany",
     "model_en": "X6 Series",
     "model_ar": "X6",
-    "trim": "The X6 M Competition"
+    "trim": "X6 M Competition"
   },
   {
     "make_en": "BMW",
@@ -3555,14 +3691,6 @@
     "make_en": "BYD",
     "make_ar": "بي واي دي",
     "origin_country": "China",
-    "model_en": "Sealion",
-    "model_ar": "Sealion",
-    "trim": null
-  },
-  {
-    "make_en": "BYD",
-    "make_ar": "بي واي دي",
-    "origin_country": "China",
     "model_en": "Shark 6",
     "model_ar": "Shark 6",
     "trim": null
@@ -3613,6 +3741,54 @@
     "origin_country": "China",
     "model_en": "Yuan",
     "model_ar": "Yuan",
+    "trim": null
+  },
+  {
+    "make_en": "BYD",
+    "make_ar": "بي واي دي",
+    "origin_country": "China",
+    "model_en": "Atto 8",
+    "model_ar": "Atto 8",
+    "trim": null
+  },
+  {
+    "make_en": "BYD",
+    "make_ar": "بي واي دي",
+    "origin_country": "China",
+    "model_en": "Seal 6",
+    "model_ar": "Seal 6",
+    "trim": null
+  },
+  {
+    "make_en": "BYD",
+    "make_ar": "بي واي دي",
+    "origin_country": "China",
+    "model_en": "Seal 7",
+    "model_ar": "Seal 7",
+    "trim": null
+  },
+  {
+    "make_en": "BYD",
+    "make_ar": "بي واي دي",
+    "origin_country": "China",
+    "model_en": "Sealion 5",
+    "model_ar": "Sealion 5",
+    "trim": null
+  },
+  {
+    "make_en": "BYD",
+    "make_ar": "بي واي دي",
+    "origin_country": "China",
+    "model_en": "Sealion 7",
+    "model_ar": "Sealion 7",
+    "trim": null
+  },
+  {
+    "make_en": "BYD",
+    "make_ar": "بي واي دي",
+    "origin_country": "China",
+    "model_en": "Ti 7",
+    "model_ar": "Ti 7",
     "trim": null
   },
   {
@@ -3779,96 +3955,88 @@
     "make_en": "Cadillac",
     "make_ar": "كاديلاك",
     "origin_country": "USA",
-    "model_en": "CTS/Catera",
-    "model_ar": "CTS/Catera",
+    "model_en": "CTS",
+    "model_ar": "CTS",
     "trim": "Luxury"
   },
   {
     "make_en": "Cadillac",
     "make_ar": "كاديلاك",
     "origin_country": "USA",
-    "model_en": "CTS/Catera",
-    "model_ar": "CTS/Catera",
+    "model_en": "CTS",
+    "model_ar": "CTS",
     "trim": "Performance"
   },
   {
     "make_en": "Cadillac",
     "make_ar": "كاديلاك",
     "origin_country": "USA",
-    "model_en": "CTS/Catera",
-    "model_ar": "CTS/Catera",
+    "model_en": "CTS",
+    "model_ar": "CTS",
     "trim": "Premium"
   },
   {
     "make_en": "Cadillac",
     "make_ar": "كاديلاك",
     "origin_country": "USA",
-    "model_en": "CTS/Catera",
-    "model_ar": "CTS/Catera",
+    "model_en": "CTS",
+    "model_ar": "CTS",
     "trim": "Standard"
   },
   {
     "make_en": "Cadillac",
     "make_ar": "كاديلاك",
     "origin_country": "USA",
-    "model_en": "CTS/Catera",
-    "model_ar": "CTS/Catera",
+    "model_en": "CTS",
+    "model_ar": "CTS",
     "trim": "V-Series"
   },
   {
     "make_en": "Cadillac",
     "make_ar": "كاديلاك",
     "origin_country": "USA",
-    "model_en": "DTS/De Ville",
-    "model_ar": "DTS/De Ville",
+    "model_en": "DTS",
+    "model_ar": "DTS",
     "trim": "DHS"
   },
   {
     "make_en": "Cadillac",
     "make_ar": "كاديلاك",
     "origin_country": "USA",
-    "model_en": "DTS/De Ville",
-    "model_ar": "DTS/De Ville",
-    "trim": "DTS"
-  },
-  {
-    "make_en": "Cadillac",
-    "make_ar": "كاديلاك",
-    "origin_country": "USA",
-    "model_en": "DTS/De Ville",
-    "model_ar": "DTS/De Ville",
+    "model_en": "DTS",
+    "model_ar": "DTS",
     "trim": "Luxury"
   },
   {
     "make_en": "Cadillac",
     "make_ar": "كاديلاك",
     "origin_country": "USA",
-    "model_en": "DTS/De Ville",
-    "model_ar": "DTS/De Ville",
+    "model_en": "DTS",
+    "model_ar": "DTS",
     "trim": "Luxury II"
   },
   {
     "make_en": "Cadillac",
     "make_ar": "كاديلاك",
     "origin_country": "USA",
-    "model_en": "DTS/De Ville",
-    "model_ar": "DTS/De Ville",
+    "model_en": "DTS",
+    "model_ar": "DTS",
     "trim": "Platinum"
   },
   {
     "make_en": "Cadillac",
     "make_ar": "كاديلاك",
     "origin_country": "USA",
-    "model_en": "DTS/De Ville",
-    "model_ar": "DTS/De Ville",
+    "model_en": "DTS",
+    "model_ar": "DTS",
     "trim": "Premium"
   },
   {
     "make_en": "Cadillac",
     "make_ar": "كاديلاك",
     "origin_country": "USA",
-    "model_en": "DTS/De Ville",
-    "model_ar": "DTS/De Ville",
+    "model_en": "DTS",
+    "model_ar": "DTS",
     "trim": "Standard"
   },
   {
@@ -4035,41 +4203,33 @@
     "make_en": "Cadillac",
     "make_ar": "كاديلاك",
     "origin_country": "USA",
-    "model_en": "STS/Seville",
-    "model_ar": "STS/Seville",
+    "model_en": "STS",
+    "model_ar": "STS",
     "trim": "Luxury"
   },
   {
     "make_en": "Cadillac",
     "make_ar": "كاديلاك",
     "origin_country": "USA",
-    "model_en": "STS/Seville",
-    "model_ar": "STS/Seville",
+    "model_en": "STS",
+    "model_ar": "STS",
     "trim": "Luxury Sport"
   },
   {
     "make_en": "Cadillac",
     "make_ar": "كاديلاك",
     "origin_country": "USA",
-    "model_en": "STS/Seville",
-    "model_ar": "STS/Seville",
+    "model_en": "STS",
+    "model_ar": "STS",
     "trim": "SLS"
   },
   {
     "make_en": "Cadillac",
     "make_ar": "كاديلاك",
     "origin_country": "USA",
-    "model_en": "STS/Seville",
-    "model_ar": "STS/Seville",
+    "model_en": "STS",
+    "model_ar": "STS",
     "trim": "Standard"
-  },
-  {
-    "make_en": "Cadillac",
-    "make_ar": "كاديلاك",
-    "origin_country": "USA",
-    "model_en": "STS/Seville",
-    "model_ar": "STS/Seville",
-    "trim": "STS"
   },
   {
     "make_en": "Cadillac",
@@ -4264,6 +4424,46 @@
     "trim": "V-Sport"
   },
   {
+    "make_en": "Cadillac",
+    "make_ar": "كاديلاك",
+    "origin_country": "USA",
+    "model_en": "Optiq",
+    "model_ar": "Optiq",
+    "trim": null
+  },
+  {
+    "make_en": "Cadillac",
+    "make_ar": "كاديلاك",
+    "origin_country": "USA",
+    "model_en": "Escalade IQ",
+    "model_ar": "Escalade IQ",
+    "trim": null
+  },
+  {
+    "make_en": "Cadillac",
+    "make_ar": "كاديلاك",
+    "origin_country": "USA",
+    "model_en": "Catera",
+    "model_ar": "Catera",
+    "trim": null
+  },
+  {
+    "make_en": "Cadillac",
+    "make_ar": "كاديلاك",
+    "origin_country": "USA",
+    "model_en": "De Ville",
+    "model_ar": "De Ville",
+    "trim": null
+  },
+  {
+    "make_en": "Cadillac",
+    "make_ar": "كاديلاك",
+    "origin_country": "USA",
+    "model_en": "Seville",
+    "model_ar": "Seville",
+    "trim": null
+  },
+  {
     "make_en": "Changan",
     "make_ar": "شانجان",
     "origin_country": "China",
@@ -4277,7 +4477,7 @@
     "origin_country": "China",
     "model_en": "Alsvin",
     "model_ar": "السفن",
-    "trim": "Alsvin V7 Comfort"
+    "trim": "V7 Comfort"
   },
   {
     "make_en": "Changan",
@@ -4285,7 +4485,7 @@
     "origin_country": "China",
     "model_en": "Alsvin",
     "model_ar": "السفن",
-    "trim": "Alsvin V7 Luxury"
+    "trim": "V7 Luxury"
   },
   {
     "make_en": "Changan",
@@ -4373,7 +4573,7 @@
     "origin_country": "China",
     "model_en": "CS75",
     "model_ar": "CS75",
-    "trim": "Other"
+    "trim": null
   },
   {
     "make_en": "Changan",
@@ -4381,7 +4581,7 @@
     "origin_country": "China",
     "model_en": "CS85",
     "model_ar": "CS85",
-    "trim": "Other"
+    "trim": null
   },
   {
     "make_en": "Changan",
@@ -4541,6 +4741,30 @@
     "origin_country": "China",
     "model_en": "SL03",
     "model_ar": "SL03",
+    "trim": null
+  },
+  {
+    "make_en": "Deepal",
+    "make_ar": "ديبال",
+    "origin_country": "China",
+    "model_en": "G318",
+    "model_ar": "G318",
+    "trim": null
+  },
+  {
+    "make_en": "Deepal",
+    "make_ar": "ديبال",
+    "origin_country": "China",
+    "model_en": "S05",
+    "model_ar": "S05",
+    "trim": null
+  },
+  {
+    "make_en": "Deepal",
+    "make_ar": "ديبال",
+    "origin_country": "China",
+    "model_en": "S07",
+    "model_ar": "S07",
     "trim": null
   },
   {
@@ -4968,6 +5192,22 @@
     "trim": "Flagship"
   },
   {
+    "make_en": "Chery",
+    "make_ar": "شيري",
+    "origin_country": "China",
+    "model_en": "Arrizo 7",
+    "model_ar": "Arrizo 7",
+    "trim": null
+  },
+  {
+    "make_en": "Chery",
+    "make_ar": "شيري",
+    "origin_country": "China",
+    "model_en": "E5",
+    "model_ar": "E5",
+    "trim": null
+  },
+  {
     "make_en": "Chevrolet",
     "make_ar": "شيفروليه",
     "origin_country": "USA",
@@ -5236,7 +5476,7 @@
     "make_ar": "شيفروليه",
     "origin_country": "USA",
     "model_en": "Caprice",
-    "model_ar": "كابرس",
+    "model_ar": "كابريس",
     "trim": "LS"
   },
   {
@@ -5244,7 +5484,7 @@
     "make_ar": "شيفروليه",
     "origin_country": "USA",
     "model_en": "Caprice",
-    "model_ar": "كابرس",
+    "model_ar": "كابريس",
     "trim": "LTZ"
   },
   {
@@ -5252,7 +5492,7 @@
     "make_ar": "شيفروليه",
     "origin_country": "USA",
     "model_en": "Caprice",
-    "model_ar": "كابرس",
+    "model_ar": "كابريس",
     "trim": "Royale"
   },
   {
@@ -5260,7 +5500,7 @@
     "make_ar": "شيفروليه",
     "origin_country": "USA",
     "model_en": "Caprice",
-    "model_ar": "كابرس",
+    "model_ar": "كابريس",
     "trim": "SS"
   },
   {
@@ -5268,7 +5508,7 @@
     "make_ar": "شيفروليه",
     "origin_country": "USA",
     "model_en": "Caprice",
-    "model_ar": "كابرس",
+    "model_ar": "كابريس",
     "trim": "Standard"
   },
   {
@@ -5334,6 +5574,30 @@
     "model_en": "Captiva",
     "model_ar": "كابتيفا",
     "trim": "Standard"
+  },
+  {
+    "make_en": "Chevrolet",
+    "make_ar": "شيفروليه",
+    "origin_country": "USA",
+    "model_en": "Captiva",
+    "model_ar": "كابتيفا",
+    "trim": "EV"
+  },
+  {
+    "make_en": "Chevrolet",
+    "make_ar": "شيفروليه",
+    "origin_country": "USA",
+    "model_en": "Captiva",
+    "model_ar": "كابتيفا",
+    "trim": "PHEV"
+  },
+  {
+    "make_en": "Chevrolet",
+    "make_ar": "شيفروليه",
+    "origin_country": "USA",
+    "model_en": "Captiva",
+    "model_ar": "كابتيفا",
+    "trim": "Premier"
   },
   {
     "make_en": "Chevrolet",
@@ -5766,14 +6030,6 @@
     "model_en": "Equinox",
     "model_ar": "ايكوينوكس",
     "trim": "Standard"
-  },
-  {
-    "make_en": "Ford",
-    "make_ar": "فورد",
-    "origin_country": "USA",
-    "model_en": "Explorer",
-    "model_ar": "اكسبلورر",
-    "trim": null
   },
   {
     "make_en": "Chevrolet",
@@ -6856,6 +7112,22 @@
     "trim": "Standard"
   },
   {
+    "make_en": "Chevrolet",
+    "make_ar": "شيفروليه",
+    "origin_country": "USA",
+    "model_en": "Spark EUV",
+    "model_ar": "سبارك EUV",
+    "trim": null
+  },
+  {
+    "make_en": "Chevrolet",
+    "make_ar": "شيفروليه",
+    "origin_country": "USA",
+    "model_en": "Bolt EUV",
+    "model_ar": "بولت EUV",
+    "trim": null
+  },
+  {
     "make_en": "Chrysler",
     "make_ar": "كرايسلر",
     "origin_country": "USA",
@@ -7169,7 +7441,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "AMI",
     "model_ar": "AMI",
@@ -7177,7 +7449,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "Berlingo",
     "model_ar": "Berlingo",
@@ -7185,7 +7457,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "C-Crosser",
     "model_ar": "C-Crosser",
@@ -7193,7 +7465,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "C-Crosser",
     "model_ar": "C-Crosser",
@@ -7201,7 +7473,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "C-Elysee",
     "model_ar": "C-Elysee",
@@ -7209,7 +7481,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "C-Elysee",
     "model_ar": "C-Elysee",
@@ -7217,7 +7489,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "C-Elysee",
     "model_ar": "C-Elysee",
@@ -7225,7 +7497,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "C-Zero",
     "model_ar": "C-Zero",
@@ -7233,7 +7505,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "C-Zero",
     "model_ar": "C-Zero",
@@ -7241,7 +7513,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "C-Zero",
     "model_ar": "C-Zero",
@@ -7249,7 +7521,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "C1",
     "model_ar": "C1",
@@ -7257,7 +7529,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "C2",
     "model_ar": "C2",
@@ -7265,7 +7537,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "C3",
     "model_ar": "C3",
@@ -7273,7 +7545,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "C3",
     "model_ar": "C3",
@@ -7281,7 +7553,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "C3",
     "model_ar": "C3",
@@ -7289,7 +7561,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "C3",
     "model_ar": "C3",
@@ -7297,7 +7569,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "C3",
     "model_ar": "C3",
@@ -7305,7 +7577,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "C4",
     "model_ar": "C4",
@@ -7313,7 +7585,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "C4",
     "model_ar": "C4",
@@ -7321,7 +7593,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "C4",
     "model_ar": "C4",
@@ -7329,7 +7601,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "C4",
     "model_ar": "C4",
@@ -7337,7 +7609,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "C4",
     "model_ar": "C4",
@@ -7345,7 +7617,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "C4",
     "model_ar": "C4",
@@ -7353,7 +7625,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "C4",
     "model_ar": "C4",
@@ -7361,7 +7633,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "C5",
     "model_ar": "C5",
@@ -7369,7 +7641,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "C5",
     "model_ar": "C5",
@@ -7377,7 +7649,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "C5",
     "model_ar": "C5",
@@ -7385,7 +7657,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "C5",
     "model_ar": "C5",
@@ -7393,7 +7665,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "C5",
     "model_ar": "C5",
@@ -7401,7 +7673,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "C5",
     "model_ar": "C5",
@@ -7409,7 +7681,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "C6",
     "model_ar": "C6",
@@ -7417,7 +7689,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "C8",
     "model_ar": "C8",
@@ -7425,7 +7697,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "Dispatch",
     "model_ar": "Dispatch",
@@ -7433,7 +7705,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "DS",
     "model_ar": "DS",
@@ -7441,7 +7713,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "DS",
     "model_ar": "DS",
@@ -7449,7 +7721,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "DS",
     "model_ar": "DS",
@@ -7457,7 +7729,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "DS",
     "model_ar": "DS",
@@ -7465,7 +7737,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "DS",
     "model_ar": "DS",
@@ -7473,7 +7745,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "DS",
     "model_ar": "DS",
@@ -7481,7 +7753,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "DS",
     "model_ar": "DS",
@@ -7489,7 +7761,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "DS",
     "model_ar": "DS",
@@ -7497,7 +7769,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "DS",
     "model_ar": "DS",
@@ -7505,7 +7777,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "Jumper",
     "model_ar": "Jumper",
@@ -7513,7 +7785,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "Jumpy",
     "model_ar": "Jumpy",
@@ -7521,7 +7793,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "Nemo",
     "model_ar": "Nemo",
@@ -7529,7 +7801,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "Relay",
     "model_ar": "Relay",
@@ -7537,7 +7809,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "Saxo",
     "model_ar": "Saxo",
@@ -7545,7 +7817,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "SpaceTourer",
     "model_ar": "SpaceTourer",
@@ -7553,7 +7825,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "Xsara",
     "model_ar": "Xsara",
@@ -7561,7 +7833,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "Xsara",
     "model_ar": "Xsara",
@@ -7569,7 +7841,7 @@
   },
   {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "Xsara",
     "model_ar": "Xsara",
@@ -9712,6 +9984,14 @@
     "trim": "Standard"
   },
   {
+    "make_en": "Dodge",
+    "make_ar": "دودج",
+    "origin_country": "USA",
+    "model_en": "Dakota",
+    "model_ar": "داكوتا",
+    "trim": null
+  },
+  {
     "make_en": "Dongfeng",
     "make_ar": "دونج فينج",
     "origin_country": "China",
@@ -9928,6 +10208,14 @@
     "trim": null
   },
   {
+    "make_en": "Bestune",
+    "make_ar": "بستيون",
+    "origin_country": "China",
+    "model_en": "T90",
+    "model_ar": "T90",
+    "trim": null
+  },
+  {
     "make_en": "FAW",
     "make_ar": "فاو",
     "origin_country": "China",
@@ -10110,6 +10398,94 @@
     "model_en": "SF90",
     "model_ar": "SF90",
     "trim": "XX Stradale"
+  },
+  {
+    "make_en": "Ferrari",
+    "make_ar": "فيراري",
+    "origin_country": "Italy",
+    "model_en": "360",
+    "model_ar": "360",
+    "trim": null
+  },
+  {
+    "make_en": "Ferrari",
+    "make_ar": "فيراري",
+    "origin_country": "Italy",
+    "model_en": "458",
+    "model_ar": "458",
+    "trim": null
+  },
+  {
+    "make_en": "Ferrari",
+    "make_ar": "فيراري",
+    "origin_country": "Italy",
+    "model_en": "488",
+    "model_ar": "488",
+    "trim": null
+  },
+  {
+    "make_en": "Ferrari",
+    "make_ar": "فيراري",
+    "origin_country": "Italy",
+    "model_en": "599",
+    "model_ar": "599",
+    "trim": null
+  },
+  {
+    "make_en": "Ferrari",
+    "make_ar": "فيراري",
+    "origin_country": "Italy",
+    "model_en": "612",
+    "model_ar": "612",
+    "trim": null
+  },
+  {
+    "make_en": "Ferrari",
+    "make_ar": "فيراري",
+    "origin_country": "Italy",
+    "model_en": "F12 Berlinetta",
+    "model_ar": "F12 Berlinetta",
+    "trim": null
+  },
+  {
+    "make_en": "Ferrari",
+    "make_ar": "فيراري",
+    "origin_country": "Italy",
+    "model_en": "F430",
+    "model_ar": "F430",
+    "trim": null
+  },
+  {
+    "make_en": "Ferrari",
+    "make_ar": "فيراري",
+    "origin_country": "Italy",
+    "model_en": "FF",
+    "model_ar": "FF",
+    "trim": null
+  },
+  {
+    "make_en": "Ferrari",
+    "make_ar": "فيراري",
+    "origin_country": "Italy",
+    "model_en": "GTC4Lusso",
+    "model_ar": "GTC4Lusso",
+    "trim": null
+  },
+  {
+    "make_en": "Ferrari",
+    "make_ar": "فيراري",
+    "origin_country": "Italy",
+    "model_en": "LaFerrari",
+    "model_ar": "LaFerrari",
+    "trim": null
+  },
+  {
+    "make_en": "Ferrari",
+    "make_ar": "فيراري",
+    "origin_country": "Italy",
+    "model_en": "Portofino",
+    "model_ar": "Portofino",
+    "trim": null
   },
   {
     "make_en": "Fiat",
@@ -10365,6 +10741,30 @@
     "origin_country": "Italy",
     "model_en": "Uno",
     "model_ar": "Uno",
+    "trim": null
+  },
+  {
+    "make_en": "Fiat",
+    "make_ar": "فيات",
+    "origin_country": "Italy",
+    "model_en": "500L",
+    "model_ar": "500L",
+    "trim": null
+  },
+  {
+    "make_en": "Fiat",
+    "make_ar": "فيات",
+    "origin_country": "Italy",
+    "model_en": "Fiorino",
+    "model_ar": "Fiorino",
+    "trim": null
+  },
+  {
+    "make_en": "Fiat",
+    "make_ar": "فيات",
+    "origin_country": "Italy",
+    "model_en": "Fullback",
+    "model_ar": "Fullback",
     "trim": null
   },
   {
@@ -10772,7 +11172,7 @@
     "make_ar": "فورد",
     "origin_country": "USA",
     "model_en": "Excursion",
-    "model_ar": "اكسكيرجن",
+    "model_ar": "اكسكيرشن",
     "trim": "Limited"
   },
   {
@@ -10780,7 +11180,7 @@
     "make_ar": "فورد",
     "origin_country": "USA",
     "model_en": "Excursion",
-    "model_ar": "اكسكيرجن",
+    "model_ar": "اكسكيرشن",
     "trim": "Standard"
   },
   {
@@ -10788,7 +11188,7 @@
     "make_ar": "فورد",
     "origin_country": "USA",
     "model_en": "Excursion",
-    "model_ar": "اكسكيرجن",
+    "model_ar": "اكسكيرشن",
     "trim": "Titanium"
   },
   {
@@ -11046,6 +11446,14 @@
     "model_en": "Explorer",
     "model_ar": "اكسبلورر",
     "trim": "XLT Sport"
+  },
+  {
+    "make_en": "Ford",
+    "make_ar": "فورد",
+    "origin_country": "USA",
+    "model_en": "Explorer",
+    "model_ar": "اكسبلورر",
+    "trim": "Active"
   },
   {
     "make_en": "Ford",
@@ -11917,7 +12325,7 @@
     "origin_country": "USA",
     "model_en": "Territory",
     "model_ar": "تيريتوري",
-    "trim": null
+    "trim": "Trend"
   },
   {
     "make_en": "Ford",
@@ -11973,6 +12381,14 @@
     "origin_country": "USA",
     "model_en": "Windstar",
     "model_ar": "Windstar",
+    "trim": null
+  },
+  {
+    "make_en": "Ford",
+    "make_ar": "فورد",
+    "origin_country": "USA",
+    "model_en": "Freestar",
+    "model_ar": "فريستار",
     "trim": null
   },
   {
@@ -12592,6 +13008,22 @@
     "trim": null
   },
   {
+    "make_en": "Livan",
+    "make_ar": "ليفان",
+    "origin_country": "China",
+    "model_en": "X6 Pro",
+    "model_ar": "X6 Pro",
+    "trim": null
+  },
+  {
+    "make_en": "Livan",
+    "make_ar": "ليفان",
+    "origin_country": "China",
+    "model_en": "S6 Pro",
+    "model_ar": "S6 Pro",
+    "trim": null
+  },
+  {
     "make_en": "Geely",
     "make_ar": "جيلي",
     "origin_country": "China",
@@ -12766,6 +13198,30 @@
     "model_en": "Tugella",
     "model_ar": "توجيلا",
     "trim": "Ultimate GF 4WD"
+  },
+  {
+    "make_en": "Geely",
+    "make_ar": "جيلي",
+    "origin_country": "China",
+    "model_en": "Cityray",
+    "model_ar": "Cityray",
+    "trim": null
+  },
+  {
+    "make_en": "Geely",
+    "make_ar": "جيلي",
+    "origin_country": "China",
+    "model_en": "EX5",
+    "model_ar": "EX5",
+    "trim": null
+  },
+  {
+    "make_en": "Geely",
+    "make_ar": "جيلي",
+    "origin_country": "China",
+    "model_en": "M9",
+    "model_ar": "M9",
+    "trim": null
   },
   {
     "make_en": "Genesis",
@@ -13355,6 +13811,14 @@
     "make_en": "GMC",
     "make_ar": "جي إم سي",
     "origin_country": "USA",
+    "model_en": "Terrain",
+    "model_ar": "تيرين",
+    "trim": "Elevation"
+  },
+  {
+    "make_en": "GMC",
+    "make_ar": "جي إم سي",
+    "origin_country": "USA",
     "model_en": "Yukon",
     "model_ar": "يوكن",
     "trim": "AT4"
@@ -13454,6 +13918,22 @@
     "model_en": "Yukon",
     "model_ar": "يوكن",
     "trim": "XL SLT"
+  },
+  {
+    "make_en": "GMC",
+    "make_ar": "جي إم سي",
+    "origin_country": "USA",
+    "model_en": "Yukon",
+    "model_ar": "يوكن",
+    "trim": "Elevation"
+  },
+  {
+    "make_en": "GMC",
+    "make_ar": "جي إم سي",
+    "origin_country": "USA",
+    "model_en": "Yukon",
+    "model_ar": "يوكن",
+    "trim": "AT4 Ultimate"
   },
   {
     "make_en": "Great Wall",
@@ -13739,6 +14219,14 @@
     "make_en": "Haval",
     "make_ar": "هافال",
     "origin_country": "China",
+    "model_en": "H6",
+    "model_ar": "H6",
+    "trim": "Medium"
+  },
+  {
+    "make_en": "Haval",
+    "make_ar": "هافال",
+    "origin_country": "China",
     "model_en": "H7",
     "model_ar": "H7",
     "trim": null
@@ -13765,7 +14253,7 @@
     "origin_country": "China",
     "model_en": "Jolion",
     "model_ar": "Jolion",
-    "trim": null
+    "trim": "High Deluxe"
   },
   {
     "make_en": "Haval",
@@ -13782,6 +14270,14 @@
     "model_en": "M6",
     "model_ar": "M6",
     "trim": "Standard"
+  },
+  {
+    "make_en": "Haval",
+    "make_ar": "هافال",
+    "origin_country": "China",
+    "model_en": "V7",
+    "model_ar": "V7",
+    "trim": null
   },
   {
     "make_en": "Hawtai",
@@ -13971,6 +14467,22 @@
     "make_en": "Honda",
     "make_ar": "هوندا",
     "origin_country": "Japan",
+    "model_en": "City",
+    "model_ar": "سيتى",
+    "trim": "Sport"
+  },
+  {
+    "make_en": "Honda",
+    "make_ar": "هوندا",
+    "origin_country": "Japan",
+    "model_en": "City",
+    "model_ar": "سيتى",
+    "trim": "LX Sport"
+  },
+  {
+    "make_en": "Honda",
+    "make_ar": "هوندا",
+    "origin_country": "Japan",
     "model_en": "Civic",
     "model_ar": "سيفيك",
     "trim": "DX"
@@ -14046,6 +14558,14 @@
     "model_en": "Civic",
     "model_ar": "سيفيك",
     "trim": "VTi"
+  },
+  {
+    "make_en": "Honda",
+    "make_ar": "هوندا",
+    "origin_country": "Japan",
+    "model_en": "Civic",
+    "model_ar": "سيفيك",
+    "trim": "Sport"
   },
   {
     "make_en": "Honda",
@@ -14547,6 +15067,14 @@
     "make_en": "Honda",
     "make_ar": "هوندا",
     "origin_country": "Japan",
+    "model_en": "Pilot",
+    "model_ar": "بايلوت",
+    "trim": "Sport"
+  },
+  {
+    "make_en": "Honda",
+    "make_ar": "هوندا",
+    "origin_country": "Japan",
     "model_en": "Prelude",
     "model_ar": "بريلود",
     "trim": null
@@ -14646,6 +15174,30 @@
     "model_en": "ZR-V",
     "model_ar": "ZR-V",
     "trim": "Standard"
+  },
+  {
+    "make_en": "Honda",
+    "make_ar": "هوندا",
+    "origin_country": "Japan",
+    "model_en": "Crosstour",
+    "model_ar": "كروستور",
+    "trim": null
+  },
+  {
+    "make_en": "Honda",
+    "make_ar": "هوندا",
+    "origin_country": "Japan",
+    "model_en": "CRX",
+    "model_ar": "CRX",
+    "trim": null
+  },
+  {
+    "make_en": "Honda",
+    "make_ar": "هوندا",
+    "origin_country": "Japan",
+    "model_en": "Legend",
+    "model_ar": "ليجند",
+    "trim": null
   },
   {
     "make_en": "Hongqi",
@@ -14944,6 +15496,14 @@
     "trim": "Standard"
   },
   {
+    "make_en": "Hongqi",
+    "make_ar": "هونج تشي",
+    "origin_country": "China",
+    "model_en": "H6",
+    "model_ar": "H6",
+    "trim": null
+  },
+  {
     "make_en": "GMC",
     "make_ar": "جي إم سي",
     "origin_country": "USA",
@@ -15182,6 +15742,22 @@
     "model_en": "Accent",
     "model_ar": "اكسنت",
     "trim": "Standard"
+  },
+  {
+    "make_en": "Hyundai",
+    "make_ar": "هيونداي",
+    "origin_country": "South Korea",
+    "model_en": "Accent",
+    "model_ar": "اكسنت",
+    "trim": "Comfort"
+  },
+  {
+    "make_en": "Hyundai",
+    "make_ar": "هيونداي",
+    "origin_country": "South Korea",
+    "model_en": "Accent",
+    "model_ar": "اكسنت",
+    "trim": "Premium"
   },
   {
     "make_en": "Hyundai",
@@ -15476,7 +16052,7 @@
     "make_ar": "هيونداي",
     "origin_country": "South Korea",
     "model_en": "Grandeur",
-    "model_ar": "جراند يور",
+    "model_ar": "جرانديور",
     "trim": null
   },
   {
@@ -15627,17 +16203,17 @@
     "make_en": "Hyundai",
     "make_ar": "هيونداي",
     "origin_country": "South Korea",
-    "model_en": "Ioniq",
-    "model_ar": "ايونيك",
-    "trim": "5"
+    "model_en": "Ioniq 5",
+    "model_ar": "ايونيك 5",
+    "trim": null
   },
   {
     "make_en": "Hyundai",
     "make_ar": "هيونداي",
     "origin_country": "South Korea",
-    "model_en": "Ioniq",
-    "model_ar": "ايونيك",
-    "trim": "6"
+    "model_en": "Ioniq 6",
+    "model_ar": "ايونيك 6",
+    "trim": null
   },
   {
     "make_en": "Hyundai",
@@ -16091,6 +16667,30 @@
     "make_en": "Hyundai",
     "make_ar": "هيونداي",
     "origin_country": "South Korea",
+    "model_en": "Sonata",
+    "model_ar": "سوناتا",
+    "trim": "Smart"
+  },
+  {
+    "make_en": "Hyundai",
+    "make_ar": "هيونداي",
+    "origin_country": "South Korea",
+    "model_en": "Sonata",
+    "model_ar": "سوناتا",
+    "trim": "Comfort"
+  },
+  {
+    "make_en": "Hyundai",
+    "make_ar": "هيونداي",
+    "origin_country": "South Korea",
+    "model_en": "Sonata",
+    "model_ar": "سوناتا",
+    "trim": "Premium"
+  },
+  {
+    "make_en": "Hyundai",
+    "make_ar": "هيونداي",
+    "origin_country": "South Korea",
     "model_en": "Staria",
     "model_ar": "ستاريا",
     "trim": null
@@ -16100,7 +16700,7 @@
     "make_ar": "هيونداي",
     "origin_country": "South Korea",
     "model_en": "Tiburon",
-    "model_ar": "تيـبرون",
+    "model_ar": "تيبورون",
     "trim": "GT"
   },
   {
@@ -16108,7 +16708,7 @@
     "make_ar": "هيونداي",
     "origin_country": "South Korea",
     "model_en": "Tiburon",
-    "model_ar": "تيـبرون",
+    "model_ar": "تيبورون",
     "trim": "GT V6"
   },
   {
@@ -16116,7 +16716,7 @@
     "make_ar": "هيونداي",
     "origin_country": "South Korea",
     "model_en": "Tiburon",
-    "model_ar": "تيـبرون",
+    "model_ar": "تيبورون",
     "trim": "hp"
   },
   {
@@ -16124,7 +16724,7 @@
     "make_ar": "هيونداي",
     "origin_country": "South Korea",
     "model_en": "Tiburon",
-    "model_ar": "تيـبرون",
+    "model_ar": "تيبورون",
     "trim": "Standard"
   },
   {
@@ -16227,8 +16827,32 @@
     "make_en": "Hyundai",
     "make_ar": "هيونداي",
     "origin_country": "South Korea",
+    "model_en": "Tucson",
+    "model_ar": "توسان",
+    "trim": "Smart"
+  },
+  {
+    "make_en": "Hyundai",
+    "make_ar": "هيونداي",
+    "origin_country": "South Korea",
+    "model_en": "Tucson",
+    "model_ar": "توسان",
+    "trim": "Comfort"
+  },
+  {
+    "make_en": "Hyundai",
+    "make_ar": "هيونداي",
+    "origin_country": "South Korea",
+    "model_en": "Tucson",
+    "model_ar": "توسان",
+    "trim": "Premium"
+  },
+  {
+    "make_en": "Hyundai",
+    "make_ar": "هيونداي",
+    "origin_country": "South Korea",
     "model_en": "Veloster",
-    "model_ar": "فوليستر",
+    "model_ar": "فيلوستر",
     "trim": "2"
   },
   {
@@ -16236,7 +16860,7 @@
     "make_ar": "هيونداي",
     "origin_country": "South Korea",
     "model_en": "Veloster",
-    "model_ar": "فوليستر",
+    "model_ar": "فيلوستر",
     "trim": "2.0 Premium"
   },
   {
@@ -16244,7 +16868,7 @@
     "make_ar": "هيونداي",
     "origin_country": "South Korea",
     "model_en": "Veloster",
-    "model_ar": "فوليستر",
+    "model_ar": "فيلوستر",
     "trim": "GL"
   },
   {
@@ -16252,7 +16876,7 @@
     "make_ar": "هيونداي",
     "origin_country": "South Korea",
     "model_en": "Veloster",
-    "model_ar": "فوليستر",
+    "model_ar": "فيلوستر",
     "trim": "GLS"
   },
   {
@@ -16260,7 +16884,7 @@
     "make_ar": "هيونداي",
     "origin_country": "South Korea",
     "model_en": "Veloster",
-    "model_ar": "فوليستر",
+    "model_ar": "فيلوستر",
     "trim": "GLS Turbo Sport"
   },
   {
@@ -16268,7 +16892,7 @@
     "make_ar": "هيونداي",
     "origin_country": "South Korea",
     "model_en": "Veloster",
-    "model_ar": "فوليستر",
+    "model_ar": "فيلوستر",
     "trim": "Sport"
   },
   {
@@ -16276,7 +16900,7 @@
     "make_ar": "هيونداي",
     "origin_country": "South Korea",
     "model_en": "Veloster",
-    "model_ar": "فوليستر",
+    "model_ar": "فيلوستر",
     "trim": "Standard"
   },
   {
@@ -16284,7 +16908,7 @@
     "make_ar": "هيونداي",
     "origin_country": "South Korea",
     "model_en": "Veloster",
-    "model_ar": "فوليستر",
+    "model_ar": "فيلوستر",
     "trim": "Turbo"
   },
   {
@@ -16292,7 +16916,7 @@
     "make_ar": "هيونداي",
     "origin_country": "South Korea",
     "model_en": "Veloster",
-    "model_ar": "فوليستر",
+    "model_ar": "فيلوستر",
     "trim": "Turbo R-Spec"
   },
   {
@@ -16300,7 +16924,7 @@
     "make_ar": "هيونداي",
     "origin_country": "South Korea",
     "model_en": "Veloster",
-    "model_ar": "فوليستر",
+    "model_ar": "فيلوستر",
     "trim": "Turbo Rally"
   },
   {
@@ -16308,7 +16932,7 @@
     "make_ar": "هيونداي",
     "origin_country": "South Korea",
     "model_en": "Veloster",
-    "model_ar": "فوليستر",
+    "model_ar": "فيلوستر",
     "trim": "Turbo Sport"
   },
   {
@@ -16316,7 +16940,7 @@
     "make_ar": "هيونداي",
     "origin_country": "South Korea",
     "model_en": "Veloster",
-    "model_ar": "فوليستر",
+    "model_ar": "فيلوستر",
     "trim": "Turbo Ultimate"
   },
   {
@@ -16324,7 +16948,7 @@
     "make_ar": "هيونداي",
     "origin_country": "South Korea",
     "model_en": "Veloster",
-    "model_ar": "فوليستر",
+    "model_ar": "فيلوستر",
     "trim": "Turbo-R"
   },
   {
@@ -16472,6 +17096,30 @@
     "trim": "SX Turbo"
   },
   {
+    "make_en": "Hyundai",
+    "make_ar": "هيونداي",
+    "origin_country": "South Korea",
+    "model_en": "Stargazer",
+    "model_ar": "ستارجيزر",
+    "trim": null
+  },
+  {
+    "make_en": "Hyundai",
+    "make_ar": "هيونداي",
+    "origin_country": "South Korea",
+    "model_en": "Genesis",
+    "model_ar": "جينيسيس",
+    "trim": null
+  },
+  {
+    "make_en": "Hyundai",
+    "make_ar": "هيونداي",
+    "origin_country": "South Korea",
+    "model_en": "Terracan",
+    "model_ar": "تيراكان",
+    "trim": null
+  },
+  {
     "make_en": "IM",
     "make_ar": "آي إم",
     "origin_country": "China",
@@ -16515,97 +17163,97 @@
     "make_en": "Infiniti",
     "make_ar": "إنفينيتي",
     "origin_country": "Japan",
-    "model_en": "EX35",
-    "model_ar": "EX35",
-    "trim": "Sport"
+    "model_en": "EX",
+    "model_ar": "EX",
+    "trim": "EX35 Sport"
   },
   {
     "make_en": "Infiniti",
     "make_ar": "إنفينيتي",
     "origin_country": "Japan",
-    "model_en": "EX35",
-    "model_ar": "EX35",
-    "trim": "Standard"
+    "model_en": "EX",
+    "model_ar": "EX",
+    "trim": "EX35"
   },
   {
     "make_en": "Infiniti",
     "make_ar": "إنفينيتي",
     "origin_country": "Japan",
-    "model_en": "FX35",
-    "model_ar": "FX35",
-    "trim": "Sebastian Vettel Edition"
+    "model_en": "FX",
+    "model_ar": "FX",
+    "trim": "FX35 Sebastian Vettel Edition"
   },
   {
     "make_en": "Infiniti",
     "make_ar": "إنفينيتي",
     "origin_country": "Japan",
-    "model_en": "FX35",
-    "model_ar": "FX35",
-    "trim": "Standard"
+    "model_en": "FX",
+    "model_ar": "FX",
+    "trim": "FX35"
   },
   {
     "make_en": "Infiniti",
     "make_ar": "إنفينيتي",
     "origin_country": "Japan",
-    "model_en": "FX45",
-    "model_ar": "FX45",
-    "trim": "Sebastian Vettel Edition"
+    "model_en": "FX",
+    "model_ar": "FX",
+    "trim": "FX45 Sebastian Vettel Edition"
   },
   {
     "make_en": "Infiniti",
     "make_ar": "إنفينيتي",
     "origin_country": "Japan",
-    "model_en": "FX45",
-    "model_ar": "FX45",
-    "trim": "Sport"
+    "model_en": "FX",
+    "model_ar": "FX",
+    "trim": "FX45 Sport"
   },
   {
     "make_en": "Infiniti",
     "make_ar": "إنفينيتي",
     "origin_country": "Japan",
-    "model_en": "FX45",
-    "model_ar": "FX45",
-    "trim": "Standard"
+    "model_en": "FX",
+    "model_ar": "FX",
+    "trim": "FX45"
   },
   {
     "make_en": "Infiniti",
     "make_ar": "إنفينيتي",
     "origin_country": "Japan",
-    "model_en": "FX50",
-    "model_ar": "FX50",
-    "trim": "Sport"
+    "model_en": "FX",
+    "model_ar": "FX",
+    "trim": "FX50 Sport"
   },
   {
     "make_en": "Infiniti",
     "make_ar": "إنفينيتي",
     "origin_country": "Japan",
-    "model_en": "FX50",
-    "model_ar": "FX50",
-    "trim": "Standard"
+    "model_en": "FX",
+    "model_ar": "FX",
+    "trim": "FX50"
   },
   {
     "make_en": "Infiniti",
     "make_ar": "إنفينيتي",
     "origin_country": "Japan",
-    "model_en": "G25",
-    "model_ar": "G25",
-    "trim": null
+    "model_en": "G",
+    "model_ar": "G",
+    "trim": "G25"
   },
   {
     "make_en": "Infiniti",
     "make_ar": "إنفينيتي",
     "origin_country": "Japan",
-    "model_en": "G35",
-    "model_ar": "G35",
-    "trim": null
+    "model_en": "G",
+    "model_ar": "G",
+    "trim": "G35"
   },
   {
     "make_en": "Infiniti",
     "make_ar": "إنفينيتي",
     "origin_country": "Japan",
-    "model_en": "G37",
-    "model_ar": "G37",
-    "trim": null
+    "model_en": "G",
+    "model_ar": "G",
+    "trim": "G37"
   },
   {
     "make_en": "Infiniti",
@@ -16643,49 +17291,49 @@
     "make_en": "Infiniti",
     "make_ar": "إنفينيتي",
     "origin_country": "Japan",
-    "model_en": "JX35",
-    "model_ar": "JX35",
-    "trim": null
+    "model_en": "JX",
+    "model_ar": "JX",
+    "trim": "JX35"
   },
   {
     "make_en": "Infiniti",
     "make_ar": "إنفينيتي",
     "origin_country": "Japan",
-    "model_en": "M35",
-    "model_ar": "M35",
-    "trim": null
+    "model_en": "M",
+    "model_ar": "M",
+    "trim": "M35 Sport"
   },
   {
     "make_en": "Infiniti",
     "make_ar": "إنفينيتي",
     "origin_country": "Japan",
-    "model_en": "M35",
-    "model_ar": "M35",
-    "trim": "Sport"
+    "model_en": "M",
+    "model_ar": "M",
+    "trim": "M35 X"
   },
   {
     "make_en": "Infiniti",
     "make_ar": "إنفينيتي",
     "origin_country": "Japan",
-    "model_en": "M35",
-    "model_ar": "M35",
-    "trim": "X"
+    "model_en": "M",
+    "model_ar": "M",
+    "trim": "M35"
   },
   {
     "make_en": "Infiniti",
     "make_ar": "إنفينيتي",
     "origin_country": "Japan",
-    "model_en": "M37",
-    "model_ar": "M37",
-    "trim": null
+    "model_en": "M",
+    "model_ar": "M",
+    "trim": "M37 X"
   },
   {
     "make_en": "Infiniti",
     "make_ar": "إنفينيتي",
     "origin_country": "Japan",
-    "model_en": "M37",
-    "model_ar": "M37",
-    "trim": "X"
+    "model_en": "M",
+    "model_ar": "M",
+    "trim": "M37"
   },
   {
     "make_en": "Infiniti",
@@ -17133,7 +17781,7 @@
     "origin_country": "Japan",
     "model_en": "MU-X",
     "model_ar": "MU-X",
-    "trim": "LS AT"
+    "trim": "LS"
   },
   {
     "make_en": "Isuzu",
@@ -17141,7 +17789,7 @@
     "origin_country": "Japan",
     "model_en": "MU-X",
     "model_ar": "MU-X",
-    "trim": "LS-A AT"
+    "trim": "LS-A"
   },
   {
     "make_en": "Isuzu",
@@ -17149,15 +17797,7 @@
     "origin_country": "Japan",
     "model_en": "MU-X",
     "model_ar": "MU-X",
-    "trim": "LS-A MT"
-  },
-  {
-    "make_en": "Isuzu",
-    "make_ar": "ايسوزو",
-    "origin_country": "Japan",
-    "model_en": "MU-X",
-    "model_ar": "MU-X",
-    "trim": "LS-E AT"
+    "trim": "LS-E"
   },
   {
     "make_en": "Isuzu",
@@ -17246,6 +17886,14 @@
     "model_en": "Aion",
     "model_ar": "Aion",
     "trim": "Y Plus"
+  },
+  {
+    "make_en": "GAC",
+    "make_ar": "جي أيه سي",
+    "origin_country": "China",
+    "model_en": "M8",
+    "model_ar": "M8",
+    "trim": null
   },
   {
     "make_en": "JAC",
@@ -17560,27 +18208,83 @@
     "trim": null
   },
   {
-    "make_en": "Jaecoo",
-    "make_ar": "جايكو",
+    "make_en": "JAC",
+    "make_ar": "جاك",
     "origin_country": "China",
-    "model_en": "5",
-    "model_ar": "5",
+    "model_en": "E30X",
+    "model_ar": "E30X",
+    "trim": null
+  },
+  {
+    "make_en": "JAC",
+    "make_ar": "جاك",
+    "origin_country": "China",
+    "model_en": "J4",
+    "model_ar": "J4",
+    "trim": null
+  },
+  {
+    "make_en": "JAC",
+    "make_ar": "جاك",
+    "origin_country": "China",
+    "model_en": "J5",
+    "model_ar": "J5",
+    "trim": null
+  },
+  {
+    "make_en": "JAC",
+    "make_ar": "جاك",
+    "origin_country": "China",
+    "model_en": "J6",
+    "model_ar": "J6",
+    "trim": null
+  },
+  {
+    "make_en": "JAC",
+    "make_ar": "جاك",
+    "origin_country": "China",
+    "model_en": "S3",
+    "model_ar": "S3",
+    "trim": null
+  },
+  {
+    "make_en": "JAC",
+    "make_ar": "جاك",
+    "origin_country": "China",
+    "model_en": "S7",
+    "model_ar": "S7",
+    "trim": null
+  },
+  {
+    "make_en": "JAC",
+    "make_ar": "جاك",
+    "origin_country": "China",
+    "model_en": "Sunray",
+    "model_ar": "Sunray",
     "trim": null
   },
   {
     "make_en": "Jaecoo",
     "make_ar": "جايكو",
     "origin_country": "China",
-    "model_en": "7",
-    "model_ar": "7",
+    "model_en": "J5",
+    "model_ar": "J5",
     "trim": null
   },
   {
     "make_en": "Jaecoo",
     "make_ar": "جايكو",
     "origin_country": "China",
-    "model_en": "8",
-    "model_ar": "8",
+    "model_en": "J7",
+    "model_ar": "J7",
+    "trim": null
+  },
+  {
+    "make_en": "Jaecoo",
+    "make_ar": "جايكو",
+    "origin_country": "China",
+    "model_en": "J8",
+    "model_ar": "J8",
     "trim": null
   },
   {
@@ -18827,8 +19531,8 @@
     "make_en": "Jetour",
     "make_ar": "جيتور",
     "origin_country": "China",
-    "model_en": "Dasheng",
-    "model_ar": "Dasheng",
+    "model_en": "Dashing",
+    "model_ar": "داشينج",
     "trim": null
   },
   {
@@ -18909,6 +19613,22 @@
     "origin_country": "China",
     "model_en": "X95",
     "model_ar": "X95",
+    "trim": null
+  },
+  {
+    "make_en": "Jetour",
+    "make_ar": "جيتور",
+    "origin_country": "China",
+    "model_en": "X50",
+    "model_ar": "X50",
+    "trim": null
+  },
+  {
+    "make_en": "Jetour",
+    "make_ar": "جيتور",
+    "origin_country": "China",
+    "model_en": "F700",
+    "model_ar": "F700",
     "trim": null
   },
   {
@@ -19131,6 +19851,30 @@
     "make_en": "Kia",
     "make_ar": "كيا",
     "origin_country": "South Korea",
+    "model_en": "Carens",
+    "model_ar": "كارينز",
+    "trim": "GL"
+  },
+  {
+    "make_en": "Kia",
+    "make_ar": "كيا",
+    "origin_country": "South Korea",
+    "model_en": "Carens",
+    "model_ar": "كارينز",
+    "trim": "GLS"
+  },
+  {
+    "make_en": "Kia",
+    "make_ar": "كيا",
+    "origin_country": "South Korea",
+    "model_en": "Carens",
+    "model_ar": "كارينز",
+    "trim": "Top"
+  },
+  {
+    "make_en": "Kia",
+    "make_ar": "كيا",
+    "origin_country": "South Korea",
     "model_en": "Carnival",
     "model_ar": "كرنفال",
     "trim": "EX"
@@ -19166,6 +19910,14 @@
     "model_en": "Carnival",
     "model_ar": "كرنفال",
     "trim": "SX Prestige"
+  },
+  {
+    "make_en": "Kia",
+    "make_ar": "كيا",
+    "origin_country": "South Korea",
+    "model_en": "Carnival",
+    "model_ar": "كرنفال",
+    "trim": "L"
   },
   {
     "make_en": "Kia",
@@ -19803,7 +20555,7 @@
     "make_en": "Kia",
     "make_ar": "كيا",
     "origin_country": "South Korea",
-    "model_en": "Oprius",
+    "model_en": "Opirus",
     "model_ar": "اوبيروس",
     "trim": "GL"
   },
@@ -19811,7 +20563,7 @@
     "make_en": "Kia",
     "make_ar": "كيا",
     "origin_country": "South Korea",
-    "model_en": "Oprius",
+    "model_en": "Opirus",
     "model_ar": "اوبيروس",
     "trim": "Standard"
   },
@@ -20245,38 +20997,6 @@
     "origin_country": "South Korea",
     "model_en": "Sonet",
     "model_ar": "سونيت",
-    "trim": "HTK"
-  },
-  {
-    "make_en": "Kia",
-    "make_ar": "كيا",
-    "origin_country": "South Korea",
-    "model_en": "Sonet",
-    "model_ar": "سونيت",
-    "trim": "HTK+"
-  },
-  {
-    "make_en": "Kia",
-    "make_ar": "كيا",
-    "origin_country": "South Korea",
-    "model_en": "Sonet",
-    "model_ar": "سونيت",
-    "trim": "HTX"
-  },
-  {
-    "make_en": "Kia",
-    "make_ar": "كيا",
-    "origin_country": "South Korea",
-    "model_en": "Sonet",
-    "model_ar": "سونيت",
-    "trim": "HTX+"
-  },
-  {
-    "make_en": "Kia",
-    "make_ar": "كيا",
-    "origin_country": "South Korea",
-    "model_en": "Sonet",
-    "model_ar": "سونيت",
     "trim": "Standard"
   },
   {
@@ -20286,6 +21006,30 @@
     "model_en": "Sonet",
     "model_ar": "سونيت",
     "trim": "X-Line"
+  },
+  {
+    "make_en": "Kia",
+    "make_ar": "كيا",
+    "origin_country": "South Korea",
+    "model_en": "Sonet",
+    "model_ar": "سونيت",
+    "trim": "LX"
+  },
+  {
+    "make_en": "Kia",
+    "make_ar": "كيا",
+    "origin_country": "South Korea",
+    "model_en": "Sonet",
+    "model_ar": "سونيت",
+    "trim": "LX 2"
+  },
+  {
+    "make_en": "Kia",
+    "make_ar": "كيا",
+    "origin_country": "South Korea",
+    "model_en": "Sonet",
+    "model_ar": "سونيت",
+    "trim": "EX"
   },
   {
     "make_en": "Kia",
@@ -20494,6 +21238,14 @@
     "model_en": "Sportage",
     "model_ar": "سبورتاج",
     "trim": "X-Line AWD"
+  },
+  {
+    "make_en": "Kia",
+    "make_ar": "كيا",
+    "origin_country": "South Korea",
+    "model_en": "Sportage",
+    "model_ar": "سبورتاج",
+    "trim": "GT"
   },
   {
     "make_en": "Kia",
@@ -21142,6 +21894,14 @@
     "model_en": "Urus",
     "model_ar": "اوروس",
     "trim": "Standard"
+  },
+  {
+    "make_en": "Lamborghini",
+    "make_ar": "لامبورغيني",
+    "origin_country": "Italy",
+    "model_en": "Temerario",
+    "model_ar": "Temerario",
+    "trim": null
   },
   {
     "make_en": "Lancia",
@@ -21936,6 +22696,14 @@
     "trim": null
   },
   {
+    "make_en": "Leapmotor",
+    "make_ar": "ليب موتور",
+    "origin_country": "China",
+    "model_en": "C10",
+    "model_ar": "C10",
+    "trim": null
+  },
+  {
     "make_en": "Lexus",
     "make_ar": "لكزس",
     "origin_country": "Japan",
@@ -22054,6 +22822,14 @@
     "model_en": "ES",
     "model_ar": "ES",
     "trim": "Standard"
+  },
+  {
+    "make_en": "Lexus",
+    "make_ar": "لكزس",
+    "origin_country": "Japan",
+    "model_en": "ES",
+    "model_ar": "ES",
+    "trim": "ES 300h"
   },
   {
     "make_en": "Lexus",
@@ -22446,6 +23222,30 @@
     "model_en": "LX",
     "model_ar": "LX",
     "trim": "Standard"
+  },
+  {
+    "make_en": "Lexus",
+    "make_ar": "لكزس",
+    "origin_country": "Japan",
+    "model_en": "LX",
+    "model_ar": "LX",
+    "trim": "LX 600 Excellence"
+  },
+  {
+    "make_en": "Lexus",
+    "make_ar": "لكزس",
+    "origin_country": "Japan",
+    "model_en": "LX",
+    "model_ar": "LX",
+    "trim": "LX 600 Elite"
+  },
+  {
+    "make_en": "Lexus",
+    "make_ar": "لكزس",
+    "origin_country": "Japan",
+    "model_en": "LX",
+    "model_ar": "LX",
+    "trim": "LX 600 VIP"
   },
   {
     "make_en": "Lexus",
@@ -22856,6 +23656,14 @@
     "trim": "UX 300h Premium"
   },
   {
+    "make_en": "Lexus",
+    "make_ar": "لكزس",
+    "origin_country": "Japan",
+    "model_en": "LFA",
+    "model_ar": "LFA",
+    "trim": null
+  },
+  {
     "make_en": "Lifan",
     "make_ar": "ليفان",
     "origin_country": "China",
@@ -23216,6 +24024,22 @@
     "trim": null
   },
   {
+    "make_en": "Lincoln",
+    "make_ar": "لينكولن",
+    "origin_country": "USA",
+    "model_en": "MKS",
+    "model_ar": "MKS",
+    "trim": null
+  },
+  {
+    "make_en": "Lincoln",
+    "make_ar": "لينكولن",
+    "origin_country": "USA",
+    "model_en": "MKT",
+    "model_ar": "MKT",
+    "trim": null
+  },
+  {
     "make_en": "Lingbox",
     "make_ar": "لينج بوكس",
     "origin_country": "China",
@@ -23342,6 +24166,22 @@
     "model_en": "Evora",
     "model_ar": "Evora",
     "trim": "S"
+  },
+  {
+    "make_en": "Lotus",
+    "make_ar": "لوتس",
+    "origin_country": "United Kingdom",
+    "model_en": "Elise",
+    "model_ar": "Elise",
+    "trim": null
+  },
+  {
+    "make_en": "Lotus",
+    "make_ar": "لوتس",
+    "origin_country": "United Kingdom",
+    "model_en": "Exige",
+    "model_ar": "Exige",
+    "trim": null
   },
   {
     "make_en": "Lucid",
@@ -23765,7 +24605,15 @@
     "origin_country": "Japan",
     "model_en": "Swift",
     "model_ar": "سويفت",
-    "trim": null
+    "trim": "GL"
+  },
+  {
+    "make_en": "Suzuki",
+    "make_ar": "سوزوكي",
+    "origin_country": "Japan",
+    "model_en": "Swift",
+    "model_ar": "سويفت",
+    "trim": "GLX"
   },
   {
     "make_en": "Maserati",
@@ -24504,6 +25352,22 @@
     "trim": null
   },
   {
+    "make_en": "Maxus",
+    "make_ar": "ماكسيوس",
+    "origin_country": "China",
+    "model_en": "G90",
+    "model_ar": "G90",
+    "trim": null
+  },
+  {
+    "make_en": "Maxus",
+    "make_ar": "ماكسيوس",
+    "origin_country": "China",
+    "model_en": "T60",
+    "model_ar": "T60",
+    "trim": null
+  },
+  {
     "make_en": "Mazda",
     "make_ar": "مازدا",
     "origin_country": "Japan",
@@ -25150,6 +26014,22 @@
     "model_en": "MX-5",
     "model_ar": "MX-5",
     "trim": "X"
+  },
+  {
+    "make_en": "Mazda",
+    "make_ar": "مازدا",
+    "origin_country": "Japan",
+    "model_en": "CX-60",
+    "model_ar": "CX-60",
+    "trim": null
+  },
+  {
+    "make_en": "Mazda",
+    "make_ar": "مازدا",
+    "origin_country": "Japan",
+    "model_en": "B-Series",
+    "model_ar": "B-Series",
+    "trim": null
   },
   {
     "make_en": "McLaren",
@@ -26099,232 +26979,232 @@
     "make_en": "Mercedes-Benz",
     "make_ar": "مرسيدس بنز",
     "origin_country": "Germany",
-    "model_en": "EQA-Class",
-    "model_ar": "الفئة EQA",
+    "model_en": "EQA",
+    "model_ar": "EQA",
     "trim": "EQA 250"
   },
   {
     "make_en": "Mercedes-Benz",
     "make_ar": "مرسيدس بنز",
     "origin_country": "Germany",
-    "model_en": "EQA-Class",
-    "model_ar": "الفئة EQA",
+    "model_en": "EQA",
+    "model_ar": "EQA",
     "trim": "EQA 260"
   },
   {
     "make_en": "Mercedes-Benz",
     "make_ar": "مرسيدس بنز",
     "origin_country": "Germany",
-    "model_en": "EQA-Class",
-    "model_ar": "الفئة EQA",
+    "model_en": "EQA",
+    "model_ar": "EQA",
     "trim": "EQA 300"
   },
   {
     "make_en": "Mercedes-Benz",
     "make_ar": "مرسيدس بنز",
     "origin_country": "Germany",
-    "model_en": "EQA-Class",
-    "model_ar": "الفئة EQA",
+    "model_en": "EQA",
+    "model_ar": "EQA",
     "trim": "EQA 350"
   },
   {
     "make_en": "Mercedes-Benz",
     "make_ar": "مرسيدس بنز",
     "origin_country": "Germany",
-    "model_en": "EQA-Class",
-    "model_ar": "الفئة EQA",
+    "model_en": "EQA",
+    "model_ar": "EQA",
     "trim": "Standard"
   },
   {
     "make_en": "Mercedes-Benz",
     "make_ar": "مرسيدس بنز",
     "origin_country": "Germany",
-    "model_en": "EQB-Class",
-    "model_ar": "الفئة EQB",
+    "model_en": "EQB",
+    "model_ar": "EQB",
     "trim": "EQB 250"
   },
   {
     "make_en": "Mercedes-Benz",
     "make_ar": "مرسيدس بنز",
     "origin_country": "Germany",
-    "model_en": "EQB-Class",
-    "model_ar": "الفئة EQB",
+    "model_en": "EQB",
+    "model_ar": "EQB",
     "trim": "EQB 300"
   },
   {
     "make_en": "Mercedes-Benz",
     "make_ar": "مرسيدس بنز",
     "origin_country": "Germany",
-    "model_en": "EQB-Class",
-    "model_ar": "الفئة EQB",
+    "model_en": "EQB",
+    "model_ar": "EQB",
     "trim": "EQB 350"
   },
   {
     "make_en": "Mercedes-Benz",
     "make_ar": "مرسيدس بنز",
     "origin_country": "Germany",
-    "model_en": "EQB-Class",
-    "model_ar": "الفئة EQB",
+    "model_en": "EQB",
+    "model_ar": "EQB",
     "trim": "Standard"
   },
   {
     "make_en": "Mercedes-Benz",
     "make_ar": "مرسيدس بنز",
     "origin_country": "Germany",
-    "model_en": "EQC-Class",
-    "model_ar": "الفئة EQC",
+    "model_en": "EQC",
+    "model_ar": "EQC",
     "trim": "EQC 400"
   },
   {
     "make_en": "Mercedes-Benz",
     "make_ar": "مرسيدس بنز",
     "origin_country": "Germany",
-    "model_en": "EQC-Class",
-    "model_ar": "الفئة EQC",
+    "model_en": "EQC",
+    "model_ar": "EQC",
     "trim": "Standard"
   },
   {
     "make_en": "Mercedes-Benz",
     "make_ar": "مرسيدس بنز",
     "origin_country": "Germany",
-    "model_en": "EQE-Class",
-    "model_ar": "الفئة EQE",
+    "model_en": "EQE",
+    "model_ar": "EQE",
     "trim": "EQE 300"
   },
   {
     "make_en": "Mercedes-Benz",
     "make_ar": "مرسيدس بنز",
     "origin_country": "Germany",
-    "model_en": "EQE-Class",
-    "model_ar": "الفئة EQE",
+    "model_en": "EQE",
+    "model_ar": "EQE",
     "trim": "EQE 300 SUV"
   },
   {
     "make_en": "Mercedes-Benz",
     "make_ar": "مرسيدس بنز",
     "origin_country": "Germany",
-    "model_en": "EQE-Class",
-    "model_ar": "الفئة EQE",
+    "model_en": "EQE",
+    "model_ar": "EQE",
     "trim": "EQE 350"
   },
   {
     "make_en": "Mercedes-Benz",
     "make_ar": "مرسيدس بنز",
     "origin_country": "Germany",
-    "model_en": "EQE-Class",
-    "model_ar": "الفئة EQE",
+    "model_en": "EQE",
+    "model_ar": "EQE",
     "trim": "EQE 350 SUV"
   },
   {
     "make_en": "Mercedes-Benz",
     "make_ar": "مرسيدس بنز",
     "origin_country": "Germany",
-    "model_en": "EQE-Class",
-    "model_ar": "الفئة EQE",
+    "model_en": "EQE",
+    "model_ar": "EQE",
     "trim": "EQE 350+"
   },
   {
     "make_en": "Mercedes-Benz",
     "make_ar": "مرسيدس بنز",
     "origin_country": "Germany",
-    "model_en": "EQE-Class",
-    "model_ar": "الفئة EQE",
+    "model_en": "EQE",
+    "model_ar": "EQE",
     "trim": "EQE 350+ SUV"
   },
   {
     "make_en": "Mercedes-Benz",
     "make_ar": "مرسيدس بنز",
     "origin_country": "Germany",
-    "model_en": "EQE-Class",
-    "model_ar": "الفئة EQE",
+    "model_en": "EQE",
+    "model_ar": "EQE",
     "trim": "EQE 500"
   },
   {
     "make_en": "Mercedes-Benz",
     "make_ar": "مرسيدس بنز",
     "origin_country": "Germany",
-    "model_en": "EQE-Class",
-    "model_ar": "الفئة EQE",
+    "model_en": "EQE",
+    "model_ar": "EQE",
     "trim": "EQE 500 SUV"
   },
   {
     "make_en": "Mercedes-Benz",
     "make_ar": "مرسيدس بنز",
     "origin_country": "Germany",
-    "model_en": "EQE-Class",
-    "model_ar": "الفئة EQE",
+    "model_en": "EQE",
+    "model_ar": "EQE",
     "trim": "EQE AMG"
   },
   {
     "make_en": "Mercedes-Benz",
     "make_ar": "مرسيدس بنز",
     "origin_country": "Germany",
-    "model_en": "EQE-Class",
-    "model_ar": "الفئة EQE",
+    "model_en": "EQE",
+    "model_ar": "EQE",
     "trim": "Standard"
   },
   {
     "make_en": "Mercedes-Benz",
     "make_ar": "مرسيدس بنز",
     "origin_country": "Germany",
-    "model_en": "EQS-Class",
-    "model_ar": "الفئة EQS",
+    "model_en": "EQS",
+    "model_ar": "EQS",
     "trim": "EQS 450"
   },
   {
     "make_en": "Mercedes-Benz",
     "make_ar": "مرسيدس بنز",
     "origin_country": "Germany",
-    "model_en": "EQS-Class",
-    "model_ar": "الفئة EQS",
+    "model_en": "EQS",
+    "model_ar": "EQS",
     "trim": "EQS 450 SUV"
   },
   {
     "make_en": "Mercedes-Benz",
     "make_ar": "مرسيدس بنز",
     "origin_country": "Germany",
-    "model_en": "EQS-Class",
-    "model_ar": "الفئة EQS",
+    "model_en": "EQS",
+    "model_ar": "EQS",
     "trim": "EQS 450+"
   },
   {
     "make_en": "Mercedes-Benz",
     "make_ar": "مرسيدس بنز",
     "origin_country": "Germany",
-    "model_en": "EQS-Class",
-    "model_ar": "الفئة EQS",
+    "model_en": "EQS",
+    "model_ar": "EQS",
     "trim": "EQS 450+ SUV"
   },
   {
     "make_en": "Mercedes-Benz",
     "make_ar": "مرسيدس بنز",
     "origin_country": "Germany",
-    "model_en": "EQS-Class",
-    "model_ar": "الفئة EQS",
+    "model_en": "EQS",
+    "model_ar": "EQS",
     "trim": "EQS 580"
   },
   {
     "make_en": "Mercedes-Benz",
     "make_ar": "مرسيدس بنز",
     "origin_country": "Germany",
-    "model_en": "EQS-Class",
-    "model_ar": "الفئة EQS",
+    "model_en": "EQS",
+    "model_ar": "EQS",
     "trim": "EQS 580 SUV"
   },
   {
     "make_en": "Mercedes-Benz",
     "make_ar": "مرسيدس بنز",
     "origin_country": "Germany",
-    "model_en": "EQS-Class",
-    "model_ar": "الفئة EQS",
+    "model_en": "EQS",
+    "model_ar": "EQS",
     "trim": "EQS AMG"
   },
   {
     "make_en": "Mercedes-Benz",
     "make_ar": "مرسيدس بنز",
     "origin_country": "Germany",
-    "model_en": "EQS-Class",
-    "model_ar": "الفئة EQS",
+    "model_en": "EQS",
+    "model_ar": "EQS",
     "trim": "Standard"
   },
   {
@@ -27763,17 +28643,17 @@
     "make_en": "Mercedes-Benz",
     "make_ar": "مرسيدس بنز",
     "origin_country": "Germany",
-    "model_en": "V-Class",
-    "model_ar": "الفئة V",
-    "trim": "Viano"
+    "model_en": "Viano",
+    "model_ar": "فيانو",
+    "trim": null
   },
   {
     "make_en": "Mercedes-Benz",
     "make_ar": "مرسيدس بنز",
     "origin_country": "Germany",
-    "model_en": "V-Class",
-    "model_ar": "الفئة V",
-    "trim": "Vito"
+    "model_en": "Vito",
+    "model_ar": "فيتو",
+    "trim": null
   },
   {
     "make_en": "Mercedes-Benz",
@@ -27806,6 +28686,30 @@
     "model_en": "X-Class",
     "model_ar": "الفئة X",
     "trim": "X 350d"
+  },
+  {
+    "make_en": "Mercedes-Benz",
+    "make_ar": "مرسيدس بنز",
+    "origin_country": "Germany",
+    "model_en": "Sprinter",
+    "model_ar": "سبرينتر",
+    "trim": null
+  },
+  {
+    "make_en": "Mercedes-Benz",
+    "make_ar": "مرسيدس بنز",
+    "origin_country": "Germany",
+    "model_en": "CLC-Class",
+    "model_ar": "CLC-Class",
+    "trim": null
+  },
+  {
+    "make_en": "Mercedes-Benz",
+    "make_ar": "مرسيدس بنز",
+    "origin_country": "Germany",
+    "model_en": "SLR McLaren",
+    "model_ar": "SLR McLaren",
+    "trim": null
   },
   {
     "make_en": "Mercury",
@@ -28309,7 +29213,23 @@
     "origin_country": "United Kingdom",
     "model_en": "MG 5",
     "model_ar": "MG 5",
-    "trim": null
+    "trim": "STD"
+  },
+  {
+    "make_en": "MG",
+    "make_ar": "ام جي",
+    "origin_country": "United Kingdom",
+    "model_en": "MG 5",
+    "model_ar": "MG 5",
+    "trim": "COM"
+  },
+  {
+    "make_en": "MG",
+    "make_ar": "ام جي",
+    "origin_country": "United Kingdom",
+    "model_en": "MG 5",
+    "model_ar": "MG 5",
+    "trim": "LUX"
   },
   {
     "make_en": "MG",
@@ -28365,7 +29285,15 @@
     "origin_country": "United Kingdom",
     "model_en": "MG GT",
     "model_ar": "MG GT",
-    "trim": null
+    "trim": "Comfort"
+  },
+  {
+    "make_en": "MG",
+    "make_ar": "ام جي",
+    "origin_country": "United Kingdom",
+    "model_en": "MG GT",
+    "model_ar": "MG GT",
+    "trim": "Luxury"
   },
   {
     "make_en": "MG",
@@ -28373,7 +29301,7 @@
     "origin_country": "United Kingdom",
     "model_en": "MG HS",
     "model_ar": "MG HS",
-    "trim": null
+    "trim": "Luxury"
   },
   {
     "make_en": "MG",
@@ -28437,7 +29365,7 @@
     "origin_country": "United Kingdom",
     "model_en": "MG ZS",
     "model_ar": "MG ZS",
-    "trim": null
+    "trim": "Luxury"
   },
   {
     "make_en": "MG",
@@ -28480,6 +29408,46 @@
     "trim": null
   },
   {
+    "make_en": "MG",
+    "make_ar": "ام جي",
+    "origin_country": "United Kingdom",
+    "model_en": "MG 350",
+    "model_ar": "MG 350",
+    "trim": null
+  },
+  {
+    "make_en": "MG",
+    "make_ar": "ام جي",
+    "origin_country": "United Kingdom",
+    "model_en": "MG 360",
+    "model_ar": "MG 360",
+    "trim": null
+  },
+  {
+    "make_en": "MG",
+    "make_ar": "ام جي",
+    "origin_country": "United Kingdom",
+    "model_en": "MG 550",
+    "model_ar": "MG 550",
+    "trim": null
+  },
+  {
+    "make_en": "MG",
+    "make_ar": "ام جي",
+    "origin_country": "United Kingdom",
+    "model_en": "MG 750",
+    "model_ar": "MG 750",
+    "trim": null
+  },
+  {
+    "make_en": "MG",
+    "make_ar": "ام جي",
+    "origin_country": "United Kingdom",
+    "model_en": "MG GS",
+    "model_ar": "MG GS",
+    "trim": null
+  },
+  {
     "make_en": "MINI",
     "make_ar": "ميني",
     "origin_country": "United Kingdom",
@@ -28611,32 +29579,24 @@
     "make_en": "MINI",
     "make_ar": "ميني",
     "origin_country": "United Kingdom",
-    "model_en": "Hardtop",
-    "model_ar": "Hardtop",
-    "trim": "Cooper"
-  },
-  {
-    "make_en": "MINI",
-    "make_ar": "ميني",
-    "origin_country": "United Kingdom",
-    "model_en": "Hardtop",
-    "model_ar": "Hardtop",
+    "model_en": "Cooper",
+    "model_ar": "كوبر",
     "trim": "Cooper S"
   },
   {
     "make_en": "MINI",
     "make_ar": "ميني",
     "origin_country": "United Kingdom",
-    "model_en": "Hardtop",
-    "model_ar": "Hardtop",
+    "model_en": "Cooper",
+    "model_ar": "كوبر",
     "trim": "John Cooper Works"
   },
   {
     "make_en": "MINI",
     "make_ar": "ميني",
     "origin_country": "United Kingdom",
-    "model_en": "Hardtop",
-    "model_ar": "Hardtop",
+    "model_en": "Cooper",
+    "model_ar": "كوبر",
     "trim": "Standard"
   },
   {
@@ -28923,6 +29883,14 @@
     "make_en": "Mitsubishi",
     "make_ar": "ميتسوبيشي",
     "origin_country": "Japan",
+    "model_en": "Eclipse Cross",
+    "model_ar": "إكليبس كروس",
+    "trim": "GLS+"
+  },
+  {
+    "make_en": "Mitsubishi",
+    "make_ar": "ميتسوبيشي",
+    "origin_country": "Japan",
     "model_en": "Lancer Evolution",
     "model_ar": "Lancer Evolution",
     "trim": "GSR"
@@ -29156,7 +30124,7 @@
     "make_ar": "ميتسوبيشي",
     "origin_country": "Japan",
     "model_en": "Magna",
-    "model_ar": "ماجنا",
+    "model_ar": "Magna",
     "trim": "LS"
   },
   {
@@ -29164,7 +30132,7 @@
     "make_ar": "ميتسوبيشي",
     "origin_country": "Japan",
     "model_en": "Magna",
-    "model_ar": "ماجنا",
+    "model_ar": "Magna",
     "trim": "VR"
   },
   {
@@ -29172,7 +30140,7 @@
     "make_ar": "ميتسوبيشي",
     "origin_country": "Japan",
     "model_en": "Magna",
-    "model_ar": "ماجنا",
+    "model_ar": "Magna",
     "trim": "Vr-x"
   },
   {
@@ -29267,6 +30235,14 @@
     "make_en": "Mitsubishi",
     "make_ar": "ميتسوبيشي",
     "origin_country": "Japan",
+    "model_en": "Montero Sport",
+    "model_ar": "مونتيرو سبورت",
+    "trim": "GLS Premium"
+  },
+  {
+    "make_en": "Mitsubishi",
+    "make_ar": "ميتسوبيشي",
+    "origin_country": "Japan",
     "model_en": "Nativa",
     "model_ar": "Nativa",
     "trim": "GLS"
@@ -29350,6 +30326,14 @@
     "model_en": "Outlander",
     "model_ar": "اوتلاندر",
     "trim": "Standard"
+  },
+  {
+    "make_en": "Mitsubishi",
+    "make_ar": "ميتسوبيشي",
+    "origin_country": "Japan",
+    "model_en": "Outlander",
+    "model_ar": "اوتلاندر",
+    "trim": "Premium"
   },
   {
     "make_en": "Mitsubishi",
@@ -29539,8 +30523,24 @@
     "make_en": "Mitsubishi",
     "make_ar": "ميتسوبيشي",
     "origin_country": "Japan",
+    "model_en": "Xpander",
+    "model_ar": "اكسباندر",
+    "trim": "Mid Line"
+  },
+  {
+    "make_en": "Mitsubishi",
+    "make_ar": "ميتسوبيشي",
+    "origin_country": "Japan",
     "model_en": "Xpander Cross",
     "model_ar": "Xpander Cross",
+    "trim": null
+  },
+  {
+    "make_en": "Mitsubishi",
+    "make_ar": "ميتسوبيشي",
+    "origin_country": "Japan",
+    "model_en": "Destinator",
+    "model_ar": "ديستينيتور",
     "trim": null
   },
   {
@@ -29710,6 +30710,14 @@
     "model_en": "Altima",
     "model_ar": "التيما",
     "trim": "SV + ProPILOT"
+  },
+  {
+    "make_en": "Nissan",
+    "make_ar": "نيسان",
+    "origin_country": "Japan",
+    "model_en": "Altima",
+    "model_ar": "التيما",
+    "trim": "Sport"
   },
   {
     "make_en": "Nissan",
@@ -29998,6 +31006,14 @@
     "model_en": "Kicks",
     "model_ar": "كيكس",
     "trim": "SV"
+  },
+  {
+    "make_en": "Nissan",
+    "make_ar": "نيسان",
+    "origin_country": "Japan",
+    "model_en": "Kicks",
+    "model_ar": "كيكس",
+    "trim": "SV+"
   },
   {
     "make_en": "Nissan",
@@ -30365,7 +31381,7 @@
     "origin_country": "Japan",
     "model_en": "Patrol",
     "model_ar": "باترول",
-    "trim": "SE LE T1"
+    "trim": "LE T1"
   },
   {
     "make_en": "Nissan",
@@ -30373,7 +31389,7 @@
     "origin_country": "Japan",
     "model_en": "Patrol",
     "model_ar": "باترول",
-    "trim": "SE LE T2"
+    "trim": "LE T2"
   },
   {
     "make_en": "Nissan",
@@ -30422,6 +31438,14 @@
     "model_en": "Patrol",
     "model_ar": "باترول",
     "trim": "XE"
+  },
+  {
+    "make_en": "Nissan",
+    "make_ar": "نيسان",
+    "origin_country": "Japan",
+    "model_en": "Patrol",
+    "model_ar": "باترول",
+    "trim": "PRO-4X"
   },
   {
     "make_en": "Nissan",
@@ -30604,7 +31628,7 @@
     "make_ar": "نيسان",
     "origin_country": "Japan",
     "model_en": "Silvia",
-    "model_ar": "سيلفي",
+    "model_ar": "سيلفيا",
     "trim": null
   },
   {
@@ -30950,6 +31974,14 @@
     "model_en": "X-Trail",
     "model_ar": "اكس تريل",
     "trim": "XE"
+  },
+  {
+    "make_en": "Nissan",
+    "make_ar": "نيسان",
+    "origin_country": "Japan",
+    "model_en": "X-Trail",
+    "model_ar": "اكس تريل",
+    "trim": "Rock Creek"
   },
   {
     "make_en": "Nissan",
@@ -31309,6 +32341,30 @@
     "origin_country": "Germany",
     "model_en": "Zafira",
     "model_ar": "Zafira",
+    "trim": null
+  },
+  {
+    "make_en": "Opel",
+    "make_ar": "أوبل",
+    "origin_country": "Germany",
+    "model_en": "Vivaro",
+    "model_ar": "Vivaro",
+    "trim": null
+  },
+  {
+    "make_en": "Opel",
+    "make_ar": "أوبل",
+    "origin_country": "Germany",
+    "model_en": "Adam",
+    "model_ar": "Adam",
+    "trim": null
+  },
+  {
+    "make_en": "Opel",
+    "make_ar": "أوبل",
+    "origin_country": "Germany",
+    "model_en": "Antara",
+    "model_ar": "Antara",
     "trim": null
   },
   {
@@ -32552,6 +33608,14 @@
     "trim": null
   },
   {
+    "make_en": "Polestar",
+    "make_ar": "بولستار",
+    "origin_country": "Sweden",
+    "model_en": "5",
+    "model_ar": "5",
+    "trim": null
+  },
+  {
     "make_en": "Pontiac",
     "make_ar": "بونتياك",
     "origin_country": "USA",
@@ -33632,6 +34696,38 @@
     "trim": "Standard"
   },
   {
+    "make_en": "Proton",
+    "make_ar": "بروتون",
+    "origin_country": "Malaysia",
+    "model_en": "Gen-2",
+    "model_ar": "Gen-2",
+    "trim": null
+  },
+  {
+    "make_en": "Proton",
+    "make_ar": "بروتون",
+    "origin_country": "Malaysia",
+    "model_en": "Savvy",
+    "model_ar": "Savvy",
+    "trim": null
+  },
+  {
+    "make_en": "Proton",
+    "make_ar": "بروتون",
+    "origin_country": "Malaysia",
+    "model_en": "Waja",
+    "model_ar": "Waja",
+    "trim": null
+  },
+  {
+    "make_en": "Proton",
+    "make_ar": "بروتون",
+    "origin_country": "Malaysia",
+    "model_en": "Wira",
+    "model_ar": "Wira",
+    "trim": null
+  },
+  {
     "make_en": "Rabdan",
     "make_ar": "ربدان",
     "origin_country": "UAE",
@@ -34264,11 +35360,11 @@
     "trim": null
   },
   {
-    "make_en": "Rising",
-    "make_ar": "رايزنج",
-    "origin_country": "China",
-    "model_en": "Marvel R",
-    "model_ar": "Marvel R",
+    "make_en": "MG",
+    "make_ar": "ام جي",
+    "origin_country": "United Kingdom",
+    "model_en": "MG Marvel R",
+    "model_ar": "MG Marvel R",
     "trim": null
   },
   {
@@ -34576,6 +35672,14 @@
     "trim": null
   },
   {
+    "make_en": "Rox",
+    "make_ar": "روكس",
+    "origin_country": "China",
+    "model_en": "Adamas",
+    "model_ar": "Adamas",
+    "trim": null
+  },
+  {
     "make_en": "Saab",
     "make_ar": "ساب",
     "origin_country": "Sweden",
@@ -34861,7 +35965,7 @@
     "origin_country": "China",
     "model_en": "CS35",
     "model_ar": "CS35",
-    "trim": null
+    "trim": "CS35 Plus Smart"
   },
   {
     "make_en": "SAIPA",
@@ -34932,7 +36036,7 @@
     "make_ar": "نيسان",
     "origin_country": "Japan",
     "model_en": "Murano",
-    "model_ar": "Murano",
+    "model_ar": "مورانو",
     "trim": null
   },
   {
@@ -34960,6 +36064,78 @@
     "trim": null
   },
   {
+    "make_en": "Nissan",
+    "make_ar": "نيسان",
+    "origin_country": "Japan",
+    "model_en": "Magnite",
+    "model_ar": "ماجنايت",
+    "trim": "S"
+  },
+  {
+    "make_en": "Nissan",
+    "make_ar": "نيسان",
+    "origin_country": "Japan",
+    "model_en": "Tekton",
+    "model_ar": "تكتون",
+    "trim": "S"
+  },
+  {
+    "make_en": "Nissan",
+    "make_ar": "نيسان",
+    "origin_country": "Japan",
+    "model_en": "Patrol Pickup",
+    "model_ar": "باترول بيك آب",
+    "trim": null
+  },
+  {
+    "make_en": "Nissan",
+    "make_ar": "نيسان",
+    "origin_country": "Japan",
+    "model_en": "Magnite",
+    "model_ar": "ماجنايت",
+    "trim": "SV"
+  },
+  {
+    "make_en": "Nissan",
+    "make_ar": "نيسان",
+    "origin_country": "Japan",
+    "model_en": "Tekton",
+    "model_ar": "تكتون",
+    "trim": "SV"
+  },
+  {
+    "make_en": "Nissan",
+    "make_ar": "نيسان",
+    "origin_country": "Japan",
+    "model_en": "Magnite",
+    "model_ar": "ماجنايت",
+    "trim": "SL"
+  },
+  {
+    "make_en": "Nissan",
+    "make_ar": "نيسان",
+    "origin_country": "Japan",
+    "model_en": "Tekton",
+    "model_ar": "تكتون",
+    "trim": "SV+"
+  },
+  {
+    "make_en": "Nissan",
+    "make_ar": "نيسان",
+    "origin_country": "Japan",
+    "model_en": "Tekton",
+    "model_ar": "تكتون",
+    "trim": "SL"
+  },
+  {
+    "make_en": "Nissan",
+    "make_ar": "نيسان",
+    "origin_country": "Japan",
+    "model_en": "Tekton",
+    "model_ar": "تكتون",
+    "trim": "SL+"
+  },
+  {
     "make_en": "SAIPA",
     "make_ar": "سايبا",
     "origin_country": "Iran",
@@ -34984,11 +36160,27 @@
     "trim": null
   },
   {
+    "make_en": "Dongfeng",
+    "make_ar": "دونج فينج",
+    "origin_country": "China",
+    "model_en": "Mage",
+    "model_ar": "Mage",
+    "trim": null
+  },
+  {
     "make_en": "Kia",
     "make_ar": "كيا",
     "origin_country": "South Korea",
     "model_en": "Rio",
     "model_ar": "ريو",
+    "trim": null
+  },
+  {
+    "make_en": "Kia",
+    "make_ar": "كيا",
+    "origin_country": "South Korea",
+    "model_en": "K900",
+    "model_ar": "K900",
     "trim": null
   },
   {
@@ -35032,8 +36224,32 @@
     "trim": null
   },
   {
+    "make_en": "Renault",
+    "make_ar": "رينو",
+    "origin_country": "France",
+    "model_en": "Arkana",
+    "model_ar": "أركانا",
+    "trim": null
+  },
+  {
+    "make_en": "Renault",
+    "make_ar": "رينو",
+    "origin_country": "France",
+    "model_en": "Master",
+    "model_ar": "ماستر",
+    "trim": null
+  },
+  {
+    "make_en": "Renault",
+    "make_ar": "رينو",
+    "origin_country": "France",
+    "model_en": "Espace",
+    "model_ar": "اسباس",
+    "trim": null
+  },
+  {
     "make_en": "Citroen",
-    "make_ar": "ستيروين",
+    "make_ar": "ستروين",
     "origin_country": "France",
     "model_en": "Xantia",
     "model_ar": "Xantia",
@@ -36136,6 +37352,14 @@
     "trim": "Standard"
   },
   {
+    "make_en": "Skoda",
+    "make_ar": "سكودا",
+    "origin_country": "Czech Republic",
+    "model_en": "Kushaq",
+    "model_ar": "كوشاك",
+    "trim": null
+  },
+  {
     "make_en": "Skywell",
     "make_ar": "سكاي ويل",
     "origin_country": "China",
@@ -36312,6 +37536,14 @@
     "trim": "Standard"
   },
   {
+    "make_en": "Smart",
+    "make_ar": "سمارت",
+    "origin_country": "Germany",
+    "model_en": "Smart #5",
+    "model_ar": "Smart #5",
+    "trim": null
+  },
+  {
     "make_en": "Soueast",
     "make_ar": "ساوايست",
     "origin_country": "China",
@@ -36365,6 +37597,14 @@
     "origin_country": "China",
     "model_en": "S09",
     "model_ar": "S09",
+    "trim": null
+  },
+  {
+    "make_en": "Soueast",
+    "make_ar": "ساوايست",
+    "origin_country": "China",
+    "model_en": "S08",
+    "model_ar": "S08",
     "trim": null
   },
   {
@@ -36861,7 +38101,7 @@
     "origin_country": "Japan",
     "model_en": "Jimny",
     "model_ar": "جيمني",
-    "trim": "Other"
+    "trim": "GL"
   },
   {
     "make_en": "Suzuki",
@@ -37013,7 +38253,7 @@
     "origin_country": "Japan",
     "model_en": "Dzire",
     "model_ar": "ديزاير",
-    "trim": null
+    "trim": "GL"
   },
   {
     "make_en": "Suzuki",
@@ -37077,6 +38317,14 @@
     "origin_country": "Japan",
     "model_en": "XL7",
     "model_ar": "XL7",
+    "trim": null
+  },
+  {
+    "make_en": "Suzuki",
+    "make_ar": "سوزوكي",
+    "origin_country": "Japan",
+    "model_en": "Across",
+    "model_ar": "Across",
     "trim": null
   },
   {
@@ -38901,14 +40149,6 @@
     "origin_country": "Japan",
     "model_en": "Supra",
     "model_ar": "سوبرا",
-    "trim": null
-  },
-  {
-    "make_en": "Toyota",
-    "make_ar": "تويوتا",
-    "origin_country": "Japan",
-    "model_en": "GR Yaris",
-    "model_ar": "GR Yaris",
     "trim": null
   },
   {
@@ -43032,6 +44272,22 @@
     "trim": "Ultimate"
   },
   {
+    "make_en": "Volvo",
+    "make_ar": "فولفو",
+    "origin_country": "Sweden",
+    "model_en": "V40",
+    "model_ar": "V40",
+    "trim": null
+  },
+  {
+    "make_en": "Volvo",
+    "make_ar": "فولفو",
+    "origin_country": "Sweden",
+    "model_en": "V70",
+    "model_ar": "V70",
+    "trim": null
+  },
+  {
     "make_en": "Weltmeister",
     "make_ar": "ويلتميستر",
     "origin_country": "China",
@@ -43336,6 +44592,22 @@
     "trim": null
   },
   {
+    "make_en": "Xpeng",
+    "make_ar": "اكس بينج",
+    "origin_country": "China",
+    "model_en": "GX",
+    "model_ar": "GX",
+    "trim": null
+  },
+  {
+    "make_en": "Xpeng",
+    "make_ar": "اكس بينج",
+    "origin_country": "China",
+    "model_en": "P7 Plus",
+    "model_ar": "P7 Plus",
+    "trim": null
+  },
+  {
     "make_en": "Zeekr",
     "make_ar": "زيكر",
     "origin_country": "China",
@@ -43360,180 +44632,140 @@
     "trim": null
   },
   {
-    "make_en": "Zotye",
-    "make_ar": "زوتي",
+    "make_en": "Zeekr",
+    "make_ar": "زيكر",
     "origin_country": "China",
-    "model_en": "Series E",
-    "model_ar": "Series E",
-    "trim": "E200"
+    "model_en": "9X",
+    "model_ar": "9X",
+    "trim": null
   },
   {
     "make_en": "Zotye",
     "make_ar": "زوتي",
     "origin_country": "China",
-    "model_en": "Series E",
-    "model_ar": "Series E",
-    "trim": "E300 EV"
+    "model_en": "E200",
+    "model_ar": "E200",
+    "trim": null
   },
   {
     "make_en": "Zotye",
     "make_ar": "زوتي",
     "origin_country": "China",
-    "model_en": "Series E",
-    "model_ar": "Series E",
-    "trim": "E500 EV"
+    "model_en": "E300 EV",
+    "model_ar": "E300 EV",
+    "trim": null
   },
   {
     "make_en": "Zotye",
     "make_ar": "زوتي",
     "origin_country": "China",
-    "model_en": "Series E",
-    "model_ar": "Series E",
-    "trim": "Standard"
+    "model_en": "E500 EV",
+    "model_ar": "E500 EV",
+    "trim": null
   },
   {
     "make_en": "Zotye",
     "make_ar": "زوتي",
     "origin_country": "China",
-    "model_en": "Series E",
-    "model_ar": "Series E",
-    "trim": "Yun 100"
+    "model_en": "Yun 100",
+    "model_ar": "Yun 100",
+    "trim": null
   },
   {
     "make_en": "Zotye",
     "make_ar": "زوتي",
     "origin_country": "China",
-    "model_en": "Series S",
-    "model_ar": "Series S",
-    "trim": "SR7"
+    "model_en": "SR7",
+    "model_ar": "SR7",
+    "trim": null
   },
   {
     "make_en": "Zotye",
     "make_ar": "زوتي",
     "origin_country": "China",
-    "model_en": "Series S",
-    "model_ar": "Series S",
-    "trim": "SR9"
+    "model_en": "SR9",
+    "model_ar": "SR9",
+    "trim": null
   },
   {
     "make_en": "Zotye",
     "make_ar": "زوتي",
     "origin_country": "China",
-    "model_en": "Series S",
-    "model_ar": "Series S",
-    "trim": "Standard"
+    "model_en": "T300",
+    "model_ar": "T300",
+    "trim": null
   },
   {
     "make_en": "Zotye",
     "make_ar": "زوتي",
     "origin_country": "China",
-    "model_en": "Series T",
-    "model_ar": "Series T",
-    "trim": "Standard"
+    "model_en": "T500",
+    "model_ar": "T500",
+    "trim": null
   },
   {
     "make_en": "Zotye",
     "make_ar": "زوتي",
     "origin_country": "China",
-    "model_en": "Series T",
-    "model_ar": "Series T",
-    "trim": "T300"
-  },
-  {
-    "make_en": "Zotye",
-    "make_ar": "زوتي",
-    "origin_country": "China",
-    "model_en": "Series T",
-    "model_ar": "Series T",
-    "trim": "T500"
-  },
-  {
-    "make_en": "Zotye",
-    "make_ar": "زوتي",
-    "origin_country": "China",
-    "model_en": "Series T",
-    "model_ar": "Series T",
-    "trim": "T600"
-  },
-  {
-    "make_en": "Zotye",
-    "make_ar": "زوتي",
-    "origin_country": "China",
-    "model_en": "Series T",
-    "model_ar": "Series T",
+    "model_en": "T600",
+    "model_ar": "T600",
     "trim": "T600 Grand"
   },
   {
     "make_en": "Zotye",
     "make_ar": "زوتي",
     "origin_country": "China",
-    "model_en": "Series T",
-    "model_ar": "Series T",
-    "trim": "T700"
+    "model_en": "T700",
+    "model_ar": "T700",
+    "trim": null
   },
   {
     "make_en": "Zotye",
     "make_ar": "زوتي",
     "origin_country": "China",
-    "model_en": "Series T",
-    "model_ar": "Series T",
-    "trim": "T800"
+    "model_en": "T800",
+    "model_ar": "T800",
+    "trim": null
   },
   {
     "make_en": "Zotye",
     "make_ar": "زوتي",
     "origin_country": "China",
-    "model_en": "Series Z",
-    "model_ar": "Series Z",
-    "trim": "Standard"
-  },
-  {
-    "make_en": "Zotye",
-    "make_ar": "زوتي",
-    "origin_country": "China",
-    "model_en": "Series Z",
-    "model_ar": "Series Z",
-    "trim": "Z100"
-  },
-  {
-    "make_en": "Zotye",
-    "make_ar": "زوتي",
-    "origin_country": "China",
-    "model_en": "Series Z",
-    "model_ar": "Series Z",
+    "model_en": "Z100",
+    "model_ar": "Z100",
     "trim": "Z100 Flat"
   },
   {
     "make_en": "Zotye",
     "make_ar": "زوتي",
     "origin_country": "China",
-    "model_en": "Series Z",
-    "model_ar": "Series Z",
+    "model_en": "Z300",
+    "model_ar": "Z300",
     "trim": "Z300 FL MT"
   },
   {
     "make_en": "Zotye",
     "make_ar": "زوتي",
     "origin_country": "China",
-    "model_en": "Series Z",
-    "model_ar": "Series Z",
-    "trim": "Z360"
+    "model_en": "Z360",
+    "model_ar": "Z360",
+    "trim": null
   },
   {
     "make_en": "Zotye",
     "make_ar": "زوتي",
     "origin_country": "China",
-    "model_en": "Series Z",
-    "model_ar": "Series Z",
-    "trim": "Z560"
+    "model_en": "Z560",
+    "model_ar": "Z560",
+    "trim": null
   },
   {
     "make_en": "Zotye",
     "make_ar": "زوتي",
     "origin_country": "China",
-    "model_en": "Series Z",
-    "model_ar": "Series Z",
-    "trim": "Z700"
+    "model_en": "Z700",
+    "model_ar": "Z700",
+    "trim": null
   },
   {
     "make_en": "ZX Auto",
@@ -43920,6 +45152,14 @@
     "trim": null
   },
   {
+    "make_en": "Subaru",
+    "make_ar": "سوبارو",
+    "origin_country": "Japan",
+    "model_en": "Crosstrek",
+    "model_ar": "كروستريك",
+    "trim": null
+  },
+  {
     "make_en": "Koenigsegg",
     "make_ar": "كوينيجسيج",
     "origin_country": "Sweden",
@@ -44141,14 +45381,6 @@
     "origin_country": "Japan",
     "model_en": "Coaster",
     "model_ar": "كوستر",
-    "trim": null
-  },
-  {
-    "make_en": "Toyota",
-    "make_ar": "تويوتا",
-    "origin_country": "Japan",
-    "model_en": "GR Corolla",
-    "model_ar": "GR Corolla",
     "trim": null
   },
   {
@@ -44822,6 +46054,14 @@
     "model_en": "Corolla",
     "model_ar": "كورولا",
     "trim": "S Premium"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
+    "model_en": "Corolla",
+    "model_ar": "كورولا",
+    "trim": "GR Corolla"
   },
   {
     "make_en": "Toyota",
@@ -45731,6 +46971,14 @@
     "make_en": "Toyota",
     "make_ar": "تويوتا",
     "origin_country": "Japan",
+    "model_en": "Yaris",
+    "model_ar": "ياريس",
+    "trim": "GR Yaris"
+  },
+  {
+    "make_en": "Toyota",
+    "make_ar": "تويوتا",
+    "origin_country": "Japan",
     "model_en": "Aygo X",
     "model_ar": "ايغو X",
     "trim": "Air Edition"
@@ -45789,6 +47037,38 @@
     "origin_country": "Italy",
     "model_en": "159",
     "model_ar": "159",
+    "trim": null
+  },
+  {
+    "make_en": "Alfa Romeo",
+    "make_ar": "الفا روميو",
+    "origin_country": "Italy",
+    "model_en": "166",
+    "model_ar": "166",
+    "trim": null
+  },
+  {
+    "make_en": "Alfa Romeo",
+    "make_ar": "الفا روميو",
+    "origin_country": "Italy",
+    "model_en": "Brera",
+    "model_ar": "Brera",
+    "trim": null
+  },
+  {
+    "make_en": "Alfa Romeo",
+    "make_ar": "الفا روميو",
+    "origin_country": "Italy",
+    "model_en": "GT",
+    "model_ar": "GT",
+    "trim": null
+  },
+  {
+    "make_en": "Alfa Romeo",
+    "make_ar": "الفا روميو",
+    "origin_country": "Italy",
+    "model_en": "Spider",
+    "model_ar": "Spider",
     "trim": null
   },
   {
