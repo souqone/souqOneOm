@@ -70,7 +70,9 @@ describe.each(
     inSeed({ brand: brandNow(b), model: m, trim: t });
   /** In the seed, under whatever name the later steps give it. */
   const ends = (b: string, m: string, t?: string) =>
-    inSeed(later.reduce((p, next) => follow(next, p), { brand: brandNow(b), model: m, trim: t }));
+    inSeed(
+      later.reduce<Place>((p, next) => follow(next, p), { brand: brandNow(b), model: m, trim: t }),
+    );
 
   it('moves every model to a brand/model that is in the seed', () => {
     const missing = ops.modelMoves.filter((m) => !ends(m.toBrand, m.toModel));
