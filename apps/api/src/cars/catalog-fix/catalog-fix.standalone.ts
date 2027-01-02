@@ -14,7 +14,7 @@
 import { PrismaClient } from '@prisma/client';
 import { RedisService } from '../../redis/redis.service';
 import { formatReport, runCatalogFix } from './catalog-fix';
-import { CATALOG_FIX_OPS } from './catalog-fix.ops';
+import { CATALOG_FIX_STEPS } from './catalog-fix.steps';
 
 /** CarsService keeps brands, models and trims under `cars:*` for up to an hour. */
 const CATALOG_CACHE_PATTERN = 'cars:*';
@@ -41,7 +41,7 @@ export async function main(
 ): Promise<number> {
   const apply = argv.includes('--apply');
   try {
-    const report = await runCatalogFix(prisma, CATALOG_FIX_OPS, { apply });
+    const report = await runCatalogFix(prisma, CATALOG_FIX_STEPS, { apply });
     console.log(formatReport(report));
     const a = report.after;
     const e = report.expected;

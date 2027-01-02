@@ -51,6 +51,8 @@ export interface CatalogFixOps {
   modelAdds: { brand: string; model: string; nameAr: string }[];
   /** Real trims, from sources, for models that came from old trims and had none. */
   trimAdds: { brand: string; model: string; trims: string[] }[];
+  /** Arabic names to correct; a row without `model` names the brand. */
+  arabicNames?: { brand: string; model?: string; nameAr: string }[];
   brandDeletesIfEmpty: string[];
   expected: { brands: number; models: number; trims: number };
 }
@@ -152,6 +154,7 @@ class CatalogFixRun {
     await this.fixBrandSpellings();
     for (const a of this.ops.modelAdds) await this.ensureModel(a.brand, a.model, a.nameAr);
     await this.addSourcedTrims();
+    await this.fixArabicNames();
     await this.deleteEmptyBrands();
   }
 
@@ -591,6 +594,28 @@ class CatalogFixRun {
     }
   }
 
+  // 9b) Arabic names (listings do not store them)
+  private async fixArabicNames(): Promise<void> {
+    for (const a of this.ops.arabicNames ?? []) {
+      const label = a.model ? `${a.brand} / ${a.model}` : a.brand;
+      const row = a.model
+        ? (await this.modelOf(a.brand, a.model))?.model
+        : await this.brandByName(a.brand);
+      if (!row) {
+        this.report.notFound.push(`Arabic name of ${label}`);
+        continue;
+      }
+      const where = { id: row.id, OR: [{ nameAr: null }, { nameAr: { not: a.nameAr } }] };
+      const data = { nameAr: a.nameAr };
+      const { count } = a.model
+        ? await this.tx.carModel.updateMany({ where, data })
+        : await this.tx.brand.updateMany({ where, data });
+      if (!count) continue;
+      this.report.lines.push(`~ Arabic name ${label} -> ${a.nameAr}`);
+      this.count('arabic_names_fixed');
+    }
+  }
+
   // 10) Brands left empty (DFM, Maruti Suzuki)
   private async deleteEmptyBrands(): Promise<void> {
     for (const name of this.ops.brandDeletesIfEmpty) {
@@ -614,11 +639,16 @@ class CatalogFixRun {
   }
 }
 
+/**
+ * Runs each step of the fix in order, in one transaction. A step names brands and models as the
+ * step before it left them; the totals to expect are those of the last step.
+ */
 export async function runCatalogFix(
   prisma: PrismaClient,
-  ops: CatalogFixOps,
+  steps: CatalogFixOps[],
   options: { apply: boolean },
 ): Promise<CatalogFixReport> {
+  const { expected } = steps[steps.length - 1];
   const report: CatalogFixReport = {
     applied: options.apply,
     lines: [],
@@ -627,12 +657,12 @@ export async function runCatalogFix(
     counts: {},
     before: { brands: 0, models: 0, trims: 0, listings: 0 },
     after: { brands: 0, models: 0, trims: 0, listings: 0 },
-    expected: ops.expected,
+    expected,
   };
 
   const body = async (tx: Tx) => {
     report.before = await totals(tx);
-    await new CatalogFixRun(tx, ops, report).runAll();
+    for (const ops of steps) await new CatalogFixRun(tx, ops, report).runAll();
     report.after = await totals(tx);
     if (report.after.listings !== report.before.listings) {
       throw new Error('Listing count changed; aborting');

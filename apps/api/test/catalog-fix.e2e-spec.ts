@@ -12,6 +12,8 @@ const DST = `Fixmodel Dst ${run}`;
 const OTHER = `Fixmodel Other ${run}`;
 const LOCAL_ARM = `Fixbrand Local ${run}`;
 const MAKER = `Fixbrand Maker ${run}`;
+const STEPPED = `Fixbrand Stepped ${run}`;
+const NAMED = `Fixbrand Named ${run}`;
 
 const opsWith = (changes: Partial<CatalogFixOps>): CatalogFixOps => ({
   newBrands: [],
@@ -163,7 +165,11 @@ describe('live car catalog fix (e2e)', () => {
   afterAll(async () => {
     await getPrisma().listing.deleteMany({ where: { sellerId } });
     await getPrisma().brand.deleteMany({
-      where: { name: { in: [OLD_NAME, NEW_NAME, KEPT_NAME, SRC, DST, OTHER, LOCAL_ARM, MAKER] } },
+      where: {
+        name: {
+          in: [OLD_NAME, NEW_NAME, KEPT_NAME, SRC, DST, OTHER, LOCAL_ARM, MAKER, STEPPED, NAMED],
+        },
+      },
     });
     await closeTestApp();
   });
@@ -171,7 +177,7 @@ describe('live car catalog fix (e2e)', () => {
   it('a renamed brand is renamed on the parts that fit it, and nothing else on them changes', async () => {
     const part = await addPart([OLD_NAME, 'all']);
 
-    await runCatalogFix(getPrisma(), renameOps, { apply: true });
+    await runCatalogFix(getPrisma(), [renameOps], { apply: true });
 
     expect(await makesOf(part.id)).toEqual([NEW_NAME, 'all']);
   });
@@ -179,7 +185,7 @@ describe('live car catalog fix (e2e)', () => {
   it('a part saved with the old name after the rename is renamed by the next run', async () => {
     const late = await addPart([OLD_NAME]);
 
-    const report = await runCatalogFix(getPrisma(), renameOps, { apply: true });
+    const report = await runCatalogFix(getPrisma(), [renameOps], { apply: true });
 
     expect(await makesOf(late.id)).toEqual([NEW_NAME]);
     expect(report.lines).toContain(`~ brand ${OLD_NAME} -> ${NEW_NAME} on 1 part(s)`);
@@ -188,7 +194,7 @@ describe('live car catalog fix (e2e)', () => {
   it('a dry run leaves the parts as they are', async () => {
     const part = await addPart([OLD_NAME]);
 
-    await runCatalogFix(getPrisma(), renameOps, { apply: false });
+    await runCatalogFix(getPrisma(), [renameOps], { apply: false });
 
     expect(await makesOf(part.id)).toEqual([OLD_NAME]);
   });
@@ -196,9 +202,13 @@ describe('live car catalog fix (e2e)', () => {
   it('a brand with no models left is kept while parts still fit it', async () => {
     await addPart([KEPT_NAME]);
 
-    const report = await runCatalogFix(getPrisma(), opsWith({ brandDeletesIfEmpty: [KEPT_NAME] }), {
-      apply: true,
-    });
+    const report = await runCatalogFix(
+      getPrisma(),
+      [opsWith({ brandDeletesIfEmpty: [KEPT_NAME] })],
+      {
+        apply: true,
+      },
+    );
 
     expect(await getPrisma().brand.findUnique({ where: { name: KEPT_NAME } })).not.toBeNull();
     expect(report.kept).toContain(`brand ${KEPT_NAME} (0 model(s), 0 listing(s), 1 part(s))`);
@@ -208,7 +218,7 @@ describe('live car catalog fix (e2e)', () => {
     const ofBrand = await addPart([SRC], ['Rav 4', 'Corolla']);
     const ofOther = await addPart([OTHER], ['Rav 4']);
 
-    await runCatalogFix(getPrisma(), moveOps('Rav 4', SRC, 'Rav4'), { apply: true });
+    await runCatalogFix(getPrisma(), [moveOps('Rav 4', SRC, 'Rav4')], { apply: true });
 
     expect(await fitOf(ofBrand.id)).toEqual({
       compatibleMakes: [SRC],
@@ -223,7 +233,7 @@ describe('live car catalog fix (e2e)', () => {
   it('a part that already names the model the new way keeps that name once', async () => {
     const part = await addPart([SRC], ['Yuxan', 'Yuxuan']);
 
-    await runCatalogFix(getPrisma(), moveOps('Yuxan', SRC, 'Yuxuan'), { apply: true });
+    await runCatalogFix(getPrisma(), [moveOps('Yuxan', SRC, 'Yuxuan')], { apply: true });
 
     expect((await fitOf(part.id)).compatibleModels).toEqual(['Yuxuan']);
   });
@@ -234,7 +244,7 @@ describe('live car catalog fix (e2e)', () => {
   ])('a model %s to another brand adds that brand to the part', async (_, fromModel, toModel) => {
     const part = await addPart([SRC], [fromModel]);
 
-    await runCatalogFix(getPrisma(), moveOps(fromModel, DST, toModel), { apply: true });
+    await runCatalogFix(getPrisma(), [moveOps(fromModel, DST, toModel)], { apply: true });
 
     expect(await fitOf(part.id)).toEqual({
       compatibleMakes: [SRC, DST],
@@ -252,7 +262,7 @@ describe('live car catalog fix (e2e)', () => {
       ],
     });
 
-    await runCatalogFix(getPrisma(), ops, { apply: true });
+    await runCatalogFix(getPrisma(), [ops], { apply: true });
 
     const golf = await modelIn(SRC, 'Golf');
     const gti = await getPrisma().carTrim.findUniqueOrThrow({
@@ -288,7 +298,7 @@ describe('live car catalog fix (e2e)', () => {
       ],
     });
 
-    await runCatalogFix(getPrisma(), ops, { apply: true });
+    await runCatalogFix(getPrisma(), [ops], { apply: true });
 
     expect(await placeOf(onKept.id)).toMatchObject({ model: 'Golf', trim: 'R Performance' });
     expect(await placeOf(onOther.id)).toMatchObject({ model: 'Golf', trim: 'R' });
@@ -314,7 +324,7 @@ describe('live car catalog fix (e2e)', () => {
       brandDeletesIfEmpty: [LOCAL_ARM],
     });
 
-    await runCatalogFix(getPrisma(), ops, { apply: true });
+    await runCatalogFix(getPrisma(), [ops], { apply: true });
 
     const makerId = await brandIdOf(MAKER);
     const alto = await modelIn(MAKER, 'Alto');
@@ -331,6 +341,61 @@ describe('live car catalog fix (e2e)', () => {
     expect(await makesOf(both.id)).toEqual([MAKER]);
     expect(await makesOf(localOnly.id)).toEqual([MAKER]);
     expect(await getPrisma().brand.findUnique({ where: { name: LOCAL_ARM } })).toBeNull();
+  });
+
+  const addBrandWithModel = async (brand: string, model: string, modelAr?: string) => {
+    const { id } = await getPrisma().brand.create({
+      data: { name: brand, slug: `catalog-fix-${uniqueId()}` },
+    });
+    await getPrisma().carModel.create({
+      data: { name: model, nameAr: modelAr, slug: 'test-model', brandId: id },
+    });
+  };
+
+  it('runs the steps in order, a later one under the names the earlier one left', async () => {
+    await addBrandWithModel(STEPPED, 'Dasheng');
+    const rename = opsWith({
+      modelMoves: [
+        {
+          fromBrand: STEPPED,
+          fromModel: 'Dasheng',
+          toBrand: STEPPED,
+          toModel: 'Dashing',
+          toModelAr: 'Dashing',
+        },
+      ],
+    });
+    const arabic = opsWith({
+      arabicNames: [
+        { brand: STEPPED, model: 'Dashing', nameAr: 'داشينج' },
+        { brand: STEPPED, nameAr: 'ستيبد' },
+      ],
+      expected: { brands: 1, models: 1, trims: 0 },
+    });
+
+    const report = await runCatalogFix(getPrisma(), [rename, arabic], { apply: true });
+
+    expect((await modelIn(STEPPED, 'Dashing'))?.nameAr).toBe('داشينج');
+    const brand = await getPrisma().brand.findUniqueOrThrow({ where: { name: STEPPED } });
+    expect(brand.nameAr).toBe('ستيبد');
+    expect(report.counts.arabic_names_fixed).toBe(2);
+    expect(report.notFound).toEqual([]);
+    expect(report.expected).toEqual(arabic.expected);
+  });
+
+  it('leaves an Arabic name that is already right, and reports one it cannot place', async () => {
+    await addBrandWithModel(NAMED, 'Silvia', 'سيلفيا');
+    const ops = opsWith({
+      arabicNames: [
+        { brand: NAMED, model: 'Silvia', nameAr: 'سيلفيا' },
+        { brand: NAMED, model: 'Missing', nameAr: 'ناقص' },
+      ],
+    });
+
+    const report = await runCatalogFix(getPrisma(), [ops], { apply: true });
+
+    expect(report.counts.arabic_names_fixed).toBeUndefined();
+    expect(report.notFound).toEqual([`Arabic name of ${NAMED} / Missing`]);
   });
 
   it('clearing the catalog cache drops the cars keys and no others', async () => {
